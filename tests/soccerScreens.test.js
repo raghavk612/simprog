@@ -368,13 +368,15 @@ test('soccer hides the skill tree and the jerseys, has no lessons, and runs its 
     for (const part of ['name', 'desc'])
       assert.equal(typeof at(nameKey(entry, 'prep', `${key}.${part}`)), 'string', `${key}.${part}`);
   }
-  assert.match(at('soccer.prep.note'), /drills are not in this build/);
+  assert.match(at('soccer.prep.note'), /no mini-game/);
   assert.deepEqual(entry.noTrophies, ['perfectDrill', 'fullStrength']);
 });
 
 test('the pictures are soccer’s own or a shared one with nothing of basketball in it', () => {
-  for (const key of entry.practice.named) assert.match(entry.art.own.sessions[key], /^<svg /, key);
-  for (const svg of Object.values(entry.art.own.sessions)) assert.doesNotMatch(svg, /#[0-9a-f]{3,6}\b/i);
+  for (const [key, svg] of Object.entries(entry.art.own.sessions)) assert.match(svg, /^<svg /, key);
+  // the two tactics boards are drawn in the session's own colour (the scenes have theirs: soccer.screens.art.test.js)
+  for (const key of entry.practice.named)
+    assert.doesNotMatch(entry.art.own.sessions[key], /#[0-9a-f]{3,6}\b/i);
   assert.deepEqual(entry.art.shared, sportById('football').art.shared);
 });
 
@@ -453,7 +455,9 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
     ...CHART_WORDS.map(word => nameKey(entry, 'chart', word)),
     nameKey(entry, 'chart', 'string.0'),
     nameKey(entry, 'chart', 'bench'),
-    nameKey(entry, 'help', 'note'),
+    'soccer.data.noRoster',
+    ...['courtshoes', 'speedshoes', 'shootingsleeve'].map(key => nameKey(entry, 'gear', key)),
+    nameKey(entry, 'result', 'kicks'),
     nameKey(entry, 'prep', 'note'),
     ...Object.values(entry.hidden).map(reason => nameKey(entry, 'hidden', reason)),
     ...ATTRS.map(attr => nameKey(entry, 'attr', attr)),
@@ -480,10 +484,14 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'board',
       'chart',
       'col',
+      'data',
+      'ev',
+      'gear',
       'group',
       'help',
       'hidden',
       'leader',
+      'log',
       'posCard',
       'prep',
       'result',
@@ -491,6 +499,7 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'statFull',
       'statGroup',
       'table',
+      'ticker',
     ].sort(),
   );
 });

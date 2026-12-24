@@ -21,6 +21,12 @@ export const scoreText = score => `${formatNumber(score.for)}–${formatNumber(s
 export const openWord = tile =>
   t(tile.forfeit ? 'journal.why' : tile.replay === false ? 'sportScreens.openResult' : 'journal.replay');
 
+// The kicks from the mark that decided a level game (seasonModel.js `kicks`; nothing for any other game).
+export const kicksHtml = kicks =>
+  kicks
+    ? ` <span class="gt-tag gt-kicks sn-l"><span aria-hidden="true">${t(...kicks.short)}</span><span class="sr-only">${t(...kicks.said)}</span></span>`
+    : '';
+
 // The W or L, with the word for a screen reader, then the score. A level game (`tile.level`: another sport's draw or
 // tie, seasonModel.js) has its own letter and word.
 export const resultHtml = tile => {
@@ -29,7 +35,7 @@ export const resultHtml = tile => {
     word = tile.level?.word ?? (won ? 'result.win' : 'result.loss');
   return html`
     <span class="gt-res">
-      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}
+      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}${kicksHtml(tile.kicks)}
     </span>`;
 };
 const where = tile =>

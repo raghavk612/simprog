@@ -12,6 +12,7 @@ is still `index.html`. In the app: the title's Sport switch, Soccer, a new seaso
 | File | What |
 | --- | --- |
 | `season.js`, `saveCheck.js`, `report.js` | the season's adapters and spec; the validator's look inside a match; the shot map and xG timeline (pure) |
+| `screens.js`, `art.js`, `scenes.js`, `help.js`, `seasonOver.js` | the shared pages' soccer: the registry's facts (`screens.md`), the pictures, Help's topics and Settings' keys, Game day after the last match |
 | `ui/game.js` | the app's wiring: `game` is the registry's `pages.game` (its controller is made on the first soccer Game day); also exports `resultsReport`, `resultsHtml` |
 | `ui/live.js` | the page: `createSoccerGame(host)` plays `s.match.m` through the field view (the only DOM here) |
 | `ui/model.js` | the score bug, the play-by-play, "Why that shot?", momentum, the squad with its legs, the kicks (pure) |
@@ -35,8 +36,9 @@ The seam is football's (`docs/multisport/season-api.md`): `match.start(s)`, `mat
 soccer does differently:
 
 - **The squad**: 18 to 24 fictional players from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
-  C Team 76, JV 67, Varsity 59; the measured playoff and title rates are in its comment and in
-  `tests/soccerSeason.test.js`). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
+  C Team 84, JV 67, Varsity 55, a ladder: a coach who practises sensibly reaches the playoffs in 90 / 65 / 37 % of the
+  seasons and wins the title in 36 / 31 / 18 %; how that was measured is in its comment, and
+  `tests/soccerSeason.test.js` holds the order). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
   (ids in the formation's slot order, the keeper first; `null` for an empty slot) and the bench, best first; `starter`
   follows it. `s.tactics` is the standing plan (`formation, pressing, line, tempo, width, subs, tweaks: []`).
 - **Energy**: the save's energy is the week's (a match costs 8 of it), the engine's is the tank a player runs one
@@ -71,6 +73,11 @@ post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Hom
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
 the panels (under 1180 px the panels go under them; under 1000 px, a tablet upright, one column). On a phone, one
 column in that order. A bug too narrow for the teams' names (under 620 px) shows the crests' letters alone. Soccer never stops to ask: the coach acts while it plays.
+The panel is laid under its tabs by flex, however tall they are, and scrolls by itself. With larger text a third of a
+laptop is too narrow for the rails' words, so the page carries the text size as `data-text` (`views/live.js textLevel`:
+none as designed, `l` from 1.2 times, `xl` from 1.5; the match clock keeps it true when Settings change it over a
+match) and `css/soccergame.full.css` puts the panels under the pitch and the sideline, and in one column under 1000 px
+(1200 px at `xl`); chips and names wrap rather than run off or be cut.
 
 - **The bug** stays with the event being drawn: its minute, and the score, the cards, shots and xG told so far
   (`model.js tallyOf` reads the events, never the match's running stats, so nothing runs ahead of the pitch). The
@@ -80,7 +87,9 @@ column in that order. A bug too narrow for the teams' names (under 620 px) shows
   momentum chart (its goal marks too, read from the events told) never show a shot or a goal before the pitch does. The
   chances are the engine's `outcome(m)` as the coach's side sees it: a win, a draw and a defeat (no draw in a playoff),
   from before the event until it resolves. Overtime is marked golden; during a shootout the row under the scores is
-  the kicks so far, a mark a kick.
+  the kicks so far, a mark a kick. The number of the side that has just scored is gold until play goes on.
+- **The play-by-play** gives a line to the team of the player it is about (`model.js actingSide`), which for a tackle,
+  an interception, a clearance, a keeper's claim and a foul is not the event's `side`: that is the team with the ball.
 - **The sideline**: six tweaks that stack and switch (`setTactic(m, side, 'tweaks.<key>.on' | '.off')`) and the five
   standing tactics, each a chip that takes effect at once; the last one pressed shows the engine's own line about it.
 - **Substitutions** (the Bench panel): every player with the energy he has left. Pressing a player on the pitch picks
@@ -95,7 +104,8 @@ column in that order. A bug too narrow for the teams' names (under 620 px) shows
 - **The results dialog** is drawn from `summary.js resultsReport(m, side)`, read from the match before `finish`
   clears it: plain JSON (about 10 KB). The score with the goals under each team, the kicks from the mark kick by kick
   when they decided it, the xG timeline, the shot map (a mark a shot, its area its xG, filled for a goal), momentum,
-  the team comparison and every player's mark.
+  the team comparison and every player's mark. The verdict is a bar across the dialog's top, over what scrolls, and a
+  line under the timeline says what xG is.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the 80
 minutes played)`. A goal, a penalty, a sending-off, a kick of a shootout and every whistle are always drawn; a calm
@@ -112,6 +122,11 @@ to the event it hands to `view.play()`; the engine's record is never changed. `e
 `{ number, name, side }`. A chance's xG reaches the view's translator as a number (`params.xg`); the page's `t` puts it
 in the language's form. The page dresses the coach's team round and the opponent diamond-shaped (`teams[side].shape`),
 home or away, so the pitch, the momentum key, the xG chart, the shot map and the pre-game eleven share one rule.
+
+The engine's phases start some 12 m from where the last one ended (37 m after an interception), so an event opens with
+both elevens where the last left them, and they walk to their places over its first 0.9 s (`SETTLE`: at most 70 % of a
+short event, 0.6 s where nothing moves). Nobody walks in reduced motion. GOAL is written 1.7 times a result's size,
+with a floor of 16 px on a phone.
 
 ## Shared files this work touches
 

@@ -18,7 +18,8 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
-import { otherSport, awardsOf, awardFigure, nameKey, tableKey } from '../../sports/screens.js';
+import { otherSport, awardsOf, awardFigure, nameKey, pointsTable, tableKey } from '../../sports/screens.js';
+import { perGame } from '../views/standings.js';
 import { currentSport, sportById } from '../../sports/index.js';
 import { recordParams } from '../record.js';
 
@@ -83,9 +84,9 @@ export function journal() {
         <h2 id="trail-h">${t('journal.trail')}</h2>
         ${
           rows.length
-            ? trailHtml(rows)
+            ? trailHtml(rows, state)
             : html`
-              ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
+              ${otherSport(state)?.art?.emptyJournal ?? emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
               <p>${t('journal.noGames')}</p>
               <p class="muted">${t('journal.trailEmpty')}</p>`
         }
@@ -124,6 +125,8 @@ function reportOf(s) {
           t: R.ties ?? 0,
         })
       : t('report.record', { w: R.record[0], l: R.record[1] }),
+    // goals a match are always written with their decimal ("2.0–1.2"), as every average of soccer's is; points as they were
+    scoring: pointsTable(s) ? { f: perGame(R.ppg), a: perGame(R.oppg) } : { f: R.ppg, a: R.oppg },
     practice: sport
       ? t('sportScreens.reportPractice', { n: R.sessions })
       : t('report.practice', { n: R.sessions, p: R.perfect }),
@@ -146,7 +149,7 @@ function reportCard() {
     who = id => esc(state.players.find(p => p.id === id)?.name || '—');
   const facts = [
     words.record,
-    t('report.scoring', { f: R.ppg, a: R.oppg }),
+    t('report.scoring', words.scoring),
     R.bestWin && t('report.bestWin', { opp: esc(R.bestWin.opponent), h: R.bestWin.home, a: R.bestWin.away }),
     R.toughestLoss &&
       t('report.worstLoss', {
@@ -235,7 +238,7 @@ export async function saveReportCard() {
       goals: goalsCount(state),
       lines: [
         words.record,
-        t('report.scoring', { f: R.ppg, a: R.oppg }),
+        t('report.scoring', words.scoring),
         ...(R.bestWin
           ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
           : []),
@@ -254,7 +257,7 @@ export async function saveReportCard() {
         a =>
           `${words.award(a.key)}: ${state.players.find(p => p.id === a.id)?.name || ''} · ${words.awardValue(a.key, a.value)}`,
       ),
-      footer: t('side.footerNote'),
+      footer: t(otherSport(state)?.realData?.footer ?? 'side.footerNote'),
     });
     const P = REPORT_IMAGE.panel;
     x.fillStyle = '#292b31';
@@ -298,7 +301,7 @@ export function dataView() {
   // the team last picked this season (screenState.js), else the one being coached
   const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
-    ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
+    ${header(t('data.title'), t(otherSport(state)?.realData?.intro ?? 'data.intro', { season: esc(data.season) }))}
     ${dataHtml({
       data,
       today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published

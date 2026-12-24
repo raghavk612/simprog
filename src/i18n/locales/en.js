@@ -4619,7 +4619,7 @@ export default {
       cleanSheets: 'Clean sheets',
     },
     prep: {
-      note: 'Soccer drills are not in this build: a planned session is run as it is, with the effects shown.',
+      note: 'In soccer a session has no mini-game: it runs as planned, with the effects on its card.',
       shooting: {
         name: 'Attacking patterns',
         desc: 'Rehearse the moves that end in a shot. Builds skill but costs energy.',
@@ -4628,6 +4628,8 @@ export default {
         name: 'Defensive shape',
         desc: 'Hold the line and press together. Builds skill and team chemistry.',
       },
+      filmDesc: 'Takes {{n}} off {{opp}}’s strength in the next match.',
+      next: 'Next session',
     },
     award: {
       mvp: 'Player of the season',
@@ -4650,6 +4652,7 @@ export default {
       xg: 'Expected goals',
       corners: 'Corners',
       fouls: 'Fouls',
+      kicks: 'PK {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4658,7 +4661,33 @@ export default {
         'The jersey wall is basketball’s, so soccer has no kit shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In soccer, Game day explains its own choices as you make them.',
+      figures: 'Figures',
+      goalDraw:
+        'A league match that ends level is a draw: a point in the table, but not one of the wins that qualify you.',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Matches cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      squadLead: 'The best who can play in each place of your formation start.',
+      squadNeed: 'must be able to play',
+      squadPick:
+        '“{{button}}”, on the Roster, picks the eleven again after an injury or a week’s practice. The formation is yours to choose, on Game day.',
+      squadForfeit:
+        'If fewer than {{need}} players can play, the match is a forfeit: a loss, recorded 0–{{goals}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      matchLead: 'Set the plan, kick off, then coach from the sideline.',
+      matchMinutes: 'minutes a match',
+      matchGolden: 'minutes of golden goal in a level playoff',
+      matchSubs:
+        'To make a change, open Bench, press a player on the pitch, then the one who comes on. It is made at the next stoppage.',
+      matchCards:
+        'A yellow card is a caution. A second yellow, or a red, sends the player off, and his team plays on without him.',
+      figuresLead: 'What the numbers and the short names mean.',
+      figuresScale: 'OVR, the team rating and every attribute run from 1 to 99.',
+      dataLead: 'The schedule is real. The players are made up, and your season is a simulation.',
+      matchPlan:
+        'Formation, pressing, the defensive line, tempo and width can change at any time during the match.',
+      matchLevel:
+        'A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.',
     },
     table: {
       draw: 'Draw',
@@ -4681,6 +4710,34 @@ export default {
       AM: 'Playmaker',
       W: 'Winger',
       ST: 'Striker',
+    },
+    gear: {
+      courtshoes: 'Firm-ground cleats',
+      speedshoes: 'Lightweight cleats',
+      shootingsleeve: 'Grip gloves',
+    },
+    data: {
+      noRoster:
+        'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
+      intro:
+        'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
+      footer: 'Auto-saved locally · Fictional players and simulation / sourced public schedule',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrated about shots',
+        text: '{{name}} feels the ball never reaches him where he can shoot.',
+        o: {
+          plays: 'Build attacks around him',
+        },
+      },
+    },
+    log: {
+      scout: 'Film studied: the opponent’s strength is lower in the next match.',
+    },
+    ticker: {
+      drew: 'Drew {{h}}–{{a}}',
+      scorer: 'Top scorer: {{name}} ({{v}})',
     },
   },
 };

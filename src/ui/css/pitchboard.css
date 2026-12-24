@@ -484,3 +484,15 @@
     min-height: 52px;
   }
 }
+
+/* What the positions' codes stand for, under the board. */
+.pt .pt-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0 0 6px;
+}
+.pt-key b {
+  color: var(--ink);
+  font-weight: 700;
+}

@@ -7,7 +7,7 @@ import { achievements, newlyEarned } from '../achievements.js';
 import { kitName } from '../locker.js';
 import { announce } from '../a11y.js';
 import { $ } from './page.js';
-import { html, TOAST_ICONS, esc, signed, cap1 } from './markup.js';
+import { html, TOAST_ICONS, toastIcon, esc, signed, cap1 } from './markup.js';
 import { state } from './store.js';
 import { ToastHold } from './toastHold.js';
 import { MOTION_MS } from './uiMotion.js';
@@ -53,7 +53,7 @@ export function notify(msg, opt = {}) {
   card.setAttribute('role', type === 'error' ? 'alert' : 'status');
   card.style.setProperty('--life', ms + 'ms');
   card.innerHTML = html`
-    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${TOAST_ICONS[opt.icon] || TOAST_ICONS[type]}</svg></span>
+    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${toastIcon(opt.icon) || TOAST_ICONS[type]}</svg></span>
     <div class="toast-body">
       <b>${esc(opt.title || t(`toast.${type}`))}</b>
       <p>${esc(msg)}</p>
@@ -124,7 +124,7 @@ export function notify(msg, opt = {}) {
 // After a coaching action: the decision-trail line plus what it cost or gained.
 export function actionToast(a, was) {
   if (!state) return;
-  const msg = state.log[0] ? logText(state.log[0]) : t('notify.saved'),
+  const msg = state.log[0] ? logText(state.log[0], state) : t('notify.saved'),
     chips = [];
   if (was) {
     const dt = state.tokens - was.tokens,

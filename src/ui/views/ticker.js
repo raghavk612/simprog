@@ -14,6 +14,7 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
+import { otherSport } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -92,18 +93,23 @@ function resultItem(s) {
   const r = rows(s.results).at(-1);
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
   const figures = { h: formatNumber(r.home), a: formatNumber(r.away) },
+    own = otherSport(s)?.ticker, // a sport where a game is often level says so (soccer), and how kicks settled one
+    kicks = own && r.shootout ? ` ${t(...otherSport(s).result.kicks(r.shootout).short)}` : '',
     away = rows(s.schedule)[r.week]?.home === false;
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : own && r.tied ? t(own.drew, figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)}${kicks} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
-// "Won 3 in a row": how many of the latest results in a row ended the way the last one did.
+// "Won 3 in a row": how many of the latest results in a row ended the way the last one did. In soccer a draw is
+// neither a win nor a loss: it ends a run, and is none itself.
 function streakItem(s) {
   const results = rows(s.results),
     last = results.at(-1);
   if (!last) return null;
-  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won);
+  const level = r => !!otherSport(s)?.ticker && !!r?.tied;
+  if (level(last)) return null;
+  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won || level(r));
   if (n < STREAK_FROM) return null;
   const count = { n: formatNumber(n) };
   return item('streak', last.won ? t('ticker.winStreak', count) : t('ticker.lossStreak', count));
@@ -162,6 +168,8 @@ function injuryItems(s) {
 // shows estimates, which are not the save's own figures).
 function scorerItem(s) {
   if (!rows(s.players).some(p => p?.games > 0)) return null;
+  const own = otherSport(s)?.ticker?.scorer?.(s); // soccer counts goals: the Standings' own leader
+  if (own !== undefined) return own && item('scorer', t(...own));
   const top = E.leaders(s).ppg;
   return top ? item('scorer', t('ticker.scorer', { name: top.name, value: perGame(top.value) })) : null;
 }

@@ -4861,7 +4861,7 @@ export default {
       cleanSheets: 'Porta inviolata',
     },
     prep: {
-      note: 'Gli esercizi di calcio non sono in questa versione: una sessione pianificata si svolge così com’è, con gli effetti indicati.',
+      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti sulla sua carta.',
       shooting: {
         name: 'Schemi d’attacco',
         desc: 'Prova le azioni che finiscono con un tiro. Fa crescere l’abilità ma costa energia.',
@@ -4870,6 +4870,8 @@ export default {
         name: 'Fase difensiva',
         desc: 'Tenete la linea e pressate insieme. Fa crescere l’abilità e l’intesa della squadra.',
       },
+      filmDesc: 'Toglie {{n}} alla forza di {{opp}} nella prossima partita.',
+      next: 'Prossima sessione',
     },
     award: {
       mvp: 'Giocatore della stagione',
@@ -4892,6 +4894,7 @@ export default {
       xg: 'Gol attesi',
       corners: 'Calci d’angolo',
       fouls: 'Falli',
+      kicks: 'Rig. {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4900,7 +4903,33 @@ export default {
         'La parete delle maglie è del basket, quindi in questa versione il calcio non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
     help: {
-      note: 'Questa guida descrive il gioco del basket. Nel calcio, il Giorno della partita spiega le sue scelte mentre le fai.',
+      figures: 'Numeri',
+      goalDraw:
+        'Una gara di campionato che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
+      weekNote:
+        'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
+      weekCosts:
+        'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
+      squadLead: 'Partono i migliori che possono giocare in ogni posto del tuo modulo.',
+      squadNeed: 'devono poter giocare',
+      squadPick:
+        '«{{button}}», nella Rosa, sceglie di nuovo l’undici dopo un infortunio o una settimana di allenamento. Il modulo lo scegli tu, nel Giorno della partita.',
+      squadForfeit:
+        'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{goals}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
+      matchLead: 'Prepara il piano, dai il calcio d’inizio, poi guida dalla linea laterale.',
+      matchMinutes: 'minuti a partita',
+      matchGolden: 'minuti di golden goal se una gara a eliminazione è in parità',
+      matchSubs:
+        'Per un cambio, apri Panchina, premi un giocatore in campo e poi quello che entra. Si fa alla prossima interruzione.',
+      matchCards:
+        'Il cartellino giallo è un’ammonizione. Un secondo giallo, o un rosso, espelle il giocatore, e la sua squadra continua senza di lui.',
+      figuresLead: 'Che cosa significano i numeri e le sigle.',
+      figuresScale: 'L’OVR, la valutazione della squadra e ogni attributo vanno da 1 a 99.',
+      dataLead: 'Il calendario è reale. I giocatori sono inventati e la tua stagione è una simulazione.',
+      matchPlan:
+        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento della partita.',
+      matchLevel:
+        'Una gara di campionato che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
     },
     table: {
       draw: 'Pareggio',
@@ -4923,6 +4952,35 @@ export default {
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',
+    },
+    gear: {
+      courtshoes: 'Scarpini per terreni duri',
+      speedshoes: 'Scarpini leggeri',
+      shootingsleeve: 'Guanti con grip',
+    },
+    data: {
+      noRoster:
+        'Nel calcio non compare nessun giocatore reale: quelli della tua stagione e delle squadre avversarie sono tutti inventati.',
+      intro:
+        'Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione.',
+      footer:
+        'Salvataggio automatico locale · Giocatori e simulazione fittizi / calendario pubblico con fonti',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrato per i tiri',
+        text: '{{name}} sente che il pallone non gli arriva mai dove può tirare.',
+        o: {
+          plays: 'Costruire gli attacchi intorno a lui',
+        },
+      },
+    },
+    log: {
+      scout: 'Video studiato: la forza dell’avversario cala nella prossima partita.',
+    },
+    ticker: {
+      drew: 'Pari {{h}}–{{a}}',
+      scorer: 'Capocannoniere: {{name}} ({{v}})',
     },
   },
 };

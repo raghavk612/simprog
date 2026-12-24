@@ -11,12 +11,13 @@ import { dropdownHtml, segmentedHtml } from './ui/views/picker.js';
 import { plateHtml, whyHtml, stampHtml, CHECK } from './ui/views/buyPlate.js';
 import { packPreview } from './ui/preview.js';
 import { esc, html } from './ui/html.js';
-import { gearArt, gearStrip } from './gear3d.js';
+import { FRAMES, gearArt, gearStrip } from './gear3d.js';
+import { gearNameKey, otherSport } from './sports/screens.js';
 
 const PICKER_FACE_PX = 30; // the portrait beside a player's name in the "choose player" list
 const MINUS = '−';
 const statName = k => t(k === 'morale' ? 'roster.morale' : `roster.${k}`);
-const itemName = item => t(`gear.items.${item.key}`);
+const itemName = (s, item) => t(gearNameKey(s, item.key)); // a sport may call a piece its own way
 const slotName = slot => t(`gear.slots.${slot}`);
 // A stat as the page shows it: one decimal at most.
 const tidy = n => Math.round(n * 10) / 10;
@@ -40,7 +41,35 @@ function flatArt(item) {
   };
   return `<svg class="gear-art ${item.key}" viewBox="0 0 100 100" aria-hidden="true">${paths[item.slot]}</svg>`;
 }
-const art = item => gearArt(item, flatArt(item));
+// The piece's picture: the 3D one, or where the save's sport draws the piece itself (its entry's `art.own.gear`:
+// soccer's cleats and gloves) that drawing, as a strip of the same turntable frames in which it only leans to each side.
+const ownArt = (s, item) => otherSport(s)?.art?.own?.gear?.[item.key] ?? null;
+const LEAN = 9; // degrees
+const frames = body => {
+  const turn = Array.from(
+    { length: FRAMES },
+    (_, i) =>
+      `<use href="#p" transform="translate(${i * 100} 0) rotate(${(LEAN * Math.sin((2 * Math.PI * i) / FRAMES)).toFixed(1)} 50 50)"/>`,
+  ).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FRAMES * 100} 100" preserveAspectRatio="none"><defs><g id="p">${body}</g></defs>${turn}</svg>`;
+};
+const stripOf = (s, item) => {
+  const own = ownArt(s, item);
+  // (an address inside url('…'): encodeURIComponent leaves the quote as it is)
+  return own
+    ? `data:image/svg+xml,${encodeURIComponent(frames(own)).replace(/'/g, '%27')}`
+    : gearStrip(item.key);
+};
+const art = (s, item) => {
+  const own = ownArt(s, item);
+  return own
+    ? gearArt(
+        item,
+        `<svg class="gear-art" viewBox="0 0 100 100" aria-hidden="true">${own}</svg>`,
+        stripOf(s, item),
+      )
+    : gearArt(item, flatArt(item));
+};
 
 // ---- The shop's filter ----
 
@@ -70,7 +99,7 @@ export function gearCard(s, p, item, blocked = '') {
     key: item.key,
     slot: item.slot,
     cost: item.cost,
-    name: itemName(item),
+    name: itemName(s, item),
     own,
     state: worn ? 'worn' : own ? 'owned' : stopped ? 'blocked' : short ? 'short' : 'open',
     reason: worn ? '' : stopped || (short ? t('gear.needMore', { n: formatNumber(short.n) }) : ''),
@@ -91,8 +120,8 @@ export function gearPreview(s, p, item) {
     then = gearStats(s, p, item.key),
     changed = GEAR_STATS.filter(k => tidy(then[k]) !== tidy(now[k])),
     slots = {
-      [`ghost-${item.slot}`]: `url('${gearStrip(item.key)}')`,
-      [`ghostName-${item.slot}`]: itemName(item),
+      [`ghost-${item.slot}`]: `url('${stripOf(s, item)}')`,
+      [`ghostName-${item.slot}`]: itemName(s, item),
     };
   for (const k of changed) {
     const d = tidy(then[k] - now[k]);
@@ -150,7 +179,7 @@ function cardHtml(s, p, item, blocked) {
         <span class="gear-slot-tag">${slotName(c.slot)}</span>
         ${c.state === 'worn' ? `<span class="gear-on">${CHECK}${t('gear.equipped')}</span>` : ''}
       </div>
-      <div class="gear-display">${art(item)}</div>
+      <div class="gear-display">${art(s, item)}</div>
       <h3>${c.name}</h3>
       <p class="gear-buff">${boostsHtml(item)}</p>
       ${note}
@@ -175,11 +204,11 @@ const statPlateHtml = (k, value, bonus) => html`
 // A slot: its piece with Unequip, or (empty) one button that shows the shop's pieces for it (it is no toggle: the
 // filter's own row says what the shop shows, and changes it back). The ghost over it is the
 // previewed card's piece, shown only while a card is previewed (decoration: the card's own description says it).
-function slotHtml(p, slot, item, blocked) {
+function slotHtml(s, p, slot, item, blocked) {
   const body = item
     ? html`
         <span class="gear-slot-tag">${slotName(slot)}</span>
-        <div class="gear-slot-body">${art(item)}<h3>${itemName(item)}</h3><p class="gear-buff">${boostsHtml(item)}</p></div>
+        <div class="gear-slot-body">${art(s, item)}<h3>${itemName(s, item)}</h3><p class="gear-buff">${boostsHtml(item)}</p></div>
         <button class="secondary small" data-action="gear-remove" data-id="${p.id}" data-slot="${slot}"${blocked ? ' disabled' : ''}>${t('gear.unequip')}</button>`
     : html`
         <button class="gear-slot-pick" data-action="gear-filter" data-filter="${slot}">
@@ -220,7 +249,7 @@ function loadoutHtml(s, p, blocked, avatar) {
         <div class="gear-who"><label for="gear-player" id="gear-player-label">${t('gear.selectPlayer')}</label>${picker}</div>
       </div>
       <div class="gear-stat-strip">${GEAR_STATS.map(k => statPlateHtml(k, stats[k], bonus[k])).join('')}</div>
-      <div class="gear-slots">${GEAR_SLOTS.map(slot => slotHtml(p, slot, gearItem(worn[slot]), blocked)).join('')}</div>
+      <div class="gear-slots">${GEAR_SLOTS.map(slot => slotHtml(s, p, slot, gearItem(worn[slot]), blocked)).join('')}</div>
       ${blocked ? `<p class="notice">${blocked}</p>` : ''}
     </section>`;
 }

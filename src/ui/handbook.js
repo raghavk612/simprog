@@ -15,6 +15,8 @@ import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
 import { currentSport, sportById } from '../sports/index.js';
 import { nameKey } from '../sports/screens.js';
+import { chapterHtml } from './views/sportHelp.js';
+import { statColumns } from './views/sportStats.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
 // … · Legend 84+". Signs and digits only between the names, so the list reads the same in every language.
@@ -34,6 +36,11 @@ function tierList() {
     .join(' · ');
 }
 const bandMin = key => RATING_BANDS.find(band => band.key === key).min;
+const tierWords = () => ({
+  list: tierList(),
+  mid: formatNumber(bandMin('mid')),
+  high: formatNumber(bandMin('high')),
+});
 
 const RULE_TABS = [
   'goal',
@@ -46,9 +53,13 @@ const RULE_TABS = [
   'data',
   'lessons',
 ];
+// A sport with a Help of its own (its registry entry's `help`: soccer's, src/sports/soccer/help.js) has its own topics,
+// drawn by views/sportHelp.js; one it leaves null is the page of that name here. null for basketball and football.
+const ownHelp = () => sportById(currentSport()).help ?? null;
 // Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
 const ruleTabs = () =>
-  sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
+  ownHelp()?.tabs ??
+  (sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS);
 /** How many tabs Help shows for the sport being played (the arrow, Home and End keys step through these:
     keyboard.js); basketball's are all of RULE_TABS. */
 export const ruleTabCount = () => ruleTabs().length;
@@ -93,8 +104,16 @@ export function rules(tab = 0) {
         ${list.map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join('')}
       </div>`;
   const key = name => kbd(esc(keyLabel(keys[name])));
-  const levels = data?.levels || {};
-  const body = [
+  const levels = data?.levels || {},
+    own = ownHelp(),
+    chapter = own?.chapter(TABS[tab], {
+      plan: P,
+      run: state ? stages().run : '',
+      games: Object.values(levels).reduce((a, x) => a + x.games.length, 0),
+      columns: statColumns(sportById(currentSport())),
+      tiers: ['hb.r.tiers', tierWords()],
+    });
+  const page = [
     () =>
       html`
         <p class="rule-lead">${t('hb.c.lead')}</p>
@@ -150,7 +169,7 @@ export function rules(tab = 0) {
         <p>${t('hb.r.forfeit')}</p>
         <p>${t('hb.r.season')}</p>
         <p>${t('hb.r.ovr')}</p>
-        <p>${t('hb.r.tiers', { list: tierList(), mid: formatNumber(bandMin('mid')), high: formatNumber(bandMin('high')) })}</p>`,
+        <p>${t('hb.r.tiers', tierWords())}</p>`,
     () =>
       html`
         <p class="rule-lead">${t('hb.p.lead')}</p>
@@ -200,13 +219,14 @@ export function rules(tab = 0) {
         <h3>${t('hb.l.tips')}</h3>
         <ul class="lesson-list">${lessonRows('tip')}</ul>`,
   ][RULE_BODY.indexOf(TABS[tab])];
-  const name = i => t(`hb.tabs.${TABS[i]}`);
+  const body = chapter ? () => chapterHtml(chapter, { keys, kbd, row, chips }) : page;
+  const name = i => t(own?.tabName(TABS[i]) ?? `hb.tabs.${TABS[i]}`);
   show(
     html`
       <div class="handbook">
         <span class="eyebrow">${tu('rules.kicker')}</span>
         <h1>${t('landing.howTo')}</h1>
-        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
+        ${currentSport() === 'basketball' || own ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
         <div class="rule-tabs">
           ${tabsHtml({
             label: t('hb.tabsAria'),

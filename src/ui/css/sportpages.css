@@ -498,3 +498,24 @@
 .tr-row.tr-level {
   --tr-c: var(--ink-2);
 }
+/* Its minute before a moment, and under the score how a level game went on (soccer: overtime, kicks from the mark) */
+.sr-min {
+  flex: 0 0 2.6em;
+  color: var(--ink-2);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.sr-min + span {
+  flex: 1;
+}
+.sr-after {
+  margin: 4px 0 0;
+  color: var(--score);
+  font-weight: 700;
+}
+/* Kicks from the mark beside a one-line score: a plain mark, not a forfeit's red */
+.gt-tag.gt-kicks {
+  border-color: var(--line-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
