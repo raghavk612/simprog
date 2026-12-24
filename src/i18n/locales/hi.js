@@ -1204,6 +1204,8 @@ export default {
     skipOvertime: 'ओवरटाइम का बाकी हिस्सा {{cost}} टोकन में छोड़ा।',
     forfeit:
       'मैच छोड़ा {{home}}–{{away}}, बनाम {{opp}}। केवल {{n}} खिलाड़ी खेल सकते थे; शुरू करने के लिए {{need}} चाहिए।',
+    kickoff: '{{opp}} के विरुद्ध किकऑफ़।',
+    resultTie: 'ड्रॉ {{home}}–{{away}}, {{opp}} के विरुद्ध।',
   },
   error: {
     title: 'प्रोग्राम लोड नहीं हो सका।',
@@ -1228,6 +1230,7 @@ export default {
     'Prospect unavailable': 'उम्मीदवार उपलब्ध नहीं है',
     'Roster full: release a player before signing.': 'रोस्टर भरा है: अनुबंध से पहले किसी खिलाड़ी को हटाएँ।',
     'Keep at least five players.': 'कम-से-कम पाँच खिलाड़ी रखें।',
+    'Keep at least eleven players.': 'कम-से-कम ग्यारह खिलाड़ी रखें।',
     'Player unavailable': 'खिलाड़ी उपलब्ध नहीं है',
     'One assistant allowed. Dismiss your assistant first.':
       'सिर्फ़ एक सहायक की अनुमति है। पहले अपने सहायक को हटाएँ।',
@@ -1945,6 +1948,7 @@ export default {
     contrast: 'हाई कॉन्ट्रास्ट',
     bigText: 'बड़ा टेक्स्ट',
     clockIdle: 'शुरू करने के लिए दबाएँ',
+    basketballOnly: 'निर्णायक डेमो बास्केटबॉल का सीज़न है: इसे खोलने के लिए खेल को बास्केटबॉल पर बदलें।',
   },
   report: {
     kicker: 'सीज़न रिपोर्ट कार्ड',
@@ -3308,6 +3312,30 @@ export default {
       punt: '{{n}} गज का पंट',
       kick: '{{n}} गज की किक',
       flag: 'फ़्लैग',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'अंतिम 16 का दौर',
+      quarter: 'क्वार्टर फ़ाइनल',
+      semi: 'सेमीफ़ाइनल',
+      final: 'चैंपियनशिप मैच',
+    },
+    game: {
+      matchup: '{{team}} बनाम {{opp}}',
+      home: 'घरेलू मैच',
+      away: 'बाहरी मैच',
+      neutral: 'तटस्थ मैदान',
+      ratings: 'टीम रेटिंग {{own}} · विरोधी की रेटिंग {{opp}}',
+      play: 'मैच खेलें',
+      note: 'इससे पूरा मैच एक साथ खेला जाता है। लाइव मैच का दृश्य अभी बन रहा है।',
+      short:
+        'केवल {{n}} खिलाड़ी खेल सकते हैं और टीम को {{need}} चाहिए: अभी खेलने पर मैच छोड़ा हुआ माना जाएगा।',
+      last: 'पिछला मैच',
+      final: 'अंतिम स्कोर: {{team}} {{us}}, {{opp}} {{them}}',
+      forfeited: '{{opp}} के विरुद्ध मैच छोड़ा: खेलने योग्य खिलाड़ी बहुत कम थे।',
+      over: 'सीज़न समाप्त हो गया है।',
+      record: 'रिकॉर्ड {{wins}}–{{losses}}',
     },
   },
 };

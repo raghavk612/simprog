@@ -81,7 +81,7 @@ export const reasonText = result =>
     ? t('result.forfeitWhy', {
         n: result.forfeit.eligible,
         of: forfeitRoster(result.forfeit),
-        need: MIN_PLAYERS,
+        need: result.forfeit.need ?? MIN_PLAYERS, // another sport's carries its own (src/sports/season.js)
         opp: result.opponent,
       })
     : result.why

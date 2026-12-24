@@ -26,7 +26,7 @@ import { tryoutsHtml, tryoutCards, tryoutCardHtml } from '../views/tryouts.js';
 // beat (shopFit.js), so "would he start?" is answered here.
 const CREST = `<img src="${LOGO_WHITE}" alt="" decoding="async">`;
 export function recruit() {
-  const full = state.players.length >= E.ROSTER_MAX;
+  const full = state.players.length >= E.rosterMax(state);
   return html`
     ${header(t('nav.recruit'), t('recruit.intro'))}
     <div class="toolbar">

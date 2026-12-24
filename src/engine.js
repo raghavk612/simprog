@@ -60,12 +60,24 @@ export const GPA_LINE = 2;
 export const MIN_PLAYERS = 5;
 export const FORFEIT_SCORE = { home: 0, away: 2 };
 export const eligible = p => p.gpa >= GPA_LINE && p.injury === 0 && p.energy >= 15;
+/* Another sport's roster limits, by its id: the most its roster carries and the fewest a coach may keep. Its season
+   layer sets them as it loads (src/sports/football/season.js); a basketball save (no `sport`) keeps ROSTER_MAX and
+   MIN_PLAYERS. recruit, addWalkOn and release read them, and so do the inbox's walk-ons and the Tryouts page. */
+const SPORT_ROSTERS = new Map();
+export function setSportRoster(sport, { rosterMax, minPlayers }) {
+  SPORT_ROSTERS.set(sport, Object.freeze({ rosterMax, minPlayers }));
+}
+const sportRoster = s => (s?.sport && s.sport !== 'basketball' ? SPORT_ROSTERS.get(s.sport) : undefined);
+export const rosterMax = s => sportRoster(s)?.rosterMax ?? ROSTER_MAX;
+export const rosterMin = s => sportRoster(s)?.minPlayers ?? MIN_PLAYERS;
+/* What release says at the team's minimum, in words en.errors translates. */
+const KEEP_AT_LEAST = { 5: 'Keep at least five players.', 11: 'Keep at least eleven players.' };
 /* How many players the team had when a game was forfeited: `f` is the result's `forfeit` record. */
 export const forfeitRoster = f => f.eligible + f.gpa + f.injured + f.tired;
 /* What a result does off the floor, for a played game and a forfeit alike: the crowd (never under FANS.floor), the
    locker room's morale, and the energy a player gets back in a game he sits out. */
 export const FANS = { floor: 40, win: 80, loss: -15 };
-const WIN_MORALE = 4,
+export const WIN_MORALE = 4,
   LOSS_MORALE = -3,
   BENCH_REST = 12;
 /* Display names for the three difficulty keys. Keys stay the same so existing saves still load. */
@@ -408,7 +420,7 @@ export function train(s, type, id = 'all', opts = {}) {
 export function recruit(s, id) {
   const p = s.pool.find(p => p.id === +id);
   if (!p) throw Error('Prospect unavailable');
-  if (s.players.length >= ROSTER_MAX) throw Error('Roster full: release a player before signing.');
+  if (s.players.length >= rosterMax(s)) throw Error('Roster full: release a player before signing.');
   spend(s, p.cost, false);
   s.players.push({ ...p, ...prospectTraits(s.seed, p.id) });
   s.pool = s.pool.filter(x => x.id !== p.id);
@@ -427,7 +439,8 @@ export function scoutProspect(s, id) {
 }
 export function release(s, id) {
   open(s);
-  if (s.players.length <= 5) throw Error('Keep at least five players.');
+  const keep = rosterMin(s);
+  if (s.players.length <= keep) throw Error(KEEP_AT_LEAST[keep] ?? `Keep at least ${keep} players.`);
   const p = s.players.find(p => p.id === +id);
   if (!p) throw Error('Player unavailable');
   s.players = s.players.filter(x => x.id !== p.id);
@@ -549,6 +562,7 @@ export function unequipGear(s, id, slot) {
   log(s, `Returned ${key} to team inventory.`, 'gearRemove', { item: key });
 }
 export function autoLineup(s) {
+  if (s.sport && s.sport !== 'basketball') return; // another sport's depth chart is its season layer's (src/sports)
   open(s);
   const list = s.players
     .filter(eligible)
@@ -565,7 +579,7 @@ export function autoLineup(s) {
 /* A fictional walk-on or transfer joins the roster (up to 15). Ids 110 and up never clash with the tryout pool (100–105). */
 export function addWalkOn(s, name, skill = 62) {
   if (typeof name !== 'string' || !name.trim() || name.length > 36) throw Error('Choose a player');
-  if (s.players.length >= ROSTER_MAX) throw Error('Roster full: release a player before signing.');
+  if (s.players.length >= rosterMax(s)) throw Error('Roster full: release a player before signing.');
   let id = 110;
   while (s.players.some(p => p.id === id) || s.pool.some(p => p.id === id)) id++;
   const used = new Set(s.players.map(p => p.number));
@@ -698,6 +712,7 @@ export function setStarter(s, id, on) {
 }
 /* Who in the rotation cannot play, and why: the reason is 'injured', 'gpa' or 'tired' (the first that applies). */
 export function lineupIssues(s) {
+  if (s.sport && s.sport !== 'basketball') return []; // another sport fills its own lineup at kickoff (src/sports)
   return s.players
     .filter(p => (p.starter || p.minutes > 0) && !eligible(p))
     .map(p => ({ id: p.id, name: p.name, reason: p.injury > 0 ? 'injured' : p.gpa < 2 ? 'gpa' : 'tired' }));
@@ -748,6 +763,7 @@ export function demoSeason(data) {
   return start(1);
 }
 export function validateLineup(s) {
+  if (s.sport && s.sport !== 'basketball') return true; // another sport's lineup rules are its own (src/sports)
   const active = s.players.filter(p => p.minutes > 0);
   if (s.players.filter(p => p.starter).length !== 5) throw Error('Select exactly five starters.');
   if (s.players.some(p => p.starter && p.minutes === 0)) throw Error('Each starter needs playing time.');
@@ -1926,7 +1942,7 @@ function finish(s) {
 }
 /* A player's end-of-week marks, a week a point: skill, form and GPA (the grade watch reads the last two GPAs). */
 const WEEK_MARKS = 40;
-function weekMarks(p) {
+export function weekMarks(p) {
   p.hist = [...(p.hist || []), Math.round(p.skill * 10) / 10].slice(-WEEK_MARKS);
   p.form = [...(p.form || []), Math.round((p.energy + p.morale) / 2)].slice(-WEEK_MARKS);
   p.grades = [...(p.grades || []), Math.round(p.gpa * 1000) / 1000].slice(-WEEK_MARKS);
@@ -1975,7 +1991,7 @@ function forfeit(s, short) {
 }
 /* The week ends on a result: the run ends on an elimination loss or a qualifying target missed, the season on its last
    game; then the next week's preparation opens. */
-function closeWeek(s, result, won) {
+export function closeWeek(s, result, won) {
   const plan = seasonPlan(s);
   if ((s.week >= plan.cut && !won) || (s.week === plan.cut - 1 && s.wins < plan.need)) {
     s.finished = true;
@@ -2001,7 +2017,7 @@ function closeWeek(s, result, won) {
     if (fresh.length) result.kits = fresh;
   }
 }
-function updateStandings(s, opponent, won) {
+export function updateStandings(s, opponent, won) {
   s.standings ??= Object.fromEntries(
     ['Lake Washington', ...new Set(s.schedule.map(g => g.opponent))].map(name => [
       name,
@@ -2633,11 +2649,12 @@ export function validSave(s) {
   );
 }
 
-/* Season export (B14): no indentation, and each finished game keeps only the 5 defining plays the result card can show (play-by-play events dominate the size). The save is not modified; the output still passes validSave. */
+/* Season export (B14): no indentation, and each finished game keeps only the 5 defining plays the result card can show (play-by-play events dominate the size). The save is not modified; the output still passes validSave. The game being played keeps all of its events: basketball's in s.match.events, another sport's in its engine's match, s.match.m.events (src/sports). */
 export const EXPORT_EVENTS = 5;
 export function exportJson(s) {
+  const live = s.match ? [s.match.events, s.match.m?.events] : [];
   return JSON.stringify(s, (k, v) =>
-    k === 'events' && Array.isArray(v) && v.length > EXPORT_EVENTS && !(s.match && v === s.match.events)
+    k === 'events' && Array.isArray(v) && v.length > EXPORT_EVENTS && !live.includes(v)
       ? v.slice(-EXPORT_EVENTS)
       : v,
   );

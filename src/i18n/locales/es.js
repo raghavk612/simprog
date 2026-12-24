@@ -1224,6 +1224,8 @@ export default {
     skipOvertime: 'Saltaste el resto de la prórroga por {{cost}} fichas.',
     forfeit:
       'INCOMPARECENCIA {{home}}–{{away}} contra {{opp}}. Solo {{n}} jugadores podían jugar; un equipo necesita {{need}} para empezar.',
+    kickoff: 'Saque inicial contra {{opp}}.',
+    resultTie: 'EMPATE {{home}}–{{away}} contra {{opp}}.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -1249,6 +1251,7 @@ export default {
     'Roster full: release a player before signing.':
       'Plantilla completa: da de baja a un jugador antes de fichar.',
     'Keep at least five players.': 'Mantén al menos cinco jugadores.',
+    'Keep at least eleven players.': 'Mantén al menos once jugadores.',
     'Player unavailable': 'Jugador no disponible',
     'One assistant allowed. Dismiss your assistant first.':
       'Solo se permite un asistente. Despide primero a tu asistente.',
@@ -1988,6 +1991,8 @@ export default {
     contrast: 'Alto contraste',
     bigText: 'Texto más grande',
     clockIdle: 'pulsa para empezar',
+    basketballOnly:
+      'La demo para jueces es una temporada de baloncesto: cambia el deporte a baloncesto para abrirla.',
   },
   report: {
     kicker: 'Boletín de la temporada',
@@ -3359,6 +3364,30 @@ export default {
       punt: 'Despeje de {{n}} yd',
       kick: 'Patada de {{n}} yd',
       flag: 'Pañuelo',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'Octavos de final',
+      quarter: 'Cuartos de final',
+      semi: 'Semifinal',
+      final: 'Final del campeonato',
+    },
+    game: {
+      matchup: '{{team}} contra {{opp}}',
+      home: 'Partido en casa',
+      away: 'Partido fuera de casa',
+      neutral: 'Campo neutral',
+      ratings: 'Valoración del equipo {{own}} · valoración del rival {{opp}}',
+      play: 'Jugar el partido',
+      note: 'Esto juega el partido entero de una vez. La vista del partido en directo aún se está construyendo.',
+      short:
+        'Solo {{n}} jugadores pueden jugar y un equipo necesita {{need}}: jugar ahora da el partido por perdido.',
+      last: 'Último partido',
+      final: 'Final: {{team}} {{us}}, {{opp}} {{them}}',
+      forfeited: 'Incomparecencia contra {{opp}}: no había suficientes jugadores disponibles.',
+      over: 'La temporada ha terminado.',
+      record: 'Balance {{wins}}–{{losses}}',
     },
   },
 };

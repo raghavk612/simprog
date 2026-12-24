@@ -1049,6 +1049,8 @@ export default {
     skipOvertime: 'Skipped the rest of overtime for {{cost}} tokens.',
     forfeit:
       'FORFEIT {{home}}–{{away}} vs {{opp}}. Only {{n}} players could play; a team needs {{need}} to start.',
+    kickoff: 'Kickoff vs {{opp}}.',
+    resultTie: 'DRAW {{home}}–{{away}} vs {{opp}}.',
   },
   error: {
     title: 'The program could not load.',
@@ -1075,6 +1077,7 @@ export default {
     'Prospect unavailable': 'Prospect unavailable',
     'Roster full: release a player before signing.': 'Roster full: release a player before signing.',
     'Keep at least five players.': 'Keep at least five players.',
+    'Keep at least eleven players.': 'Keep at least eleven players.',
     'Player unavailable': 'Player unavailable',
     'One assistant allowed. Dismiss your assistant first.':
       'One assistant allowed. Dismiss your assistant first.',
@@ -1793,6 +1796,7 @@ export default {
     contrast: 'High contrast',
     bigText: 'Larger text',
     clockIdle: 'press to start',
+    basketballOnly: 'The judge demo is a basketball season: switch the sport to basketball to open it.',
   },
   report: {
     kicker: 'Season report card',
@@ -3139,6 +3143,29 @@ export default {
       punt: '{{n}}-yd punt',
       kick: '{{n}}-yd kick',
       flag: 'Flag',
+    },
+  },
+  sportSeason: {
+    round: {
+      round16: 'Round of 16',
+      quarter: 'Quarterfinal',
+      semi: 'Semifinal',
+      final: 'Championship game',
+    },
+    game: {
+      matchup: '{{team}} vs {{opp}}',
+      home: 'Home game',
+      away: 'Away game',
+      neutral: 'Neutral field',
+      ratings: 'Team rating {{own}} · opponent rating {{opp}}',
+      play: 'Play the game',
+      note: 'This plays the whole game at once. The live game view is still being built.',
+      short: 'Only {{n}} players may play and a team needs {{need}}: playing now forfeits the game.',
+      last: 'Last game',
+      final: 'Final: {{team}} {{us}}, {{opp}} {{them}}',
+      forfeited: 'Forfeit against {{opp}}: too few players could play.',
+      over: 'The season is over.',
+      record: 'Record {{wins}}–{{losses}}',
     },
   },
 };

@@ -25,7 +25,7 @@ const PORTRAIT_PX = 104; // the portrait's drawn size; card.css fits it to the c
 // A plate that cannot be pressed has a reason: Sign's is always shown; Scout's only where it says something Sign's
 // does not (when Sign's line already counts the tokens, Scout's says only how many it is short of).
 export function tryoutCards(s, blocked = '') {
-  const full = s.players.length >= E.ROSTER_MAX,
+  const full = s.players.length >= E.rosterMax(s),
     weak = teamNeeds(s)?.rating.key;
   return s.pool.map(p => {
     const r = E.ratings(p),

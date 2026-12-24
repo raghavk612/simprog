@@ -1,5 +1,7 @@
 // KANGS · Road to the Championship. This file starts the app and connects the page's events to the code in src/ui/.
 // src/ui/README.md says where everything lives.
+// first of all: the new sports register before anything reads which sport is being played (src/sports/register.js)
+import './sports/register.js';
 import './style.css';
 import './theme.css';
 import './ui/css/game.css';
@@ -97,6 +99,7 @@ import { onPanelKey } from './ui/screens/hub.js';
 import { onTitleKey } from './ui/titlePad.js';
 import { loadSportData, onSportKey } from './ui/sport.js';
 import { currentSport } from './sports/index.js';
+import './sports/pages.js';
 import { pollSnapshot } from './sports/poll.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {

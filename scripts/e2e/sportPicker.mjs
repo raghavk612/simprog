@@ -131,9 +131,10 @@ export const scenarios = [
         `three cards, real buttons with icons (${JSON.stringify(cards)})`,
       );
       h.check(cards[0].now && !cards[0].off, 'basketball is marked as the sport being played');
+      h.check(!cards[1].off && !cards[1].now, 'football is ready to play (its season layer has registered)');
       h.check(
-        cards.slice(1).every(c => c.off && /coming in this build/i.test(c.why)),
-        'football and soccer are off, with "Coming in this build" beside them',
+        cards[2].off && /coming in this build/i.test(cards[2].why),
+        'soccer is off, with "Coming in this build" beside it',
       );
       h.check((await focusNow(page)) === 'basketball', 'the sport being played has focus');
 
@@ -178,10 +179,10 @@ export const scenarios = [
     run: async (page, h) => {
       const before = await stored(page);
       h.check(await openPicker(page), 'the dialog opens');
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('End');
       await page.keyboard.press('Enter');
       const note = await noteSaid(page);
-      h.check(/football is coming in this build/i.test(note), `Enter on football says why (${note})`);
+      h.check(/soccer is coming in this build/i.test(note), `Enter on soccer says why (${note})`);
       h.check(await dialogOpen(page), 'and the dialog stays open');
       await pressCard(page, 'soccer');
       const note2 = await noteSaid(page);
@@ -198,6 +199,96 @@ export const scenarios = [
       h.check(
         !!(await page.$('#app .tt-menu [data-action="continue"]')),
         'Continue is still there for the same season',
+      );
+    },
+  },
+  {
+    name: 'sportPicker: picking football makes it the sport, with its own season; basketball’s comes back as it was left',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const before = await stored(page);
+      h.check(await openPicker(page), 'the dialog opens');
+      await pressCard(page, 'football');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+      const during = await stored(page);
+      h.check(during.sport === 'football', `football is remembered (${during.sport})`);
+      // the open season is saved under basketball's key as the sport changes: the same season, written again
+      const brief = text => {
+        const s = JSON.parse(text);
+        return JSON.stringify([
+          s.sport,
+          s.coach,
+          s.seed,
+          s.week,
+          s.wins,
+          s.losses,
+          s.tokens,
+          s.results.length,
+        ]);
+      };
+      h.check(
+        brief(during.save) === brief(before.save),
+        `the basketball season is kept (${brief(during.save)})`,
+      );
+      h.check(
+        !(await page.$('#app .tt-menu [data-action="continue"]')),
+        'there is no football season yet: nothing to continue',
+      );
+      h.check(await openPicker(page), 'the dialog opens again');
+      await pressCard(page, 'basketball');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/basketball/i.test(await tag(page)), 'back to basketball');
+      h.check((await stored(page)).save === during.save, 'with the season as it was left');
+      h.check(!!(await page.$('#app .tt-menu [data-action="continue"]')), 'and Continue is there for it');
+    },
+  },
+  {
+    name: 'sportPicker: the judge demo on the football title says it is basketball’s and changes nothing',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      h.check(await openPicker(page), 'the dialog opens');
+      await pressCard(page, 'football');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+      const keys = () => page.evaluate(() => Object.keys(localStorage).sort().join());
+      const before = await keys();
+      await page.click('#app [data-action="demo-start"]');
+      const said = await page
+        .waitForFunction(() => document.querySelector('#toast .toast-card')?.textContent, null, {
+          timeout: 4000,
+        })
+        .then(r => r.jsonValue())
+        .catch(() => '');
+      h.check(
+        /basketball/i.test(said),
+        `a toast says the demo is basketball’s (${said.replace(/\s+/g, ' ')})`,
+      );
+      h.check(!/can.t do that/i.test(said), 'and it is no error');
+      h.check(
+        await page.evaluate(
+          () => document.body.dataset.view === 'landing' && !document.querySelector('.demo-guide'),
+        ),
+        'the title stays, with no demo guide',
+      );
+      h.check((await keys()) === before, `nothing is written (${await keys()})`);
+      h.check(/football/i.test(await tag(page)), 'and football is still the sport');
+      // a football season started now is saved under its own key, not the demo's
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.fill('#app #coach', 'After the demo');
+      await page.click('#app #start-form button[type="submit"]');
+      await page.waitForFunction(() => document.body.dataset.view !== 'landing', null, { timeout: 8000 });
+      const saved = await page.evaluate(() => ({
+        football: JSON.parse(localStorage.getItem('kangs-football-season-v1') ?? 'null')?.coach ?? null,
+        demo: localStorage.getItem('kangs-demo-season-v1') !== null,
+      }));
+      h.check(
+        saved.football === 'After the demo' && !saved.demo,
+        `the new season is saved as football’s (${JSON.stringify(saved)})`,
       );
     },
   },
@@ -228,9 +319,9 @@ export const scenarios = [
       );
       const tiny = await h.targets('#modal');
       h.check(tiny.length === 0, `every control in the dialog is big enough (${tiny.join('; ')})`);
-      await pressCard(page, 'football', true);
+      await pressCard(page, 'soccer', true);
       const note = await noteSaid(page);
-      h.check(/coming in this build/i.test(note), `a tap on football says why (${note})`);
+      h.check(/coming in this build/i.test(note), `a tap on soccer says why (${note})`);
     },
   },
   {
@@ -297,12 +388,11 @@ export const scenarios = [
       h.check((await focusNow(page)) === 'basketball', 'with the sport being played focused');
       await pad('down');
       h.check((await focusNow(page)) === 'football', 'the d-pad walks the cards');
+      await pad('down');
+      h.check((await focusNow(page)) === 'soccer', 'down to the last one, which is not ready');
       await pad('a');
       const note = await noteSaid(page);
-      h.check(
-        /football is coming in this build/i.test(note),
-        `A presses it and the dialog says why (${note})`,
-      );
+      h.check(/soccer is coming in this build/i.test(note), `A presses it and the dialog says why (${note})`);
       await pad('view');
       h.check(await dialogOpen(page), 'View over the open dialog does nothing');
       await pad('b');
@@ -351,13 +441,13 @@ export const scenarios = [
         `hovering soccer leaves its edge as it was, not lit like a playable card (${rest.line} → ${hovered.line}, gold ${score.trim()})`,
       );
       await page.mouse.move(2, 2);
-      await page.keyboard.press('ArrowRight'); // football, off, focused by the keys
+      await page.keyboard.press('End'); // soccer, off, focused by the keys
       await h.idle();
-      const off = await edge('football');
+      const off = await edge('soccer');
       h.check(off.style === 'dashed', `the focused card that is off keeps its dashed edge (${off.style})`);
       h.check(off.line !== off.fill, `drawn in a colour of its own on the fill (${off.line} on ${off.fill})`);
       h.check(off.icon < 1, `and its icon stays quiet (${off.icon})`);
-      await page.keyboard.press('ArrowLeft'); // basketball, ready
+      await page.keyboard.press('Home'); // basketball, ready
       await h.idle();
       const on = await edge('basketball');
       h.check(
@@ -388,10 +478,10 @@ export const scenarios = [
         await page.waitForFunction(() => window.__said.at(-1), null, { timeout: 4000 }).catch(() => null);
         return page.evaluate(() => window.__said.splice(0));
       };
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('End');
       const first = await heard(() => page.keyboard.press('Enter'));
       h.check(
-        /football is coming in this build/i.test(first.at(-1) ?? ''),
+        /soccer is coming in this build/i.test(first.at(-1) ?? ''),
         `the first press says why (${first})`,
       );
       const again = await heard(() => page.keyboard.press('Enter'));

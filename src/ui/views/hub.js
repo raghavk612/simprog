@@ -45,7 +45,7 @@ function teamLine(s) {
   const bad = E.lineupIssues(s);
   if (bad.length) return sentence(issueText(bad));
   const starters = s.players.filter(p => p.starter).length,
-    players = t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.ROSTER_MAX) });
+    players = t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.rosterMax(s)) });
   return `${players} · ${counted('home.line.starters', starters, { n: formatNumber(starters) })}`;
 }
 // Season: the record, then the game ("Game 7 of 17"), the final run's stage once it starts, or that it is over.

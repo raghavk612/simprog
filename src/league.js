@@ -26,10 +26,27 @@ export function leagueRound(names, week, opponent, won) {
 const emptyTable = names => Object.fromEntries(names.map(name => [name, { name, w: 0, l: 0 }]));
 const copyTable = table => Object.fromEntries(Object.entries(table).map(([k, row]) => [k, { ...row }]));
 
+// One game of a round into the replayed table and the schools' games. A draw (only another sport's result is ever
+// `tied`: src/sports/season.js) is a game in `t` for both schools and null in their games.
+function addGame(table, played, [winner, loser], drawn) {
+  if (drawn) {
+    for (const n of [winner, loser]) {
+      table[n].t = (table[n].t || 0) + 1;
+      played[n].push(null);
+    }
+    return;
+  }
+  table[winner].w++;
+  table[loser].l++;
+  played[winner].push(true);
+  played[loser].push(false);
+}
+
 // The season's rounds replayed from the results: { games, before }, or null where there is nothing to replay (no
 // standings, or a result against a school outside them).
-//   games   school → its games in order, true for a win. Only for a school whose replayed record is the one the save
-//           holds: a save whose standings were made another way (an older version, an edited file) gets none for it.
+//   games   school → its games in order, true for a win (null for a draw). Only for a school whose replayed record is
+//           the one the save holds: a save whose standings were made another way (an older version, an edited file)
+//           gets none for it.
 //   before  the table as it stood before the last round (same shape as s.standings), or null before any game and
 //           where any school's record differs, since a place a week ago is only true if the whole table is.
 export function leagueHistory(s) {
@@ -42,14 +59,13 @@ export function leagueHistory(s) {
   let before = null;
   results.forEach((r, week) => {
     if (week === results.length - 1) before = copyTable(table);
-    for (const [winner, loser] of leagueRound(names, week, r.opponent, !!r.won)) {
-      table[winner].w++;
-      table[loser].l++;
-      played[winner].push(true);
-      played[loser].push(false);
-    }
+    for (const pair of leagueRound(names, week, r.opponent, !!r.won))
+      addGame(table, played, pair, !!r.tied && pair.includes(YOU));
   });
-  const exact = n => table[n].w === s.standings[n].w && table[n].l === s.standings[n].l;
+  const exact = n =>
+    table[n].w === s.standings[n].w &&
+    table[n].l === s.standings[n].l &&
+    (table[n].t || 0) === (s.standings[n].t || 0);
   return {
     games: Object.fromEntries(names.filter(exact).map(n => [n, played[n]])),
     before: names.every(exact) ? before : null,
