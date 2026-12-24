@@ -18,7 +18,7 @@ const pct = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
 const within = (value, lo, hi, what) =>
   assert.ok(value >= lo && value <= hi, `${what}: ${value.toFixed(2)} (wanted ${lo}–${hi})`);
 
-test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (wanted 17–30 and 110–150)', t => {
+test('2,000 games between equal teams: 21.8 points a team and 135 snaps a game (wanted 17–30 and 110–150)', t => {
   const N = 2000,
     sum = { points: 0, snaps: 0, margin: 0, margin2: 0, home: 0, overtime: 0, top: 0 },
     team = { rushAtt: 0, rushYds: 0, passAtt: 0, passCmp: 0, passYds: 0, interceptions: 0, sacked: 0 },
@@ -105,7 +105,7 @@ test('2,000 games between equal teams: 22.5 points a team and 132 snaps a game (
   }
 });
 
-test('a team rated 10 better wins 74% of 2,000 games (wanted at least 65%)', t => {
+test('a team rated 10 better wins 75% of 2,000 games (wanted at least 65%)', t => {
   const N = 1000;
   let wins = 0,
     margin = 0;
@@ -127,7 +127,7 @@ test('a team rated 10 better wins 74% of 2,000 games (wanted at least 65%)', t =
   );
 });
 
-test('upsets stay believable: a team rated 15 below wins 16% of 1,000 meetings (wanted 10–25%)', t => {
+test('upsets stay believable: a team rated 15 below wins 14.5% of 1,000 meetings (wanted 10–25%)', t => {
   const N = 500;
   let upsets = 0;
   for (let seed = 1; seed <= N; seed++)
@@ -137,7 +137,7 @@ test('upsets stay believable: a team rated 15 below wins 16% of 1,000 meetings (
   within(upsets / (2 * N), 0.1, 0.25, 'the weaker team wins');
 });
 
-test('what the ball is worth: a drive from the own 25 scores 1.6 points, from midfield 2.6, from the 10 5.3', t => {
+test('what the ball is worth: a drive from the own 25 scores 1.5 points, from midfield 2.5, from the 10 5.1', t => {
   const pairs = Array.from({ length: 40 }, (_, i) => ({
       home: F.makeOpponent('Lake Washington', 70, i * 2 + 1),
       away: F.makeOpponent('Juanita', 70, i * 2 + 2),

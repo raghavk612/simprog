@@ -84,7 +84,7 @@ test('every tactic in the table can be set, and every game plan shares out every
   }
 });
 
-test('blitz: sacks on 10.7% of dropbacks (base 5.8%), 5.3 gains of 20+ allowed a game (base 4.5), fewer runs break', t => {
+test('blitz: sacks on 10.4% of dropbacks (base 6.1%), 5.1 gains of 20+ allowed a game (base 4.1), fewer runs break', t => {
   const blitz = measure({ defense: 'blitz' }),
     sack = c => rate(c.sacks, c.dropbacks),
     big = c => c.big / c.games,
@@ -97,7 +97,7 @@ test('blitz: sacks on 10.7% of dropbacks (base 5.8%), 5.3 gains of 20+ allowed a
   assert.ok(broke(blitz) < broke(base) - 0.02);
 });
 
-test('zone: deep passes caught 28% (base 36%), short ones 73% (base 67%), 3.8 gains of 20+ a game (base 4.5)', t => {
+test('zone: deep passes caught 24% (base 28%), short ones 65% (base 59%), 3.5 gains of 20+ a game (base 4.1)', t => {
   const zone = measure({ defense: 'zone' }),
     deep = c => rate(c.deepCaught, c.deep),
     short = c => rate(c.shortCaught, c.short);
@@ -109,7 +109,7 @@ test('zone: deep passes caught 28% (base 36%), short ones 73% (base 67%), 3.8 ga
   assert.ok(zone.big / zone.games < base.big / base.games - 0.3);
 });
 
-test('prevent: deep passes caught 20% (base 36%), 3.6 gains of 20+ a game (base 4.5), but 24.9 points allowed (base 23.5)', t => {
+test('prevent: deep passes caught 14% (base 28%), 3.1 gains of 20+ a game (base 4.1), but 23.9 points allowed (base 21.0)', t => {
   const prevent = measure({ defense: 'prevent' }),
     deep = c => rate(c.deepCaught, c.deep),
     short = c => rate(c.shortCaught, c.short),
@@ -123,7 +123,7 @@ test('prevent: deep passes caught 20% (base 36%), 3.6 gains of 20+ a game (base 
   assert.ok(allowed(prevent) > allowed(base) + 1, 'so it is no way to play a whole game');
 });
 
-test('fourth down: conservative goes for it 13%, balanced 21%, aggressive 33% of the time', t => {
+test('fourth down: conservative goes for it 14%, balanced 21.5%, aggressive 31% of the time', t => {
   const go = policy => {
       const c = policy === 'balanced' ? base : measure({ fourth: policy });
       return rate(c.go, c.fourth);
@@ -133,7 +133,7 @@ test('fourth down: conservative goes for it 13%, balanced 21%, aggressive 33% of
   assert.ok(low < mid - 0.05 && mid < high - 0.05);
 });
 
-test('fourth down from midfield: a drive scores 2.55 points conservative, 2.83 aggressive (6,000 drives each)', t => {
+test('fourth down from midfield: a drive scores 2.53 points conservative, 2.77 aggressive (6,000 drives each)', t => {
   const N = 6000,
     pairs = Array.from({ length: 50 }, (_, i) => teams(i + 1)),
     drive = policy => {
@@ -182,7 +182,7 @@ test('game plans: ground runs most, air throws most, vertical throws deep most',
   }
 });
 
-test('tempo: hurry snaps every 12 s, milk every 32 s (auto 22 s); hurry tires the players', t => {
+test('tempo: hurry snaps every 11.5 s, milk every 30 s (auto 21.5 s); hurry tires the players', t => {
   const per = c => c.seconds / c.snaps,
     hurry = measure({ tempo: 'hurry' }, 200),
     milk = measure({ tempo: 'milk' }, 200);

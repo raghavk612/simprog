@@ -30,7 +30,7 @@ export function creditTeam(m, side, changes) {
    average possession, so the ball at the own 30 is worth nothing extra and at the opponent's 10 about three
    points; a try is worth `try`). `sigma` is fitted to this engine's own games so that the number is honest (of
    the moments it says 75%, the team wins three in four); it is wider than the spread of final margins between
-   equal teams (13.5) because a team behind hurries and throws while a team ahead runs the clock. All of it is
+   equal teams (14.8) because a team behind hurries and throws while a team ahead runs the clock. All of it is
    checked in tests/football.realism.test.js. */
 export const WP = {
   sigma: 16,
