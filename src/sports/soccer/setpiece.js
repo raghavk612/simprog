@@ -2,14 +2,14 @@
 // clearance, or the attack going on.
 import { random } from '../../engine.js';
 import { RULES } from './rules.js';
-import { zoneAt } from './grid.js';
+import { zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry } from './xg.js';
 import { edge } from './sectors.js';
 import { levels } from './players.js';
-import { WEIGHTS, pickSlot, pickRole, playerAt, keeperOf, point } from './cast.js';
+import { WEIGHTS, pickSomeone, pickRole, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { shoot } from './shot.js';
-import { openPlay } from './attack.js';
+import { PLAY, openPlay, looseAt } from './attack.js';
 
 /* `win`: how often the attacking team gets to a ball swung into the area first, and what a whole edge of its
    central attack over the central defence adds; `header`: the share of those met with the head, and by whom (`target`). What becomes of
@@ -41,7 +41,7 @@ const ids = (...players) => players.filter(Boolean).map(p => p.id);
 /* A ball swung into the area from (x, y): a header or a shot for the attacking team, or the defence deals with it. */
 function delivery(m, c, from, x, y, action) {
   const { att, def } = c,
-    taker = pickSlot(m, att, 72, y, TAKER),
+    taker = pickSomeone(m, att, 72, y, TAKER),
     dest = { x: Math.round((88 + 8 * random(m)) * 10) / 10, y: Math.round((38 + 24 * random(m)) * 10) / 10 },
     path = [point(x, y, 0, action), point(dest.x, dest.y, SET.flight, 'pass')],
     won = random(m) < SET.win + SET.edge * edge(att.sectors.att[1], def.sectors.def[1]),
@@ -77,15 +77,16 @@ function delivery(m, c, from, x, y, action) {
       stem: 'claim',
       params: { name: keeper.name },
       players: ids(keeper, kicker),
+      next: { side: def.side, kind: 'restart', zone: mirror(a.zone) }, // the keeper has it
     };
   }
-  const who = playerAt(def, pickSlot(m, def, dest.x, dest.y, WEIGHTS.head, true)),
+  const who = playerAt(def, pickSomeone(m, def, dest.x, dest.y, WEIGHTS.head, true)),
     behind = random(m) < SET.clearBehind;
   path[1].a = 'clear';
   path.push(
     behind
       ? point(100, dest.y < 50 ? 12 : 88, SET.flight + 1.2, 'out')
-      : point(dest.x - 24, dest.y + (dest.y < 50 ? 12 : -12), SET.flight + 1.8, 'loose'),
+      : point(dest.x - PLAY.clearance, dest.y + (dest.y < 50 ? 12 : -12), SET.flight + 1.8, 'loose'),
   );
   credit(m, def.side, who, { clearances: 1 });
   if (behind) creditTeam(m, att.side, { corners: 1 });
@@ -97,7 +98,7 @@ function delivery(m, c, from, x, y, action) {
     players: ids(who, kicker),
     dead: behind,
     ...(behind && { stop: 'corner' }),
-    next: behind ? { side: att.side, kind: 'corner' } : null,
+    next: behind ? { side: att.side, kind: 'corner' } : looseAt(att.side, path.at(-1).x, path.at(-1).y),
   };
 }
 
@@ -117,6 +118,7 @@ export function freeKick(m, c, { zone, x, y }) {
       const skill = levels(att.players[i], att.shape[s].role, 'shot')[3];
       if (skill > best) [holder, best] = [s, skill];
     });
+    if (holder < 0) holder = 0; // nobody but the keeper is left
     return shoot(m, c, {
       spot: { x, y },
       zone,

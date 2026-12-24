@@ -2,7 +2,7 @@
 import { random } from '../../engine.js';
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, roleRating } from './players.js';
-import { FIRST_NAMES, LAST_NAMES } from './names.js';
+import { FIRST_NAMES, LAST_NAMES, REAL_NAMES } from './names.js';
 import { scramble } from './seed.js';
 
 /* The first 18 are an eleven that can line up in any of the five formations, a second keeper and cover for each
@@ -59,7 +59,7 @@ function numberFor(s, pos, used) {
 function nameFor(s, used) {
   for (;;) {
     const name = `${FIRST_NAMES[Math.floor(random(s) * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(random(s) * LAST_NAMES.length)]}`;
-    if (used.has(name)) continue;
+    if (used.has(name) || REAL_NAMES.includes(name)) continue; // never a real player's name
     used.add(name);
     return name;
   }

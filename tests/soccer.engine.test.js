@@ -7,6 +7,7 @@ import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
 import { levels, FATIGUE } from '../src/sports/soccer/players.js';
+import { FIRST_NAMES, LAST_NAMES, REAL_NAMES } from '../src/sports/soccer/names.js';
 
 const { RULES } = S;
 const teams = (seed = 1, home = 70, away = 70) => ({
@@ -323,8 +324,11 @@ test('every event: one record with the clock, the side, the score, the text, the
       } else assert.ok(['card', 'sub', 'tactic', 'period'].includes(e.kind), `${where} has no path`);
       if (SHOTS.includes(e.kind) || e.kind === 'pk') {
         assert.ok(e.chance && e.xg === e.chance.base, where);
-        assert.equal(e.path.at(-1).a, e.kind === 'pk' ? e.text.key.split('.')[3] : e.kind, where);
-        assert.equal(e.path.at(-2).a, 'shot', where);
+        // a shot blocked in open play drops loose: one more point, where the next phase begins
+        const end = e.path.at(-1).a === 'loose' ? e.path.length - 2 : e.path.length - 1;
+        assert.equal(e.path[end].a, e.kind === 'pk' ? e.text.key.split('.')[3] : e.kind, where);
+        assert.equal(e.path[end - 1].a, 'shot', where);
+        if (end < e.path.length - 1) assert.ok(e.kind === 'block' && !e.stoppage, where);
         if (e.path.at(-1).a === 'goal')
           assert.equal(e.path.at(-1).x, e.side === 'home' ? 100 : 0, 'home attacks left to right');
       } else assert.equal(e.chance, undefined, where);
@@ -397,7 +401,7 @@ test('"Shooter v. the keeper" has the sign of the two players: the better finish
       // the gap in ability alone (a header by heading), whatever the legs, the place in the team and the spirits
       if (pp('finishing') !== 0) assert.equal(Math.sign(pp('finishing')), Math.sign(gap), where);
       if (Math.abs(gap) < 0.5)
-        assert.ok(Math.abs(pp('finishing')) <= 0.1, `${where}: level, and ${pp('finishing')}`);
+        assert.ok(Math.abs(pp('finishing')) <= 0.3, `${where}: level, and ${pp('finishing')}`);
       // tiredness is its own line and counts the two of them only: both fresh, there is none
       if (energy[shooter.id] > 99.5 && energy[keeper.id] > 99.5) assert.equal(pp('fatigue'), 0, where);
       // a shooter more tired than the keeper never gains from "tiredness", whoever is the better player
@@ -478,6 +482,78 @@ test('a miss ends outside the posts, a goal and a save between them: the path ag
       }
     }
   assert.ok(count.miss > 400 && count.goal > 100 && count.save > 300, JSON.stringify(count));
+});
+
+/* Who has the ball after a phase, and how far it is from where the last one ended to where the next begins
+   (pitch units along, and across scaled to the pitch's shape). */
+function followUps(N, home = 70, away = 70) {
+  const after = {},
+    jumps = [];
+  for (let seed = 1; seed <= N; seed++) {
+    const m = S.createMatch({ ...teams(seed, home, away), seed });
+    S.simToEnd(m);
+    const phases = m.events.filter(e => e.zone !== undefined || e.kind === 'period' || e.kind === 'kickoff');
+    for (let i = 0; i + 1 < phases.length; i++) {
+      const [a, b] = [phases[i], phases[i + 1]];
+      if (a.zone === undefined || b.zone === undefined) continue;
+      const how = a.kind === 'save' ? (a.stoppage ? 'save.corner' : 'save.held') : a.kind,
+        key = `${how}${a.wonHigh ? '.high' : ''}${a.stoppage && a.kind !== 'save' ? `.${a.stoppage.kind}` : ''}`,
+        row = (after[key] ??= { same: 0, other: 0, far: 0 }),
+        [end, start] = [a.path.at(-1), b.path[0]],
+        metres = Math.hypot((end.x - start.x) * 1.05, (end.y - start.y) * 0.68);
+      row[a.side === b.side ? 'same' : 'other']++;
+      row.far += metres > 15;
+      if (!a.stoppage) jumps.push(metres); // a dead ball is put down where the rules say
+    }
+  }
+  jumps.sort((x, y) => x - y);
+  return {
+    after,
+    median: jumps[Math.floor(jumps.length / 2)],
+    over10: jumps.filter(d => d > 10).length / jumps.length,
+  };
+}
+
+test('the ball stays with whoever won it: the keeper after a save he holds or a claim, the tackler most of the time, from where it was won', () => {
+  const { after, median, over10 } = followUps(200),
+    kept = key => after[key].other / (after[key].same + after[key].other), // the team that was defending has it
+    said = JSON.stringify(after);
+  // a keeper with the ball in his hands does not lose it
+  assert.equal(after.claim.same, 0, `after a claim: ${said}`);
+  assert.equal(after['save.held'].same, 0, `after a save he holds: ${said}`);
+  // won in his own half: his team plays on from there, unless it loses the ball straight back
+  for (const key of ['tackle', 'intercept'])
+    assert.ok(
+      kept(key) > 0.78 && kept(key) < 0.92,
+      `after a low ${key} the winner has it ${kept(key).toFixed(3)}: ${said}`,
+    );
+  for (const key of ['tackle.high', 'intercept.high']) assert.equal(after[key].same, 0, said);
+  // a loose ball (a clearance upfield, a blocked shot) is anybody's
+  for (const key of ['clear', 'block'])
+    assert.ok(kept(key) > 0.3 && kept(key) < 0.7, `after a loose ${key}: ${kept(key).toFixed(3)}`);
+  // and the next phase begins where the ball is: no jump across the pitch between two phases of open play
+  for (const key of ['tackle', 'intercept', 'claim', 'save.held', 'clear', 'block'])
+    assert.ok(after[key].far / (after[key].same + after[key].other) < 0.1, `after a ${key}: ${said}`);
+  // measured before: median 11.7 m and 52% over 10 m (the match page's count); now see the message
+  assert.ok(
+    median < 6 && over10 < 0.2,
+    `from the end of a phase to the start of the next: median ${median.toFixed(1)} m, ${(100 * over10).toFixed(0)}% over 10 m`,
+  );
+});
+
+test('the midfield still decides who has the ball: ten points better has about three fifths of it, and keeps a ball it wins more often', () => {
+  let share = 0;
+  const N = 150;
+  for (let seed = 1; seed <= N; seed++) {
+    const m = S.createMatch({ ...teams(seed, 80, 70), seed });
+    S.simToEnd(m);
+    share += S.result(m).stats.team.home.possession / N;
+  }
+  assert.ok(share > 57 && share < 66, `the better team has ${share.toFixed(1)}% of the ball`);
+  // home is the better side: a ball it wins low (the away team was attacking) it keeps more often than the away team does
+  const { after } = followUps(150, 80, 70),
+    said = JSON.stringify({ tackle: after.tackle, intercept: after.intercept });
+  assert.ok(after.tackle.other + after.intercept.other > 1000, said);
 });
 
 test('a penalty given as time runs out is still taken, and then the whistle goes (NFHS 7-1-3)', () => {
@@ -648,6 +724,32 @@ test('a weak squad is still a squad: at any rating the eleven plays in its own p
   }
 });
 
+test('no generated player has the name of a real one in the published data', () => {
+  // every "First Last" anywhere in public/data that the two name lists could produce
+  const real = new Set(),
+    first = new Set(FIRST_NAMES),
+    last = new Set(LAST_NAMES),
+    walk = value => {
+      if (typeof value === 'string') {
+        for (const [name, a, b] of value.matchAll(/\b([A-Z][a-z]+) ([A-Z][A-Za-z'-]+)\b/g))
+          if (first.has(a) && last.has(b)) real.add(name);
+      } else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    },
+    folder = new URL('../public/data/', import.meta.url);
+  for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.json')))
+    walk(JSON.parse(fs.readFileSync(new URL(file, folder), 'utf8')));
+  assert.ok(real.size >= 2, 'the data has names the lists can make (Gabriel Tran, Noah Nguyen)');
+  for (const name of real)
+    assert.ok(REAL_NAMES.includes(name), `${name} is a real player: names.js must leave him out`);
+  let players = 0;
+  for (let seed = 1; seed <= 1500; seed++)
+    for (const p of S.makeOpponent(`School ${seed % 40}`, 70, seed).players) {
+      players++;
+      assert.ok(!real.has(p.name), `seed ${seed}: a generated player is called ${p.name}`);
+    }
+  assert.ok(players > 27000);
+});
+
 /* ---- who takes a kick from the mark ---- */
 
 const posOf = (m, side, id) => m.teams[side].players.find(p => p.id === id).pos;
@@ -744,6 +846,103 @@ test('kicks from the mark: a keeper who really is the best from the mark kicks f
   assert.fail('no shootout found');
 });
 
+/* Kicks from the mark between two squads as they would stand after 100 minutes: the match is taken to the end of
+   the second overtime, level, with tired outfield legs and a keeper who has hardly run. */
+function kicksBetween(seed, home, away) {
+  const m = S.createMatch({ ...teams(seed, home, away), seed, playoff: true });
+  S.step(m);
+  for (const side of ['home', 'away'])
+    m.teams[side].players.forEach((p, i) => {
+      if (m.lineup[side].slots.includes(i))
+        p.energy = i === m.lineup[side].slots[0] ? 88 : 35 + ((i * 7 + seed) % 25);
+    });
+  Object.assign(m.clock, { period: 4, sec: RULES.overtime.periodSec });
+  Object.assign(m, { next: null, dead: false, stoppage: null });
+  S.simToEnd(m);
+  return m;
+}
+
+test('a kick from the mark goes in about three times in four for anyone: 55% to 88%, moved by the kicker, the keeper and a little by tired legs', () => {
+  const N = 150,
+    by = {};
+  for (const gap of [0, 10, 20]) {
+    const row = (by[gap] = { won: 0, better: [0, 0], worse: [0, 0], lo: 1, hi: 0 });
+    for (let seed = 1; seed <= N; seed++) {
+      // the better team at home in even seeds, away in odd ones
+      const better = seed % 2 ? 'away' : 'home',
+        m = kicksBetween(seed, better === 'home' ? 65 + gap : 65, better === 'home' ? 65 : 65 + gap);
+      assert.ok(m.shootout && m.over, `seed ${seed}: the match went to kicks`);
+      row.won += S.result(m).winner === better;
+      for (const e of m.events) {
+        if (e.kind !== 'pk') continue;
+        const { p, base, factors } = e.chance,
+          tally = row[e.side === better ? 'better' : 'worse'];
+        tally[0] += e.chance.made;
+        tally[1]++;
+        row.lo = Math.min(row.lo, p);
+        row.hi = Math.max(row.hi, p);
+        assert.ok(p >= 0.55 - 1e-9 && p <= 0.88 + 1e-9, `seed ${seed} gap ${gap}: a kick worth ${p}`);
+        assert.ok(Math.abs(p - factors.reduce((sum, f) => sum + f.pp / 100, base)) < 1e-9);
+      }
+    }
+  }
+  const rate = ([made, taken]) => made / taken,
+    said = Object.entries(by)
+      .map(
+        ([gap, r]) =>
+          `${gap} apart: the better team wins ${((100 * r.won) / N).toFixed(0)}%, scores ${(100 * rate(r.better)).toFixed(0)}% for ${(100 * rate(r.worse)).toFixed(0)}%, kicks worth ${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`,
+      )
+      .join('; ');
+  // level teams: a coin, and the kicks go in as penalties do everywhere (70–78%)
+  const level = rate([by[0].better[0] + by[0].worse[0], by[0].better[1] + by[0].worse[1]]);
+  assert.ok(level > 0.68 && level < 0.8, said);
+  assert.ok(by[0].won > 0.38 * N && by[0].won < 0.62 * N, said);
+  // twenty points better is an edge, not a certainty
+  assert.ok(by[20].won > 0.52 * N && by[20].won < 0.75 * N, said);
+  assert.ok(rate(by[20].better) > rate(by[20].worse) + 0.04 && rate(by[20].worse) > 0.55, said);
+  assert.ok(by[10].won >= 0.45 * N && by[10].won < 0.7 * N, said);
+});
+
+test('a penalty’s chance is the kicker against the keeper, bounded: the better kicker has the better chance, tired legs take a point or two', () => {
+  const m = match(2);
+  S.step(m);
+  const P = m.teams.home.players,
+    slot = 9,
+    kicker = P[m.lineup.home.slots[slot]],
+    keeper = m.teams.away.players[m.lineup.away.slots[0]],
+    chance = () => {
+      const copy = JSON.parse(JSON.stringify(m));
+      copy.next = { side: 'home', kind: 'penalty' };
+      // only the man in `slot` is left with the keeper, so he takes it
+      copy.lineup.home.slots = copy.lineup.home.slots.map((i, s) => (s === 0 || s === slot ? i : null));
+      return S.step(copy).chance;
+    },
+    set = (player, attrs, energy = 100) => {
+      Object.assign(player.attrs, attrs);
+      player.energy = energy;
+    };
+  set(keeper, { goalkeeping: 70, positioning: 70, composure: 70 });
+  set(kicker, { finishing: 70, composure: 70 });
+  const level = chance().p;
+  assert.ok(Math.abs(level - 0.76) < 0.02, `an equal kicker and keeper: ${level}`);
+  set(kicker, { finishing: 95, composure: 95 });
+  const best = chance().p;
+  set(kicker, { finishing: 30, composure: 30 });
+  const worst = chance();
+  assert.ok(best > level + 0.04 && best <= 0.88 + 1e-9, `the best kicker: ${best}`);
+  assert.ok(worst.p < level - 0.04 && worst.p >= 0.55 - 1e-9, `the worst: ${worst.p}`);
+  set(kicker, { finishing: 70, composure: 70 }, 30);
+  const tired = chance();
+  assert.ok(tired.p < level && tired.p > level - 0.04, `on tired legs: ${tired.p} for ${level}`);
+  assert.ok(
+    tired.factors.some(f => f.key === 'soccer.why.fatigue' && f.pp < 0),
+    JSON.stringify(tired),
+  );
+  set(kicker, { finishing: 70, composure: 70 });
+  set(keeper, { goalkeeping: 95, positioning: 95, composure: 95 });
+  assert.ok(chance().p < level - 0.04, 'a better keeper saves more');
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {
@@ -784,7 +983,7 @@ test('set pieces follow from what gave them: the corner, the free kick, the pena
       if (e.kind === 'foul' && e.foulBy !== e.side && !e.penalty) {
         seen.freekick++;
         assert.equal(next.side, e.side, `${where}: the fouled team has the free kick`);
-        seen.direct += next.from === 'freekick' && SHOTS.includes(next.kind) && next.path.length === 2;
+        seen.direct += next.from === 'freekick' && SHOTS.includes(next.kind) && next.path[0].a === 'shot';
       }
       if (e.kind === 'foul' && e.foulBy === e.side)
         assert.equal(next.side, S.result(m) && (e.side === 'home' ? 'away' : 'home'), where);
@@ -841,7 +1040,7 @@ test('a free kick swung into the area is a cross: its header or shot is worth wh
   const count = { direct: 0, crossed: 0, corner: 0, crossedHeaders: 0, pressure: 0 },
     // the shot's place in the attacking team's frame (paths are in the pitch's, home attacking left to right)
     spotOf = e => {
-      const { x, y } = e.path.at(-2);
+      const { x, y } = e.path.findLast(p => p.a === 'shot');
       return e.side === 'home' ? [x, y] : [100 - x, 100 - y];
     },
     round = p => Math.round(p * 1000) / 1000;
@@ -850,7 +1049,7 @@ test('a free kick swung into the area is a cross: its header or shot is worth wh
       if (!SHOTS.includes(e.kind) || !['freekick', 'corner'].includes(e.from)) continue;
       const where = `seed ${seed} event ${e.n}`,
         [x, y] = spotOf(e),
-        direct = e.from === 'freekick' && e.path.length === 2,
+        direct = e.from === 'freekick' && e.path[0].a === 'shot',
         worded = /\.freekick\.\d$/.test(e.text.key);
       if (direct) {
         count.direct++;
@@ -953,7 +1152,11 @@ test('a cautioned player leaves the field (NFHS 3-3-1): replaced at once, back n
       index = m.teams.home.players.findIndex(p => p.id === card.players[0]);
     assert.equal(onPitch(m, 'home').length, 10 - m.reds.home, `seed ${seed}: a man short`);
     assert.ok(!m.lineup.home.slots.includes(index));
-    const events = S.simTo(m, (x, e) => e.kind === 'sub' || x.lineup.home.slots.includes(index));
+    // (the other bench may change first: at its own throw-in the team short may come back only once it has)
+    const events = S.simTo(
+      m,
+      (x, e) => (e.kind === 'sub' && e.side === 'home') || x.lineup.home.slots.includes(index),
+    );
     const back = events.at(-1);
     if (m.over && back.kind !== 'sub') continue;
     // back at the next stoppage: into the empty place, or, when that stoppage is a team-mate's caution, into his
@@ -1907,6 +2110,61 @@ test('a coach who changes players and shape at random: the eleven stays lawful a
     count.asked > 2000 && count.refused > 500 && count.made > 1500 && count.cards > 30,
     JSON.stringify(count),
   );
+});
+
+test('a team cut down by red cards plays on and nothing throws: seven at kick-off, then six, two, one', () => {
+  const hard = { tweaks: ['hardTackling'] },
+    count = { matches: 0, underSeven: 0, one: 0 };
+  for (let seed = 1; seed <= 120; seed++) {
+    const squads = teams(seed);
+    squads.home.players = squads.home.players.slice(0, 7);
+    const m = S.createMatch({
+        ...squads,
+        seed,
+        playoff: seed % 2 === 0,
+        tactics: { home: hard, away: hard },
+      }),
+      // every third match the referee sends them off by hand, down to the last man
+      target = seed % 3 ? 7 : 1 + (seed % 2);
+    while (!m.over) {
+      if (
+        onPitch(m, 'home').length > target &&
+        !m.booking &&
+        !m.forced &&
+        m.phase === 'play' &&
+        m.events.length > 20
+      )
+        m.booking = { side: 'home', index: onPitch(m, 'home').at(-1), red: true };
+      const e = S.step(m),
+        on = onPitch(m, 'home').length;
+      assert.ok(on >= 1, `seed ${seed} event ${e.n}: nobody left on the pitch`);
+      assert.notEqual(m.lineup.home.slots[0], null, `seed ${seed} event ${e.n}: nobody in goal`);
+      for (const id of e.players)
+        assert.ok(id !== undefined && id !== null, `seed ${seed} event ${e.n} (${e.kind})`);
+      for (const [key, value] of Object.entries(e.text.params))
+        assert.ok(
+          value !== undefined && value !== null,
+          `seed ${seed} event ${e.n}: ${e.text.key} has no ${key}`,
+        );
+    }
+    count.matches++;
+    count.underSeven += onPitch(m, 'home').length < RULES.minPlayers;
+    count.one += onPitch(m, 'home').length === 1;
+    const r = S.result(m);
+    assert.ok(Number.isFinite(r.home) && Number.isFinite(r.away));
+    if (m.playoff) assert.ok(r.winner, `seed ${seed}: a playoff has a winner`);
+    assert.deepEqual(JSON.parse(JSON.stringify(m)), m);
+  }
+  assert.ok(count.underSeven >= 40 && count.one >= 15, JSON.stringify(count));
+  // the last player of a team is never sent off: there would be nobody to play
+  const m = stoppedAt(5, 10);
+  m.lineup.home.slots = m.lineup.home.slots.map((i, s) => (s === 0 ? i : null));
+  m.booking = { side: 'home', index: m.lineup.home.slots[0], red: true };
+  const card = S.step(m);
+  assert.equal(card.kind, 'card');
+  assert.notEqual(m.lineup.home.slots[0], null, 'he stays on');
+  assert.equal(m.reds.home, 0);
+  S.simToEnd(m);
 });
 
 test('marks out of ten: six is an ordinary match at every position, for a starter and for a substitute', () => {

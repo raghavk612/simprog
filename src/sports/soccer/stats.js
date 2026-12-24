@@ -45,15 +45,16 @@ export function minuteOf(clock) {
    log of the ratio of the two rates per point of difference in the elevens' ratings as they play now, tired legs
    and spirits included, so fresh legs off the bench count), and so does a team with more men (`red`: the same per
    player sent off). A level playoff match goes to golden-goal overtime and kicks from the mark: the better team
-   wins most of those, a logistic in the difference of the elevens (`extra` per point: about 70% for ten points,
-   80% for fifteen); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
+   wins a little more than half of those, a logistic in the difference of the elevens (`extra` per point: 57% for
+   eight points, as measured: of 717 overtimes between teams eight apart the better won 58%, of 336 shootouts 55%;
+   it was 0.09 while a tired kicker's chance fell away, shot.js SPOT); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
    (kicks.js). The numbers are fitted to this engine's own matches so that the number is honest
    (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
 export const WP = {
   goals: 1.45,
   perPoint: 0.062,
   red: 0.47,
-  extra: 0.09,
+  extra: 0.035,
   most: 12,
 };
 function poisson(mean) {
