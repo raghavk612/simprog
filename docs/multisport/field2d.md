@@ -113,6 +113,10 @@ and under the field, on the same yards, the **drive chart**: one bar per play of
 | penalty                | a flag at its start                                                                                                                                 |
 | a change of possession | the bar splits: the kick or turnover, then the return the other way as a thinner strip in the other side's colour. The next play starts a new drive |
 
+No row is thinner than 6 px, so every bar keeps room for its flag, cross or diamond (colour is never the only cue). The
+chart is at least 72 px tall, room for ten plays on a phone; a longer drive shows its latest plays under a note that
+counts the earlier ones (`+4 earlier`, `field2d.chart.earlier`).
+
 A kickoff opens the receiving side's drive; a PAT stays with its side's touchdown drive. A touchdown on a punt return
 or a turnover (a pick-six) is the other side's: the drive that lost the ball ends `'punt'` or `'turnover'`, and the
 scoring side's try is a closed drive of its own with result `'return-td'` (a kickoff returned all the way is already
@@ -220,7 +224,7 @@ such as possession and shots, a momentum strip or an xG shot map under the pitch
    `src/ui/css` imported by `main.js`, which this task could not edit. It already keeps that test's rules (tokens
    only, no gradient, no looping animation, no capitals or italics, nothing keyed on the light theme), and
    `tests/field2d.test.js` checks it. Update the path in `field-preview.html` and in that test.
-2. **The strings.** `node scripts/i18n-set.mjs src/ui/field2d/strings.json` adds the 43 `field2d.*` keys to the seven
+2. **The strings.** `node scripts/i18n-set.mjs src/ui/field2d/strings.json` adds every `field2d.*` key to the seven
    locales; then pass the game's `t` and `up`. Three groups of keys are built at run time (`field2d.down1` to `4`,
    `field2d.result.*`, `field2d.legend.*`): list them in `tests/i18n.test.js`'s run-time keys if that scan is widened to
    `src/ui/field2d/`. Until then the English in `labels.js` shows.

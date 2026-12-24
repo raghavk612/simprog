@@ -25,6 +25,7 @@ export const DEFAULT_LABELS = Object.freeze({
   'field2d.drive': '{{plays}} plays, {{yards}} yd',
   'field2d.driveOne': '1 play, {{yards}} yd',
   'field2d.none': 'None yet',
+  'field2d.chart.earlier': '+{{n}} earlier',
   'field2d.legend.play': 'Run or pass',
   'field2d.legend.kick': 'Kick',
   'field2d.legend.turnover': 'Turnover',

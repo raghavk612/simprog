@@ -75,10 +75,12 @@ const FOOTBALL_SPAN = Object.freeze({
   width: FOOTBALL_FIELD.width,
 });
 const FOOTBALL_SHAPE = (FOOTBALL_SPAN.max - FOOTBALL_SPAN.min) / FOOTBALL_FIELD.width;
-// The canvas's own margins and the drive chart's height, from the canvas's width (CSS px).
+// The canvas's own margins and the drive chart's height, from the canvas's width (CSS px). The chart is never shorter
+// than CHART_MIN_PX, so a phone has rows for ten plays at footballDraw.js's smallest row, each with room for its mark.
+const CHART_MIN_PX = 72;
 const padOf = width => clamp(Math.round(width * 0.012), 6, 14);
 const gapOf = width => clamp(Math.round(width * 0.008), 4, 10);
-const chartOf = innerWidth => clamp(Math.round(innerWidth * 0.1), 46, 104);
+const chartOf = innerWidth => clamp(Math.round(innerWidth * 0.1), CHART_MIN_PX, 104);
 
 /** The height a football canvas `width` px wide wants: the field at its true shape and the drive chart under it. */
 export function footballHeight(width) {

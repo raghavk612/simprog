@@ -12,6 +12,11 @@ const HASH_ROWS = [F.hash, F.width - F.hash];
 const POP_S = 0.16; // the result plate's arrival
 const MIN_ROWS = 5; // the chart always has room for this many plays, so a new drive's first bar is not huge
 const MAX_ROW_PX = 16;
+// No row is thinner than this, so every bar keeps room for its mark (a bar is its row less a pixel's gap). A drive
+// with more plays than that leaves room for shows its latest, and a note in the top row counts the ones before.
+const MIN_ROW_PX = 6;
+const MARK_MIN_PX = 5; // a bar this tall has room for its flag, cross or diamond
+const NOTE_PX = { min: 8, max: 10 }; // the note's type, within its row and the chart's top margin
 const ARC_STEPS = 20;
 const TONE_COLOR = { kick: 'kick', turnover: 'turnover', score: 'score' };
 
@@ -50,6 +55,7 @@ export function paintFootball(c, frame, scene, layout) {
       field: layout.field,
       colors: frame.colors,
       display: frame.display,
+      body: frame.body,
       env: frame.env,
       thin: clamp(u * 0.14, 1, 1.5),
       radius: clamp(u * 0.6, 3, 6),
@@ -386,8 +392,14 @@ function paintResult(k, result, arrived) {
 function paintChart(k, scene, r, live) {
   const { c, s, colors } = k,
     pad = r.h > 60 ? 5 : 3,
-    rows = Math.max(scene.bars.length, MIN_ROWS),
-    rowH = Math.min((r.h - 2 * pad) / rows, MAX_ROW_PX);
+    room = r.h - 2 * pad,
+    fit = Math.max(2, Math.floor(room / MIN_ROW_PX)),
+    // too many plays for the rows: the latest, under a row that counts the rest
+    hidden = scene.bars.length > fit ? scene.bars.length - (fit - 1) : 0,
+    bars = scene.bars.slice(hidden),
+    rows = Math.max(bars.length + (hidden ? 1 : 0), MIN_ROWS),
+    rowH = Math.min(room / rows, MAX_ROW_PX),
+    top = r.y + pad + (hidden ? rowH : 0);
   c.save();
   roundedPath(c, r.x, r.y, r.w, r.h, k.radius);
   c.clip();
@@ -404,12 +416,23 @@ function paintChart(k, scene, r, live) {
   c.lineWidth = k.thin;
   for (let x = 0; x <= F.length; x += 10)
     withAlpha(c, x % F.length ? 0.14 : 0.4, () => line(c, s.x(x), r.y, s.x(x), r.y + r.h));
-  if (live && scene.bars.length) {
+  if (live && bars.length) {
     c.fillStyle = colors.ink;
-    withAlpha(c, 0.07, () => c.fillRect(r.x, r.y + pad + (scene.bars.length - 1) * rowH, r.w, rowH));
+    withAlpha(c, 0.07, () => c.fillRect(r.x, top + (bars.length - 1) * rowH, r.w, rowH));
   }
-  scene.bars.forEach((bar, i) => paintBar(k, bar, r.y + pad + i * rowH, rowH));
+  if (hidden) paintEarlier(k, hidden, r, r.y + pad + rowH / 2, rowH + pad);
+  bars.forEach((bar, i) => paintBar(k, bar, top + i * rowH, rowH));
   c.restore();
+}
+
+// How many of the drive's plays are not drawn: a note at the chart's top left, centred on `y`, `room` px tall at most.
+function paintEarlier(k, hidden, r, y, room) {
+  const { c, colors, env } = k;
+  c.font = font(k, 600, clamp(room - 1, NOTE_PX.min, NOTE_PX.max), k.body);
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.fillStyle = colors.ink;
+  withAlpha(c, 0.75, () => c.fillText(env.label('field2d.chart.earlier', { n: hidden }), r.x + 4, y));
 }
 
 function paintBar(k, bar, top, rowH) {
@@ -448,7 +471,7 @@ function paintBar(k, bar, top, rowH) {
       }
     }
   }
-  if (h >= 5) paintBarMarks(k, bar, y, h);
+  if (h >= MARK_MIN_PX) paintBarMarks(k, bar, y, h);
 }
 
 // What a bar means, in a shape: a flag where a penalty was marked, a cross past a turnover, a diamond past a score.
