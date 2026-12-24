@@ -373,7 +373,11 @@ test('Prep: soccer’s seven sessions in its words, and the note that its drills
   assert.match(html, /Soccer drills are not in this build/);
   assert.ok(!/Shooting lab|1v1|Offense install/.test(html));
   assert.match(sportArt(s, 'sessions', 'shooting'), /class="ka-art sa-art"/);
-  assert.equal(sportArt(s, 'sessions', 'study'), '', 'a basketball picture is left out');
+  assert.match(
+    sportArt(s, 'sessions', 'study'),
+    /sa-art/,
+    'soccer has its own where the shared one is basketball’s',
+  );
   assert.equal(sportArt(s, 'sessions', 'recovery'), null, 'a shared one that fits is kept');
 });
 

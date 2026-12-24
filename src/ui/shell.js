@@ -20,8 +20,9 @@ import {
   backControl,
   TAB_ICONS,
   NAV_GLYPHS,
+  tokenCoin,
 } from './markup.js';
-import { glyphImage, isLiveMatch } from './art.js';
+import { isLiveMatch } from './art.js';
 import { stageOf } from './stage.js';
 import { currentSport, sportById } from '../sports/index.js';
 import { syncDrawings } from './drawings/index.js';
@@ -103,7 +104,7 @@ export function syncGfxClass() {
 // mounts the gym (no #arena, so render() hides it): its pages get a plain field backdrop (css/sport.css).
 export function stage(cls = '', { controls = true } = {}) {
   if (currentSport() !== 'basketball')
-    return `<div class="sport-field ${esc(cls)}" data-sport="${currentSport()}" aria-hidden="true"></div>`;
+    return `<div class="sport-field ${esc(cls)}" data-sport="${currentSport()}" aria-hidden="true">${sportById(currentSport()).art?.field ?? ''}</div>`;
   const cams = [
     ['auto', 'camAuto', 'stage.auto', 'stage.autoTitle'],
     ['broadcast', 'camWide', 'stage.wide'],
@@ -184,7 +185,7 @@ function bar(live) {
             <div class="gb-tiles">
               <dl class="gb-tile gb-tokens">
                 <dt>${t('scorebug.tokens')}</dt>
-                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin')}${formatNumber(d.tokens)}</dd>
+                <dd class="gb-val">${tokenCoin('gb-coin')}${formatNumber(d.tokens)}</dd>
               </dl>
               ${game ? nextGameTileHtml(game) : ''}
             </div>`
