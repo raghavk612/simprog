@@ -33,14 +33,14 @@ export const RULES = {
   mercy: { margin: 40, fromPeriod: 3 },
 };
 
-/* The chance an average high-school kicker (kicking 60) makes a field goal from `distance` yards: high inside 25,
+/* The chance an average high-school kicker (kicking 70) makes a field goal from `distance` yards: high inside 25,
    falling away quickly past 35 and rare past 45. Professional kickers make 94% from 30–39 and 77% from 40–49
    (2024 NFL); school kickers are far weaker, so the curve drops much sooner. Linear between the points. */
 const FG_CURVE = [
-  [18, 0.95],
-  [22, 0.93],
-  [25, 0.89],
-  [30, 0.79],
+  [18, 0.93],
+  [22, 0.91],
+  [25, 0.88],
+  [30, 0.78],
   [35, 0.63],
   [40, 0.43],
   [45, 0.23],
