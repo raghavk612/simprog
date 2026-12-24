@@ -64,13 +64,15 @@ test('every text key and every factor an engine event carries is in strings.json
     why = new Set(),
     hard = { tweaks: ['hardTackling', 'shootOnSight'] };
   for (let seed = 1; seed <= 260; seed++) {
-    const m = S.createMatch({
-      home: S.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
-      away: S.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
-      seed,
-      playoff: seed % 2 === 0,
-      tactics: seed % 3 ? undefined : { home: hard, away: seed % 6 ? undefined : hard },
-    });
+    const squad = S.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
+      m = S.createMatch({
+        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back
+        home: seed % 5 ? squad : { ...squad, players: squad.players.slice(0, 11) },
+        away: S.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
+        seed,
+        playoff: seed % 2 === 0,
+        tactics: seed % 3 ? undefined : { home: hard, away: seed % 6 ? undefined : hard },
+      });
     if (seed % 7 === 0) {
       const { players } = m.teams.away; // a keeper up front: the fit factor
       S.substitute(m, 'away', players[m.lineup.away.slots[0]].id, players[m.lineup.away.slots[10]].id);

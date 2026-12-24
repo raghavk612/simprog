@@ -3506,6 +3506,10 @@ export default {
       sub: {
         1: '{{team}}换人：{{name}}上场，{{off}}下场。',
         2: '{{name}}替换{{off}}上场。',
+        back: {
+          1: '{{name}}重新上场，回到{{team}}阵中。',
+          2: '{{team}}的{{name}}返回场上。',
+        },
       },
       tactic: {
         attack: {

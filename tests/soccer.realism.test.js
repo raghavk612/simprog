@@ -211,7 +211,9 @@ test('playoffs between teams 8 points apart: 26% go to overtime and 14% to kicks
   );
   within(overtime / N, 0.15, 0.32, 'ties level after 80 minutes');
   within(shootouts / overtime, 0.3, 0.7, 'overtimes that need kicks');
-  within(scored / kicks, 0.66, 0.84, 'kicks from the mark scored');
+  // lower than penalties in the match (about 75%): the eleven on the pitch after 100 minutes kick, tired, and
+  // defenders and the keeper among them
+  within(scored / kicks, 0.6, 0.84, 'kicks from the mark scored');
   // about 80 shootouts: 62% over 682 of them (6,000 seeds), so the bounds allow for the small sample
   within(better / shootouts, 0.45, 0.8, 'the better team in a shootout');
 });

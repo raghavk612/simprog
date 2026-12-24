@@ -1,14 +1,33 @@
-// Substitutions: the coach's (made at the next stoppage, NFHS 3-3) and the staff's own, fresh legs for tired ones.
+// Substitutions: the coach's (made at the next stoppage, NFHS 3-3), the one a caution forces, and the staff's own,
+// fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
 import { FATIGUE, ratedNow, rated } from './players.js';
-import { SIDES } from './rules.js';
+import { RULES, SIDES } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
    one stoppage and `most` in a match, and never the keeper. */
 export const SUBS = { from: 30 * 60, perStoppage: 2, most: 7 };
 
 const indexOf = (m, side, id) => m.teams[side].players.findIndex(p => p.id === id);
-export const onBench = (m, side, i) => !m.lineup[side].slots.includes(i) && !m.lineup[side].off.includes(i);
+/** Free to come on: off the pitch, not sent off, and not a cautioned player at the stoppage he left at
+    (`lineup.wait`: he may come back at his team's next one, NFHS 3-3-1). */
+export const onBench = (m, side, i) => {
+  const { slots, off, wait } = m.lineup[side];
+  return !slots.includes(i) && !off.includes(i) && !wait.includes(i);
+};
+const roleAt = (m, side, slot) => TACTICS.formation[m.tactics[side].formation].slots[slot].role;
+/* The bench player who would play a slot best now: one the coach has not taken off, if there is one; -1: nobody. */
+function bestFor(m, side, slot) {
+  const { players } = m.teams[side],
+    role = roleAt(m, side, slot),
+    free = players.map((_, i) => i).filter(i => onBench(m, side, i)),
+    unpinned = free.filter(i => !m.lineup[side].pinned.includes(i)),
+    rating = i => ratedNow(players[i], role);
+  return (unpinned.length ? unpinned : free).reduce(
+    (best, i) => (best < 0 || rating(i) > rating(best) ? i : best),
+    -1,
+  );
+}
 
 /** The average rating of the eleven as it stands (an empty slot counts for nothing less: the men short are
     counted apart, stats.js). */
@@ -73,16 +92,48 @@ function autoSub(m, side) {
   return best;
 }
 
-/** The next change to make at this stoppage, or null: the coach's first, then the staff's. */
+/**
+ * The change a caution forces (NFHS 3-3-1: the cautioned player leaves the field and may be replaced): the coach's
+ * own change for him if one is waiting, else the bench player who would play his slot best now. Returns the change,
+ * or null when nobody can come on (the team plays a man short until its next stoppage).
+ */
+export function cautionChange(m, side, out) {
+  const queued = m.pending[side].find(([o, i]) => o === out && onBench(m, side, i));
+  if (queued) {
+    m.pending[side] = m.pending[side].filter(change => change !== queued);
+    return { side, out, into: queued[1], auto: false, forced: true };
+  }
+  const into = bestFor(m, side, m.lineup[side].slots.indexOf(out));
+  return into < 0 ? null : { side, out, into, auto: false, forced: true };
+}
+
+/* A team a man short for a caution, not a red card: the best free player comes (back) on into the empty slot. */
+function backOn(m, side) {
+  const { slots } = m.lineup[side],
+    empty = slots.indexOf(null),
+    on = slots.filter(i => i !== null).length;
+  if (empty < 0 || on >= RULES.onField - m.reds[side]) return null;
+  const into = bestFor(m, side, empty);
+  return into < 0 ? null : { side, out: null, into, auto: false, back: true };
+}
+
+/** The next change to make at this stoppage, or null: a team short for a caution back to its number first, then
+    the coach's, then the staff's. */
 export function nextSub(m) {
-  for (const side of ['home', 'away']) {
-    while (m.pending[side].length) {
-      const [out, into] = m.pending[side][0];
-      m.pending[side] = m.pending[side].slice(1);
-      // a change overtaken by events (the player was sent off, or has already come off) is dropped
-      if (m.lineup[side].slots.includes(out) && onBench(m, side, into))
-        return { side, out, into, auto: false };
-    }
+  for (const side of SIDES) {
+    const back = backOn(m, side);
+    if (back) return back;
+  }
+  for (const side of SIDES) {
+    const { slots, off } = m.lineup[side],
+      // a change overtaken by events (the player was sent off, has already come off or is already on) is dropped;
+      // one that brings on a cautioned player waits for the next stoppage
+      live = m.pending[side].filter(
+        ([out, into]) => slots.includes(out) && !slots.includes(into) && !off.includes(into),
+      ),
+      ready = live.findIndex(([, into]) => onBench(m, side, into));
+    m.pending[side] = live.filter((_, k) => k !== ready);
+    if (ready >= 0) return { side, out: live[ready][0], into: live[ready][1], auto: false };
   }
   // each bench has its own turn at a stoppage: the one that has changed least so far goes first
   const order = m.subsNow.away < m.subsNow.home ? ['away', 'home'] : ['home', 'away'];
@@ -93,7 +144,8 @@ export function nextSub(m) {
   return null;
 }
 
-/** Makes the change: the new player takes the slot. Returns the two players, [on, off]. */
+/** Makes the change: the new player takes the slot (an empty one when he comes back on for nobody). Returns the
+    two players, [on, off] (off: null for nobody). */
 export function makeSub(m, { side, out, into, auto }) {
   const lineup = m.lineup[side],
     { players } = m.teams[side];
@@ -101,5 +153,5 @@ export function makeSub(m, { side, out, into, auto }) {
   if (auto) lineup.auto++;
   m.subsNow[side]++;
   m.strength[side] = strengthOf(m, side);
-  return [players[into], players[out]];
+  return [players[into], out === null ? null : players[out]];
 }

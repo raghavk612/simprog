@@ -3509,6 +3509,10 @@ export default {
       sub: {
         1: 'Change for {{team}}: {{name}} on, {{off}} off.',
         2: '{{name}} comes on for {{off}}.',
+        back: {
+          1: '{{name}} comes back on for {{team}}.',
+          2: '{{name}} returns to the field for {{team}}.',
+        },
       },
       tactic: {
         attack: {

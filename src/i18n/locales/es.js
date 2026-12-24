@@ -3731,6 +3731,10 @@ export default {
       sub: {
         1: 'Cambio en {{team}}: entra {{name}}, sale {{off}}.',
         2: '{{name}} entra por {{off}}.',
+        back: {
+          1: '{{name}} vuelve al campo con {{team}}.',
+          2: '{{team}} recupera a {{name}}, que vuelve a entrar.',
+        },
       },
       tactic: {
         attack: {

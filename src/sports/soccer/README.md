@@ -41,6 +41,10 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 - **`result(m)`**: `{ home, away, winner, overtime, shootout?, stats: { team, players }, keyMoments }`. A league match
   can end with `winner: null`; a level playoff goes to two 10-minute golden-goal periods and then kicks, and
   `shootout` is `{ home, away }`.
+- **A caution** takes the player off the field (NFHS 3-3-1): the `card` event is followed at once by a `sub` with
+  `forced: true` (the coach's own queued change for him, else the bench player who would play his slot best). With
+  nobody on the bench the team plays short until its next stoppage, when he comes back on (`sub.back`). He may not
+  come back at the stoppage he left at (`m.lineup[side].wait`).
 - `m` is plain JSON and resumes exactly. `m.lineup[side].slots` are the eleven as indexes into the team's players in
   the formation's slot order (`null`: nobody, after a red card); `m.pending[side]` are the coach's changes waiting for
   a stoppage; `m.tactics[side]` is `{ formation, pressing, line, tempo, width, subs, tweaks: [] }`.

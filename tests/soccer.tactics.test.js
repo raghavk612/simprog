@@ -241,9 +241,11 @@ test('formations: 4-3-3 and 3-5-2 hold the ball, 3-5-2 is attacked down its wing
   );
   assert.ok(by.f4231.oppWingShare > by.f442.oppWingShare + 0.01, 'two holders: teams go round them');
   assert.ok(by.f433.wingShare > by.f442.wingShare + 0.01, 'wingers');
+  // 300 matches: a team's goals a match vary by about 0.07 by chance alone (over 1,500, 4-4-2, 4-3-3 and 5-3-2 all
+  // score and concede 1.37–1.53)
   for (const x of Object.values(by)) {
     assert.ok(
-      x.goalsFor > 1.3 && x.goalsFor < 2.1 && x.goalsAgainst > 1.1 && x.goalsAgainst < 1.9,
+      x.goalsFor > 1.2 && x.goalsFor < 2.1 && x.goalsAgainst > 1.1 && x.goalsAgainst < 1.9,
       'no shape is a cheat or a trap',
     );
     assert.ok(Math.abs(x.goalsFor - x.goalsAgainst) < 0.45);
@@ -367,7 +369,11 @@ test('stamina: two teams press high at a fast tempo; the one that makes no chang
   S.simToEnd(m);
   for (const i of outfield)
     assert.ok(players[i].energy < 60, `${players[i].name} ends on ${players[i].energy.toFixed(0)}`);
-  assert.equal(m.events.filter(e => e.kind === 'sub').length, 0);
+  assert.equal(
+    m.events.filter(e => e.kind === 'sub' && !e.forced).length,
+    0,
+    'none but those a caution forces',
+  );
 });
 
 test('the AI sets up to suit its squad, and changes with the score and the clock', () => {

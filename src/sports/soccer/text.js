@@ -36,6 +36,7 @@ export const PHRASES = {
   'card.second': 2,
   'card.red': 2,
   sub: 2,
+  'sub.back': 2, // a player back on for a team that was a man short for a caution
   'tactic.attack': 2,
   'tactic.defend': 2,
   'tactic.settle': 2,

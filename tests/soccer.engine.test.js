@@ -519,6 +519,71 @@ test('the card goes to the player who fouled, even when the coach reshapes or sw
   assert.ok(checked >= 20, `${checked} bookings checked`);
 });
 
+test('a cautioned player leaves the field (NFHS 3-3-1): replaced at once, back no sooner than the next stoppage', () => {
+  const hard = { tweaks: ['hardTackling'] },
+    count = { cautions: 0, manual: 0, returned: 0 };
+  for (let seed = 1; seed <= 30; seed++) {
+    const m = match(seed, { tactics: { home: hard, away: { ...hard, subs: 'manual' } } }),
+      cautioned = new Map(); // id -> the number of the card's event
+    let played = new Set(); // the ids cautioned before the ball was last in play
+    while (!m.over) {
+      const e = S.step(m);
+      if (PLAY.includes(e.kind) || e.kind === 'kickoff' || e.kind === 'period')
+        played = new Set(cautioned.keys());
+      if (e.kind === 'sub' && cautioned.has(e.players[0])) {
+        assert.ok(played.has(e.players[0]), `seed ${seed} event ${e.n}: back on at the stoppage he left at`);
+        count.returned++;
+      }
+      if (e.kind !== 'card' || e.card !== 'yellow') continue;
+      const { players } = m.teams[e.side],
+        index = players.findIndex(p => p.id === e.players[0]),
+        sub = S.step(m),
+        where = `seed ${seed} event ${sub.n}`;
+      count.cautions++;
+      count.manual += e.side === 'away';
+      cautioned.set(e.players[0], e.n);
+      assert.deepEqual([sub.kind, sub.side, sub.forced], ['sub', e.side, true], where);
+      assert.equal(sub.players[1], e.players[0], `${where}: the cautioned player is the one who goes off`);
+      assert.ok(!m.lineup[e.side].slots.includes(index), `${where}: he is off the field`);
+      assert.equal(onPitch(m, e.side).length, 11 - m.reds[e.side], `${where}: and replaced`);
+    }
+  }
+  assert.ok(count.cautions >= 40 && count.manual >= 15, JSON.stringify(count));
+  // with nobody on the bench, the team plays short until its next stoppage, and he comes back then
+  let short = 0;
+  for (let seed = 1; seed <= 200 && short < 3; seed++) {
+    const t = teams(seed),
+      m = S.createMatch({
+        home: { ...t.home, players: t.home.players.slice(0, 11) },
+        away: t.away,
+        seed,
+        tactics: { home: hard, away: hard },
+      });
+    S.simTo(m, (x, e) => e.kind === 'card' && e.card === 'yellow' && e.side === 'home');
+    if (m.over) continue;
+    short++;
+    const card = m.events.at(-1),
+      index = m.teams.home.players.findIndex(p => p.id === card.players[0]);
+    assert.equal(onPitch(m, 'home').length, 10 - m.reds.home, `seed ${seed}: a man short`);
+    assert.ok(!m.lineup.home.slots.includes(index));
+    const events = S.simTo(m, (x, e) => e.kind === 'sub' || x.lineup.home.slots.includes(index));
+    const back = events.at(-1);
+    if (m.over && back.kind !== 'sub') continue;
+    assert.deepEqual(
+      [back.kind, back.side, back.players],
+      ['sub', 'home', [card.players[0]]],
+      `seed ${seed}`,
+    );
+    assert.match(back.text.key, /^soccer\.pbp\.sub\.back\.\d$/);
+    assert.ok(
+      events.slice(0, -1).some(e => PLAY.includes(e.kind) || e.kind === 'kickoff'),
+      'not before the ball has been in play',
+    );
+    assert.equal(onPitch(m, 'home').length, 11 - m.reds.home);
+  }
+  assert.ok(short >= 3, `${short} teams played short`);
+});
+
 test('a second caution or a straight red: off, not replaced, and the ten close up', () => {
   let offs = 0;
   for (let seed = 1; seed <= 200 && offs < 6; seed++) {
@@ -597,9 +662,9 @@ test('substitute: made at the next stoppage; two on the pitch swap at once; the 
   const mark = m.events.length;
   S.simToEnd(m);
   assert.equal(
-    m.events.slice(mark).filter(e => e.kind === 'sub' && e.side === 'home').length,
+    m.events.slice(mark).filter(e => e.kind === 'sub' && e.side === 'home' && !e.forced).length,
     0,
-    'manual: no other changes',
+    'manual: no other changes but those a caution forces',
   );
   assert.ok(
     m.events.filter(e => e.kind === 'sub' && e.side === 'away').length >= 2,

@@ -3665,6 +3665,10 @@ export default {
       sub: {
         1: '{{team}}の選手交代：{{name}}が入り、{{off}}が下がる。',
         2: '{{off}}に代わって{{name}}が入る。',
+        back: {
+          1: '{{name}}が{{team}}のピッチに戻る。',
+          2: '{{team}}、{{name}}が再び出場。',
+        },
       },
       tactic: {
         attack: {

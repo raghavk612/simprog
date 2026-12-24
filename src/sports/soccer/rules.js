@@ -15,8 +15,10 @@ export const RULES = {
   rosterMax: 24,
   positions: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'],
   /* NFHS 3-3: substitution is unlimited and a player may come back on, but only at a stoppage: a goal kick, a
-     throw-in, a corner kick, after a goal, between periods, for an injury or when a player is cautioned. */
-  substitutions: { unlimited: true, reentry: true },
+     throw-in, a corner kick, after a goal, between periods, for an injury or when a player is cautioned. NFHS 3-3-1:
+     a cautioned player must leave the field; he may be replaced (or his team plays short), and he may come back at
+     his team's next substitution opportunity. */
+  substitutions: { unlimited: true, reentry: true, cautionedLeaves: true },
   /* NFHS 12-8: a caution is a yellow card; a second caution in the match, or serious foul play, is a
      disqualification (red). A disqualified player may not be replaced: his team plays short. */
   cards: { yellowsForRed: 2 },

@@ -15,6 +15,8 @@
 //   'second' or 'red'), period ('half', 'full', 'overtime', 'overtimeBreak', 'shootout', 'final'), shootout
 //   ({ home, away } after a kick from the mark), tactic (what the other bench changed), wonHigh (the ball was won
 //   in the winner's attacking half: a counter follows)
+//   forced     on a 'sub': the change a caution forced (NFHS 3-3-1: the cautioned player leaves the field). A 'sub'
+//              with one player and the line 'sub.back' is a player back on for a team that was a man short for one
 //   minute     the minute of the match, from 1
 //   wp         the home team's win probability after the event (stats.js winProb)
 // Kinds: kickoff, goal, save, miss, block, tackle, intercept, out, offside, clear, claim, foul, card, sub, tactic,
@@ -33,7 +35,7 @@ import { teamsOf, castOf } from './cast.js';
 import { PLAY, openPlay } from './attack.js';
 import { corner, freeKick, penalty } from './setpiece.js';
 import { startShootout, shootoutKick } from './shootout.js';
-import { substitute as coachSub, nextSub, makeSub, strengthOf } from './subs.js';
+import { substitute as coachSub, nextSub, makeSub, cautionChange, strengthOf } from './subs.js';
 import { aiPlan, aiChange } from './ai.js';
 import { say } from './text.js';
 import {
@@ -136,6 +138,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     phase: 'kickoff',
     next: null,
     booking: null,
+    forced: null,
     dead: true,
     subsNow: { home: 0, away: 0 },
     golden: false,
@@ -150,7 +153,10 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     m.tactics[side] = validTactics(tactics[side] ?? plan.tactics, DEFAULT_TACTICS);
     const { formation, pressing, tempo, tweaks } = m.tactics[side];
     m.plan[side] = { pressing, tempo, tweaks: [...tweaks] };
-    m.lineup[side] = { slots: plan?.slots ?? buildLineup(players, formation), off: [], pinned: [], auto: 0 };
+    m.lineup[side] = {
+      slots: plan?.slots ?? buildLineup(players, formation),
+      ...{ off: [], pinned: [], wait: [], auto: 0 },
+    };
     m.strength[side] = strengthOf(m, side);
     m.secs[side] = players.map(() => 0);
   }
@@ -237,11 +243,17 @@ function spend(m, teams, seconds, side) {
   }
 }
 
+/* The ball is in play again: the stoppage is over, and a player cautioned at it may come back at the next. */
+function inPlay(m) {
+  m.dead = false;
+  m.subsNow = { home: 0, away: 0 };
+  for (const side of SIDES) m.lineup[side].wait = [];
+}
+
 function kickoff(m) {
   const side = m.clock.period % 2 ? m.firstKick : other(m.firstKick);
   m.phase = 'play';
-  m.dead = false;
-  m.subsNow = { home: 0, away: 0 };
+  inPlay(m);
   m.next = { side, kind: 'restart', zone: CENTRE };
   return push(
     m,
@@ -270,8 +282,10 @@ function showCard(m) {
     card = red ? 'red' : second ? 'second' : 'yellow';
   m.booking = null;
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
-  if (card === 'yellow') m.yellow[side] = [...m.yellow[side], index];
-  else {
+  if (card === 'yellow') {
+    m.yellow[side] = [...m.yellow[side], index];
+    if (slot >= 0) leave(m, side, index, slot);
+  } else {
     if (slot >= 0) lineup.slots[slot] = null;
     lineup.off = [...lineup.off, index];
     m.reds[side]++;
@@ -293,6 +307,35 @@ function showCard(m) {
   );
 }
 
+/* NFHS 3-3-1: a cautioned player leaves the field. Whoever comes on for him is the next event (m.forced); with
+   nobody to come on, the team plays a man short until its next stoppage. He may not come back at this one. */
+function leave(m, side, index, slot) {
+  const lineup = m.lineup[side];
+  lineup.wait = [...lineup.wait, index];
+  m.forced = cautionChange(m, side, index);
+  if (m.forced) return;
+  lineup.slots[slot] = null;
+  reshape(m, side);
+}
+
+/* A change: the coach's, the staff's, the one a caution forced, or a player back on for a team a man short. */
+function subEvent(m, sub) {
+  const [on, off] = makeSub(m, sub),
+    team = m.teams[sub.side].short;
+  if (sub.back) {
+    reshape(m, sub.side);
+    return push(m, sub.side, 'sub', 'sub.back', { name: on.name, team }, { players: [on.id] });
+  }
+  return push(
+    m,
+    sub.side,
+    'sub',
+    'sub',
+    { name: on.name, off: off.name, team },
+    { players: [on.id, off.id], ...(sub.forced && { forced: true }) },
+  );
+}
+
 function endPeriod(m) {
   const { period } = m.clock,
     level = m.score.home === m.score.away,
@@ -301,6 +344,7 @@ function endPeriod(m) {
     restart = () => {
       Object.assign(m.clock, { period: period + 1, sec: 0 });
       Object.assign(m, { phase: 'kickoff', next: null, dead: true, subsNow: { home: 0, away: 0 } });
+      for (const side of SIDES) m.lineup[side].wait = []; // the break is the next chance to come back
     };
   if (period < RULES.periods) {
     const e = whistle('half');
@@ -367,8 +411,7 @@ function phase(m) {
         (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1)),
     );
   m.next = null;
-  m.dead = false;
-  m.subsNow = { home: 0, away: 0 };
+  inPlay(m);
   let o;
   if (next?.kind === 'penalty') o = penalty(m, c);
   else if (next?.kind === 'corner') o = corner(m, c);
@@ -410,24 +453,17 @@ export function step(m) {
   if (m.over) return null;
   if (m.phase === 'shootout') return shootoutStep(m);
   if (m.booking) return showCard(m);
+  if (m.forced) {
+    const sub = m.forced;
+    m.forced = null;
+    return subEvent(m, sub); // the cautioned player's replacement, straight after his card
+  }
   // time is up: only a penalty already given is still taken (NFHS 7-1-3 extends a period for one)
   if (m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty')) return endPeriod(m);
   // the ball is dead before every kick-off too: changes between periods are made in the break (NFHS 3-3)
   if (m.dead) {
     const sub = nextSub(m);
-    if (sub) {
-      const [on, off] = makeSub(m, sub);
-      return push(
-        m,
-        sub.side,
-        'sub',
-        'sub',
-        { name: on.name, off: off.name, team: m.teams[sub.side].short },
-        {
-          players: [on.id, off.id],
-        },
-      );
-    }
+    if (sub) return subEvent(m, sub);
   }
   if (m.phase === 'kickoff') return kickoff(m);
   const change = aiChange(m);
