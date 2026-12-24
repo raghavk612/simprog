@@ -4,8 +4,10 @@
 // snaps, takes a defensive call and a fourth-down decision, goes to the final and opens the results dialog with its
 // win-probability graph; closing it runs basketball's post-game flow (the press room, maybe the inbox) and lands on
 // Home with the next week, where Game day can open the last result again. A reload in the middle of a game resumes at
-// the same play, through the hub's next step. A whole season plays to its end and the Journal's report card, and the
-// page is looked at on a phone.
+// the same play, through the hub's next step. A whole season plays to its end and the Journal's report card (a strong
+// roster, so its playoff game days are seen naming their round). Kick off waits for the inbox; a short roster is warned
+// before Kick off, forfeits, and its recap leads to the post-game flow. A final whistle still being drawn when the
+// coach leaves for the title opens its result on Game day, not over the title. The page is looked at on a phone.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768],
@@ -38,6 +40,7 @@ const saveNow = page =>
           match: !!state.match,
           events: state.match?.m.events.length ?? null,
           results: state.results.length,
+          forfeit: !!state.results.at(-1)?.forfeit,
           report: !!state.lastGame?.report,
           press: state.press ? { week: state.press.week, done: state.press.done } : null,
           fans: state.fans,
@@ -131,6 +134,16 @@ async function reach(page, kind) {
   }
   return false;
 }
+// Changes the save as the season would have, then saves it and redraws the page. `change(state)` runs in the page (its
+// source is sent there, so it reads nothing from the scenario) and may be async.
+const alter = (page, change) =>
+  page.evaluate(`(async () => {
+    const { state, save } = await import('/src/ui/store.js');
+    const { render } = await import('/src/ui/shell.js');
+    await (${change})(state);
+    save();
+    render();
+  })()`);
 // The match in the save played on, unseen, to its last event: the next one is the final whistle.
 const toLastPlay = page =>
   page.evaluate(async () => {
@@ -400,6 +413,82 @@ export const scenarios = [
         'the Journal shows the report card',
       );
       await shot(page, 'report-1366');
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'footballSeason: Kick off waits for the inbox; a short roster is warned, forfeits, and its recap leads Home',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+
+      // an inbox event waits: Kick off is off and says why beside it
+      await alter(page, async state => {
+        const V = await import('/src/events.js'),
+          event = V.EVENTS.find(e => e.when(state)) ?? V.EVENTS[0];
+        state.pendingEvent = { id: event.id, params: event.params(state, 3) };
+      });
+      const blocked = await page.evaluate(() => ({
+        off: !!document.querySelector('#app [data-fb="kickoff"]')?.disabled,
+        why: document.querySelector('#app #fbp-why')?.textContent.trim() ?? '',
+      }));
+      h.check(
+        blocked.off && blocked.why === 'Answer the coach’s inbox first.',
+        `Kick off is off while the inbox waits, and says why (${JSON.stringify(blocked)})`,
+      );
+      await alter(page, state => {
+        state.pendingEvent = null;
+      });
+
+      // fewer than eleven may play: the warning over Kick off, which stays on
+      await alter(page, state => {
+        state.players = state.players.map((p, i) => (i < state.players.length - 9 ? { ...p, injury: 2 } : p));
+      });
+      const warned = await page.evaluate(() => ({
+        text: document.querySelector('#app .fbp-notice[role="status"]')?.textContent.trim() ?? '',
+        on: !document.querySelector('#app [data-fb="kickoff"]')?.disabled,
+      }));
+      h.check(
+        warned.on && /^Only 9 players may play and a team needs 11/.test(warned.text),
+        `a short roster's warning, Kick off still on (${JSON.stringify(warned)})`,
+      );
+
+      // kicking off forfeits: the recap opens, says the sport's minimum, and closing it opens the press room
+      h.check(!(await kickOff(page)), 'no match is made');
+      const recap = await page.evaluate(() => ({
+        short:
+          document.querySelector('#modal[open] .gw-short')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+        close: !!document.querySelector('#modal[open] [data-action="close"]'),
+      }));
+      h.check(
+        recap.close && /A team needs 11 to start/.test(recap.short),
+        `the forfeit's recap opens (${JSON.stringify(recap)})`,
+      );
+      const after = await saveNow(page);
+      h.check(
+        !after.match && after.results === 1 && after.forfeit && after.week === 1,
+        `the save records a forfeit (${JSON.stringify(after)})`,
+      );
+      // closing it runs the post-game flow, as basketball's forfeit does: no press room (press.js holds none after a
+      // forfeit), maybe the inbox, then Home
+      const flow = await postGame(page);
+      h.check(
+        flow[0] === 'close' && !flow.includes('press'),
+        `the recap, then no press room (${flow.join(', ')})`,
+      );
+      h.check(
+        ['hub', 'home'].includes(await viewNow(page)),
+        `and the flow lands on Home (${await viewNow(page)})`,
+      );
+
+      // Game day after it: the forfeit as the last game, with no result to open again
+      h.check(await h.open('game'), 'Game day again');
+      const pregame = await page.textContent('#app [data-fbg="pregame"]');
+      h.check(/Last game\s*Forfeit against/.test(pregame), 'it shows the forfeit as the last game');
+      h.check(!(await page.$('#app [data-fb="results-open"]')), 'a forfeit has no result to open again');
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },
