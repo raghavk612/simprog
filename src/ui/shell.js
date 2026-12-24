@@ -23,6 +23,7 @@ import {
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
 import { stageOf } from './stage.js';
+import { currentSport, sportById } from '../sports/index.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, mountTitle } from './screens/landing.js';
@@ -53,6 +54,9 @@ import { notify } from './toast.js';
 import { nthKeys, scrollPlaces, restoreScroll } from './renderKeep.js';
 import { syncPickers } from './picker.js';
 import { breakHint } from './views/goals.js';
+
+// A sport's own pages (src/sports register) come before the shared PAGES; basketball has none of its own.
+const sportPages = () => sportById(currentSport()).pages;
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -95,8 +99,11 @@ export function applyArena() {
 export function syncGfxClass() {
   document.documentElement.classList.toggle('gfx-low', getA11y().graphics === 'low' || arena.level === 'low');
 }
-// The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons.
+// The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons. Another sport than basketball never
+// mounts the gym (no #arena, so render() hides it): its pages get a plain field backdrop (css/sport.css).
 export function stage(cls = '', { controls = true } = {}) {
+  if (currentSport() !== 'basketball')
+    return `<div class="sport-field ${esc(cls)}" data-sport="${currentSport()}" aria-hidden="true"></div>`;
   const cams = [
     ['auto', 'camAuto', 'stage.auto', 'stage.autoTitle'],
     ['broadcast', 'camWide', 'stage.wide'],
@@ -332,7 +339,7 @@ export function render() {
           ${live || view === HOME ? '' : phoneHead()}
           ${live ? '' : weekTabs()}
           <main class="content" id="main" tabindex="-1">
-            ${(PAGES[view] || home)()}
+            ${(sportPages()[view] || PAGES[view] || home)()}
             ${foot ? breakNext(foot) : ''}
           </main>
         </div>
