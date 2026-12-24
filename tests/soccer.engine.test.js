@@ -7,6 +7,7 @@ import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
 import { levels, FATIGUE } from '../src/sports/soccer/players.js';
+import { FIRST_NAMES, LAST_NAMES, REAL_NAMES } from '../src/sports/soccer/names.js';
 
 const { RULES } = S;
 const teams = (seed = 1, home = 70, away = 70) => ({
@@ -721,6 +722,32 @@ test('a weak squad is still a squad: at any rating the eleven plays in its own p
     const most = rating < 10 ? 0.15 : rating < 35 ? 0.07 : 0.03;
     assert.ok(away / slots < most, `rated ${rating}: ${away} of ${slots} starters are out of position`);
   }
+});
+
+test('no generated player has the name of a real one in the published data', () => {
+  // every "First Last" anywhere in public/data that the two name lists could produce
+  const real = new Set(),
+    first = new Set(FIRST_NAMES),
+    last = new Set(LAST_NAMES),
+    walk = value => {
+      if (typeof value === 'string') {
+        for (const [name, a, b] of value.matchAll(/\b([A-Z][a-z]+) ([A-Z][A-Za-z'-]+)\b/g))
+          if (first.has(a) && last.has(b)) real.add(name);
+      } else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    },
+    folder = new URL('../public/data/', import.meta.url);
+  for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.json')))
+    walk(JSON.parse(fs.readFileSync(new URL(file, folder), 'utf8')));
+  assert.ok(real.size >= 2, 'the data has names the lists can make (Gabriel Tran, Noah Nguyen)');
+  for (const name of real)
+    assert.ok(REAL_NAMES.includes(name), `${name} is a real player: names.js must leave him out`);
+  let players = 0;
+  for (let seed = 1; seed <= 1500; seed++)
+    for (const p of S.makeOpponent(`School ${seed % 40}`, 70, seed).players) {
+      players++;
+      assert.ok(!real.has(p.name), `seed ${seed}: a generated player is called ${p.name}`);
+    }
+  assert.ok(players > 27000);
 });
 
 /* ---- who takes a kick from the mark ---- */
