@@ -49,14 +49,15 @@ export const strengthNow = (m, side) => strengthOf(m, side, ratedNow);
 /**
  * The coach's change. A player on the pitch for one on the bench: made at the next stoppage (a 'sub' event). Two
  * players on the pitch: they swap places at once. Either way the staff's own changes leave both alone afterwards.
+ * During kicks from the mark and after the match nothing is changed.
  */
 export function substitute(m, side, outId, inId) {
   // a side is one of the two, never a name inherited from Object.prototype ('toString', '__proto__')
   if (!SIDES.includes(side)) throw new Error(`soccer: no side "${side}" (use home or away)`);
-  if (m.over) throw new Error('soccer: the match is over');
-  // rules.js shootout: only the players on the field when overtime ends kick, and the kickers' chances are already
-  // worked out against the keeper they face (shootout.js): nobody comes on and nobody changes places
-  if (m.phase === 'shootout') throw new Error('soccer: no change is made during kicks from the mark');
+  // Once the kicks from the mark begin, and after the final whistle, no change is made: nothing is queued and
+  // nobody changes places. Only the players on the field when overtime ends kick (rules.js), and each kicker's
+  // chance is already worked out against the keeper he faces (shootout.js: win probability reads it).
+  if (m.over || m.phase === 'shootout') return;
   const out = indexOf(m, side, outId),
     into = indexOf(m, side, inId),
     lineup = m.lineup[side];

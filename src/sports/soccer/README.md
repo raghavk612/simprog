@@ -18,7 +18,7 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 
 | File                                                  | What                                                                                                                                                             |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rules.js`                                            | NFHS / WIAA numbers, each with its rule (quoted from memory: check before relying on one)                                                                        |
+| `rules.js`                                            | NFHS / WIAA numbers; its header says which were read in the two sources and which (every rule number) are from memory                                            |
 | `tactics.js`                                          | every choice a coach has with the numbers it changes; formations as slots; the AI's plan                                                                         |
 | `players.js`, `opponent.js`                           | attributes, roles, fit out of position, energy and morale, the eleven, a generated squad                                                                         |
 | `sectors.js`                                          | a team as midfield, three attacks and three defences (Hattrick's idea), from its slots                                                                           |
@@ -53,7 +53,19 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 - **A caution** takes the player off the field (NFHS 3-3-1): the `card` event is followed at once by a `sub` with
   `forced: true` (the coach's own queued change for him, else the bench player who would play his slot best). With
   nobody on the bench the team plays short until its next stoppage, when he comes back on (`sub.back`). He may not
-  come back at the stoppage he left at (`m.lineup[side].wait`).
+  come back at the stoppage he left at (`m.lineup[side].wait`). A team still short for one when overtime ends has
+  him back (a `sub.back`) before the whistle that sends the match to kicks.
+- **The keeper.** Slot 0 is the goal. A penalty in the match is taken by the best outfield player from the mark (the
+  keeper only when nobody else is on); in kicks from the mark the keeper kicks after every outfield player at least
+  as good by his attributes. Sent off, he is replaced in goal by the best hands on the pitch, and the staff
+  (`subs: 'auto'`) send the reserve keeper on for an outfield player at that stoppage; a keeper the coach sends on
+  goes in goal himself. A cautioned keeper is back in goal at a later stoppage. At a corner or a free kick swung in
+  the centre-backs come up (`setpiece.js` `SET.target`).
+- **`substitute` and `setTactic` throw** for a change that cannot be made: an unknown player or tactic, a player
+  sent off, a new formation during kicks from the mark. Once the kicks begin, and after the final whistle,
+  `substitute` changes nothing (nothing is queued, nobody swaps): the kickers' chances are already worked out.
+- **A mark out of ten** (`stats.js` `RATING`) is six for a match that is ordinary for the player's position: what
+  each position adds up to in an average match (`RATING.par`) is taken off, by the minutes played.
 - `m` is plain JSON and resumes exactly. `m.lineup[side].slots` are the eleven as indexes into the team's players in
   the formation's slot order (`null`: nobody, after a red card); `m.pending[side]` are the coach's changes waiting for
   a stoppage; `m.tactics[side]` is `{ formation, pressing, line, tempo, width, subs, tweaks: [] }`.

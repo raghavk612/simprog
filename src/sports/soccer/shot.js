@@ -11,7 +11,10 @@ import { credit, creditTeam } from './stats.js';
 
 /* The numbers of a shot. `par`: the points an average shooter is behind the keeper he faces (shots come from
    midfielders and defenders as well as strikers, and the base chance already counts that), so that is the gap at
-   which the finishing factor is nothing. `perPoint`: the share of the base chance a point of the shooter's edge
+   which the finishing factor is nothing. (Measured over 400 matches of generated squads: the average shooter is 7
+   behind at a rating of 60, 11 at 70 and 14 at 80, because a squad's untrained attributes do not grow with its
+   rating (opponent.js): so the average shot shows −0.1, −0.5 and −1.2 points here, and better squads score a
+   little less, 1.5 goals a team at 45 and 1.2 at 95.) `perPoint`: the share of the base chance a point of the shooter's edge
    over the keeper beyond it is worth (chance.js bends big gaps). `pressure`: the share a whole edge of the lane's attack over its defence
    adds. `counter`: the share added when the ball was just won high. `direct`: a free kick struck at goal is taken
    at leisure, so it is worth this many times an open shot from the same place (one swung into the area is not: the

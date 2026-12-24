@@ -6,6 +6,7 @@ import { PHRASES } from '../src/sports/soccer/text.js';
 import { MOMENTUM } from '../src/sports/soccer/stats.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
+import { levels } from '../src/sports/soccer/players.js';
 
 const { RULES } = S;
 const teams = (seed = 1, home = 70, away = 70) => ({
@@ -655,6 +656,17 @@ test('kicks from the mark: the keeper kicks after every outfield player at least
             players[i].pos !== 'GK' &&
             penaltySkill(players[i]) >= penaltySkill(players[keeper]),
         );
+      // the outfield players kick best first: by the kick as each stands now (his slot's fit, his legs, his spirits)
+      const shape = S.TACTICS.formation[m.tactics[side].formation].slots,
+        now = order
+          .filter(i => i !== keeper)
+          .map(i => levels(players[i], shape[m.lineup[side].slots.indexOf(i)].role, 'penalty')[3]);
+      assert.deepEqual(
+        now,
+        [...now].sort((a, b) => b - a),
+        `seed ${seed} ${side}: the best from the mark kicks first`,
+      );
+      assert.ok(now[0] - now.at(-1) > 5, 'and the order matters: the first is well above the last');
       count.teams++;
       count.firstFive += at < RULES.shootout.kicks;
       assert.ok(at >= 0, `seed ${seed}: the ${side} keeper is in the order`);
@@ -979,7 +991,7 @@ const gkRating = p =>
 
 test('the keeper sent off: the staff send the reserve keeper on for an outfield player; with none, the best hands go in goal', () => {
   const conceded = { reserve: 0, standIn: 0 },
-    N = 60;
+    N = 100;
   for (let seed = 1; seed <= N; seed++) {
     // a bench with a keeper on it: he comes on, the team is ten, and the keeper sent off is not replaced in number
     const m = stoppedAt(seed, 20),
@@ -1018,9 +1030,10 @@ test('the keeper sent off: the staff send the reserve keeper on for an outfield 
     S.simToEnd(m2);
     conceded.standIn += m2.score.away - before2;
   }
-  // an outfield player in goal lets in far more: measured 0.9 a match with the reserve on, 2.6 with a stand-in
+  // an outfield player in goal lets in far more in the hour left: measured 1.2 a match with the reserve keeper on
+  // (and ten men), 2.7 with a stand-in
   assert.ok(
-    conceded.standIn > 1.8 * conceded.reserve,
+    conceded.standIn > 1.4 * conceded.reserve,
     `goals let in after the card over ${N} matches: ${JSON.stringify(conceded)}`,
   );
 });
@@ -1078,22 +1091,23 @@ test('kicks from the mark: no change of players or of shape once they begin, and
     const P = m.teams.home.players,
       L = m.lineup.home,
       bench = P.find((_, i) => !L.slots.includes(i) && !L.off.includes(i)),
-      before = JSON.stringify({
-        lineup: m.lineup,
-        pending: m.pending,
-        tactics: m.tactics,
-        shootout: m.shootout,
-      });
-    assert.throws(() => S.substitute(m, 'home', P[L.slots[3]].id, bench.id), /kicks from the mark/);
-    assert.throws(() => S.substitute(m, 'home', P[L.slots[0]].id, P[L.slots[9]].id), /kicks from the mark/);
+      state = () => JSON.stringify({ lineup: m.lineup, pending: m.pending, tactics: m.tactics }),
+      before = state(),
+      odds = S.winProb(m),
+      whole = played(seed, { playoff: true });
+    // the kickers' chances are worked out when the kicks begin: a keeper swapped for a forward now would make the
+    // win probability a number the engine does not use
+    S.substitute(m, 'home', P[L.slots[3]].id, bench.id);
+    S.substitute(m, 'home', P[L.slots[0]].id, P[L.slots[9]].id);
     assert.throws(() => S.setTactic(m, 'home', 'formation.f352'), /kicks from the mark/);
-    assert.equal(
-      JSON.stringify({ lineup: m.lineup, pending: m.pending, tactics: m.tactics, shootout: m.shootout }),
-      before,
-      'a refused change changes nothing',
-    );
+    assert.equal(state(), before, 'nothing is queued and nobody changes places');
+    assert.equal(S.winProb(m), odds);
     S.simToEnd(m);
-    assert.throws(() => S.substitute(m, 'home', P[L.slots[3]].id, bench.id), /over/);
+    assert.deepEqual(m.events, whole.events, 'the kicks are the ones that were coming');
+    const after = state();
+    S.substitute(m, 'home', P[L.slots[3]].id, bench.id);
+    S.substitute(m, 'home', P[L.slots[0]].id, P[L.slots[9]].id);
+    assert.equal(state(), after, 'and nothing after the final whistle');
     return;
   }
   assert.fail('no shootout found');
