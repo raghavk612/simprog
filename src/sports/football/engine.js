@@ -170,7 +170,7 @@ export function callTimeout(m, side) {
 export function placeBall(m, { side, yardLine, down = 1, toGo, period, sec }) {
   if (period) m.clock.period = period;
   if (sec !== undefined) m.clock.sec = sec;
-  m.clock.running = false;
+  Object.assign(m.clock, { running: false, newSeries: false });
   startSeries(m, side, yardLine);
   Object.assign(m.ball, { down, toGo: toGo ?? Math.min(RULES.toGain, 100 - m.ball.yardLine) });
 }
@@ -343,6 +343,8 @@ function play(m, side, start, resolve) {
     m.ball.y = clamp(y, ...RULES.hash); // the next snap is between the hash marks
     if (mercy(m) && !e.scored) m.clock.running = true;
   }
+  // a first down stops the clock until the ready signal (RULES.readyClock), except under the mercy rule's clock
+  m.clock.newSeries = m.clock.running && !!e.firstDown && !mercy(m);
   e.score = { ...m.score };
   e.wp = Math.round(winProb(m) * 1000) / 1000;
   m.events.push(e);
@@ -390,14 +392,16 @@ function tryAfterTouchdown(m) {
   return play(m, side, { yardLine: RULES.tryLine }, () => (two ? twoPoint(m, c) : placeKick(m, c, true)));
 }
 
-/* The seconds that run off a running clock before the snap. A hurrying offence that would see the clock run out
-   hustles to get the snap off with a second or two to spare, if it has the time to line up. */
+/* The seconds that run off a running clock before the snap: after a first down only those from the ready signal.
+   A hurrying offence that would see the clock run out hustles to get the snap off with a second or two to spare,
+   if it has the time to line up. */
 function runoff(m) {
   const {
     runoff: [lo, hi],
     hustle,
   } = TACTICS.tempo[calls.tempoOf(m)];
   let seconds = lo + Math.floor(random(m) * (hi - lo + 1));
+  if (m.clock.newSeries) seconds = Math.min(seconds, RULES.readyClock); // the clock waited for the chains
   if (hustle) seconds = Math.min(seconds, Math.max(hustle.least, m.clock.sec - hustle.spare));
   m.clock.running = false;
   return spend(m, seconds, m.ball.side);

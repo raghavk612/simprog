@@ -338,6 +338,30 @@ test('the last snap: a trailing hurry-up offence with 6–14 s on a running cloc
     }
 });
 
+test('a first down stops the clock until the ready signal: milk burns 25 s after one, 34–38 after other downs', () => {
+  const gaps = { first: [], other: [] };
+  for (let seed = 1; seed <= 300; seed++) {
+    const m = F.createMatch({ ...teams(seed), seed, tactics: { home: { tempo: 'milk' } } });
+    F.placeBall(m, { side: 'home', yardLine: 40, down: 2, toGo: 2, period: 1, sec: 600 });
+    F.setTactic(m, 'home', 'call.runInside');
+    const e = F.step(m);
+    if (e.kind !== 'run' || !m.clock.running) continue;
+    const left = m.clock.sec,
+      n = F.step(m);
+    assert.ok(n.down, n.kind);
+    gaps[e.firstDown ? 'first' : 'other'].push(left - n.clock.sec);
+  }
+  assert.ok(gaps.first.length > 50 && gaps.other.length > 20, `${gaps.first.length} / ${gaps.other.length}`);
+  assert.ok(
+    gaps.first.every(s => s <= F.RULES.readyClock),
+    `after a first down: ${Math.max(...gaps.first)} s`,
+  );
+  assert.ok(
+    gaps.other.every(s => s >= TACTICS.tempo.milk.runoff[0]),
+    'other downs: the full milk run-off',
+  );
+});
+
 test('timeouts: behind late, the defence stops the clock and the offence saves it', () => {
   const m = F.createMatch({ ...teams(9), seed: 9 });
   F.placeBall(m, { side: 'home', yardLine: 40, period: 4, sec: 120 });

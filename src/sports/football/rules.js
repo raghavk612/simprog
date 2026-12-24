@@ -18,6 +18,10 @@ export const RULES = {
   tryLine: 97, // NFHS 8-3-1: the try is snapped at the 3-yard line (97 yards from the scoring team's own goal)
   points: { td: 6, fg: 3, safety: 2, pat: 1, two: 2 }, // NFHS Rule 8: the scoring values
   playClock: 40, // NFHS 3-6-1: 40 seconds from the end of the last play (25 after a stoppage)
+  /* A new series: the game clock stops while the chains move and starts again on the ready-for-play signal (NFHS
+     3-4-2), so no more than the 25 seconds counted from a ready signal (NFHS 3-6-1) run on it before the snap. (From
+     memory of the NFHS book, not read in the current edition: check before relying on the number.) */
+  readyClock: 25,
   fieldWidth: 53.3, // yards across (160 ft)
   hash: [17.8, 35.5], // the hash marks, 53 ft 4 in from each sideline: the ball is snapped between them
   fgSnapDepth: 7, // the holder kneels 7 yards behind the snap...
