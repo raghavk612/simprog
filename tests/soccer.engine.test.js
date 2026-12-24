@@ -620,6 +620,7 @@ test('tactics are looked up as own names only: Object.prototype names and sides 
   for (const key of [
     ...['pressing.toString', 'constructor.name', 'toString', '__proto__.x', 'tweaks.constructor', 'pressing'],
     ...['pressing.high.off', 'tweaks.wings.maybe', 'formation.442', 'tweaks', ''],
+    ...['pressing.high.on', 'pressing.high.on.extra', 'tweaks.wings.on.x', 'tweaks.wings.off.'],
   ])
     assert.throws(() => S.setTactic(m, 'home', key), /unknown tactic/, key);
   assert.throws(() => S.setTactic(m, 'toString', 'pressing.high'), /side/);

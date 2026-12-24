@@ -165,9 +165,11 @@ function reshape(m, side) {
     the AI was running is the coach's from then on: the AI no longer changes it back. */
 export function setTactic(m, side, key) {
   if (!SIDES.includes(side)) throw new Error(`soccer: no side "${side}" (use home or away)`);
-  const [group, name, state = 'on'] = String(key).split('.'),
+  const parts = String(key).split('.'),
+    [group, name, state = 'on'] = parts,
     tactics = m.tactics[side];
-  if (!isTactic(group, name) || (group === 'tweaks' ? !['on', 'off'].includes(state) : state !== 'on'))
+  // 'group.key', and for a tweak at most one more part, 'on' or 'off': nothing else is a tactic
+  if (!isTactic(group, name) || parts.length > (group === 'tweaks' ? 3 : 2) || !['on', 'off'].includes(state))
     throw new Error(`soccer: unknown tactic "${key}" (use group.key, e.g. pressing.high)`);
   if (group === 'tweaks')
     tactics.tweaks = tweakList(
