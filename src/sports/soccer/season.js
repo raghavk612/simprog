@@ -21,10 +21,10 @@ import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int,
    levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
    tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
    while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
-   under. Over 300 to 600 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
-   reaches the playoffs in 93 / 70 / 46 % of them (C Team / JV / Varsity) and wins the title in 34 / 29 / 17 %, near
+   under. Over 600 to 900 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
+   reaches the playoffs in 91 / 68 / 44 % of them (C Team / JV / Varsity) and wins the title in 33 / 30 / 18 %, near
    basketball's ladder (36 / 29 / 16); one who also hires, buys, studies film and uses the press room and the inbox
-   wins it in 57 / 52 / 47 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 300 seasons is good to about 3
+   wins it in 57 / 51 / 46 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 300 seasons is good to about 3
    points either way, and any change to the match engine or its tactics moves these. One playoff match in five goes to
    overtime.
    `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a

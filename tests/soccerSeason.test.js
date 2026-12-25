@@ -461,8 +461,8 @@ for (const difficulty of DIFFICULTIES)
 test('the levels are a ladder: each is harder than the one below it, and coaching pays at every one', () => {
   // Shares of `n` seeded seasons in percent. Over 50 a share swings by about 7 points and the difference of two by
   // about 9, so the order is asked of neighbours (measured some 25 apart in playoffs) and a span of 30 of the whole
-  // ladder (measured near 50; three levels as hard as each other would show next to none). The titles, some 34 / 29 /
-  // 17 %, are too close for 50 seasons to put in order: 300 did (season.js LEVEL)
+  // ladder (measured near 50; three levels as hard as each other would show next to none). The titles, 33 / 30 / 18 %
+  // over 600 and more (season.js LEVEL), are not asked for in order: over 50 seasons these come out at 24 / 24 / 26
   const rates = (difficulty, n, before) => {
     let titles = 0,
       playoffs = 0;
