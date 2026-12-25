@@ -766,6 +766,9 @@ export default {
     latest: 'Latest game',
     tie: 'Tie',
     tieShort: 'T',
+    fictional: 'The players here are fictional; no KingCo roster is used.',
+    sportIntro:
+      'Published {{season}} Varsity, Junior Varsity and C-Team schedules, kept separate from your simulation. The players are fictional.',
   },
   flow: {
     doneBadge: 'Done',

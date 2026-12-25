@@ -299,7 +299,7 @@ export function dataView() {
   // the team last picked this season (screenState.js), else the one being coached
   const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
-    ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
+    ${header(t('data.title'), t(otherSport(state) ? 'data.sportIntro' : 'data.intro', { season: esc(data.season) }))}
     ${dataHtml({
       data,
       today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published

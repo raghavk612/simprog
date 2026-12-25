@@ -759,6 +759,9 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
+    fictional: 'ここの選手は架空です。KingCo のロスターは使用していません。',
+    sportIntro:
+      '公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程です。シミュレーションとは別に管理されます。選手は架空です。',
   },
   flow: {
     doneBadge: '完了',

@@ -294,6 +294,14 @@ function rosterHtml({ lv, team, season, sort, ownId }) {
     </section>`;
 }
 
+// A snapshot that lists no players (another sport's: its players are fictional) has no roster or opponents' rosters to
+// show: one plain line says so in their place.
+const fictionalHtml = () => html`
+  <section class="card dk-roster" aria-labelledby="dk-roster-h">
+    <h2 id="dk-roster-h">${t('nav.roster')}</h2>
+    <p class="dk-note">${t('data.fictional')}</p>
+  </section>`;
+
 // ---- The opponents' rosters ----
 
 function opponentsHtml({ lv, team }) {
@@ -348,8 +356,11 @@ export function dataHtml({
       <div class="dk-cols">
         ${seasonHtml({ lv, team, season: data.season, today, sport })}
         <div class="dk-side">
-          ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours })}
-          ${opponentsHtml({ lv, team })}
+          ${
+            lv.players.length
+              ? rosterHtml({ lv, team, season: data.season, sort, ownId: ours }) + opponentsHtml({ lv, team })
+              : fictionalHtml()
+          }
         </div>
       </div>
     </div>`;

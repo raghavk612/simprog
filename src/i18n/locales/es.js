@@ -777,6 +777,9 @@ export default {
     latest: 'Último partido',
     tie: 'Empate',
     tieShort: 'E',
+    fictional: 'Los jugadores son ficticios; no se usa ninguna plantilla de KingCo.',
+    sportIntro:
+      'Calendarios publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación. Los jugadores son ficticios.',
   },
   flow: {
     doneBadge: 'Hecho',

@@ -723,6 +723,9 @@ export default {
     latest: '最近一场比赛',
     tie: '平局',
     tieShort: '平',
+    fictional: '这里的球员是虚构的，未使用 KingCo 名单。',
+    sportIntro:
+      '已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程，与你的模拟分开显示。球员是虚构的。',
   },
   flow: {
     doneBadge: '完成',

@@ -776,6 +776,9 @@ export default {
     latest: 'Dernier match',
     tie: 'Match nul',
     tieShort: 'N',
+    fictional: 'Les joueurs sont fictifs ; aucune liste KingCo n’est utilisée.',
+    sportIntro:
+      'Calendriers {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de votre simulation. Les joueurs sont fictifs.',
   },
   flow: {
     doneBadge: 'Fait',

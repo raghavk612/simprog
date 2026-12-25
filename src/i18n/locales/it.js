@@ -776,6 +776,9 @@ export default {
     latest: 'Ultima partita',
     tie: 'Pareggio',
     tieShort: 'P',
+    fictional: 'I giocatori sono immaginari; non si usa alcun roster KingCo.',
+    sportIntro:
+      'Calendari {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione. I giocatori sono immaginari.',
   },
   flow: {
     doneBadge: 'Fatto',
