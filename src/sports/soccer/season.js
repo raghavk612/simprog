@@ -282,6 +282,10 @@ export function shortName(name) {
     .toUpperCase()
     .slice(0, 4);
 }
+/** A knockout match: a playoff round, or one of the real schedule's own Postseason matches (the Varsity's district
+    games), which the shared layer counts in the league's stretch before its generated rounds. A level knockout goes
+    to golden-goal overtime and kicks from the mark, never a draw. */
+export const knockout = g => !!g && (g.type === 'Postseason' || !!g.round);
 /**
  * Kicks off the next scheduled match: s.match = { m, game, opp, home, kangs, rating }. Refused while the season is
  * over, a game is on or the inbox waits (thrown, as engine.js startMatch). With fewer than seven who may play the
@@ -298,7 +302,8 @@ function start(s) {
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
     teams = go.kangs === 'home' ? { home: kangs, away: opponent } : { home: opponent, away: kangs },
-    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff: go.playoff });
+    playoff = go.playoff || knockout(s.schedule[go.game]),
+    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff });
   s.match = { m, game: go.game, opp: go.opp, home: go.home, kangs: go.kangs, rating: go.rating };
 }
 /** Settles the finished match (../season.js settleGame), sets s.lastGame for the results dialog and returns it. A

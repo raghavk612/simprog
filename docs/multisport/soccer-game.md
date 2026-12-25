@@ -45,7 +45,8 @@ soccer does differently:
   lost match before kick-off.
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
-  with `won` and `shootout: { us, them }`; the score stays level.
+  with `won` and `shootout: { us, them }`; the score stays level. The real schedule's own `Postseason` matches (the
+  Varsity's district games, before the generated rounds) are knockouts too (`season.js` `knockout`).
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
   (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
   (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led

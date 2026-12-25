@@ -12,6 +12,7 @@ import { ATTRS } from '../src/sports/soccer/players.js';
 import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { shotsOf, xgTimeline } from '../src/sports/soccer/report.js';
 import * as K from '../src/sports/soccer/season.js';
+import { nextGameOf } from '../src/sports/soccer/ui/adapters.js';
 import * as F from '../src/sports/football/season.js';
 import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
 import '../src/sports/register.js';
@@ -296,6 +297,28 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
     golden.results.slice(E.seasonPlan(golden).cut).every(x => !x.tied),
     'no playoff match is ever left drawn',
   );
+});
+
+test('the real schedule’s Postseason matches are knockouts: overtime and kicks, never a draw', () => {
+  let level = 0;
+  for (let seed = 1; seed <= 80 && level < 3; seed++) {
+    const s = season('elite', seed),
+      weeks = s.schedule.flatMap((g, i) => (g.type === 'Postseason' && !g.generated ? [i] : []));
+    assert.equal(weeks.length, 2, 'the Varsity’s two real Postseason matches');
+    for (const week of weeks) {
+      const copy = roundTrip(s);
+      copy.week = week;
+      assert.equal(nextGameOf(copy, K.match.team(copy)).playoff, true, 'the page before kick-off says so');
+      K.match.start(copy);
+      assert.equal(copy.match.m.playoff, true, `seed ${seed} week ${week}`);
+      SC.simToEnd(copy.match.m);
+      const last = K.match.finish(copy);
+      assert.equal(last.tied, false, `seed ${seed} week ${week}`);
+      assert.ok(!copy.results.at(-1).tied);
+      level += last.score.us === last.score.them;
+    }
+  }
+  assert.ok(level >= 3, `${level} level after 80 minutes`);
 });
 
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {

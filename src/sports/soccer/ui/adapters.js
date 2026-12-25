@@ -2,7 +2,7 @@
 // docs/multisport/season-api.md: the next match on the schedule, the coach's standing plan and the eleven it picks.
 // Pure: game.js (the app) and soccer-preview.html (the dev page) both hand these to the page as its host.
 import { TACTICS } from '../tactics.js';
-import { planOf, depthChart, shortName } from '../season.js';
+import { planOf, depthChart, shortName, knockout } from '../season.js';
 
 /** The plan's groups a coach sets before a match, in the page's order, each with the engine's own choices. */
 export const PLAN_GROUPS = Object.freeze({
@@ -40,7 +40,7 @@ export function nextGameOf(s, kangs, words = {}) {
     when: [say(words.date, g.date), g.time].filter(Boolean).join(', '),
     venue: g.venue ?? '',
     type: g.round ? say(words.round, g.round) : say(words.type, g.type),
-    playoff: !!g.round,
+    playoff: knockout(g),
   };
 }
 
