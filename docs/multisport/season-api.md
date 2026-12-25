@@ -68,11 +68,12 @@ The controller re-applies on merge if the locale files conflict.
 - A saved player's rating is `skill` (the generated `ovr` when he joined, then moved by practice; `skill0` is where it
   started). He has no `ovr` field: `ovr` exists only on the engine team (`match.team(s).players`, and
   `s.match.m.teams[kangs].players`), worked out from his `attrs` moved by what `skill` (with gear) has gained.
-- Pages and their buttons are registered in `src/sports/pages.js`: `register('football', { pages: { game }, actions })`.
-  An action is run as a season action by `ui/actions.js` `runAction` (the save, the redraw and the sound follow; return
-  `false` to skip them). Football's is the live game page (`src/sports/football/ui/game.js`), which handles its own
-  buttons and registers no actions (`tests/seasonShared.test.js` reads the pages from `pages.js`'s imports and fails
-  on a `sportSeason.*` string left unused).
+- Pages and their buttons are registered by the sport's chunk, `src/sports/chunks/football.js`:
+  `register('football', { pages: { game }, actions })`. An action is run as a season action by `ui/actions.js`
+  `runAction` (the save, the redraw and the sound follow; return `false` to skip them). Football's is the live game page
+  (`src/sports/football/ui/game.js`), which handles its own buttons and registers no actions
+  (`tests/seasonShared.test.js` reads the pages from the chunks' imports and fails on a `sportSeason.*` string left
+  unused).
 - At the final whistle the page settles the game with `adapters.js` `finishWithReport(s, match.finish)`:
   `s.lastGame = { ...match.finish(s), report }`, where `report` is the results dialog's `resultsReport(m, kangs)` read
   before `finish` clears the match. The validator's `validLast` checks the report as far as the dialog reads it; a save

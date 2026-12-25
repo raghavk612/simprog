@@ -1,0 +1,10 @@
+// Soccer's chunk: the code the app downloads when soccer is played (src/sports/load.js), and nothing a basketball
+// session loads. Its season layer (../soccer.js), then its own pages, drawn in place of the shared page of the same
+// route (ui/shell.js). Soccer's page listens for its own buttons (data-sc: soccer/ui/live.js), so it registers no
+// actions. Its stylesheets (and football's, whose .fbg and .fbr rules its pages share) stay in main.js, before
+// a11y.css, whose settings must win over them (docs/multisport/perf.md).
+import '../soccer.js';
+import { register } from '../index.js';
+import { game } from '../soccer/ui/game.js';
+
+export default register('soccer', { pages: { game } });

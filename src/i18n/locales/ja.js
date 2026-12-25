@@ -2891,6 +2891,8 @@ export default {
     soonNote: '{{sport}}はこのバージョンで登場予定です。引き続き{{current}}を指導中です。',
     switched: '{{sport}}の指導を始めました。',
     dataFailed: '{{sport}}を読み込めませんでした。引き続き{{current}}を指導中です。',
+    loading: '{{sport}}を読み込み中…',
+    reload: '再読み込みして{{sport}}を開く',
   },
   football: {
     pbp: {

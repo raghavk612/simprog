@@ -108,6 +108,10 @@
 .sp-card-off .sp-icon {
   opacity: 0.55;
 }
+/* picked, its code still loading (ui/sport.js; the status line says so after a moment) */
+.sp-card[aria-busy='true'] {
+  cursor: progress;
+}
 /* focus: the outline, a contrasting fill and heavier type, whatever the card's state */
 .sp-card:focus-visible {
   outline: 3px solid var(--focus);
@@ -150,6 +154,13 @@
   margin: 14px 0 0;
   color: var(--ink);
   font-weight: 600;
+}
+/* a pick that failed: "Reload and open Football" under the line (ui/sport.js); nothing there otherwise */
+.sp-retry:empty {
+  display: none;
+}
+.sp-retry {
+  margin: 10px 0 0;
 }
 
 /* ---- Another sport's pages: a plain field where the gym would be (no 3D). ---- */

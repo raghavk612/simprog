@@ -44,11 +44,17 @@ function worker(network = async () => new Response('Current release')) {
     async open() {
       return cache;
     },
+    // as a browser matches: a stored response that varies by a header the request carries (its copies were stored by
+    // install, without one) is not a match, unless the Vary header is ignored
     async match(request, options) {
       const url = new URL(urlOf(request));
       if (options?.ignoreSearch) url.search = '';
       const response = entries.get(url.href);
-      return response?.clone();
+      const varies = (response?.headers.get('vary') ?? '')
+        .split(',')
+        .map(h => h.trim())
+        .some(h => h && typeof request !== 'string' && request.headers.has(h));
+      return varies && !options?.ignoreVary ? undefined : response?.clone();
     },
   };
   vm.runInNewContext(source, {
@@ -133,4 +139,40 @@ test('the worker leaves cross-origin and non-GET requests to the browser', () =>
   assert.equal(sw.request(new Request('https://other.test/image.png')), undefined);
   assert.equal(sw.request(new Request(scope, { method: 'POST' })), undefined);
   assert.equal(sw.calls.length, 0);
+});
+
+// A tab opened before a deploy still runs the old build, whose hashed files the server no longer has (a 404 on GitHub
+// Pages, or a page served in a missing file's place). The worker still holds them from its install: a sport's chunk
+// picked later in that tab comes from there (docs/multisport/perf.md). A file it never held is the server's answer.
+test('a hashed file the server no longer has is served from the worker’s cache', async () => {
+  const gone = async () => new Response('Not Found', { status: 404 });
+  const sw = worker(gone);
+  // stored by the worker's install; the server's copy varied by Origin (vite preview's does), and a module script's
+  // request carries one
+  sw.entries.set(
+    `${scope}assets/app-123abc.js`,
+    new Response('Old build chunk', { headers: { vary: 'Origin' } }),
+  );
+  const module = new Request(`${scope}assets/app-123abc.js`, { headers: { origin: new URL(scope).origin } });
+  const old = await sw.request(module);
+  assert.equal(old.status, 200);
+  assert.equal(await old.text(), 'Old build chunk');
+  const never = await sw.request(new Request(`${scope}assets/other-456def.js`));
+  assert.equal(never.status, 404, 'a file it never held: the server’s answer');
+  const page = await sw.request(new Request(`${scope}data/kangs.json`));
+  assert.equal(page.status, 404, 'only hashed files: a data file’s 404 is the server’s');
+});
+
+test('a page served in a missing hashed file’s place is not taken for the file, nor cached as it', async () => {
+  const fallback = async () =>
+    new Response('<!doctype html><title>KANGS</title>', { headers: { 'content-type': 'text/html' } });
+  const sw = worker(fallback);
+  sw.entries.set(`${scope}assets/app-123abc.js`, new Response('Old build chunk'));
+  assert.equal(
+    await (await sw.request(new Request(`${scope}assets/app-123abc.js`))).text(),
+    'Old build chunk',
+  );
+  await sw.request(new Request(`${scope}assets/other-456def.js`));
+  await new Promise(done => setTimeout(done, 0));
+  assert.equal(sw.entries.has(`${scope}assets/other-456def.js`), false, 'the page is not kept as the file');
 });
