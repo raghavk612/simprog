@@ -15,6 +15,13 @@ const TEXT_LEVELS = [
 /** How large the page's text is, for its layout: '' (as designed), 'l' or 'xl'. `scale` is settings().textScale. */
 export const textLevel = scale => TEXT_LEVELS.find(([, from]) => scale >= from)?.[0] ?? '';
 
+/* Watch's triangle, drawn. In the strings it is the character U+25B6, which iPhones write as a coloured emoji
+   (iOS 26.1's Safari) and a screen reader reads aloud. */
+const PLAY_GLYPH = /^\u25b6\ufe0e?\s*/;
+const PLAY =
+  '<svg class="scg-play" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M1 0v10l9-5z"/></svg>';
+const watchLabel = text => (PLAY_GLYPH.test(text) ? PLAY : '') + esc(text.replace(PLAY_GLYPH, ''));
+
 /**
  * The transport. `s`: { watching, paused, keyMoments, speed, over }. Watch is the page's one purple button; the
  * fast controls beside it play one event, go to the next chance, or sim to the final whistle.
@@ -24,7 +31,7 @@ export function transportHtml(c, s) {
     off = on => (on ? ' disabled' : '');
   return html`
     <section class="fbg-transport scg-transport" id="scg-transport" aria-label="${esc(c.t('game.controls'))}">
-      <button type="button" class="primary wide" data-sc="watch" aria-keyshortcuts="Space"${off(s.over)}>${esc(ui(c, watch))}</button>
+      <button type="button" class="primary wide" data-sc="watch" aria-keyshortcuts="Space"${off(s.over)}>${watchLabel(ui(c, watch))}</button>
       <div class="fbg-row">
         <button type="button" class="secondary" data-sc="next" aria-keyshortcuts="N ArrowRight"${off(s.over)}>${esc(ui(c, 'next'))}</button>
         <button type="button" class="secondary" data-sc="chance" aria-keyshortcuts="C"${off(s.over)}>${esc(ui(c, 'nextChance'))}</button>

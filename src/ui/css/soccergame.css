@@ -320,6 +320,13 @@
 }
 
 /* ---- The transport and the sideline ---- */
+/* Watch's triangle (views/live.js), as tall as the button's capitals; the button's own gap sets it off the word */
+.scg-play {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  fill: currentColor;
+}
 .scg-speeds {
   flex-wrap: nowrap;
 }

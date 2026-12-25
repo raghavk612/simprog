@@ -301,7 +301,17 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   assert.match(transport, />Next chance</);
   assert.match(clean(transportHtml(c, { ...state, watching: true })), />Pause</);
   assert.match(clean(transportHtml(c, { ...state, paused: true })), />Resume</);
-  assert.match(clean(transportHtml(c, { ...state, keyMoments: true })), />▶ Watch key moments</);
+  // Watch's triangle is drawn: iPhones write the character U+25B6 as a coloured emoji (iOS 26.1), and read it aloud
+  for (const [keyMoments, name] of [
+    [false, 'Watch'],
+    [true, 'Watch key moments'],
+  ]) {
+    const button = clean(transportHtml(c, { ...state, keyMoments })).match(
+      /<button[^>]*data-sc="watch"[^>]*>(.*?)<\/button>/s,
+    )[1];
+    assert.match(button, /^<svg class="scg-play"[^>]*aria-hidden="true"/, 'the triangle is a drawing');
+    assert.equal(button.replace(/<svg.*<\/svg>/s, '').trim(), name);
+  }
   assert.equal(count(clean(transportHtml(c, { ...state, over: true })), ' disabled'), 5);
   SC.setTactic(m, 'home', 'tweaks.pushForward.on');
   SC.setTactic(m, 'home', 'tweaks.wings.on');
