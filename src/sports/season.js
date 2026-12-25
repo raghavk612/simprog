@@ -24,7 +24,7 @@
 //   refresh(s)    after anything that changes who can play: the sport's derived fields (the depth chart, `starter`)
 //   validPlayer(p), validExtras(s), validMatch(match, s), validResult(r), validLast(lastGame)   the sport's part of validSave
 import * as E from '../engine.js';
-import { YOU } from '../league.js';
+import { YOU, leagueRound } from '../league.js';
 import { validGear } from '../gear.js';
 import { validSkills } from '../skills.js';
 import { pickGoals, validGoals } from '../goals.js';
@@ -288,13 +288,26 @@ export function beginGame(s, spec) {
 }
 
 /* The league's games of the week (engine.js updateStandings). A tie is taken back out of the won and lost columns and
-   counted in `t` for both schools. */
+   counted in `t` for both schools. A league whose other games can be drawn too (`leagueDraws`) plays its own round. */
 function recordStandings(s, opponent, won, tied) {
+  if (s.leagueDraws) return recordDrawingRound(s, opponent, won, tied);
   E.updateStandings(s, opponent, won);
   if (!tied) return;
   s.standings[opponent].w--;
   s.standings[YOU].l--;
   for (const school of [opponent, YOU]) s.standings[school].t = (s.standings[school].t || 0) + 1;
+}
+
+/* The round of a league with draws (league.js leagueRound): a drawn game, the Kangs' or another, is in `t` for both. */
+function recordDrawingRound(s, opponent, won, tied) {
+  for (const [a, b, level] of leagueRound(Object.keys(s.standings), s.week, opponent, won, true)) {
+    if (level || (tied && (a === YOU || b === YOU)))
+      for (const school of [a, b]) s.standings[school].t = (s.standings[school].t || 0) + 1;
+    else {
+      s.standings[a].w++;
+      s.standings[b].l++;
+    }
+  }
 }
 
 /**

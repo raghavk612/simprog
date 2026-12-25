@@ -683,6 +683,42 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel, not to the page or the last line',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('c');
+        await atRest(page);
+      }
+      await page.keyboard.press('n');
+      await atRest(page);
+      // a feed line's "?" other than the last line's, then the last line's own in the feed (the bar under the pitch
+      // has one for it too, with the same number)
+      const asks = await page.evaluate(() => {
+        const last = document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+          feed = [...document.querySelectorAll('#scg-panels .fbg-whybtn')].map(b => b.dataset.n);
+        return { older: feed.find(n => n !== last) ?? null, last: feed.includes(last) ? last : null };
+      });
+      h.check(asks.older !== null, `the feed has a "?" on an older line (${JSON.stringify(asks)})`);
+      for (const n of [asks.older, asks.last].filter(x => x !== null)) {
+        await page.click('[data-sc="tab"][data-tab="feed"]');
+        await page.focus(`#scg-panels .fbg-whybtn[data-n="${n}"]`);
+        await page.keyboard.press('Enter');
+        const after = await page.evaluate(() => ({
+          focus: document.activeElement?.id || document.activeElement?.tagName,
+          why: document.querySelector('[data-sc="tab"][data-tab="why"]')?.getAttribute('aria-pressed'),
+        }));
+        h.check(
+          after.why === 'true' && after.focus === 'scg-panel',
+          `Enter on line ${n}'s "?" opens Why and focuses its panel (${JSON.stringify(after)})`,
+        );
+      }
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'soccerGame: on a phone nothing overflows and every control is a finger wide, before, during and after',
     viewport: PHONE,
     touch: true,

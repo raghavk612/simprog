@@ -37,6 +37,7 @@ import {
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/ui/views/pitch.js';
 import { SOCCER_LABELS, soccerKey } from '../src/ui/field2d/soccerLabels.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -180,6 +181,9 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
       assert.ok(markup.includes(`data-sc="plan" data-group="${group}" data-key="${key}"`), `${group}.${key}`);
   assert.equal(count(markup, 'aria-pressed="true"'), 5, 'one choice a group is on');
   assert.equal(count(markup, '<li class="scp-spot'), 11);
+  // each place is said once, by its hidden line: the number and the surname drawn on the pitch are not read
+  assert.equal(count(markup, '<span class="scp-name" aria-hidden="true">'), 11);
+  assert.equal(count(markup, '<span class="scp-num" aria-hidden="true">'), 11);
   assert.match(markup, /4-4-2 · \d+ on the bench/);
   assert.match(markup, /A league match that ends level is a draw/);
   assert.ok(!markup.includes('data-fb='), 'none of football’s buttons');
@@ -535,6 +539,27 @@ test('the live page: every part in its place, the pitch’s slot empty for the v
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
 });
 
+test('the eleven and the shot map draw the pitch’s markings from one place, in the laws’ metres', () => {
+  const s = K.createGame(data, 'Coach', 'standard', 7),
+    pre = pregameHtml(base, { game: nextGameOf(s, K.match.team(s)), plan: planOf(s), eleven: elevenOf(s) }),
+    map = shotMapHtml(base, resultsReport(finished(3).m, 'home'));
+  assert.ok(pre.includes(`viewBox="${PITCH_VIEW}"`) && pre.includes(pitchMarks()), 'the eleven');
+  assert.ok(
+    map.includes(`<g class="scr-lines">${pitchMarks({ goals: true })}</g>`),
+    'the shot map, with its goals',
+  );
+  const marks = pitchMarks({ goals: true, spots: 'spot' });
+  for (const piece of [
+    '<rect x="0" y="0" width="105" height="68"/>',
+    '<circle cx="52.5" cy="34" r="9.15"/>',
+    '<rect x="88.5" y="13.85" width="16.5" height="40.3"/>',
+    '<rect x="99.5" y="24.84" width="5.5" height="18.32"/>',
+    '<rect x="105" y="30.34" width="1.6" height="7.32"/>',
+    '<circle class="spot" cx="94" cy="34" r="0.6"/>',
+  ])
+    assert.ok(marks.includes(piece), piece);
+});
+
 test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
   const { m, c } = finished(3),
     report = resultsReport(m, 'home'),
@@ -590,6 +615,13 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.ok(!/class="[^"]*\bgoal\b/.test(markup), 'nothing borrows the game’s .goal');
     assert.equal(count(markup, '<circle class="scr-shot'), report.shots.filter(s => s.side === side).length);
     assert.equal(count(markup, 'class="scg-mom-col'), 80);
+    // every section starts with a heading: the momentum chart's is the section's, not a label of its own
+    assert.equal(
+      count(markup, '<section class="fbr-sec">'),
+      [...markup.matchAll(/<section class="fbr-sec">\s*<h2>/g)].length,
+    );
+    assert.match(markup, /<h2>Momentum<\/h2>/);
+    assert.ok(!markup.includes('<span class="fbg-lab">MOMENTUM</span>'), 'said once');
     assert.equal(count(markup, 'class="scg-marks'), 2);
     assert.ok(
       markup.indexOf(`scg-marks ${side} mine`) < markup.lastIndexOf('class="scg-marks'),

@@ -80,7 +80,9 @@ function agrees(s, where) {
     return v;
   });
   assert.equal(total(rows, 'w'), total(rows, 'l'), `${where}: a win is somebody’s defeat`);
-  assert.equal(total(rows, 't'), 2 * drawn.length, `${where}: a draw is both schools’`);
+  // (the other schools draw with each other too: league.js, a save with `leagueDraws`)
+  assert.equal(total(rows, 't') % 2, 0, `${where}: a draw is both schools’`);
+  assert.ok(total(rows, 't') >= 2 * drawn.length, `${where}: and the Kangs’ own are in the table`);
   assert.deepEqual([you.w, you.l, you.t ?? 0], [s.wins, s.losses, s.ties], `${where}: the table`);
   assert.equal(s.wins, s.results.filter(r => r.won).length, `${where}: wins`);
   assert.equal(s.ties, drawn.length, `${where}: draws`);

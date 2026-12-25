@@ -383,7 +383,12 @@ const tableOk = s =>
   );
 /* A season still being played has a match left to play (../season.js nextOpponent reads its row). */
 const hasNext = s => s.finished || s.week < s.schedule.length;
-const validExtras = s => planOk(s.tactics) && depthOk(s.depth) && tableOk(s) && hasNext(s);
+const validExtras = s =>
+  planOk(s.tactics) &&
+  depthOk(s.depth) &&
+  tableOk(s) &&
+  hasNext(s) &&
+  (s.leagueDraws === undefined || s.leagueDraws === true);
 /* The player of the match keeps his line of it (playerOfGame), read on his card in the Journal. */
 const pogOk = pog =>
   pog === undefined || (obj(pog.stats) && Object.values(pog.stats).every(n => num(n, 0, 100000)));
@@ -416,7 +421,9 @@ export const SPEC = {
   statKeys: STAT_KEYS,
   roster,
   prospects,
-  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null }),
+  /* the league's other schools draw each other too (league.js leagueRound): a save from before has no `leagueDraws`
+     and keeps the rounds it was made with */
+  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null, leagueDraws: true }),
   refresh,
   adopt, // a player the shared layer added gets his position and attributes (the inbox, at once)
   validPlayer,

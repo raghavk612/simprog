@@ -3976,6 +3976,7 @@ export default {
       '{{n}} de {{cap}} días planificados. Energía de los titulares: de {{from}} a {{to}}. {{changes}}',
     openResult: 'Resultado',
     leaderNoneYet: 'nadie todavía',
+    noPlayerAt: 'Nadie en la posición de {{slot}}',
   },
   soccer: {
     pbp: {

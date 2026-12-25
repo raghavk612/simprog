@@ -197,6 +197,10 @@
   gap: 12px;
   margin: 0;
 }
+/* under a heading that names the chart (the results dialog), the key alone, at the right as it stands beside a title */
+.scg-mom-head.keyed {
+  justify-content: flex-end;
+}
 .scg-mom-key {
   display: inline-flex;
   gap: 14px;

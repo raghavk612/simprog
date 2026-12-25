@@ -24,4 +24,3 @@ export function counted(c, key, n) {
 }
 /** Two figures side by side, home first: 5–3. */
 export const pair = (home, away) => `${home}–${away}`;
-export const otherSide = side => (side === 'home' ? 'away' : 'home');

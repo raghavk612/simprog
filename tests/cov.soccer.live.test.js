@@ -156,6 +156,8 @@ function stage(state, overrides = {}) {
     scrollTop: 0,
     // a control the test has put the focus on says which part it is in
     contains: el => el?.within === id,
+    matches: () => false,
+    querySelector: selector => root.querySelector(selector),
     focus() {
       focused.push(`#${id}`);
     },

@@ -9,6 +9,7 @@ import * as E from '../src/engine.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import { pitchBoardHtml, boardModel as pitchModel } from '../src/ui/views/pitchBoard.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/ui/views/pitch.js';
 import { chartOrder } from '../src/ui/views/depthChart.js';
 import { statsTableHtml, statRows, sportLeadersModel, sportLeadersHtml } from '../src/ui/views/sportStats.js';
 import { sportResultHtml } from '../src/ui/views/sportResult.js';
@@ -80,6 +81,13 @@ test('the pitch board: eleven places in four lines, each player one button that 
   assert.match(html, /11 start\. The eleven is the best available player at each position/);
 });
 
+test('the board’s pitch has the markings the match pages draw, with the penalty marks and the centre spot', () => {
+  const html = pitchBoardHtml(soccer.mid, entry, { avatar });
+  assert.ok(html.includes(`<svg class="pt-marks" viewBox="${PITCH_VIEW}"`));
+  assert.ok(html.includes(pitchMarks({ spots: 'pt-spot' })));
+  assert.equal(count(html, 'class="pt-spot"'), 3);
+});
+
 test('the board’s model: the bench and those left out apart, and profiles flip from the keeper forward', () => {
   const s = structuredClone(soccer.mid),
     hurt = s.players.find(p => p.id === s.depth.bench[0]);
@@ -127,6 +135,10 @@ test('with fewer than eleven the board keeps its empty places and says the eleve
   clean(html);
   assert.equal(count(html, 'class="pt-slot'), 11);
   assert.equal(count(html, 'class="pt-none"'), 2);
+  // an empty place says which place it is, as the dashed ring shows it
+  assert.equal(count(html, '<span class="sr-only">No player at '), 2);
+  assert.ok(!html.includes('<span class="sr-only">Nobody</span>'));
+  assert.match(html, /<span class="sr-only">No player at (Striker|Winger)<\/span>/);
   assert.match(html, /class="notice pt-short"[^>]*>Only 9 can play: the eleven starts short\./);
   s.players.forEach((p, i) => {
     if (i >= 6) p.injury = 2;
@@ -134,6 +146,7 @@ test('with fewer than eleven the board keeps its empty places and says the eleve
   entry.roster.setBest(s);
   const none = pitchBoardHtml(s, entry, { avatar });
   assert.equal(count(none, 'class="pt-none"'), 11);
+  assert.match(none, /<span class="sr-only">No player at Goalkeeper<\/span>/);
   assert.match(none, /7 must be able to play, or this game is a forfeit loss\./);
   assert.ok(!none.includes('ct-meter'), 'no rating without an eleven');
 });

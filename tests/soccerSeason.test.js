@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { YOU } from '../src/league.js';
+import { YOU, leagueHistory } from '../src/league.js';
 import * as SC from '../src/sports/soccer/engine.js';
 import { ATTRS } from '../src/sports/soccer/players.js';
 import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
@@ -320,6 +320,102 @@ test('the real schedule’s Postseason matches are knockouts: overtime and kicks
     }
   }
   assert.ok(level >= 3, `${level} level after 80 minutes`);
+});
+
+// A knockout lost on kicks ends the run only in the bracket: lost in the first of the real Postseason matches, the season
+// goes on and the press room asks about it (soccer.press.shootoutlost is not dead).
+test('a shootout lost in a real Postseason match the run outlives is asked about in the press room', () => {
+  let asked = null;
+  for (let seed = 1; seed <= 60 && !asked; seed++) {
+    const s = season('elite', seed);
+    s.week = s.schedule.findIndex(g => g.type === 'Postseason' && !g.generated);
+    K.match.start(s);
+    SC.simToEnd(s.match.m);
+    K.match.finish(s);
+    const r = s.results.at(-1);
+    if (!r.shootout || r.won) continue;
+    assert.equal(s.finished, false, `seed ${seed}: the run goes on`);
+    // a story question, asked unless the match's other stories (its scorers) fill the room first
+    asked = P.startPress(s).questions.find(q => q.id === 'shootoutlost') ?? null;
+    if (asked) assert.deepEqual(asked.params, { us: r.shootout.us, them: r.shootout.them });
+  }
+  assert.ok(asked, 'a shootout lost and asked about within 60 seasons');
+});
+
+// Soccer keeps no basketball minutes (p.minutes stays 0): "a player wants minutes" is about one who has not played a
+// match, never one who has.
+test('the inbox’s “wants minutes” names only a player who has not played a match', () => {
+  const bench = V.EVENTS.find(e => e.id === 'bench'),
+    s = season('standard', 9);
+  K.match.start(s);
+  SC.simToEnd(s.match.m);
+  K.match.finish(s);
+  for (const p of s.players) p.morale = 50;
+  const played = s.players.filter(p => p.games > 0),
+    unplayed = s.players.filter(p => p.games === 0);
+  assert.ok(
+    played.length >= 11 && unplayed.length > 0,
+    `${played.length} played, ${unplayed.length} did not`,
+  );
+  assert.ok(
+    s.players.every(p => p.minutes === 0),
+    'no basketball minutes in a soccer save',
+  );
+  for (let h = 0; h < 200; h++) {
+    const { pid } = bench.params(s, h);
+    assert.ok(
+      unplayed.some(p => p.id === pid),
+      `hash ${h}: ${pid} has played`,
+    );
+  }
+  for (const p of unplayed) p.morale = 90;
+  assert.equal(bench.when(s), false, 'nobody who has not played is unhappy');
+  // basketball's reads its minutes, as before
+  const hoops = E.createGame(kangs, 'Bench test', 'standard', 9);
+  hoops.players.forEach((p, i) => Object.assign(p, { minutes: i ? 30 : 0, games: 1, morale: 50 }));
+  assert.equal(bench.params(hoops, 0).pid, hoops.players[0].id);
+});
+
+// The other schools' games end level too, about as often as the engine's matches between equal teams (a quarter), so a
+// .500 side is not ranked under schools that only ever won or lost; the rounds replay exactly from the save, and a
+// soccer save from before keeps the rounds it was made with.
+test('the league’s other schools draw each other too, and the table replays from the save', () => {
+  const played = (s, weeks) => {
+    for (let w = 0; w < weeks; w++) {
+      K.match.start(s);
+      SC.simToEnd(s.match.m);
+      K.match.finish(s);
+    }
+    return s;
+  };
+  const s = played(season('standard', 9), 12),
+    rows = Object.values(s.standings),
+    others = rows.filter(row => row.name !== YOU),
+    games = others.reduce((n, row) => n + row.w + row.l + (row.t || 0), 0),
+    level = others.reduce((n, row) => n + (row.t || 0), 0);
+  assert.equal(s.leagueDraws, true);
+  assert.ok(K.validSave(s));
+  assert.ok(others.filter(row => row.t > 0).length > 8, 'most schools have drawn');
+  assert.ok(level / games > 0.15 && level / games < 0.35, `${level} of ${games} games drawn`);
+  assert.equal(
+    rows.reduce((n, row) => n + row.w, 0),
+    rows.reduce((n, row) => n + row.l, 0),
+  );
+  const history = leagueHistory(s);
+  assert.notEqual(history.before, null, 'the whole table replays');
+  assert.deepEqual(Object.keys(history.games).sort(), Object.keys(s.standings).sort());
+  assert.ok(Object.values(history.games).some(g => g.includes(null)));
+  // a soccer save made before has only the Kangs' draws, and its rounds replay as they were played
+  const old = season('standard', 9);
+  delete old.leagueDraws;
+  played(old, 12);
+  assert.ok(
+    Object.values(old.standings).every(
+      row => !row.t || row.name === YOU || old.results.some(r => r.tied && r.opponent === row.name),
+    ),
+  );
+  assert.notEqual(leagueHistory(old).before, null);
+  assert.ok(K.validSave(old));
 });
 
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {

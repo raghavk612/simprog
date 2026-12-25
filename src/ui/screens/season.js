@@ -127,7 +127,13 @@ function reportOf(s) {
         })
       : t('report.record', { w: R.record[0], l: R.record[1] }),
     // goals a match are always written with their decimal ("2.0–1.2"), as every average of soccer's is; points as they were
-    scoring: pointsTable(s) ? { f: perGame(R.ppg), a: perGame(R.oppg) } : { f: R.ppg, a: R.oppg },
+    // (another sport's in the reader's number format; basketball's as they always were)
+    scoring: Object.fromEntries(
+      [
+        ['f', R.ppg],
+        ['a', R.oppg],
+      ].map(([key, v]) => [key, pointsTable(s) ? perGame(v) : sport ? awardFigure(v) : v]),
+    ),
     practice: sport
       ? t('sportScreens.reportPractice', { n: R.sessions })
       : t('report.practice', { n: R.sessions, p: R.perfect }),

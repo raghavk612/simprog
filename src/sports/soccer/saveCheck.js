@@ -2,7 +2,7 @@
 // and the last one's report (s.lastGame). Every field step() and result() read is there and of the right kind, so a
 // damaged save is refused when it loads and never fails in the middle of a game. season.js hands these to the shared
 // validator (../season.js validSeason). Pure; nothing here throws on its own (validSeason catches what does).
-import { SPORT, RULES, SIDES } from './rules.js';
+import { SPORT, RULES, SIDES, SHOT_KINDS } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS } from './players.js';
 import { GRID } from './grid.js';
@@ -18,7 +18,6 @@ const PHASES = ['kickoff', 'play', 'shootout', 'over'];
 const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty', 'won'];
 const PUT = [undefined, 'kickOff', 'throwIn', 'goalKick', 'freeKick']; // how a dead ball is put into play (attack.js openPlay)
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
-const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
 /* The longest a player can have been on: every period to its end. Overtime was ten minutes a period until 2026-12-25,
    and a playoff match saved in one of those still loads. */

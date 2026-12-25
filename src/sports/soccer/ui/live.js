@@ -243,13 +243,19 @@ export function createSoccerGame(host) {
     act?.();
     if (late && onScreen()) paintAll();
   }
-  // Replaces one part of the page by its id, keeping the focus on the same control when it is still there.
+  // Replaces one part of the page by its id, keeping the focus on the same control when it is still there (in that
+  // part: a control of the same kind elsewhere, as the last line's "?" is to the feed's, is not it). Returns whether
+  // the focus was in it and is now lost.
   function repaint(id, markup) {
     const el = $(`#${id}`);
-    if (!el || waits(el)) return;
+    if (!el || waits(el)) return false;
     const held = el.contains(doc.activeElement) ? focusKey(doc.activeElement) : null;
     el.outerHTML = markup;
-    if (held) $(held)?.focus({ preventScroll: true });
+    if (!held) return false;
+    const fresh = $(`#${id}`),
+      again = fresh?.matches(held) ? fresh : fresh?.querySelector(held);
+    again?.focus({ preventScroll: true });
+    return !again;
   }
   const paintBug = () => repaint('scg-bug', bugPart());
   const paintMomentum = () => repaint('scg-momentum', momentumPart());
@@ -270,7 +276,7 @@ export function createSoccerGame(host) {
     panel.innerHTML = body;
     paintedBody.set(panel, body);
     panel.scrollTop = top;
-    if (held) $(held)?.focus({ preventScroll: true });
+    if (held) (panel.querySelector(held) ?? panel).focus({ preventScroll: true });
   }
   function paintTold() {
     paintBug();
@@ -574,7 +580,8 @@ export function createSoccerGame(host) {
     live.tab = tab;
     live.whyN = n;
     if (tab !== 'squad') live.pick = null;
-    repaint('scg-panels', panelsPart());
+    // a "?" in the feed is gone once Why replaces the feed: the focus goes to the panel it opened, not to the page
+    if (repaint('scg-panels', panelsPart())) $('#scg-panel')?.focus({ preventScroll: true });
   }
 
   /* ---- before and after ---- */

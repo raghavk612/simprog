@@ -8,10 +8,9 @@
 import { RULES, result, momentum } from '../engine.js';
 import { shotsOf, xgTimeline } from '../report.js';
 import { kicksModel, possessionShares } from './model.js';
+import { REGULATION_MIN, OVERTIME_MIN } from '../rules.js';
 
 const SIDES = ['home', 'away'];
-const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
-const OVERTIME_MIN = (RULES.overtime.periods * RULES.overtime.periodSec) / 60;
 const num = n => n ?? 0;
 
 /** The comparison's rows, in the dialog's order (`cards` is the cautions and the players sent off together). */

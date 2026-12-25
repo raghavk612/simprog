@@ -6,7 +6,8 @@
 //   xgTimeline(events)  the same shots as running totals: [{ n, minute, side, xg, goal, home, away }]
 //
 // A kick from the mark in a shootout is no shot of the match: it has no place in either.
-const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
+import { SHOT_KINDS } from './rules.js';
+
 const round = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
 
 /** A shot of the match (not a kick of the shootout): an event with a chance and a shot's kind. */

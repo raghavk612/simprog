@@ -11,7 +11,7 @@ import {
   bannerOf,
   shotPoint,
   decided,
-  isShot,
+  isStrike,
   soccerTravel,
 } from '../src/ui/field2d/soccerPlay.js';
 import { SOCCER_LABELS, soccerLabel, soccerKey } from '../src/ui/field2d/soccerLabels.js';
@@ -231,7 +231,7 @@ test('one event read: the kicker and the keeper of a penalty, a penalty saved or
   assert.equal(playResult(pk(true)).word, 'pkGoal');
   assert.equal(playResult(pk(false)).word, 'pkSave');
   assert.equal(playResult(wide).word, 'pkMiss');
-  assert.equal(isShot(pk(true)), true);
+  assert.equal(isStrike(pk(true)), true);
   assert.equal(shotPoint({ kind: 'tackle', path: [] }), null, 'no shot, no point');
   // the whistles and changes
   assert.equal(bannerOf({ kind: 'sub', players: [4], side: 'home' }).word, 'subBack');

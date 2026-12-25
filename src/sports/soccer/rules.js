@@ -60,3 +60,8 @@ export const RULES = {
 
 export const other = side => (side === 'home' ? 'away' : 'home');
 export const SIDES = ['home', 'away'];
+/** The kinds of event that are a shot in play, the result of the strike (a kick of the shootout is a 'pk'). */
+export const SHOT_KINDS = Object.freeze(['goal', 'save', 'miss', 'block']);
+/** Regulation and the overtime that may follow it, in minutes. */
+export const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
+export const OVERTIME_MIN = (RULES.overtime.periods * RULES.overtime.periodSec) / 60;

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as SC from '../src/sports/soccer/engine.js';
 import { soccer, soccerScene, SOCCER_SAMPLE } from '../src/ui/field2d/soccer.js';
-import { castOf, playResult, bannerOf, shotPoint, decided, isShot } from '../src/ui/field2d/soccerPlay.js';
+import { castOf, playResult, bannerOf, shotPoint, decided, isStrike } from '../src/ui/field2d/soccerPlay.js';
 import { ringRadius, paintSoccer } from '../src/ui/field2d/soccerDraw.js';
 import { SOCCER_LABELS, soccerLabel, soccerKey } from '../src/ui/field2d/soccerLabels.js';
 import { soccerLayout } from '../src/ui/field2d/geometry.js';
@@ -141,7 +141,7 @@ test('every event of whole matches names players the pitch can place: each on hi
       const by = role => cast.find(c => c.role === role),
         named = id => roster.get(id).name,
         { params } = event.text;
-      if (isShot(event)) assert.equal(named((by('shooter') ?? by('kicker')).id), params.name);
+      if (isStrike(event)) assert.equal(named((by('shooter') ?? by('kicker')).id), params.name);
       if (event.kind === 'save') assert.equal(named(by('keeper').id), params.keeper);
       if (event.kind === 'block') assert.equal(named(by('defender').id), params.def);
       if (by('maker')) assert.equal(named(by('maker').id), params.from);

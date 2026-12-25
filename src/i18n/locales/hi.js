@@ -3922,6 +3922,7 @@ export default {
       '{{cap}} में से {{n}} दिन नियोजित। शुरुआती खिलाड़ियों की ऊर्जा {{from}} से {{to}}। {{changes}}',
     openResult: 'नतीजा',
     leaderNoneYet: 'अभी कोई नहीं',
+    noPlayerAt: '{{slot}} की जगह कोई खिलाड़ी नहीं',
   },
   soccer: {
     pbp: {
