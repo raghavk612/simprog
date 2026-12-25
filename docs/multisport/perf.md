@@ -14,31 +14,34 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
 
 | Session: JavaScript downloaded (files, KiB raw / gzip) | main              | before            | after             |
 | ------------------------------------------------------ | ----------------- | ----------------- | ----------------- |
-| Basketball title, or Home after Continue               | 3, 1835.4 / 603.2 | 3, 2197.9 / 729.0 | 4, 1933.0 / 635.9 |
-| Football title or Home (sport remembered, with a save) |                   | 3, 2197.9 / 729.0 | 6, 2071.5 / 687.9 |
-| Soccer title or Home                                   |                   | 3, 2197.9 / 729.0 | 6, 2080.5 / 691.2 |
-| Basketball title, then football picked                 |                   | 3, 2197.9 / 729.0 | 6, 2071.5 / 687.9 |
+| Basketball title, or Home after Continue               | 3, 1835.4 / 603.2 | 3, 2197.9 / 729.0 | 1, 1930.8 / 632.8 |
+| Football title or Home (sport remembered, with a save) |                   | 3, 2197.9 / 729.0 | 3, 2069.2 / 684.7 |
+| Soccer title or Home                                   |                   | 3, 2197.9 / 729.0 | 3, 2078.2 / 688.0 |
+| Basketball title, then football picked                 |                   | 3, 2197.9 / 729.0 | 3, 2069.2 / 684.7 |
 
-| Built chunk (KiB raw / gzip)                                        | main          | before         | after         |
-| ------------------------------------------------------------------- | ------------- | -------------- | ------------- |
-| entry `index-*.js`                                                  | 965.3 / 342.9 | 1284.7 / 455.8 | 28.5 / 11.0   |
-| `shell-*.js` (split from the entry: below, What the bundler did)    |               |                | 991.2 / 351.6 |
-| `football-*.js`                                                     |               |                | 120.7 / 44.0  |
-| `soccer-*.js`                                                       |               |                | 129.7 / 47.3  |
-| `words-*.js` (both sports: the 2D field's core, 4 football helpers) |               |                | 17.8 / 7.9    |
-| `en-*.js` (the English strings, every session)                      | 143.3 / 56.8  | 186.4 / 69.7   | 186.5 / 69.7  |
-| `index-*.css`                                                       | 503.0 / 88.6  | 560.9 / 98.2   | 560.9 / 98.2  |
-| `motion-*.js`                                                       | 726.8 / 203.5 | 726.8 / 203.5  | 726.8 / 203.5 |
+| Built chunk (KiB raw / gzip)                                        | main          | before         | after          |
+| ------------------------------------------------------------------- | ------------- | -------------- | -------------- |
+| entry `index-*.js` (after: with the English strings and the motion) | 965.3 / 342.9 | 1284.7 / 455.8 | 1930.8 / 632.8 |
+| `football-*.js`                                                     |               |                | 120.6 / 43.9   |
+| `soccer-*.js`                                                       |               |                | 129.6 / 47.3   |
+| `words-*.js` (both sports: the 2D field's core, 4 football helpers) |               |                | 17.8 / 7.9     |
+| `en-*.js` (the English strings, every session)                      | 143.3 / 56.8  | 186.4 / 69.7   | in the entry   |
+| `index-*.css`                                                       | 503.0 / 88.6  | 560.9 / 98.2   | 561.0 / 98.3   |
+| `motion-*.js`                                                       | 726.8 / 203.5 | 726.8 / 203.5  | in the entry   |
 
-- A basketball session downloads 264.9 KiB less JavaScript (93.1 KiB gzip) than before, and none of football's or
-  soccer's code. It is still 97.6 KiB (32.7 gzip) more than main's: the sports' strings in the locale file (+43.2) and
-  the multi-sport code the shared screens import (+54.4; Left, below).
-- A football session no longer downloads soccer, and the other way round: 126.4 and 117.4 KiB less.
+- A basketball session downloads 267.1 KiB less JavaScript (96.2 KiB gzip) than before, in one file instead of three,
+  and none of football's or soccer's code. It is still 95.4 KiB (29.6 gzip) more than main's: mostly the sports'
+  strings in the English strings (about 43) and the multi-sport code the shared screens import (about 54; Left, below).
+- A football session no longer downloads soccer, and the other way round: 128.7 and 119.7 KiB less, in three files.
+  (A sport's session is the page's file, its own chunk and the helpers the two sports share.)
 - The title appears as soon as before: the basketball title on the three builds, visited in turn 9 times on a busy
-  machine, was up at a median of 3481 ms (main), 3466 ms (before) and 3292 ms (after); script time 1064, 1087 and
-  1004 ms.
-- The offline worker's cache: 61 files, 8829.7 KiB (main); 63, 9603.7 (before); 67, 9607.2 (after: the same code in
-  four more files).
+  machine, was up at a median of 3481 ms (main), 3466 ms (before) and 3292 ms (after, with the page's script still in
+  two files: What the bundler did); script time 1064, 1087 and 1004 ms. With it one file, 15 visits in turn against
+  the two-file build: up at a median of 2241 ms against 2247, and the same main-thread work until then (1697 and 1706
+  ms of tasks). Chrome then counts the modules' first run as script time (about 600 ms more of it), where the two-file
+  build ran them as an async module's continuation, which that measure leaves out.
+- The offline worker's cache: 61 files, 8829.7 KiB (main); 63, 9603.7 (before); 64, 9605.0 (after: the two sports'
+  chunks and their shared helpers in, the English strings and the motion in the page's file).
 
 ## Design
 
@@ -55,10 +58,11 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   layer has registered (`sportLoaded(id)`: its `validSave` is there). `currentSport()` is basketball until then;
   `setCurrentSport()` refuses a sport not loaded; `chosenSport()` is the remembered `kangs-sport` whether or not it is
   in.
-- **Start.** `main.js` awaits `bootSport(loadSportData)`: the remembered sport's chunk and its data file together, then
-  restores its save (`store.js restoreSave`, which reads the save with that sport's validator). Basketball's start
-  fetches what it always did (no chunk to load: `loadSport('basketball')` resolves at once). A chunk that cannot be
-  downloaded shows the same error screen as a data file that cannot.
+- **Start.** `main.js`'s `boot()` awaits the language (`ui/page.js languageReady`), then `bootSport(loadSportData)`:
+  the remembered sport's chunk and its data file together, then restores its save (`store.js restoreSave`, which reads
+  the save with that sport's validator). Basketball's start fetches what it always did (no chunk to load:
+  `loadSport('basketball')` resolves at once). A chunk that cannot be downloaded shows the same error screen as a data
+  file that cannot.
 - **Picking.** A card under the pointer or the focus starts its sport's download (`preloadSport`, from `pointerover`
   and `focusin` on the dialog in `main.js`; nothing for basketball, a sport already in, or a sport held back). The pick
   (`ui/sport.js pickSport`) awaits the data and the chunk together (a download under way is shared, not repeated);
@@ -99,11 +103,18 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   in Chrome and WebKit against `vite preview`: basketball loaded with the worker in control, football's chunk removed
   from the served build, then football picked: it opens (before: "could not be loaded" on every press). Once a newer
   worker has taken over, the old copies are gone and the pick offers the reload (Picking, above).
-- **What the bundler did.** `src/ui/page.js` has a top-level `await`, so Rollup never lets a chunk loaded later import
-  from the entry chunk (it could deadlock). Modules the sport chunks share with the page therefore moved out of the
-  entry into a shared chunk (`shell-*.js`), and the entry keeps `main.js`'s own code. `index.html` preloads the shared
-  chunk with the others (`<link rel="modulepreload">`), so it is fetched in parallel, not after the entry. This is the
-  same thing that already made `motion-*.js` and `en-*.js` separate files.
+- **The page's script is one file.** When any module the entry loads awaits at its top level, Rollup takes every
+  dynamic import of that entry as awaited while the entry runs, and keeps whatever such an import shares with the entry
+  out of it (a chunk loaded then would wait for the entry that waits for it). `src/ui/page.js` awaited the language and
+  `main.js` the start, so the modules the sports' chunks share with the page (most of it) went into a file of their own
+  (`shell-*.js`): one more request in every basketball session. The same rule had made `en-*.js` and `motion-*.js`
+  separate files since before the sports. Now neither awaits at its top level: `page.js` starts the language
+  (`languageReady`) and `main.js`'s `boot()` waits for it before the first page, as the top-level `await` did, then
+  for the sport's code and data, and registers the offline worker last, once the title is up, as before (registered
+  at once, its install's downloads would compete with the page's own). The whole page is one file again
+  (`index-*.js`, with the English strings and the motion), and `tests/sportChunks.test.js` checks that no module the
+  page loads awaits at its top level. Splitting the language out of the wait changes nothing a player sees: no module
+  reads a string as it loads (checked: the title is drawn in Spanish, Hindi and Japanese on the first paint).
 
 ## Tests
 
@@ -111,7 +122,7 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   (their folders, `<sport>.js`, `chunks/`, `register.js`, their field views); each sport's chunk holds its whole sport's
   code and nothing of the other's but the four helpers soccer borrows from football; the sports' stylesheets load from
   `main.js` before `a11y.css` and no chunk brings one; the loader (a basketball start downloads nothing; a reload into a
-  football save opens it once its chunk is in; a download shared while it runs; a failed one asked for again by the
+  football save opens it once its chunk is in; no module the page loads awaits at its top level; a download shared while it runs; a failed one asked for again by the
   loader (the browser may not fetch it again: the pick then offers a reload); a sport remembered for the next page
   before its code is in; a preload quiet;
   a chunk that does not register is an error).
@@ -131,15 +142,13 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
 
 - The multi-sport code the shared screens import statically stays in the page: `src/sports/season.js` and
   `screens.js` and the views they draw (`depthChart`, `pitchBoard`, `sportStats`, `sportProfile`, `sportResult`,
-  `sportArt`), about 54 KiB of the shell chunk. Loading them later means the shared interface (`ui/shell.js`,
+  `sportArt`), about 54 KiB of the page's file. Loading them later means the shared interface (`ui/shell.js`,
   `ui/actions.js`) asking the loader for them.
 - The sports' strings are in every locale's file (`en` 43 KiB more than main's); splitting a locale per sport is a
   change to `src/i18n`.
 - The sports' stylesheets (37 KiB raw, 8 gzip) load with the page, for the cascade (Stylesheets, above). Moving them
   into the chunks needs `a11y.css` to win over them wherever it is (a cascade layer for the sports' rules, or
   `a11y.css` loaded again after a chunk's), then the same computed-style comparison.
-- The page's script is two files, not one (What the bundler did): `index.html` preloads both. One file again would
-  need `src/ui/page.js` and `main.js` to start without a top-level `await`.
 - The offline worker downloads both sports' chunks in the background after the first visit, as it did when they were
   part of the page; a basketball-only player could be spared them by precaching a sport's chunk only once it is
   played.

@@ -81,7 +81,7 @@ import { watchTurnScroll } from './ui/turnScroll.js';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
 import { t } from './i18n/index.js';
-import { arena, modal, app } from './ui/page.js';
+import { arena, modal, app, languageReady } from './ui/page.js';
 import { data, view, ui, setData, setView, restoreSave } from './ui/store.js';
 import { html } from './ui/markup.js';
 import { installGlyphFallback } from './ui/art.js';
@@ -246,25 +246,31 @@ window.addEventListener('kangs-language-changed', () => {
   if (data) sheetWanted ? showSheet() : render();
 });
 
-// Load the sport played last (its code, for football or soccer, and its team data: basketball's is data/kangs.json) and
-// any saved season, then show the title screen.
-try {
-  setData((await bootSport(loadSportData)).data);
-  restoreSave();
-  if (sheetWanted) await showSheet();
-  else {
-    setView('landing');
-    render();
-    arena.setView('title');
+// Once the language is in (ui/page.js): load the sport played last (its code, for football or soccer, and its team
+// data: basketball's is data/kangs.json) and any saved season, then show the title screen. Not awaited here: a
+// top-level await would split the page's script in two (tests/sportChunks.test.js; docs/multisport/perf.md).
+async function boot() {
+  try {
+    await languageReady;
+    setData((await bootSport(loadSportData)).data);
+    restoreSave();
+    if (sheetWanted) await showSheet();
+    else {
+      setView('landing');
+      render();
+      arena.setView('title');
+    }
+  } catch (error) {
+    app.innerHTML = html`
+      <div class="error-screen">
+        <h1>${t('error.title')}</h1>
+        <p>${t('error.body')}</p>
+        <button onclick="location.reload()">${t('error.reload')}</button>
+      </div>`;
   }
-} catch (error) {
-  app.innerHTML = html`
-    <div class="error-screen">
-      <h1>${t('error.title')}</h1>
-      <p>${t('error.body')}</p>
-      <button onclick="location.reload()">${t('error.reload')}</button>
-    </div>`;
+  registerOfflineCache();
 }
+boot();
 // Check the same-origin published snapshot periodically; no third-party browser scraping. Basketball's only, checked
 // again when the file arrives (sports/poll.js): the other sports load their file once.
 setInterval(
@@ -278,15 +284,19 @@ setInterval(
     ).catch(() => {}),
   300000,
 );
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker
-    .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
-    .catch(error =>
-      console.warn(
-        'Browser offline cache unavailable; local offline bundle remains supported.',
-        error.message,
-      ),
-    );
+// The offline worker (scripts/offline.mjs), registered once the title is up (boot), so its downloads never compete
+// with the page's own.
+function registerOfflineCache() {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator)
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
+      .catch(error =>
+        console.warn(
+          'Browser offline cache unavailable; local offline bundle remains supported.',
+          error.message,
+        ),
+      );
+}
 document.addEventListener('keydown', onRosterKey);
 document.addEventListener('keydown', onSkillKey);
 document.addEventListener('click', onRosterRowClick);

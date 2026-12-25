@@ -20,6 +20,7 @@ import {
 import { SPORT_CHUNKS, loadSport, preloadSport, bootSport } from '../src/sports/load.js';
 import { loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
+import { parseAst } from 'rollup/parseAst';
 
 const SRC = new URL('../src/', import.meta.url);
 const read = url => fs.readFileSync(url, 'utf8');
@@ -67,6 +68,41 @@ test('a basketball session loads no module of football’s or soccer’s: main.j
   assert.ok(graph.has('sports/index.js') && graph.has('ui/sport.js'), 'the registry and the picker are');
   const leaked = [...graph].filter(f => SPORT_ONLY.test(f));
   assert.deepEqual(leaked, [], 'reached from main.js');
+});
+
+// Rollup takes every dynamic import of an entry any of whose modules awaits at its top level as awaited while the
+// entry runs, and then keeps out of the entry whatever that import shares with it (a chunk loaded then would wait for
+// the entry that waits for it). The sports' chunks share most of the page's code, which would then be a file of its
+// own: one more request for every basketball session. So the page starts without a top-level await (main.js boot,
+// ui/page.js languageReady).
+const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+function topLevelAwaits(node, found = []) {
+  if (Array.isArray(node)) node.forEach(n => topLevelAwaits(n, found));
+  if (!node || typeof node !== 'object' || Array.isArray(node) || FUNCTIONS.has(node.type)) return found;
+  if (node.type === 'AwaitExpression' || (node.type === 'ForOfStatement' && node.await))
+    found.push(node.start);
+  for (const value of Object.values(node))
+    if (value && typeof value === 'object') topLevelAwaits(value, found);
+  return found;
+}
+test('no module the page loads with it awaits at its top level, so the page’s script stays one file', () => {
+  assert.deepEqual(
+    topLevelAwaits(parseAst('await a(); for await (const b of c); if (d) await e();')).length,
+    3,
+  );
+  assert.deepEqual(
+    topLevelAwaits(
+      parseAst(
+        'async function f() { await a(); } const g = async () => await b(); class C { async m() { await c(); } }',
+      ),
+    ),
+    [],
+    'awaits inside functions are not counted',
+  );
+  const waiting = [...staticGraph('main.js')]
+    .filter(f => f.endsWith('.js'))
+    .filter(f => topLevelAwaits(parseAst(read(new URL(f, SRC)))).length);
+  assert.deepEqual(waiting, []);
 });
 
 // Soccer borrows four small helpers of football's (its seed scrambler, the name lists and two number formats); Vite
@@ -282,6 +318,13 @@ test('the app starts through bootSport and a pick waits for the sport’s code',
   const main = read(new URL('main.js', SRC)),
     picker = read(new URL('ui/sport.js', SRC));
   assert.match(main, /await bootSport\(loadSportData\)/, 'main.js loads the remembered sport with its data');
+  const boot = main.slice(main.indexOf('async function boot()'), main.indexOf('\nboot();'));
+  assert.match(boot, /await languageReady;[\s\S]*await bootSport/, 'once the language is in');
+  assert.match(
+    boot,
+    /\n  \}\n  registerOfflineCache\(\);\n\}$/,
+    'the offline worker is registered once the title is up (or the error screen), as when the start was awaited',
+  );
   assert.match(main, /preloadSport\(/, 'a card hovered or focused starts the download');
   assert.match(picker, /loadSport\(id\)/, 'a pick loads the sport before switching to it');
 });
