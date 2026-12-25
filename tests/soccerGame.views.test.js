@@ -36,6 +36,7 @@ import {
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/ui/views/pitch.js';
 import { SOCCER_LABELS, soccerKey } from '../src/ui/field2d/soccerLabels.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -443,6 +444,27 @@ test('the live page: every part in its place, the pitch’s slot empty for the v
   assert.ok(!/data-fb=|data-fbg=/.test(markup), 'football’s page hears none of it');
   const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map(x => x[1]);
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
+});
+
+test('the eleven and the shot map draw the pitch’s markings from one place, in the laws’ metres', () => {
+  const s = K.createGame(data, 'Coach', 'standard', 7),
+    pre = pregameHtml(base, { game: nextGameOf(s, K.match.team(s)), plan: planOf(s), eleven: elevenOf(s) }),
+    map = shotMapHtml(base, resultsReport(finished(3).m, 'home'));
+  assert.ok(pre.includes(`viewBox="${PITCH_VIEW}"`) && pre.includes(pitchMarks()), 'the eleven');
+  assert.ok(
+    map.includes(`<g class="scr-lines">${pitchMarks({ goals: true })}</g>`),
+    'the shot map, with its goals',
+  );
+  const marks = pitchMarks({ goals: true, spots: 'spot' });
+  for (const piece of [
+    '<rect x="0" y="0" width="105" height="68"/>',
+    '<circle cx="52.5" cy="34" r="9.15"/>',
+    '<rect x="88.5" y="13.85" width="16.5" height="40.3"/>',
+    '<rect x="99.5" y="24.84" width="5.5" height="18.32"/>',
+    '<rect x="105" y="30.34" width="1.6" height="7.32"/>',
+    '<circle class="spot" cx="94" cy="34" r="0.6"/>',
+  ])
+    assert.ok(marks.includes(piece), piece);
 });
 
 test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {

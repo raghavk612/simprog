@@ -4,6 +4,7 @@
 import { html, esc } from '../../../../ui/html.js';
 import { PLAN_GROUPS } from '../adapters.js';
 import { ui, tacticName, tacticHint, groupName, posName } from './words.js';
+import { pitchMarks, PITCH_VIEW } from './pitch.js';
 
 function planRow(c, group, value) {
   const id = `scp-l-${group}`;
@@ -27,17 +28,8 @@ const teamHtml = (c, team, cls) => html`
     <small>${team.record ? esc(team.record) : ''}${team.record && team.where ? ' · ' : ''}${esc(team.where ?? '')}</small>
   </div>`;
 
-// The pitch's markings for the eleven's picture, in metres (105 by 68): drawn once, under the players.
-const PITCH_LINES = html`
-  <svg class="scp-lines" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <rect x="0.5" y="0.5" width="104" height="67"/>
-    <line x1="52.5" y1="0.5" x2="52.5" y2="67.5"/>
-    <circle cx="52.5" cy="34" r="9.15"/>
-    <rect x="0.5" y="13.84" width="16.5" height="40.32"/>
-    <rect x="0.5" y="24.84" width="5.5" height="18.32"/>
-    <rect x="88" y="13.84" width="16.5" height="40.32"/>
-    <rect x="99" y="24.84" width="5.5" height="18.32"/>
-  </svg>`;
+// The pitch's markings for the eleven's picture (pitch.js): drawn once, under the players.
+const PITCH_LINES = `<svg class="scp-lines" viewBox="${PITCH_VIEW}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${pitchMarks()}</svg>`;
 const lastName = name => String(name).trim().split(/\s+/).at(-1);
 /** The eleven in its shape, attacking left to right: each player's number on his team's colour with his name under
     it; one out of his position is marked and said in a line under the picture. */

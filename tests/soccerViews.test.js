@@ -9,6 +9,7 @@ import * as E from '../src/engine.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import { pitchBoardHtml, boardModel as pitchModel } from '../src/ui/views/pitchBoard.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/ui/views/pitch.js';
 import { chartOrder } from '../src/ui/views/depthChart.js';
 import { statsTableHtml, statRows, sportLeadersModel, sportLeadersHtml } from '../src/ui/views/sportStats.js';
 import { sportResultHtml } from '../src/ui/views/sportResult.js';
@@ -79,6 +80,13 @@ test('the pitch board: eleven places in four lines, each player one button that 
   assert.equal(count(side, ', on the bench,'), s.depth.bench.length);
   assert.match(side, new RegExp(`Bench <span class="pt-n">${s.depth.bench.length}</span>`));
   assert.match(html, /11 start\. The eleven is the best who may play/);
+});
+
+test('the board’s pitch has the markings the match pages draw, with the penalty marks and the centre spot', () => {
+  const html = pitchBoardHtml(soccer.mid, entry, { avatar });
+  assert.ok(html.includes(`<svg class="pt-marks" viewBox="${PITCH_VIEW}"`));
+  assert.ok(html.includes(pitchMarks({ spots: 'pt-spot' })));
+  assert.equal(count(html, 'class="pt-spot"'), 3);
 });
 
 test('the board’s model: the bench and those left out apart, and profiles flip from the keeper forward', () => {
