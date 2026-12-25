@@ -80,12 +80,21 @@ const browserStore = () => {
   }
 };
 let chosen = null; // the last choice, for a browser whose storage refuses writes
-/** The sport being played: the remembered one if it is known and ready, else basketball. */
-export function currentSport(storage = browserStore()) {
-  let id = chosen;
+// The sport this page plays: `kangs-sport` as it was when the page first asked, then only the page's own choice
+// (setCurrentSport). Another tab's choice changes the stored one, for the next page opened, never this page's season.
+let pageSport = null;
+const stored = storage => {
   try {
-    id = storage?.getItem(SPORT_KEY) ?? chosen;
-  } catch {}
+    return storage?.getItem(SPORT_KEY) ?? chosen;
+  } catch {
+    return chosen;
+  }
+};
+/** The sport being played: the remembered one if it is known and ready, else basketball. Without a storage given it
+ *  is this page's (pageSport); a storage given is read as it stands. */
+export function currentSport(storage) {
+  const id =
+    storage === undefined ? (pageSport ??= stored(browserStore()) ?? DEFAULT_SPORT) : stored(storage);
   return sportById(id)?.ready ? id : DEFAULT_SPORT;
 }
 /** Remembers the sport; a sport that is unknown or not ready yet is refused (thrown). */
@@ -93,7 +102,7 @@ export function setCurrentSport(id, storage = browserStore()) {
   const s = sportById(id);
   if (!s) throw Error(`unknown sport: ${id}`);
   if (!s.ready) throw Error(`sport not ready: ${id}`);
-  chosen = id;
+  chosen = pageSport = id;
   try {
     storage?.setItem(SPORT_KEY, id);
   } catch {}
