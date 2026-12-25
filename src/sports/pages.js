@@ -7,14 +7,8 @@
 // actions.js leaves alone), so it registers no actions.
 import { register } from './index.js';
 import { game } from './football/ui/game.js';
-import { game as soccerGame, soccerGame as soccerPage } from './soccer/ui/game.js';
-import { seasonOverHtml } from './soccer/seasonOver.js';
-import { state } from '../ui/store.js';
+import { game as soccerGame } from './soccer/ui/game.js';
 
 register('football', { pages: { game } });
 // Soccer's page listens for its own buttons (data-sc: src/sports/soccer/ui/live.js), so it registers no actions.
-// A finished season has no match to draw: once the last one's result is closed (its page is put away), Game day says how
-// the season stands and where to go from here.
-register('soccer', {
-  pages: { game: () => (state?.finished && !soccerPage.live ? seasonOverHtml(state) : soccerGame()) },
-});
+register('soccer', { pages: { game: soccerGame } });

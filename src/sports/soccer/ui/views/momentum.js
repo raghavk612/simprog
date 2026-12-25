@@ -3,7 +3,7 @@
 // for the opponent: never by colour alone). The live page draws it under the pitch and the results dialog whole.
 // No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, minuteText } from './words.js';
+import { ui, minuteText, counted } from './words.js';
 
 // A bar's height as a share of the whole plot: a team at full momentum (a goal) fills its half of it. The bars are
 // on a square-root scale, so a quiet minute can still be told from an empty one beside a goal's.
@@ -19,7 +19,12 @@ export function momentumHtml(c, model, { id = '' } = {}) {
     better = bars.filter(b => b.mine > b.theirs).length,
     worse = bars.filter(b => b.theirs > b.mine).length,
     label = bars.length
-      ? ui(c, 'live.momentumAria', { mine: mine.name, a: better, theirs: theirs.name, b: worse })
+      ? ui(c, 'live.momentumAria', {
+          mine: mine.name,
+          a: counted(c, 'live.minuteCount', better),
+          theirs: theirs.name,
+          b: counted(c, 'live.minuteCount', worse),
+        })
       : ui(c, 'live.momentumNone'),
     goalAt = new Map(),
     ticks = [1, half, regulation, ...(minutes > regulation ? [minutes] : [])];

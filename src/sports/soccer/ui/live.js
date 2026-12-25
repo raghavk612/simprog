@@ -13,6 +13,8 @@
 //   state(), save(), render(), root()      the save; write it; redraw the page; the element pages are drawn into
 //   match                        the season layer's { start(s), finish(s) } (docs/multisport/season-api.md)
 //   t, up, number(value, digits) the translator, the language's capitals, a number in the language's form
+//   plural(n)                    optional: the language's plural form of a count (Intl.PluralRules), for the counts
+//                                the labels say ("1 minute", "8 minutes"); English's without it
 //   dialog                       { el, show(html), close() }: the page's one dialog
 //   confirm(question, { yes })   a yes/no question; resolves true for yes
 //   announce(text), notify(text) a screen reader's polite region; a visible notice (a match that could not start)
@@ -139,6 +141,7 @@ export function createSoccerGame(host) {
     t: host.t,
     up: host.up,
     n: host.number,
+    plural: host.plural,
     side: live.side,
     teams: { home: live.m.teams.home, away: live.m.teams.away },
   });
@@ -621,14 +624,15 @@ export function createSoccerGame(host) {
     host.save();
     paintAll();
     host.dialog.el.addEventListener('close', () => leave(s), { once: true });
-    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number, plural: host.plural }, report));
     host.announce(scoreLine(report.score));
   }
   // The results dialog closed: `s` is the save whose match it settled.
   function leave(s) {
     close();
     host.render();
-    $('[data-scg] h1')?.focus({ preventScroll: true });
+    // the page's heading: Game day before the next kick-off, or the season's ending card
+    ($('[data-scg] h1') ?? host.root()?.querySelector('h1'))?.focus({ preventScroll: true });
     host.resultClosed?.(s);
   }
 

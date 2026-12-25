@@ -137,8 +137,8 @@ is `src/sports/soccer/screens.strings.json` (`soccer.*`: the same kinds without 
 - **Nothing of basketball on a page.** Every panel, session, piece of gear and empty page has a soccer picture
   (`scenes.js`, `art.js`), Help is soccer's own (`help.js`), and the inbox, the log, film study and the bar's headlines
   speak of matches, goals and draws. Every key that does it is optional: football's entry has none of them, so its
-  pages and basketball's are as they were. Game day after the last match says how the season ended
-  (`seasonOver.js`), with that match's result and the way to the Journal.
+  pages and basketball's are as they were. Game day after the last match is basketball's ending
+  card (`ui/screens/season.js` `endscreen`): the record, the season's story, a new season and the report card.
 
 Its figures: GP, MIN and the average rating (`avg`: the season's `rating` total over the matches played, to one
 decimal), then attacking (G, A, SH, xG), defending (TKL, INT), goalkeeping (SV, CS, GA) and cards (YC, RC). A clean

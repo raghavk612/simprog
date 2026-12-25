@@ -285,7 +285,7 @@ test('the momentum chart: a column a minute, the coach’s bar up and the oppone
   );
   assert.match(
     markup,
-    /aria-label="Momentum by minute\. Minutes on top: Lake Washington \d+, O’Dea &lt;b&gt; \d+\."/,
+    /aria-label="Momentum by minute: Lake Washington had the better of \d+ minutes?, O’Dea &lt;b&gt; of \d+ minutes?\."/,
   );
   for (const [, h] of markup.matchAll(/height:([\d.]+)%/g))
     assert.ok(+h >= 0 && +h <= 50, `a bar is ${h}% of the plot`);
@@ -533,6 +533,34 @@ test('the live page: every part in its place, the pitch’s slot empty for the v
   assert.ok(!/data-fb=|data-fbg=/.test(markup), 'football’s page hears none of it');
   const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map(x => x[1]);
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
+});
+
+test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
+  const { m, c } = finished(3),
+    report = resultsReport(m, 'home'),
+    one = { ...report, score: { home: 1, away: 0 }, shots: [...report.shots.slice(0, 1), ...report.shots] };
+  one.shots[0] = { ...one.shots[0], side: 'away' };
+  const shotsOf = side => one.shots.filter(shot => shot.side === side).length,
+    label = markup => markup.match(/aria-label="([^"]+)"/)[1],
+    english = label(shotMapHtml(base, one));
+  assert.equal(
+    english,
+    `Shot map: Lake Washington ${shotsOf('home')} shots and 1 goal, O’Dea &lt;b&gt; ${shotsOf('away')} shots and 0 goals.`,
+  );
+  const singles = { ...one, shots: one.shots.filter((shot, i) => shot.side === 'home' || i === 0) };
+  assert.match(label(shotMapHtml(base, singles)), /O’Dea &lt;b&gt; 1 shot and 0 goals\.$/);
+  // the page's plural rules pick the form: French says 0 as it says 1
+  const french = { ...base, plural: n => new Intl.PluralRules('fr').select(n) };
+  assert.match(label(shotMapHtml(french, singles)), /1 shot and 0 goal\.$/);
+  const bars = [
+      { minute: 1, mine: 0.4, theirs: 0.1 },
+      { minute: 2, mine: 0.1, theirs: 0.3 },
+      { minute: 3, mine: 0.2, theirs: 0.5 },
+    ],
+    chart = momentumHtml(c, { bars, goals: [], minutes: 3, half: 2, regulation: 3 });
+  assert.match(chart, /Lake Washington had the better of 1 minute, O’Dea &lt;b&gt; of 2 minutes\./);
+  for (const key of ['res.shotCount', 'res.goalCount', 'live.minuteCount'])
+    for (const form of ['one', 'other']) assert.equal(typeof flat[`soccer.ui.${key}.${form}`], 'string');
 });
 
 test('the results dialog: the score and the goals, the xG timeline, the shot map, momentum, stats and marks', () => {

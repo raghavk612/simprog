@@ -4392,8 +4392,12 @@ export default {
         keys: 'Spazio: guarda o metti in pausa · N o →: azione successiva · C: prossima occasione · K: momenti chiave · F: fino alla fine',
         panels: 'Dettagli della partita',
         momentum: 'Inerzia',
-        momentumAria: 'Inerzia minuto per minuto. Minuti di dominio: {{mine}} {{a}}, {{theirs}} {{b}}.',
+        momentumAria: 'Inerzia minuto per minuto: {{mine}} meglio per {{a}}, {{theirs}} per {{b}}.',
         momentumNone: 'Inerzia minuto per minuto: non si è ancora giocato.',
+        minuteCount: {
+          one: '{{n}} minuto',
+          other: '{{n}} minuti',
+        },
       },
       watch: '▶ Guarda',
       watchKey: '▶ Guarda i momenti chiave',
@@ -4505,7 +4509,7 @@ export default {
         xgAria: 'Gol attesi nel corso della partita: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Mappa dei tiri',
-        shotsAria: 'Mappa dei tiri: {{home}}, tiri {{hs}}, gol {{hg}}; {{away}}, tiri {{as}}, gol {{ag}}.',
+        shotsAria: 'Mappa dei tiri: {{home}} {{hs}}, {{away}} {{as}}.',
         shotKey: 'Ogni segno è un tiro, grande quanto il suo xG; quello pieno è un gol.',
         defends: 'difende questo lato',
         shot: {
@@ -4522,6 +4526,15 @@ export default {
         continue: 'Continua',
         xgNote:
           'Gli xG sommano la qualità delle occasioni di ogni squadra: un tiro che entra una volta su quattro aggiunge {{xg}}.',
+        tally: '{{shots}} e {{goals}}',
+        shotCount: {
+          one: '{{n}} tiro',
+          other: '{{n}} tiri',
+        },
+        goalCount: {
+          one: '{{n}} gol',
+          other: '{{n}} gol',
+        },
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

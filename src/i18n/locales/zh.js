@@ -4142,8 +4142,12 @@ export default {
         keys: '空格：观看或暂停 · N 或 →：下一回合 · C：下一次机会 · K：关键时刻 · F：直接到终场',
         panels: '比赛详情',
         momentum: '场上势头',
-        momentumAria: '每分钟的势头：{{mine}}占优{{a}}分钟，{{theirs}}占优{{b}}分钟。',
+        momentumAria: '每分钟的势头：{{mine}}占优{{a}}，{{theirs}}占优{{b}}。',
         momentumNone: '每分钟的势头：比赛尚未开始。',
+        minuteCount: {
+          one: '{{n}}分钟',
+          other: '{{n}}分钟',
+        },
       },
       watch: '▶ 观看',
       watchKey: '▶ 观看关键时刻',
@@ -4253,7 +4257,7 @@ export default {
         xgAria: '全场预期进球：{{home}} {{hx}}，{{away}} {{ax}}。',
         xgValue: 'xG {{xg}}',
         shots: '射门分布图',
-        shotsAria: '射门分布图：{{home}}射门{{hs}}次、进{{hg}}球，{{away}}射门{{as}}次、进{{ag}}球。',
+        shotsAria: '射门分布图：{{home}}{{hs}}，{{away}}{{as}}。',
         shotKey: '每个标记代表一次射门，大小代表它的xG；实心的是进球。',
         defends: '防守这一侧',
         shot: {
@@ -4269,6 +4273,15 @@ export default {
         },
         continue: '继续',
         xgNote: 'xG 把每队各次机会的质量加在一起：四次能进一次的射门计 {{xg}}。',
+        tally: '{{shots}}、{{goals}}',
+        shotCount: {
+          one: '射门{{n}}次',
+          other: '射门{{n}}次',
+        },
+        goalCount: {
+          one: '进{{n}}球',
+          other: '进{{n}}球',
+        },
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',

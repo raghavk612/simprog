@@ -48,6 +48,28 @@ async function kickOff(page) {
   await page.waitForSelector('#scg-field .f2d-canvas');
   await page.click('[data-sc="speed"][data-speed="4"]');
 }
+// The results dialog scrolled so each row of its comparison is at the dialog's top in turn: the away figure at the
+// row's right edge is the cell's, never under the close control (a sticky × rode over that edge as the dialog
+// scrolled). Also whether Continue is in view with the table at the top. Returns { hidden: [...], foot }.
+const clearOfClose = page =>
+  page.evaluate(() => {
+    const d = document.querySelector('#modal'),
+      hidden = [];
+    for (const tr of d.querySelectorAll('.scg-compare tr')) {
+      tr.scrollIntoView({ block: 'start' });
+      const td = tr.lastElementChild,
+        r = td.getBoundingClientRect(),
+        at = document.elementFromPoint(r.right - 4, r.top + r.height / 2);
+      if (!td.contains(at))
+        hidden.push(`${tr.textContent.trim().replace(/\s+/g, ' ')} under ${at?.className}`);
+    }
+    d.querySelector('.scg-compare').scrollIntoView({ block: 'start' });
+    const box = d.getBoundingClientRect(),
+      go = d.querySelector('[data-sc="results-close"]').getBoundingClientRect(),
+      foot = go.top >= box.top && go.bottom <= box.bottom + 1;
+    d.scrollTop = 0;
+    return { hidden, foot };
+  });
 // The match as the page has it: the engine's own record, read where the page reads it.
 const read = (page, pick) => page.evaluate(`(${pick})(window.__soccer.game.live, window.__soccer)`);
 const blur = page => page.evaluate(() => document.activeElement?.blur());
@@ -323,6 +345,9 @@ export const scenarios = [
         `the eyebrow says how it ended: ${result.eyebrow}`,
       );
       h.check(result.primary === 1, 'one purple button in the dialog');
+      const lane = await clearOfClose(page);
+      h.check(!lane.hidden.length, `no figure of the comparison is under the ×: ${lane.hidden.join('; ')}`);
+      h.check(lane.foot, 'Continue stays in view while the dialog scrolls');
       await page.click('[data-sc="results-close"]');
       await page.waitForSelector('[data-scg="pregame"]');
       h.check(
@@ -679,6 +704,13 @@ export const scenarios = [
         `the live match: ${(await h.targets('.scg')).join(', ')}`,
       );
       h.check(await wide(), 'the live match is no wider than the phone');
+      // the bug's names are hidden on a phone: its crests name the two teams to a screen reader
+      const said = await page.locator('#scg-bug').ariaSnapshot(),
+        names = await read(page, l => [l.m.teams.home.name, l.m.teams.away.name]);
+      h.check(
+        names.every(name => said.includes(`img "${name}"`)),
+        `a screen reader hears each team's name in the bug (${said.replace(/\s+/g, ' ').slice(0, 160)})`,
+      );
       const pitch = await page.evaluate(() => {
         const c = document.querySelector('.f2d-canvas').getBoundingClientRect();
         return { width: c.width, height: c.height, top: c.top };
@@ -710,6 +742,9 @@ export const scenarios = [
       });
       h.check(dialog.fits, 'the dialog does not scroll sideways');
       h.check(dialog.map > 250, `the shot map is wide enough to read (${Math.round(dialog.map)} px)`);
+      const lane = await clearOfClose(page);
+      h.check(!lane.hidden.length, `no figure of the comparison is under the ×: ${lane.hidden.join('; ')}`);
+      h.check(lane.foot, 'Continue stays in view while the dialog scrolls');
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },

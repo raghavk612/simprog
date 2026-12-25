@@ -3,7 +3,7 @@
 // minute, the team comparison and the players' marks. It is drawn from a plain report (summary.js resultsReport:
 // JSON, small enough to keep in the save), so a finished match can be opened again without its match. No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, minuteText, otherSide } from './words.js';
+import { ui, minuteText, otherSide, counted } from './words.js';
 import { teamStatsHtml, ratingsHtml } from './panels.js';
 import { momentumHtml } from './momentum.js';
 import { kicksHtml } from './kicks.js';
@@ -102,14 +102,16 @@ export function shotMapHtml(c, report) {
             : `<path class="${cls}" d="${diamond(cx, cy, round(r * 1.15))}">`;
       return `${shape}<title>${esc(said(shot))}</title>${shot.side === report.side ? '</circle>' : '</path>'}`;
     },
-    count = side => report.shots.filter(shot => shot.side === side).length,
+    tally = side =>
+      ui(c, 'res.tally', {
+        shots: counted(c, 'res.shotCount', report.shots.filter(shot => shot.side === side).length),
+        goals: counted(c, 'res.goalCount', report.score[side]),
+      }),
     label = ui(c, 'res.shotsAria', {
       home: report.teams.home.name,
-      hs: count('home'),
-      hg: report.score.home,
+      hs: tally('home'),
       away: report.teams.away.name,
-      as: count('away'),
-      ag: report.score.away,
+      as: tally('away'),
     }),
     // goals are drawn last, over the shots around them
     ordered = [...report.shots].sort((a, b) => Number(a.kind === 'goal') - Number(b.kind === 'goal'));

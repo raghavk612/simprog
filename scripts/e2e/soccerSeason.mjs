@@ -280,6 +280,44 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerSeason: after the season’s last match Game day is the ending card: the record, the story and a new season',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      await alter(page, s => {
+        s.week = s.schedule.length - 1; // the final
+      });
+      h.check(await kickOff(page), 'the final is on');
+      h.check(await toFinal(page), 'the results dialog opens');
+      const under = await page.evaluate(() => !!document.querySelector('#app [data-scg="live"]'));
+      h.check(under, 'the match stays under its result while the dialog is open');
+      await page.click('#modal [data-sc="results-close"]');
+      await page.waitForTimeout(SETTLE_MS);
+      const ending = () =>
+        page.evaluate(() => {
+          const card = document.querySelector('#app .card.ending');
+          return {
+            card: !!card,
+            record: /\d+–\d+–\d+/.test(card?.textContent ?? ''),
+            story: !!card?.querySelector('[data-action="journal"].primary'),
+            again: !!card?.querySelector('[data-action="new-season"]'),
+            focus: document.activeElement?.tagName ?? '',
+          };
+        });
+      const end = await ending();
+      h.check(
+        (await viewNow(page)) === 'game' && end.card && end.story && end.again,
+        `Game day is the ending card, with the story and a new season (${JSON.stringify(end)})`,
+      );
+      h.check(end.record, 'its record has the draws: wins–draws–losses');
+      h.check(end.focus === 'H1', `focus is on the page's heading (${end.focus})`);
+      h.check(await h.open('hubTeam'), 'the Team page opens');
+      h.check(await h.open('game'), 'Game day opens again');
+      h.check((await ending()).card, 'and is still the ending card');
+    },
+  },
+  {
     name: 'soccerSeason: soccer’s match clock runs only while a match is on: none in a basketball session',
     viewport: LAPTOP,
     run: async (page, h) => {
@@ -356,32 +394,6 @@ export const scenarios = [
       h.check(/match|goal/i.test(help) && !BASKETBALL.test(help), `Help is soccer's (${help.slice(0, 160)})`);
       const keys = await dialogText('settings', 'Controls');
       h.check(!BASKETBALL.test(keys), `Settings lists the keys a match answers (${keys.slice(0, 200)})`);
-    },
-  },
-  {
-    name: 'soccerSeason: Game day after the last match says how the season ended, opens its result and leads to the Journal',
-    viewport: LAPTOP,
-    run: async (page, h) => {
-      await startFromTitle(page);
-      h.check(await h.open('game'), 'Game day opens');
-      h.check(await kickOff(page), 'the match is on');
-      h.check(await toFinal(page), 'its results open');
-      await page.click('#modal [data-sc="results-close"]');
-      await postGame(page);
-      await alter(page, s => {
-        s.finished = true;
-      });
-      h.check(await h.open('game'), 'Game day opens once the season is over');
-      const over = '#app [data-scg="over"]';
-      h.check(!!(await page.$(over)), 'it is the season’s ending');
-      h.check(!(await page.$('#app [data-sc="kickoff"]')), 'with no match to kick off');
-      await page.click(`${over} [data-action="result"]`);
-      h.check(await modalOpen(page), 'the last match’s result opens');
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(SETTLE_MS);
-      await page.click(`${over} .primary`);
-      await page.waitForTimeout(SETTLE_MS);
-      h.check((await viewNow(page)) === 'season', `the way on is the Journal (${await viewNow(page)})`);
     },
   },
 ];

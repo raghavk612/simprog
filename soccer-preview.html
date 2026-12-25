@@ -106,6 +106,7 @@
         t,
         up,
         number,
+        plural: n => new Intl.PluralRules(localeTag()).select(n),
         dialog: {
           el: modal,
           show(content) {

@@ -15,7 +15,6 @@ import { tryoutCards } from '../src/ui/views/tryouts.js';
 import { lockerBody } from '../src/locker.js';
 import { dataHtml } from '../src/ui/views/data.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
-import { seasonOverHtml } from '../src/sports/soccer/seasonOver.js';
 import { lazySaves } from './fixtures/lazySaves.mjs';
 import fs from 'node:fs';
 
@@ -134,20 +133,6 @@ test('Real Kangs data claims no roster soccer does not have: a sentence, no empt
   assert.doesNotMatch(html, /<table role="table" aria-labelledby="dk-roster-h"|dk-opps|dk-real/);
   assert.match(html, /<a href="https:\/\/www\.kingcoathletics\.com/);
   assert.match(page(load('football'), sportById('football')), /dk-opps/, 'football’s page is as it was');
-});
-
-test('Game day after the season: the record, the last match and its result, and the way to the Journal', () => {
-  const s = soccer.finished,
-    html = seasonOverHtml(s),
-    last = s.results.at(-1);
-  assert.match(text(html), /The season is over\./);
-  assert.ok(text(html).includes(`Record ${s.wins}–${s.ties}–${s.losses} (W–D–L)`));
-  assert.ok(text(html).includes(`${last.home}–${last.away}`));
-  assert.match(html, new RegExp(`data-action="result" data-index="${s.results.length - 1}"`));
-  assert.equal(html.split('class="primary').length - 1, 1, 'one purple button');
-  assert.match(html, /class="primary wide" data-view="season">Open the season journal</);
-  const none = { ...structuredClone(s), results: [] };
-  assert.doesNotMatch(seasonOverHtml(none), /fbp-last/, 'a season that ended before a match has no last one');
 });
 
 test('the headlines call a draw a draw, never a loss, and count the top scorer’s goals', () => {

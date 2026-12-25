@@ -4373,8 +4373,12 @@ export default {
         keys: 'Espacio: ver o pausar · N o →: siguiente jugada · C: siguiente ocasión · K: momentos clave · F: al final',
         panels: 'Detalles del partido',
         momentum: 'Dominio',
-        momentumAria: 'Dominio por minuto. Minutos de dominio: {{mine}} {{a}}, {{theirs}} {{b}}.',
+        momentumAria: 'Dominio por minuto: {{mine}} fue mejor durante {{a}} y {{theirs}} durante {{b}}.',
         momentumNone: 'Dominio por minuto: aún no se ha jugado nada.',
+        minuteCount: {
+          one: '{{n}} minuto',
+          other: '{{n}} minutos',
+        },
       },
       watch: '▶ Ver',
       watchKey: '▶ Ver momentos clave',
@@ -4487,8 +4491,7 @@ export default {
         xgAria: 'Goles esperados a lo largo del partido: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Mapa de tiros',
-        shotsAria:
-          'Mapa de tiros: {{home}}, tiros {{hs}}, goles {{hg}}; {{away}}, tiros {{as}}, goles {{ag}}.',
+        shotsAria: 'Mapa de tiros: {{home}}, {{hs}}; {{away}}, {{as}}.',
         shotKey: 'Cada marca es un tiro, con el tamaño de su xG; una rellena es un gol.',
         defends: 'defiende este lado',
         shot: {
@@ -4505,6 +4508,15 @@ export default {
         continue: 'Continuar',
         xgNote:
           'El xG suma la calidad de las ocasiones de cada equipo: un tiro que entra una de cada cuatro veces suma {{xg}}.',
+        tally: '{{shots}} y {{goals}}',
+        shotCount: {
+          one: '{{n}} tiro',
+          other: '{{n}} tiros',
+        },
+        goalCount: {
+          one: '{{n}} gol',
+          other: '{{n}} goles',
+        },
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
