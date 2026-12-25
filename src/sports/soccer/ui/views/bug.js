@@ -14,14 +14,16 @@ function cards(c, line) {
   const one = (kind, n) => (n ? `<span class="scg-card ${kind}"><i></i>${n}</span>` : '');
   return html`<span class="scg-cards" role="img" aria-label="${esc(ui(c, 'bug.cards', { y: line.yellow, r: line.red }))}">${one('yellow', line.yellow)}${one('red', line.red)}</span>`;
 }
+// The crest names the team to a screen reader (role img, the full name): the name beside it is hidden where the bug
+// is narrow (a phone, a laptop's three columns), so it is left out of the reading there and everywhere, said once.
 function team(c, bug, side, record) {
   const t = c.teams[side],
     mine = side === c.side;
   return html`
     <div class="fbg-team ${side}${mine ? ' mine' : ''}">
-      <span class="fbg-crest" aria-hidden="true">${esc(t.short)}</span>
+      <span class="fbg-crest" role="img" aria-label="${esc(t.name)}">${esc(t.short)}</span>
       <span class="fbg-tname">
-        <b>${esc(c.up(t.name))}</b>
+        <b aria-hidden="true">${esc(c.up(t.name))}</b>
         <small>${record ? `<span class="fbg-rec">${esc(record)}</span>` : ''}${cards(c, bug.tally[side])}</small>
       </span>
       <strong class="fbg-pts">${bug.score[side]}</strong>

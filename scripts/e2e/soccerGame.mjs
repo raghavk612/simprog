@@ -693,6 +693,13 @@ export const scenarios = [
         `the live match: ${(await h.targets('.scg')).join(', ')}`,
       );
       h.check(await wide(), 'the live match is no wider than the phone');
+      // the bug's names are hidden on a phone: its crests name the two teams to a screen reader
+      const said = await page.locator('#scg-bug').ariaSnapshot(),
+        names = await read(page, l => [l.m.teams.home.name, l.m.teams.away.name]);
+      h.check(
+        names.every(name => said.includes(`img "${name}"`)),
+        `a screen reader hears each team's name in the bug (${said.replace(/\s+/g, ' ').slice(0, 160)})`,
+      );
       const pitch = await page.evaluate(() => {
         const c = document.querySelector('.f2d-canvas').getBoundingClientRect();
         return { width: c.width, height: c.height, top: c.top };
