@@ -68,6 +68,8 @@ const WEIGH = { fourth: fourthOptions, try: tryOptions, defense: defenseOptions 
 const NOTHING = () => {};
 const FOCUS_ATTRS = ['id', 'group', 'key', 'speed', 'tab', 'n'];
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
+/* A timeout can stop the clock: it runs, and outside overtime it has not run out (the whistle is the next event). */
+const clockRuns = m => !!m.clock.running && (!!m.ot || m.clock.sec > 0);
 
 /** A football game-day page on `host`. */
 export function createFootballGame(host) {
@@ -178,7 +180,7 @@ export function createFootballGame(host) {
       decision: !!live.decision,
       over: live.m.over || live.closing,
       timeouts: live.m.timeouts[live.side],
-      clockRunning: !!live.m.clock.running,
+      clockRunning: clockRuns(live.m),
     });
   function whyEvent() {
     const events = shownEvents();
@@ -509,7 +511,7 @@ export function createFootballGame(host) {
   // already past that play, so the clock it stops is the real one.
   function timeout() {
     const { m, side } = live;
-    if (!mayPlay() || !m.clock.running || !(m.timeouts[side] > 0)) return;
+    if (!mayPlay() || !clockRuns(m) || !(m.timeouts[side] > 0)) return;
     cutShort();
     F.callTimeout(m, side);
     host.save();

@@ -369,6 +369,24 @@ test('overtime resolves every tie: series from the 25, the 25, then the 10, with
   assert.ok(deepest >= 2, `some games needed ${deepest} overtime periods`);
 });
 
+test('callTimeout is refused once the clock has run out: the period is over, the timeout is kept', () => {
+  let tried = 0;
+  for (const seed of [2, 3, 4, 7]) {
+    const m = match(seed);
+    F.simTo(m, x => x.clock.period === 1 && x.clock.sec <= 0 && x.clock.running);
+    if (m.clock.period !== 1 || m.clock.sec > 0) continue;
+    tried++;
+    const count = m.events.length,
+      left = m.timeouts.home;
+    F.callTimeout(m, 'home');
+    assert.equal(m.events.length, count, `seed ${seed}: no timeout at 0:00`);
+    assert.equal(m.timeouts.home, left);
+    assert.equal(F.step(m).period, 'quarter', 'the next event is the whistle');
+    assert.equal(m.timeouts.home, left, 'the second quarter starts with them all');
+  }
+  assert.ok(tried >= 3, `${tried} games reached 0:00 of the first quarter with the clock running`);
+});
+
 test('callTimeout stops the clock and uses one of three; setTactic and substitute act at once', () => {
   const m = match(5);
   F.simTo(m, x => x.clock.running);

@@ -169,9 +169,10 @@ export function substitute(m, side, outId, inId) {
   lineup.pinned = [...new Set([...lineup.pinned, out, into])];
 }
 
-/** A charged timeout: the clock stops, and no time runs off before the next snap. Refused when none is left. */
+/** A charged timeout: the clock stops, and no time runs off before the next snap. Refused when none is left, and
+    once the clock has run out (the period is over; step() blows the whistle next). */
 export function callTimeout(m, side) {
-  if (m.over || !(m.timeouts[side] > 0)) return;
+  if (m.over || !(m.timeouts[side] > 0) || (!m.ot && m.clock.sec <= 0)) return;
   m.timeouts[side]--;
   m.clock.running = false;
   push(m, {
