@@ -30,7 +30,7 @@ import { SPORT, RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
 import { scramble } from './seed.js';
-import { ATTRS, FATIGUE, assign, buildLineup, drainOf } from './players.js';
+import { ATTRS, FATIGUE, assign, buildLineup, drainOf, ratingsInMatch } from './players.js';
 import { GRID, zoneOf, mirror } from './grid.js';
 import { edge } from './sectors.js';
 import { teamsOf, castOf } from './cast.js';
@@ -167,13 +167,13 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
   };
   for (const side of SIDES) {
     const { players } = teams[side];
-    const plan = tactics[side] ? null : aiPlan(players);
+    const plan = tactics[side] ? null : aiPlan(players, ratingsInMatch(players));
     m.ai[side] = !!plan;
     m.tactics[side] = validTactics(tactics[side] ?? plan.tactics, DEFAULT_TACTICS);
     const { formation, pressing, tempo, tweaks } = m.tactics[side];
     m.plan[side] = { pressing, tempo, tweaks: [...tweaks] };
     m.lineup[side] = {
-      slots: plan?.slots ?? buildLineup(players, formation),
+      slots: plan?.slots ?? buildLineup(players, formation, ratingsInMatch(players)),
       ...{ off: [], pinned: [], wait: [], auto: 0 },
     };
     m.strength[side] = strengthOf(m, side);
@@ -187,10 +187,12 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
 
 function reshape(m, side) {
   const lineup = m.lineup[side];
+  const { players } = m.teams[side];
   lineup.slots = assign(
-    m.teams[side].players,
+    players,
     m.tactics[side].formation,
     lineup.slots.filter(i => i !== null),
+    ratingsInMatch(players),
   );
   m.strength[side] = strengthOf(m, side);
 }
@@ -254,16 +256,21 @@ function spend(m, teams, seconds, side) {
   for (const s of SIDES) {
     const { players } = m.teams[s],
       { slots, off } = m.lineup[s],
-      drain = teams[s].fx.drain * used;
-    players.forEach((p, i) => {
-      const slot = slots.indexOf(i);
+      drain = teams[s].fx.drain * used,
+      secs = m.secs[s],
+      // the slot each player stands in (-1: not on the pitch), listed once instead of searched for player by player
+      slotOf = players.map(() => -1);
+    for (let slot = slots.length - 1; slot >= 0; slot--) if (slots[slot] !== null) slotOf[slots[slot]] = slot;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i],
+        slot = slotOf[i];
       if (slot < 0) {
         if (!off.includes(i)) p.energy = Math.min(100, p.energy + FATIGUE.bench * used);
-        return;
+        continue;
       }
       p.energy = Math.max(0, p.energy - drainOf(p) * drain * (slot === 0 ? FATIGUE.keeper : 1));
-      m.secs[s][i] += used;
-    });
+      secs[i] += used;
+    }
   }
 }
 
@@ -438,9 +445,12 @@ function shootoutStep(m) {
    restart, a set piece, a counter or in the keeper's hands that team has it. A ball won in the winner's own half
    (`won`) it keeps `MATCH.keep` of the time, more for the better midfield, and otherwise loses straight back where
    it stands. A loose ball (`loose`, a clearance upfield or a blocked shot) and the first ball of all are a
-   contest the midfields decide (`home`: the home team's chance). `zone` is in the frame of the team that has it. */
-function holder(m, teams, next, home) {
-  const contest = () => (random(m) < home ? 'home' : 'away');
+   contest the midfields decide. `zone` is in the frame of the team that has it. */
+function holder(m, teams, next) {
+  const contest = () => {
+    const home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession);
+    return random(m) < home ? 'home' : 'away';
+  };
   if (!next) return { side: contest() };
   if (next.kind === 'loose') {
     const side = contest();
@@ -459,14 +469,15 @@ function holder(m, teams, next, home) {
 function phase(m) {
   const teams = teamsOf(m),
     next = m.next,
-    home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession),
-    { side, zone: from } = holder(m, teams, next, home),
+    { side, zone: from } = holder(m, teams, next),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
     c = castOf(teams, side, !set),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
     span =
       (lo + random(m) * (hi - lo)) *
-      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1));
+      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1)),
+    // the attack's midfield over the other's: the same for every move of the phase, so worked out once
+    control = set ? 0 : edge(c.att.sectors.mid, c.def.sectors.mid);
   m.next = null;
   inPlay(m);
   let o;
@@ -480,14 +491,13 @@ function phase(m) {
         PLAY.start[0] + Math.floor(random(m) * (PLAY.start[1] - PLAY.start[0] + 1)),
         Math.floor(random(m) * GRID.rows),
       );
-    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put });
+    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put, midEdge: control });
   }
   // a spell of open play lasts as long as the team keeps the ball: by the moves of it that arrived
   const hold =
     set || o.moves === undefined
       ? 1
-      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) *
-        (1 + MATCH.control * edge(c.att.sectors.mid, c.def.sectors.mid));
+      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) * (1 + MATCH.control * control);
   spend(m, teams, Math.round(span * hold), side);
   if (o.goal) {
     m.score[side]++;

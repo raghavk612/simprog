@@ -1,7 +1,7 @@
 // Substitutions: the coach's (made at the next stoppage, NFHS 3-3), the one a caution forces, and the staff's own,
 // fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
-import { FATIGUE, ratedNow, rated } from './players.js';
+import { FATIGUE, ratingsInMatch, slotRatingsInMatch, withCondition } from './players.js';
 import { RULES, SIDES, other } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
@@ -15,6 +15,12 @@ export const onBench = (m, side, i) => {
   const { slots, off, wait } = m.lineup[side];
   return !slots.includes(i) && !off.includes(i) && !wait.includes(i);
 };
+/* How the players of a match's squad would play a role now, legs and spirits included: a function of a player's
+   index and the role (the ratings by attributes and fit are the match's remembered table, players.js). */
+function ratingNow(players) {
+  const table = ratingsInMatch(players);
+  return (i, role) => withCondition(table[i][role], players[i]);
+}
 const roleAt = (m, side, slot) => TACTICS.formation[m.tactics[side].formation].slots[slot].role;
 /* The bench player who would play a slot best now: one the coach has not taken off, if there is one; -1: nobody. */
 function bestFor(m, side, slot) {
@@ -22,7 +28,8 @@ function bestFor(m, side, slot) {
     role = roleAt(m, side, slot),
     free = players.map((_, i) => i).filter(i => onBench(m, side, i)),
     unpinned = free.filter(i => !m.lineup[side].pinned.includes(i)),
-    rating = i => ratedNow(players[i], role);
+    now = ratingNow(players),
+    rating = i => now(i, role);
   return (unpinned.length ? unpinned : free).reduce(
     (best, i) => (best < 0 || rating(i) > rating(best) ? i : best),
     -1,
@@ -30,21 +37,24 @@ function bestFor(m, side, slot) {
 }
 
 /** The average rating of the eleven as it stands (an empty slot counts for nothing less: the men short are
-    counted apart, stats.js), from attributes and fit; `rate` = players.js ratedNow counts tired legs and spirits. */
-export function strengthOf(m, side, rate = rated) {
+    counted apart, stats.js), from attributes and fit; with `now`, as it plays now: tired legs and spirits count. */
+export function strengthOf(m, side, now = false) {
   const { players } = m.teams[side],
-    shape = TACTICS.formation[m.tactics[side].formation].slots;
+    ratings = slotRatingsInMatch(players, m.tactics[side].formation),
+    { slots } = m.lineup[side];
   let sum = 0,
     count = 0;
-  m.lineup[side].slots.forEach((i, s) => {
-    if (i === null) return;
-    sum += rate(players[i], shape[s].role);
+  for (let s = 0; s < slots.length; s++) {
+    const i = slots[s];
+    if (i === null) continue;
+    const rating = ratings[s][i];
+    sum += now ? withCondition(rating, players[i]) : rating;
     count++;
-  });
+  }
   return count ? sum / count : 0;
 }
 /** The same as the eleven plays now: with its energy and its morale (what win probability reads). */
-export const strengthNow = (m, side) => strengthOf(m, side, ratedNow);
+export const strengthNow = (m, side) => strengthOf(m, side, true);
 
 /**
  * The coach's change. A player on the pitch for one on the bench: made at the next stoppage (a 'sub' event). Two
@@ -85,29 +95,25 @@ function keeperOn(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
+    table = ratingsInMatch(players),
+    now = ratingNow(players),
     inGoal = lineup.slots[0];
   if (inGoal === null) return null;
   let into = -1,
     out = -1;
   players.forEach((p, i) => {
     if (p.pos !== 'GK' || !onBench(m, side, i) || lineup.pinned.includes(i)) return;
-    if (into < 0 || ratedNow(p, 'GK') > ratedNow(players[into], 'GK')) into = i;
+    if (into < 0 || now(i, 'GK') > now(into, 'GK')) into = i;
   });
   if (into < 0) return null;
   if (players[inGoal].pos === 'GK') {
-    const better =
-      rated(players[into], 'GK') > rated(players[inGoal], 'GK') &&
-      ratedNow(players[into], 'GK') > ratedNow(players[inGoal], 'GK') * FATIGUE.fresher;
+    const better = table[into].GK > table[inGoal].GK && now(into, 'GK') > now(inGoal, 'GK') * FATIGUE.fresher;
     return better && !lineup.pinned.includes(inGoal) ? { side, out: inGoal, into, auto: true } : null;
   }
   for (let s = 1; s < lineup.slots.length; s++) {
     const i = lineup.slots[s];
     if (i === null || lineup.pinned.includes(i)) continue;
-    if (
-      out < 0 ||
-      ratedNow(players[i], shape[s].role) < ratedNow(players[out], shape[lineup.slots.indexOf(out)].role)
-    )
-      out = i;
+    if (out < 0 || now(i, shape[s].role) < now(out, shape[lineup.slots.indexOf(out)].role)) out = i;
   }
   return out < 0 ? null : { side, out, into, auto: true, reshape: true };
 }
@@ -122,15 +128,18 @@ function autoSub(m, side) {
   if (keeper) return keeper;
   if (lineup.auto >= SUBS.most) return null;
   if (m.clock.period === 1 && m.clock.sec < SUBS.from) return null;
+  const now = ratingNow(players);
   let best = null,
-    gain = 0;
+    gain = 0,
+    bench = null; // who may come on: the same for every tired player, so listed once, when the first is found
   for (let s = 1; s < lineup.slots.length; s++) {
     const out = lineup.slots[s];
     if (out === null || players[out].energy >= FATIGUE.tired || lineup.pinned.includes(out)) continue;
-    const now = ratedNow(players[out], shape[s].role) * FATIGUE.fresher;
-    for (let i = 0; i < players.length; i++) {
-      if (!onBench(m, side, i) || lineup.pinned.includes(i)) continue;
-      const better = ratedNow(players[i], shape[s].role) - now;
+    bench ??= players.map((_, i) => i).filter(i => onBench(m, side, i) && !lineup.pinned.includes(i));
+    const { role } = shape[s],
+      tired = now(out, role) * FATIGUE.fresher;
+    for (const i of bench) {
+      const better = now(i, role) - tired;
       if (better > gain) [best, gain] = [{ side, out, into: i, auto: true }, better];
     }
   }
@@ -155,9 +164,10 @@ export function cautionChange(m, side, out) {
 /* A team a man short for a caution, not a red card: the best free player comes (back) on into the empty slot. */
 function backOn(m, side) {
   const { slots } = m.lineup[side],
-    empty = slots.indexOf(null),
-    on = slots.filter(i => i !== null).length;
-  if (empty < 0 || on >= RULES.onField - m.reds[side]) return null;
+    empty = slots.indexOf(null);
+  if (empty < 0) return null;
+  const on = slots.filter(i => i !== null).length;
+  if (on >= RULES.onField - m.reds[side]) return null;
   const into = bestFor(m, side, empty);
   return into < 0 ? null : { side, out: null, into, auto: false, back: true };
 }
@@ -191,11 +201,13 @@ function turns(m, order) {
 /** The next change to make at this stoppage, or null: a team short for a caution back to its number first, then
     the coach's, then the staff's, each by the sides that may change now. */
 export function nextSub(m) {
-  for (const side of turns(m, SIDES)) {
+  const inTurn = turns(m, SIDES);
+  for (const side of inTurn) {
     const back = backOn(m, side);
     if (back) return back;
   }
-  for (const side of turns(m, SIDES)) {
+  for (const side of inTurn) {
+    if (!m.pending[side].length) continue; // the coach has asked for nothing
     const { slots, off } = m.lineup[side],
       // a change overtaken by events (the player was sent off, has already come off or is already on) is dropped;
       // one that brings on a cautioned player waits for the next stoppage

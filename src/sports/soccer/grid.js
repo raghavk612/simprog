@@ -49,15 +49,23 @@ export function moveWeight(from, to, forward = 0) {
   const off = dc - MOVE.forward - forward;
   return Math.exp(-(off * off) / (2 * MOVE.cols * MOVE.cols) - (dr * dr) / (2 * MOVE.rows * MOVE.rows));
 }
-/** How far a move travels, in zones. */
-export const moveLength = (from, to) =>
-  Math.hypot(colOf(to) - colOf(from), (rowOf(to) - rowOf(from)) * ACROSS);
-/** The chance a move between two average teams arrives. */
-export function moveSuccess(from, to) {
+/* How far a move travels, and how often it arrives between two average teams. Both depend on the two zones alone and
+   a match asks about a thousand times, so they are worked out once for every pair of zones (`byZones`: 96 × 96
+   numbers each) and read from there. */
+const lengthOf = (from, to) => Math.hypot(colOf(to) - colOf(from), (rowOf(to) - rowOf(from)) * ACROSS);
+function successOf(from, to) {
   const s = MOVE.success,
-    p = s.base - s.perZone * moveLength(from, to) - s.crowd * (colOf(to) / (GRID.cols - 1)) ** s.power;
+    p = s.base - s.perZone * lengthOf(from, to) - s.crowd * (colOf(to) / (GRID.cols - 1)) ** s.power;
   return Math.max(s.least, Math.min(s.most, p));
 }
+const byZones = worth =>
+  Array.from({ length: ZONES }, (_, from) => Array.from({ length: ZONES }, (_, to) => worth(from, to)));
+const LENGTHS = byZones(lengthOf),
+  SUCCESS = byZones(successOf);
+/** How far a move travels, in zones. */
+export const moveLength = (from, to) => LENGTHS[from]?.[to] ?? lengthOf(from, to);
+/** The chance a move between two average teams arrives. */
+export const moveSuccess = (from, to) => SUCCESS[from]?.[to] ?? successOf(from, to);
 /** The chance a player with the ball where a shot is worth `chance` takes it on. */
 export const shootShare = chance =>
   Math.max(0, Math.min(MOVE.shoot.most, MOVE.shoot.perXg * chance - MOVE.shoot.from));
