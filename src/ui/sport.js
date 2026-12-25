@@ -5,14 +5,15 @@
 // (store.js switchSport) and redraws the title, whose tag then names the sport. A sport not ready yet does nothing but
 // say why in the dialog's status line. A pick that fails says so and offers to reload into the sport: a page may never
 // ask for a failed download again (Safari keeps the failed module; a deploy replaces the file), and the next page
-// loads the remembered sport as it starts (main.js bootSport).
+// loads the remembered sport as it starts (main.js bootSport). A pick given up while it loads (the dialog closed, or
+// the title left) ends quietly.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { currentSport, allSports, sportById, rememberSport } from '../sports/index.js';
 import { loadSport } from '../sports/load.js';
-import { state, save, setData, switchSport } from './store.js';
+import { state, view, save, setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
 import { render } from './shell.js';
@@ -22,7 +23,7 @@ import { sportPickerHtml, sportReloadHtml } from './views/sportPicker.js';
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
-let picking = false; // a pick is loading its sport: another press waits for it
+let picking = null; // the card whose pick is loading its sport: another press waits for it, unless it was given up
 const sportName = id => t(sportById(id).labelKey);
 
 /** The sport's published data (public/<dataUrl>); a missing or broken file rejects, as basketball's always has. */
@@ -54,7 +55,10 @@ export function reloadIntoSport(id) {
   rememberSport(id);
   location.reload();
 }
-/** A card was pressed (a click, Enter, Space or its number key). */
+// A pick given up while its sport loaded: the dialog closed (or holds another picker), or the title left for the
+// season. Switching then would change the sport under the page on screen.
+const givenUp = card => !modal.open || !modal.contains(card) || view !== 'landing';
+/** A card was pressed (a click, Enter, Space or its number key). A pick given up while it loads ends quietly. */
 export async function pickSport(el) {
   const id = el.dataset.sport,
     now = currentSport();
@@ -67,22 +71,24 @@ export async function pickSport(el) {
     modal.close();
     return;
   }
-  if (picking) return;
-  picking = true;
+  if (picking && !givenUp(picking)) return;
+  picking = el;
   el.setAttribute('aria-busy', 'true');
   const slow = setTimeout(() => say(t('sport.loading', { sport: sportName(id) })), SLOW_PICK_MS);
   let fresh;
   try {
     [fresh] = await Promise.all([loadSportData(id), loadSport(id)]);
   } catch {
+    if (givenUp(el)) return;
     play('error');
     say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), id);
     return;
   } finally {
     clearTimeout(slow);
-    picking = false;
+    if (picking === el) picking = null;
     el.removeAttribute('aria-busy');
   }
+  if (givenUp(el)) return;
   play('confirm');
   switchSport(id);
   setData(fresh);

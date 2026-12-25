@@ -69,7 +69,9 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   keeps a module that failed to download for the page's life and never requests it again, and after a deploy the
   server no longer has the old file (the worker serves its copy while it holds one: below), so only a fresh page can
   load the sport. Chrome requests it again, so there the next press can work.
-  A press on any card while a pick loads is ignored.
+  A press on any card while a pick loads is ignored. A pick given up while it loads (the dialog closed, or the title
+  left for the season) ends quietly when the download arrives: switching then would change the sport under the page on
+  screen. A press after that is a pick of its own.
 - **Switching back** to basketball needs nothing; the sport's chunk stays loaded for the session, so switching to it
   again is immediate.
 - **Season files.** Import refuses a file of another sport by its id (registry metadata) and checks a file of the
@@ -117,7 +119,10 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   hovering football's card fetches its chunk before the press, the press switches at once and a reload opens football;
   soccer focused by the keyboard is fetched early, a pick that has to wait says it is loading, and one download serves
   both; football's download refused (in WebKit once, the quiet early one, which fails every press in that page; in
-  Chrome twice) makes the pick say so and offer the reload, which opens football with basketball's season kept.
+  Chrome twice) makes the pick say so and offer the reload, which opens football with basketball's season kept;
+  football's pick given up while its download is held back (the dialog closed, then the season entered or the title
+  kept) changes nothing when it arrives, and the Team hub and the Roster open; pressed again in the dialog opened
+  again, it switches.
 - `tests/offlineCache.test.js`: a hashed file the server no longer has (a 404, or a page in its place) comes from the
   worker's copy, even one that varied by Origin; a file it never held, and a data file, get the server's answer; a page
   served in a file's place is not cached as the file.

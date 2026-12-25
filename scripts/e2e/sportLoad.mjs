@@ -117,6 +117,85 @@ const refusedThenReload = refusals => async (page, h) => {
   h.check(asked > refusals, `its chunk was downloaded on the fresh page (${asked} asks)`);
 };
 
+// Football's chunk and data held back 4 s, its card pressed, then the pick given up while they load: the dialog closed
+// (Escape), and then basketball's season entered ('season'), the title kept ('title'), or the dialog opened again and
+// football pressed again ('again'). When they arrive a given-up pick does nothing: basketball is still played,
+// remembered and on screen, and its pages still open. The press made again is a pick of its own, and switches.
+const HELD_MS = 4000;
+const givenUp = after => async (page, h) => {
+  let arrived = 0;
+  for (const path of [`**${CHUNK('football')}*`, '**/data/football.json*'])
+    await page.route(path, async route => {
+      await new Promise(done => setTimeout(done, HELD_MS));
+      await route.continue();
+    });
+  page.on('requestfinished', r => /data\/football\.json/.test(r.url()) && arrived++);
+  const pressFootball = async () => {
+    h.check(await openPicker(page), 'the dialog opens');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    h.check(
+      await page.evaluate(
+        () =>
+          document.querySelector('#modal .sp-card[data-sport="football"]')?.getAttribute('aria-busy') ===
+          'true',
+      ),
+      'football’s pick is loading',
+    );
+  };
+  await pressFootball();
+  await page.keyboard.press('Escape');
+  h.check(await closed(page), 'Escape closes the dialog');
+  if (after === 'season') {
+    await page.click('#app [data-action="continue"]');
+    await page.waitForFunction(() => (document.body.dataset.view ?? 'landing') !== 'landing');
+  }
+  if (after === 'again') await pressFootball();
+  const viewBefore = await page.evaluate(() => document.body.dataset.view ?? 'landing');
+  for (const until = Date.now() + 30000; arrived < (after === 'again' ? 2 : 1) && Date.now() < until;)
+    await page.waitForTimeout(200);
+  h.check(arrived > 0, `football’s data arrived (${arrived})`);
+  h.check(
+    await page
+      .waitForFunction(async () => (await import('/src/sports/index.js')).sportLoaded('football'), null, {
+        timeout: 20000,
+        polling: 200,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
+    'and its code',
+  );
+  await page.waitForTimeout(800); // the pick's own steps after the downloads
+  if (after === 'again') {
+    h.check(await closed(page), 'the press made again switches and closes the dialog');
+    h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+    h.check(
+      (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) === 'football',
+      'football is remembered',
+    );
+    return;
+  }
+  h.check(
+    (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) !== 'football',
+    'football is not remembered',
+  );
+  h.check(
+    (await page.evaluate(async () => (await import('/src/sports/index.js')).currentSport())) === 'basketball',
+    'basketball is still played',
+  );
+  h.check(
+    (await page.evaluate(() => document.body.dataset.view ?? 'landing')) === viewBefore,
+    `the page stays where it was (${viewBefore})`,
+  );
+  h.check(!(await page.evaluate(() => !!document.querySelector('#modal[open]'))), 'no dialog comes back');
+  if (after === 'season') {
+    h.check(await h.open('hubTeam'), 'the Team hub opens');
+    h.check(await h.open('roster'), 'and the Roster');
+  } else h.check(/basketball/i.test(await tag(page)), `the title names basketball (${await tag(page)})`);
+};
+
 export const scenarios = [
   {
     name: 'sportLoad: a basketball title, Home, the Roster and Game day fetch nothing of football’s or soccer’s',
@@ -243,5 +322,26 @@ export const scenarios = [
     at: 'title',
     save: 'mid',
     run: refusedThenReload(2),
+  },
+  {
+    name: 'sportLoad: a football pick given up while it loads (dialog closed, season entered) never switches later',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: givenUp('season'),
+  },
+  {
+    name: 'sportLoad: a football pick given up while it loads (dialog closed on the title) never switches later',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: givenUp('title'),
+  },
+  {
+    name: 'sportLoad: football pressed again after its loading pick was given up switches once the download arrives',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: givenUp('again'),
   },
 ];
