@@ -213,11 +213,69 @@ export const scenarios = [
       await pressCard(page, 'basketball');
       await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
       h.check(!(await dialogOpen(page)), 'picking the sport being played closes the dialog');
-      h.check((await stored(page)).save === before.save, 'and keeps the season as it was');
+      const kept = await stored(page);
+      h.check(kept.save === before.save, 'and keeps the season as it was');
+      h.check(kept.sport === before.sport, `and writes no sport in a single tab (${kept.sport})`);
       h.check(
         !!(await page.$('#app .tt-menu [data-action="continue"]')),
         'Continue is still there for the same season',
       );
+    },
+  },
+  {
+    // A page keeps its own sport when another tab picks one (sports/index.js currentSport), so the shared choice
+    // (`kangs-sport`, the sport the next page opens on) can differ from this page's. Pressing this page's own sport
+    // then records it, touching no save.
+    name: 'sportPicker: after another tab picks football, pressing this page’s basketball keeps it for the next page opened',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const errors = [];
+      const tab = async () => {
+        const opened = await page.context().newPage();
+        opened.on('pageerror', e => errors.push(e.message));
+        await opened.goto(page.url());
+        await opened.waitForSelector('#app .landing');
+        return opened;
+      };
+      const other = await tab();
+      h.check(await openPicker(other), 'the other tab’s dialog opens');
+      await pressCard(other, 'football');
+      await other.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/football/i.test(await tag(other)), `the other tab plays football (${await tag(other)})`);
+      await other.close();
+      await page.bringToFront();
+      const before = await stored(page);
+      h.check(before.sport === 'football', `the other tab’s choice is stored (${before.sport})`);
+      h.check(/basketball/i.test(await tag(page)), 'this page still plays basketball');
+
+      h.check(await openPicker(page), 'this page’s dialog opens');
+      const marked = await page.evaluate(
+        () => document.querySelector('#modal .sp-card[aria-current="true"]')?.dataset.sport,
+      );
+      h.check(marked === 'basketball', `basketball is marked as this page’s sport (${marked})`);
+      await pressCard(page, 'basketball');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
+      const after = await stored(page);
+      h.check(
+        after.sport === 'basketball',
+        `pressing basketball makes it the stored choice (${after.sport})`,
+      );
+      h.check(after.save === before.save, 'and leaves the basketball save as it was');
+      h.check(/basketball/i.test(await tag(page)), 'this page still names basketball');
+
+      const next = await tab();
+      h.check(
+        /basketball/i.test(await tag(next)),
+        `the next page opened starts on basketball (${await tag(next)})`,
+      );
+      h.check(
+        !!(await next.$('#app .tt-menu [data-action="continue"]')),
+        'with Continue there for the same season',
+      );
+      await next.close();
+      h.check(!errors.length, `no script error in the other tabs (${errors.join('; ')})`);
     },
   },
   {

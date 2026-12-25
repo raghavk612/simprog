@@ -121,6 +121,7 @@ test('a page keeps its own sport when another tab picks one; the shared choice i
     assert.equal(b.currentSport(), 'football');
     assert.equal(a.currentSport(), 'basketball', 'the other tab’s choice does not take over this page');
     assert.equal(a.currentSport(shared), 'football', 'a storage passed in is read as it stands');
+    assert.equal(a.storedSport(), 'football', 'the shared choice, which this page’s own may differ from');
     const c = await openPage('c');
     assert.equal(c.currentSport(), 'basketball', 'football is not ready on this page yet');
     c.register('football', { ready: true });
@@ -134,6 +135,7 @@ test('a page keeps its own sport when another tab picks one; the shared choice i
     b.setCurrentSport('basketball');
     assert.equal(a.currentSport(), 'football');
     assert.equal(b.currentSport(), 'basketball');
+    assert.equal(a.storedSport(), 'basketball');
   } finally {
     if (had) Object.defineProperty(globalThis, 'localStorage', had);
     else delete globalThis.localStorage;

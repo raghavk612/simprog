@@ -97,6 +97,9 @@ export function currentSport(storage) {
     storage === undefined ? (pageSport ??= stored(browserStore()) ?? DEFAULT_SPORT) : stored(storage);
   return sportById(id)?.ready ? id : DEFAULT_SPORT;
 }
+/** The shared choice (`kangs-sport`, the sport the next page opens on) as it stands now, which another tab may have
+ *  changed from this page's own; read as currentSport reads a storage, and safe where site data is blocked. */
+export const storedSport = () => currentSport(browserStore());
 /** Remembers the sport; a sport that is unknown or not ready yet is refused (thrown). */
 export function setCurrentSport(id, storage = browserStore()) {
   const s = sportById(id);
