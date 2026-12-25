@@ -63,6 +63,10 @@ export function decisionAt(m, side) {
   if (m.phase === 'try')
     return m.ball.side === side ? { kind: 'try', key: `try:${m.drive}:${m.events.length}` } : null;
   if (m.phase !== 'scrimmage' || noSnapLeft(m)) return null;
+  const d = scrimmageDecision(m, side);
+  return d && !runsOut(m) ? d : null;
+}
+function scrimmageDecision(m, side) {
   if (m.ball.side === side)
     return m.ball.down === RULES.downs
       ? { kind: 'fourth', key: `fourth:${m.drive}:${m.stats.team[side].plays}` }
@@ -78,6 +82,16 @@ const withoutEvents = m => ({ ...m, events: [], lastKey: '' });
 // The end of a quarter is a break, and the same drive snaps after it; the end of the half, of regulation or of the
 // game means the snap never comes.
 const ends = event => event.kind === 'period' && event.period !== 'quarter';
+// The most seconds the run-off before a snap takes (the slowest tempo's).
+const MOST_RUNOFF = Math.max(...Object.values(TACTICS.tempo).map(t => t.runoff?.[1] ?? 0));
+// The clock runs and the run-off before the snap ends the half or regulation, so a call made now would never be
+// played. The next event is the engine's own: it is stepped on a copy (the same seed draws the same run-off, and a
+// timeout either side's staff would call first is in it), only when a run-off could reach 0:00.
+function runsOut(m) {
+  const { period, sec, running } = m.clock;
+  if (m.ot || !running || sec > MOST_RUNOFF || (period !== HALF && period < RULES.periods)) return false;
+  return ends(step(structuredClone(withoutEvents(m))));
+}
 const snapped = event => event.down > 0 || event.kind === 'pat' || event.kind === 'two';
 function playAhead(base, seed, prepare) {
   const c = structuredClone(base);

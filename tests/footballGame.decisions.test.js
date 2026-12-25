@@ -91,6 +91,37 @@ test('no fourth-down or defensive call is asked at 0:00 of the half or of regula
   F.placeBall(ot, { side: ot.ot.order[0], yardLine: 80, down: 4, toGo: 5 });
   assert.equal(decisionAt(ot, ot.ot.order[0])?.kind, 'fourth', 'overtime asks with the clock at 0');
 });
+test('no fourth-down call is asked when the running clock runs out before any snap', () => {
+  const lead = fourth(
+    { yardLine: 50, toGo: 6, period: F.RULES.periods, sec: 20 },
+    { score: { home: 21, away: 14 } },
+  );
+  lead.clock.running = true;
+  lead.timeouts.away = 0;
+  assert.equal(decisionAt(lead, 'home'), null, 'ahead, 0:20 left in the fourth, the clock running');
+  assert.equal(F.step(lead).period, 'final', 'the next event is the final whistle');
+  const half = fourth({ yardLine: 20, toGo: 6, period: 2, sec: 20 }, { score: { home: 7, away: 7 } });
+  half.clock.running = true;
+  assert.equal(
+    decisionAt(half, 'home'),
+    null,
+    'level at the own 20, 0:20 before the half, the clock running',
+  );
+  assert.equal(F.step(half).period, 'half');
+  const stopped = fourth({ yardLine: 20, toGo: 6, period: 2, sec: 20 }, { score: { home: 7, away: 7 } });
+  assert.equal(decisionAt(stopped, 'home')?.kind, 'fourth', 'the clock stopped: the snap comes');
+  const behind = fourth(
+    { yardLine: 60, toGo: 6, period: F.RULES.periods, sec: 30 },
+    { score: { home: 14, away: 21 } },
+  );
+  behind.clock.running = true;
+  assert.equal(decisionAt(behind, 'home')?.kind, 'fourth', 'behind: the hurry-up gets the snap off');
+  assert.equal(
+    F.simTo(behind, (_, e) => e.down > 0 || e.kind === 'period').at(-1).down,
+    F.RULES.downs,
+    'and the snap is played (after the staff’s timeout)',
+  );
+});
 test('each decision has a key of its own, so one answered is not asked again and the next one is', () => {
   const m = match(8),
     keys = new Set();
