@@ -4969,10 +4969,10 @@ export default {
       schedule:
         '{{link}}: calendarios y marcadores finales publicados del fútbol masculino de Lake Washington, primavera de 2026.',
       rules:
-        '{{nfhs}}, para el partido, y {{wiaa}}, para la prórroga y los penaltis de los playoffs. Aquí las reglas están simplificadas; esto no es un reglamento oficial.',
+        '{{nfhs}}, para el partido, y {{wiaa}}, para la prórroga y la tanda de penaltis de los playoffs. Aquí las reglas están simplificadas; esto no es un reglamento oficial.',
       threat:
         '{{link}}: cómo se valora cada pase, un método que también está en {{project}} (MIT). Los números son propios de este juego y no se copió código.',
-      xg: '{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, con distancia, ángulo y parte del cuerpo. Los números son propios de este juego y no se copió código.',
+      xg: '{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, a partir de la distancia, el ángulo y la parte del cuerpo. Los números son propios de este juego y no se copió código.',
       players: 'Todos los futbolistas del juego, los nuestros y los rivales, son inventados.',
     },
   },
