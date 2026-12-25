@@ -66,8 +66,9 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   download says the existing "could not be loaded, you are still coaching …" and offers "Reload and open Football"
   under it: the open season is saved, football is remembered (`rememberSport`, though its code is not in) and the page
   starts again into it (bootSport). The loader asks again on the next press, but the page may not: Safari (WebKit)
-  keeps a module that failed to download for the page's life and never requests it again, and after a deploy the old
-  file is gone, so only a fresh page can load the sport. Chrome requests it again, so there the next press can work.
+  keeps a module that failed to download for the page's life and never requests it again, and after a deploy the
+  server no longer has the old file (the worker serves its copy while it holds one: below), so only a fresh page can
+  load the sport. Chrome requests it again, so there the next press can work.
   A press on any card while a pick loads is ignored.
 - **Switching back** to basketball needs nothing; the sport's chunk stays loaded for the session, so switching to it
   again is immediate.
@@ -89,6 +90,13 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   (`scripts/precache.mjs`), so the sport chunks are in the worker's cache after the first visit: checked in Chrome
   against `vite preview`, a basketball visit, then the network off: the title opens, football is picked (its chunk
   from the worker's cache) and a reload opens football.
+- **A tab opened before a deploy.** It still runs the old build, whose hashed files the server no longer has (GitHub
+  Pages answers 404; `vite preview` answers 200 with the page). The worker answers a hashed file (`assets/`) the
+  server no longer has with its own copy, held since its install, whatever headers that copy varied by (`vite preview`
+  varies by Origin, which a module script's request carries); a file it never held gets the server's answer. Checked
+  in Chrome and WebKit against `vite preview`: basketball loaded with the worker in control, football's chunk removed
+  from the served build, then football picked: it opens (before: "could not be loaded" on every press). Once a newer
+  worker has taken over, the old copies are gone and the pick offers the reload (Picking, above).
 - **What the bundler did.** `src/ui/page.js` has a top-level `await`, so Rollup never lets a chunk loaded later import
   from the entry chunk (it could deadlock). Modules the sport chunks share with the page therefore moved out of the
   entry into a shared chunk (`shell-*.js`), and the entry keeps `main.js`'s own code. `index.html` preloads the shared
@@ -110,6 +118,9 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   soccer focused by the keyboard is fetched early, a pick that has to wait says it is loading, and one download serves
   both; football's download refused (in WebKit once, the quiet early one, which fails every press in that page; in
   Chrome twice) makes the pick say so and offer the reload, which opens football with basketball's season kept.
+- `tests/offlineCache.test.js`: a hashed file the server no longer has (a 404, or a page in its place) comes from the
+  worker's copy, even one that varied by Origin; a file it never held, and a data file, get the server's answer; a page
+  served in a file's place is not cached as the file.
 
 ## Left
 
