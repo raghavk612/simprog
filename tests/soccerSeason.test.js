@@ -321,6 +321,26 @@ test('the real schedule’s Postseason matches are knockouts: overtime and kicks
   assert.ok(level >= 3, `${level} level after 80 minutes`);
 });
 
+// A knockout lost on kicks ends the run only in the bracket: lost in the first of the real Postseason matches, the season
+// goes on and the press room asks about it (soccer.press.shootoutlost is not dead).
+test('a shootout lost in a real Postseason match the run outlives is asked about in the press room', () => {
+  let asked = null;
+  for (let seed = 1; seed <= 60 && !asked; seed++) {
+    const s = season('elite', seed);
+    s.week = s.schedule.findIndex(g => g.type === 'Postseason' && !g.generated);
+    K.match.start(s);
+    SC.simToEnd(s.match.m);
+    K.match.finish(s);
+    const r = s.results.at(-1);
+    if (!r.shootout || r.won) continue;
+    assert.equal(s.finished, false, `seed ${seed}: the run goes on`);
+    // a story question, asked unless the match's other stories (its scorers) fill the room first
+    asked = P.startPress(s).questions.find(q => q.id === 'shootoutlost') ?? null;
+    if (asked) assert.deepEqual(asked.params, { us: r.shootout.us, them: r.shootout.them });
+  }
+  assert.ok(asked, 'a shootout lost and asked about within 60 seasons');
+});
+
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {
   const kept = [],
     let_in = [];
