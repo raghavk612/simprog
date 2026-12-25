@@ -13,6 +13,9 @@ import * as E from '../src/engine.js';
 import { finishWithReport, planOf, nextGameOf, roundKey } from '../src/sports/football/ui/adapters.js';
 import { FINAL_ROUND } from '../src/ui/views/climb.js';
 import { dataHtml } from '../src/ui/views/data.js';
+import { sportSettings } from '../src/settingsDialog.js';
+import { sportById } from '../src/sports/index.js';
+import { ACTIONS } from '../src/keys.js';
 import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
 import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
@@ -231,4 +234,26 @@ test('the Data page with football’s snapshot: no empty roster table and no dra
   assert.match(hoops, /<section class="card dk-roster"[\s\S]*?<table/);
   assert.ok(!hoops.includes(en.data.noRoster ?? '\u0000'));
   assert.match(hoops, /class="card dk-opps"/);
+});
+
+test('Settings in a football season lists only the shortcuts football reads, and no assistant-coach tips', () => {
+  const football = sportSettings(sportById('football')),
+    live = fs.readFileSync(new URL('../src/sports/football/ui/live.js', import.meta.url), 'utf8');
+  assert.deepEqual(football.actions, [
+    'playPause',
+    'nextPlay',
+    'timeout',
+    'speed',
+    'sound',
+    'settings',
+    'rules',
+  ]);
+  for (const a of ['playPause', 'nextPlay', 'timeout', 'speed'])
+    assert.match(live, new RegExp(`keys\\.${a}\\b`), `football's page reads ${a}`);
+  assert.equal(football.tips, false, 'the lessons and tips are basketball’s');
+  assert.deepEqual(
+    sportSettings(sportById('basketball')),
+    { actions: ACTIONS, tips: true },
+    'basketball’s as before',
+  );
 });

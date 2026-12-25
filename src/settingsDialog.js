@@ -24,6 +24,7 @@ import { SOUND_KEYS, preview } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
+import { currentSport, sportById } from './sports/index.js';
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -59,6 +60,13 @@ const section = (title, body) => `<section class="ssection"><h3>${esc(title)}</h
 const resetButton = (act, label) =>
   `<div class="sfooter"><button type="button" class="secondary small" data-s-act="${act}" data-fk="act:${act}">↺ ${esc(label)}</button></div>`;
 
+/** What Settings offers in the sport being played: another sport lists only the shortcuts its pages read (the
+ *  registry's `keys`) and has no assistant coach to set (the lessons and tips are basketball's: its `lessons`). */
+export const sportSettings = (entry = sportById(currentSport())) => ({
+  actions: entry?.keys ? ACTIONS.filter(a => entry.keys.includes(a)) : ACTIONS,
+  tips: entry?.lessons !== false,
+});
+
 export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   let tab = isTouchOnly() ? 'sound' : 'controls',
     keys = loadKeys(),
@@ -67,11 +75,13 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   const tabs = () => [...(isTouchOnly() ? [] : ['controls']), 'sound', 'accessibility', 'language', 'game'];
 
   function controlsPanel() {
-    const rows = ACTIONS.map(a => {
-      const name = t(`settings.controls.actions.${a}`),
-        on = listening === a;
-      return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
-    }).join('');
+    const rows = sportSettings()
+      .actions.map(a => {
+        const name = t(`settings.controls.actions.${a}`),
+          on = listening === a;
+        return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
+      })
+      .join('');
     return (
       section(
         t('settings.tabs.controls'),
@@ -267,13 +277,15 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
           t('settings.accessibility.lightThemeDesc'),
           a.lightTheme,
         ) +
-          selectRow(
-            'prefs.tips',
-            t('settings.game.tips'),
-            t('settings.game.tipsDesc'),
-            getPrefs().tips,
-            TIP_LEVELS.map(v => [v, t(`settings.game.tipsOptions.${v}`)]),
-          ),
+          (sportSettings().tips
+            ? selectRow(
+                'prefs.tips',
+                t('settings.game.tips'),
+                t('settings.game.tipsDesc'),
+                getPrefs().tips,
+                TIP_LEVELS.map(v => [v, t(`settings.game.tipsOptions.${v}`)]),
+              )
+            : ''),
       ) +
       section(
         t('settings.game.fileTitle'),
