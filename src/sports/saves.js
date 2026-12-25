@@ -4,7 +4,7 @@
 // time, never fixed when a module loads: a season layer calls register() after store.js has loaded.
 import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
-import { DEFAULT_SPORT, currentSport, importRefusal, readSave, sportById } from './index.js';
+import { DEFAULT_SPORT, currentSport, importRefusal, readSave, setCurrentSport, sportById } from './index.js';
 
 /** The key `id`'s season is saved under (basketball's is `kangs-three-season-v2`, as it has always been). */
 export const saveKeyOf = id => sportById(id).saveKey;
@@ -18,6 +18,12 @@ export const pageSport = () => opened ?? currentSport();
 /** This page now plays `id` (store.js restoreSave; null forgets it, for node's tests). */
 export function openSport(id) {
   opened = id;
+}
+/** The coach picked `id` again, the sport this page already plays (the picker, src/ui/sport.js): remembered for the next
+ *  load once more when another tab has picked another since. Nothing is written when it is still the remembered one, and
+ *  no season is ever saved here. */
+export function rememberSport(id, storage) {
+  if (currentSport(storage) !== id) setCurrentSport(id, storage);
 }
 
 /** `id`'s saved season from `storage`, opened: { state, kits }. A basketball season gets its goals (a save from before

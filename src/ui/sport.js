@@ -1,13 +1,14 @@
 // The sport picker (the title footer's switch opens it; views/sportPicker.js is its markup, css/sport.css its look) and
 // loading a sport's data file. Picking a ready sport saves the open season under its own sport's key, makes the new
 // sport the current one (`kangs-sport`), loads its data and its saved season (store.js switchSport) and redraws the
-// title, whose tag then names the sport. A sport not ready yet does nothing but say why in the dialog's status line.
+// title, whose tag then names the sport. The sport being played only closes the dialog (remembered again, in case another
+// tab picked another since). A sport not ready yet does nothing but say why in the dialog's status line.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { allSports, sportById } from '../sports/index.js';
-import { pageSport } from '../sports/saves.js';
+import { pageSport, rememberSport } from '../sports/saves.js';
 import { setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
@@ -50,6 +51,7 @@ export async function pickSport(el) {
     return;
   }
   if (id === now) {
+    rememberSport(id); // another tab may have picked another sport since: the next load opens this one again
     modal.close();
     return;
   }
