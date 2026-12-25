@@ -117,6 +117,36 @@ function rowWeights(row, middle, pull, cross) {
   return out;
 }
 const sumOf = list => list.reduce((sum, value) => sum + value, 0);
+/* Those weights depend only on the row the ball is in and on the part of the pitch it goes to, never on the teams:
+   every list is worked out once, here, with its sum (`total`). ROWS.free[row]: up to midfield, where the ball may
+   go anywhere; ROWS.lane[lane][row]: from midfield on, kept to the attack's lane; ROWS.box[row] and
+   ROWS.cross[row]: the last two columns, drawn to the middle, the second for a ball from the wing. */
+const rowLists = (middle, pull, cross) =>
+  Array.from({ length: GRID.rows }, (_, row) => {
+    const list = rowWeights(row, middle, pull, cross);
+    list.total = sumOf(list);
+    return list;
+  });
+const ROWS = {
+  free: rowLists(0, 0, false),
+  lane: Object.fromEntries(LANES.map(lane => [lane, rowLists(PLAY.laneRow[lane], PLAY.lanes.spread, false)])),
+  box: rowLists(PLAY.laneRow.center, PLAY.lanes.box, false),
+  cross: rowLists(PLAY.laneRow.center, PLAY.lanes.box, true),
+};
+/* The bell up the pitch: the weight of going `ahead` columns forward (from MOVE.back back to MOVE.ahead on), as a
+   list that starts at MOVE.back columns back. It depends on how far forward the team looks (its tempo, a counter):
+   a handful of numbers in all, so each one's list is kept. */
+const AHEAD = new Map();
+function aheadWeights(forward) {
+  let list = AHEAD.get(forward);
+  if (!list) {
+    list = [];
+    for (let ahead = -MOVE.back; ahead <= MOVE.ahead; ahead++)
+      list.push(bell(ahead - MOVE.forward - forward, MOVE.cols));
+    AHEAD.set(forward, list);
+  }
+  return list;
+}
 /* Where the ball goes next: the move model (grid.js `moveWeight`: a bell up the pitch times a bell across it),
    kept to the attack's lane from midfield on and drawn to the middle in the penalty area, where a ball from the
    wing is a cross. */
@@ -126,28 +156,28 @@ function pickTarget(m, from, lane, forward) {
     fromWing = wing(row) && col >= PLAY.finalFrom,
     lo = Math.max(0, col - MOVE.back),
     hi = Math.min(GRID.cols - 1, col + MOVE.ahead),
-    rows = {},
-    cols = [];
+    ahead = aheadWeights(forward),
+    rowsAt = c =>
+      c >= GRID.cols - 2
+        ? (fromWing ? ROWS.cross : ROWS.box)[row]
+        : c >= PLAY.lanes.from
+          ? ROWS.lane[lane][row]
+          : ROWS.free[row],
+    weights = [];
   let total = 0;
   for (let c = lo; c <= hi; c++) {
-    const kind = c >= GRID.cols - 2 ? 'box' : c >= PLAY.lanes.from ? 'lane' : 'free';
-    rows[kind] ??=
-      kind === 'box'
-        ? rowWeights(row, PLAY.laneRow.center, PLAY.lanes.box, fromWing)
-        : rowWeights(row, PLAY.laneRow[lane], kind === 'lane' ? PLAY.lanes.spread : 0, false);
-    rows[kind].total ??= sumOf(rows[kind]);
     // the zone the ball is in is no move: its weight comes off its column
-    const weight =
-      bell(c - col - MOVE.forward - forward, MOVE.cols) *
-      (rows[kind].total - (c === col ? rows[kind][row] : 0));
-    cols.push([c, kind, weight]);
+    const list = rowsAt(c),
+      weight = ahead[c - col + MOVE.back] * (list.total - (c === col ? list[row] : 0));
+    weights.push(weight);
     total += weight;
   }
   let roll = random(m) * total;
-  for (const [c, kind, weight] of cols) {
+  for (let c = lo; c <= hi; c++) {
+    const weight = weights[c - lo];
     if ((roll -= weight) >= 0) continue;
-    const list = rows[kind];
-    roll = (roll + weight) / bell(c - col - MOVE.forward - forward, MOVE.cols);
+    const list = rowsAt(c);
+    roll = (roll + weight) / ahead[c - col + MOVE.back];
     for (let r = 0; r < GRID.rows; r++) {
       if (c === col && r === row) continue;
       if ((roll -= list[r]) < 0) return zoneOf(c, r);
