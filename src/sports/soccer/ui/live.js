@@ -64,6 +64,12 @@ const XG_DIGITS = 2;
 // home or away, as the momentum key, the xG chart, the shot map and the pre-game eleven draw them.
 const KANGS_LOOK = { color: '--sec-week', ink: '--sec-week-ink', shape: 'round' };
 const OPP_LOOK = { color: '--sec-season', ink: '--sec-season-ink', shape: 'diamond' };
+// The weights the pitch writes with (field2d/soccerDraw.js): its letters and results, its names and numbers, the xG.
+const PITCH_FONTS = [
+  [800, '--display'],
+  [700, '--display'],
+  [700, '--body'],
+];
 const FOCUS_ATTRS = ['id', 'group', 'key', 'speed', 'tab', 'n'];
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
 const PRESS_MS = 4000; // the longest a control held down keeps its part of the page from being drawn again
@@ -297,7 +303,19 @@ export function createSoccerGame(host) {
       });
     view.onPresentation = onPresentation;
     view.reset(toFieldEvents(m));
+    drawFonts(view);
     return view;
+  }
+  // A canvas keeps the letters it was drawn with: the pitch's fonts are asked for as it is made (the names' weight is
+  // used nowhere else on the page), and each is drawn in as it arrives. (document.fonts has an event for that,
+  // `loadingdone`, which Safari's engine never sends.) One that never comes leaves the fallback font.
+  function drawFonts(view) {
+    const css = getComputedStyle(doc.documentElement);
+    for (const [weight, family] of PITCH_FONTS)
+      doc.fonts?.load(`${weight} 16px ${css.getPropertyValue(family)}`).then(
+        () => live?.view === view && view.relabel(),
+        () => {},
+      );
   }
   function tuneView() {
     const a = host.settings();

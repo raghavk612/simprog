@@ -1051,4 +1051,36 @@ export const scenarios = [
       }
     },
   },
+  {
+    name: 'soccerGame: a font that arrives late is on the pitch as soon as it is there',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      // a canvas keeps the letters it was drawn with: on a slow line the players' names stayed in the fallback font
+      // until something else was drawn
+      const NAMES = '**/fonts/barlow-condensed-latin-700-normal.woff2'; // the weight only the canvas uses
+      let asked = 0;
+      await page.route(NAMES, async route => {
+        asked++;
+        await new Promise(r => setTimeout(r, 3000));
+        await route.continue();
+      });
+      const errors = await openPreview(page, `${STRONG}&motion=reduced`);
+      await page.click('[data-sc="kickoff"]');
+      await page.keyboard.press('c');
+      await atRest(page);
+      h.check(asked === 1, `the names’ font is asked for (${asked})`);
+      await page.waitForFunction(() => document.fonts.status === 'loaded');
+      await page.waitForTimeout(200);
+      const same = await page.evaluate(async () => {
+        const canvas = document.querySelector('.f2d-canvas'),
+          shown = canvas.toDataURL();
+        window.__soccer.game.live.view.relabel();
+        await new Promise(r => setTimeout(r, 200));
+        return shown === canvas.toDataURL();
+      });
+      h.check(same, 'the pitch at rest is already drawn with it');
+      await page.unroute(NAMES);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
 ];
