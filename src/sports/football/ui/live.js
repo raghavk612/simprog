@@ -117,12 +117,13 @@ export function createFootballGame(host) {
     clearInterval(timer);
     timer = 0;
   }
-  // The match the page is on: the save's, or the one just finished for as long as its result is on screen.
+  // The match the page is on: the save's, or the one just finished for as long as its result is on screen. A save of
+  // another sport (a soccer match in progress, after a switch of sport in the same session) has none for this page.
   function current() {
     const match = host.state()?.match;
     if (live && ((live.closing && host.dialog.el.open) || live.m === match?.m)) return live;
     close();
-    if (match?.m) {
+    if (match?.m?.sport === F.SPORT) {
       live = open(match);
       if (doc) timer = setInterval(tick, TICK_MS);
     }
