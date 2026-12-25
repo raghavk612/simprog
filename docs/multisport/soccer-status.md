@@ -49,11 +49,11 @@ independent reviews.
 rating points better wins 56.5%; fifteen below wins 12.2%. The contract asks for 1.1 to 1.9, 8 to 16, 18 to 32%, at least
 55%, and 10 to 25%.
 
-| Coach (600 to 900 seasons a level)  | Titles, C Team / JV / Varsity | Playoffs     |
+| Coach (300 seasons a level)         | Titles, C Team / JV / Varsity | Playoffs     |
 | ----------------------------------- | ----------------------------- | ------------ |
-| practises sensibly                  | 33 / 30 / 18%                 | 91 / 68 / 44 |
-| also hires, buys, scouts and speaks | 57 / 51 / 46%                 | 99 / 90 / 75 |
-| does nothing                        | 2 / 0 / 0%                    | 61 / 0 / 0   |
+| practises sensibly                  | 37 / 26 / 15%                 | 95 / 67 / 44 |
+| also hires, buys, scouts and speaks | 60 / 51 / 46%                 | 99 / 91 / 76 |
+| does nothing                        | 3 / 0 / 0%                    | 59 / 1 / 0   |
 
 ## Decided by the owner
 
