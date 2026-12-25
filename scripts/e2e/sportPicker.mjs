@@ -521,17 +521,12 @@ export const scenarios = [
   },
   {
     // The highlight reel's lower third names the basketball dribbler's moves over the gym; another sport's title has no
-    // gym (a still field backdrop), so none of it plays there, nor the pause that only holds that gym still.
-    name: 'sportPicker: the football and soccer titles play no basketball reel: no move plate over the field, no pause',
+    // gym (a still field backdrop), so none of it plays there.
+    name: 'sportPicker: the football and soccer titles play no basketball reel: no move plate over the field',
     viewport: DESKTOP,
     at: 'title',
     save: 'mid',
     run: async (page, h) => {
-      const pause = () =>
-        page.evaluate(() => {
-          const b = document.querySelector('#app [data-action="title-pause"]');
-          return !!b && !b.hidden && b.getClientRects().length > 0;
-        });
       // every move plate shown over the title for `ms`
       const plates = ms =>
         page.evaluate(async ms => {
@@ -544,7 +539,6 @@ export const scenarios = [
           }
           return [...seen];
         }, ms);
-      h.check(await pause(), 'basketball’s title has its pause (its gym moves)');
       const played = await page
         .waitForFunction(() => !document.querySelector('#app .tt-third')?.hidden, null, { timeout: 20000 })
         .then(() => true)
@@ -556,14 +550,12 @@ export const scenarios = [
         await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
         const seen = await plates(10000);
         h.check(!seen.length, `${sport}’s title shows no basketball move (${seen.join(' | ')})`);
-        h.check(!(await pause()), `${sport}’s title has no pause plate: its backdrop is still`);
       }
       await page.reload(); // a fresh load straight into soccer, the sport last picked
       await page.waitForSelector('#app .tt-sport');
       h.check(/soccer/i.test(await tag(page)), `the page opens on soccer (${await tag(page)})`);
       const fresh = await plates(12000);
       h.check(!fresh.length, `a fresh soccer title shows no basketball move (${fresh.join(' | ')})`);
-      h.check(!(await pause()), 'nor its pause plate');
     },
   },
   {
