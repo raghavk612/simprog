@@ -120,7 +120,10 @@ const sumOf = list => list.reduce((sum, value) => sum + value, 0);
 /* Those weights depend only on the row the ball is in and on the part of the pitch it goes to, never on the teams:
    every list is worked out once, here, with its sum (`total`). ROWS.free[row]: up to midfield, where the ball may
    go anywhere; ROWS.lane[lane][row]: from midfield on, kept to the attack's lane; ROWS.box[row] and
-   ROWS.cross[row]: the last two columns, drawn to the middle, the second for a ball from the wing. */
+   ROWS.cross[row]: the last two columns, drawn to the middle, the second for a ball from the wing.
+   ROWS.noLane: a team with nothing in attack at all (cut down to its keeper by red cards) has no lane to pick
+   (pickLane returns undefined), so its weights from midfield on are not numbers; pickTarget then sends the ball to
+   the near corner of the first column it may go to. That is how such a team has always played: kept as it is. */
 const rowLists = (middle, pull, cross) =>
   Array.from({ length: GRID.rows }, (_, row) => {
     const list = rowWeights(row, middle, pull, cross);
@@ -132,6 +135,7 @@ const ROWS = {
   lane: Object.fromEntries(LANES.map(lane => [lane, rowLists(PLAY.laneRow[lane], PLAY.lanes.spread, false)])),
   box: rowLists(PLAY.laneRow.center, PLAY.lanes.box, false),
   cross: rowLists(PLAY.laneRow.center, PLAY.lanes.box, true),
+  noLane: rowLists(undefined, PLAY.lanes.spread, false),
 };
 /* The bell up the pitch: the weight of going `ahead` columns forward (from MOVE.back back to MOVE.ahead on), as a
    list that starts at MOVE.back columns back. It depends on how far forward the team looks (its tempo, a counter):
@@ -161,7 +165,7 @@ function pickTarget(m, from, lane, forward) {
       c >= GRID.cols - 2
         ? (fromWing ? ROWS.cross : ROWS.box)[row]
         : c >= PLAY.lanes.from
-          ? ROWS.lane[lane][row]
+          ? (ROWS.lane[lane] ?? ROWS.noLane)[row]
           : ROWS.free[row],
     weights = [];
   let total = 0;
