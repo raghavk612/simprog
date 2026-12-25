@@ -31,7 +31,7 @@
   },
   "zh": {
     "log.kickoff": "与 {{opp}} 的比赛开球。",
-    "log.resultTie": "平局 {{home}}–{{away}}，对阵 {{opp}}。",
+    "log.resultTie": "平 {{home}}–{{away}} 对阵 {{opp}}。",
     "sportSeason.round.round16": "十六强赛",
     "sportSeason.round.quarter": "四分之一决赛",
     "sportSeason.round.semi": "半决赛",
@@ -61,7 +61,7 @@
   },
   "ja": {
     "log.kickoff": "{{opp}} 戦のキックオフ。",
-    "log.resultTie": "引き分け {{home}}–{{away}}、{{opp}} 戦。",
+    "log.resultTie": "引き分け {{home}}–{{away}} 対 {{opp}}。",
     "sportSeason.round.round16": "ベスト16",
     "sportSeason.round.quarter": "準々決勝",
     "sportSeason.round.semi": "準決勝",
