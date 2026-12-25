@@ -34,6 +34,10 @@ independent reviews.
 - Game day after the last match was a dead end. A draw was called a loss in the headlines. A match won on kicks read
   "W 1–1".
 - One new season in seven started with a full squad, so the first step ("Sign players") could not be done.
+- At 4x one press in ten on Pause, Key moments or a speed did nothing: the button was drawn again under the mouse.
+- On a phone the results dialog cut off the rating column (Japanese, or the largest text), and held sideways the pitch was
+  taller than the window.
+- Credits & sources named nothing of soccer's. It cites the schedule, the rule documents and the published methods.
 
 **The season**
 
@@ -41,7 +45,18 @@ independent reviews.
 - A damaged save could load and then break the game, or write into every object on the page. It is refused.
 - Film study cost more than it gave. It takes 2, 3 or 4 points off the opponent by level (football's stays 1).
 
-**The words**: 222 corrections in six languages, and the English lines they turned up.
+**The words**: about 350 corrections in seven languages, the press room's questions among them. The scorer's questions no
+longer call him the match-winner after a loss, or four goals a hat trick.
+
+**The engine** simulates a match in half the time (1.9 ms for 3.6), every match unchanged.
+
+## The tests
+
+`node --test tests/soccer*.test.js` takes 18 to 20 seconds in a four-core Linux sandbox on the owner's Mac, and 33 on two
+cores in the cloud (213 before). The brief asks for under about 20; the runs reported before this one were far over it, and
+the report did not say so. Every run holds the contract's own limits: 2,000 equal matches, 55% for ten better, 10 to 25%
+for fifteen worse. `KANGS_LONG=1` adds the wide samples (each tactic's worth, seasons in bulk, every field of a save) in
+about three minutes. One test asks for that long run whenever a number of the engine changes, and says how.
 
 ## Measured on the final code
 
@@ -81,7 +96,13 @@ still loads and plays on.
 - Tactics have no counters: nothing beats a particular opposing choice by more than about 1.5 points. 4-4-2, the default,
   is the weakest shape by a little, and "Shoot on sight" never quite pays.
 
+## Browsers
+
+15 match-page and 6 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155. The
+same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on the pitch, a chosen
+chip without its gold bar) is fixed.
+
 ## Not checked
 
-A real phone, a screen reader, Safari or Firefox. `npm run e2e:screens` times out on the title screen on the machine
+A real iPhone, iPad or Mac Safari, and a screen reader. `npm run e2e:screens` times out on the title screen on the machine
 without a GPU this was done on; its soccer scenarios pass in a light runner that skips the title. Run it once on a Mac.
