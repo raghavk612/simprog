@@ -7,7 +7,8 @@
 //
 // Around the match it is basketball's game day: Kick off waits for the inbox, and asks first when it would skip prep
 // days, the press room or an open break; a forfeit's recap opens as basketball's does; after the results dialog it is
-// basketball's post-game flow (ui/postgame.js): the press room, then maybe the inbox, over Home.
+// basketball's post-game flow (ui/postgame.js): the press room, then maybe the inbox, over Home. Once the season is over
+// it is basketball's ending card.
 import * as E from '../../../engine.js';
 import { t, up, localeTag, formatDate, translateError } from '../../../i18n/index.js';
 import { getA11y } from '../../../settings.js';
@@ -21,6 +22,7 @@ import { show, confirmDialog } from '../../../ui/dialogs.js';
 import { notify } from '../../../ui/toast.js';
 import { skipWords } from '../../../ui/views/tipoff.js';
 import { result } from '../../../ui/screens/results.js';
+import { endscreen } from '../../../ui/screens/season.js';
 import { postGame } from '../../../ui/postgame.js';
 import { createSoccerGame } from './live.js';
 import { nextGameOf, planOf, setPlanOf, elevenOf } from './adapters.js';
@@ -91,8 +93,14 @@ const host = {
 let controller = null;
 const page = () => (controller ??= createSoccerGame(host));
 
-/** Soccer's Game day page (the registry's `pages.game`). */
-export const game = () => page().page();
+/** Soccer's Game day page (the registry's `pages.game`): once the season is over, basketball's ending card (the
+    record, the season's story, a new season, the report card), except while the last match's result is still on
+    screen over it. */
+export function game() {
+  const controller = page();
+  if (state.finished && !(controller.live?.closing && modal.open)) return endscreen();
+  return controller.page();
+}
 /** The match on the page and its field view (null before Game day is first drawn), for the browser checks
  *  (scripts/e2e/soccerSeason.mjs). */
 export const soccerGame = {

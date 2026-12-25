@@ -570,7 +570,8 @@ export function createSoccerGame(host) {
   function leave(s) {
     close();
     host.render();
-    $('[data-scg] h1')?.focus({ preventScroll: true });
+    // the page's heading: Game day before the next kick-off, or the season's ending card
+    ($('[data-scg] h1') ?? host.root()?.querySelector('h1'))?.focus({ preventScroll: true });
     host.resultClosed?.(s);
   }
 

@@ -279,6 +279,44 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerSeason: after the season’s last match Game day is the ending card: the record, the story and a new season',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      await alter(page, s => {
+        s.week = s.schedule.length - 1; // the final
+      });
+      h.check(await kickOff(page), 'the final is on');
+      h.check(await toFinal(page), 'the results dialog opens');
+      const under = await page.evaluate(() => !!document.querySelector('#app [data-scg="live"]'));
+      h.check(under, 'the match stays under its result while the dialog is open');
+      await page.click('#modal [data-sc="results-close"]');
+      await page.waitForTimeout(SETTLE_MS);
+      const ending = () =>
+        page.evaluate(() => {
+          const card = document.querySelector('#app .card.ending');
+          return {
+            card: !!card,
+            record: /\d+–\d+–\d+/.test(card?.textContent ?? ''),
+            story: !!card?.querySelector('[data-action="journal"].primary'),
+            again: !!card?.querySelector('[data-action="new-season"]'),
+            focus: document.activeElement?.tagName ?? '',
+          };
+        });
+      const end = await ending();
+      h.check(
+        (await viewNow(page)) === 'game' && end.card && end.story && end.again,
+        `Game day is the ending card, with the story and a new season (${JSON.stringify(end)})`,
+      );
+      h.check(end.record, 'its record has the draws: wins–draws–losses');
+      h.check(end.focus === 'H1', `focus is on the page's heading (${end.focus})`);
+      h.check(await h.open('hubTeam'), 'the Team page opens');
+      h.check(await h.open('game'), 'Game day opens again');
+      h.check((await ending()).card, 'and is still the ending card');
+    },
+  },
+  {
     name: 'soccerSeason: soccer’s match clock runs only while a match is on: none in a basketball session',
     viewport: LAPTOP,
     run: async (page, h) => {
