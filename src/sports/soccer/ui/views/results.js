@@ -197,17 +197,22 @@ export function resultsHtml(base, report) {
         </section>
       </div>
       <section class="fbr-sec">
-        ${momentumHtml(c, {
-          bars: report.momentum[report.side].map((mine, i) => ({
-            minute: i + 1,
-            mine,
-            theirs: report.momentum[them][i] ?? 0,
-          })),
-          goals: report.goals.map(g => ({ minute: g.minute, mine: g.side === report.side })),
-          minutes: report.minutes,
-          half: report.half,
-          regulation: report.regulation,
-        })}
+        <h2>${esc(ui(c, 'live.momentum'))}</h2>
+        ${momentumHtml(
+          c,
+          {
+            bars: report.momentum[report.side].map((mine, i) => ({
+              minute: i + 1,
+              mine,
+              theirs: report.momentum[them][i] ?? 0,
+            })),
+            goals: report.goals.map(g => ({ minute: g.minute, mine: g.side === report.side })),
+            minutes: report.minutes,
+            half: report.half,
+            regulation: report.regulation,
+          },
+          { label: false },
+        )}
       </section>
       <section class="fbr-sec">
         <h2>${esc(ui(c, 'box.ratings'))}</h2>

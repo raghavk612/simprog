@@ -11,8 +11,9 @@ const HALF_PLOT = 50;
 const share = value => `${Math.round(Math.sqrt(Math.max(0, Math.min(1, value))) * HALF_PLOT * 10) / 10}%`;
 
 /** `model`: model.js momentumModel ({ bars, goals, minutes, half, regulation }). `id` is set on the live page, where
-    live.js repaints the chart by it. */
-export function momentumHtml(c, model, { id = '' } = {}) {
+    live.js repaints the chart by it. `label: false` leaves out the chart's own title, where a heading over it says it
+    (the results dialog's section). */
+export function momentumHtml(c, model, { id = '', label: titled = true } = {}) {
   const { bars, goals, minutes, half, regulation } = model,
     mine = c.teams[c.side],
     theirs = c.teams[c.side === 'home' ? 'away' : 'home'],
@@ -36,8 +37,8 @@ export function momentumHtml(c, model, { id = '' } = {}) {
   };
   return html`
     <div class="scg-mom"${id ? ` id="${id}"` : ''}>
-      <p class="scg-mom-head">
-        <span class="fbg-lab">${esc(c.up(ui(c, 'live.momentum')))}</span>
+      <p class="scg-mom-head${titled ? '' : ' keyed'}">
+        ${titled ? `<span class="fbg-lab">${esc(c.up(ui(c, 'live.momentum')))}</span>` : ''}
         <span class="scg-mom-key"><span class="mine"><i></i>${esc(mine.short)}</span><span class="opp"><i></i>${esc(theirs.short)}</span></span>
       </p>
       <div class="scg-mom-plot" role="img" aria-label="${esc(label)}" style="--scg-minutes:${minutes}">${bars.map(column).join('')}</div>

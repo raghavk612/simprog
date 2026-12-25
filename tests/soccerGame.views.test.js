@@ -495,6 +495,13 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.ok(!/class="[^"]*\bgoal\b/.test(markup), 'nothing borrows the game’s .goal');
     assert.equal(count(markup, '<circle class="scr-shot'), report.shots.filter(s => s.side === side).length);
     assert.equal(count(markup, 'class="scg-mom-col'), 80);
+    // every section starts with a heading: the momentum chart's is the section's, not a label of its own
+    assert.equal(
+      count(markup, '<section class="fbr-sec">'),
+      [...markup.matchAll(/<section class="fbr-sec">\s*<h2>/g)].length,
+    );
+    assert.match(markup, /<h2>Momentum<\/h2>/);
+    assert.ok(!markup.includes('<span class="fbg-lab">MOMENTUM</span>'), 'said once');
     assert.equal(count(markup, 'class="scg-marks'), 2);
     assert.ok(
       markup.indexOf(`scg-marks ${side} mine`) < markup.lastIndexOf('class="scg-marks'),
