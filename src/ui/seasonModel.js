@@ -12,6 +12,7 @@ import {
   pointsTable,
   tableKey,
   levelWords,
+  kicksWords,
   rowRecord,
 } from '../sports/screens.js';
 import { seasonTrack } from './scorebug.js';
@@ -46,7 +47,8 @@ export function gameTiles(s) {
     sport = otherSport(s);
   const tiles = s.schedule.map((g, i) => {
     const r = track[i] === 'played' ? (s.results[i] ?? null) : null,
-      run = i >= cut;
+      run = i >= cut,
+      kicks = kicksWords(sport, r);
     return {
       index: i,
       n: String(i + 1).padStart(2, '0'),
@@ -69,6 +71,8 @@ export function gameTiles(s) {
       // a level game (only another sport's result is ever `tied`) is no loss: its letter and word, as locale keys
       // (the tile's state stays 'lost' for its shape; views/gameTile.js writes the draw)
       ...(r?.tied && { level: levelWords(sport) }),
+      // a knockout won or lost on kicks (only another sport's result has `shootout`): the suffix after its score
+      ...(kicks && { kicks }),
     };
   });
   return { runAt: cut, tiles };
@@ -171,6 +175,7 @@ export function trailRows(s) {
       forfeit: tile.forfeit,
       ...(tile.replay === false && { replay: false }),
       ...(r && tile.level && { level: tile.level }),
+      ...(r && tile.kicks && { kicks: tile.kicks }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -240,6 +245,7 @@ export function railModel(s, v) {
     };
   }
   const r = v !== 'season' ? s.results.at(-1) : null,
+    kicks = kicksWords(otherSport(s), r),
     last = r
       ? {
           index: s.results.length - 1,
@@ -252,6 +258,7 @@ export function railModel(s, v) {
           ...(otherSport(s) && { replay: false }),
           // a level game (only another sport's result is ever `tied`): its letter and word, as a tile's
           ...(r.tied && { level: levelWords(otherSport(s)) }),
+          ...(kicks && { kicks }),
         }
       : null;
   let top = null;

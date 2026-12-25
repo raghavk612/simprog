@@ -14,6 +14,8 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
+import { kicksWords, otherSport } from '../../sports/screens.js';
+import { kicksText } from './gameTile.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -87,15 +89,17 @@ function liveItems(s, shown) {
 // ---- The season ----
 
 // "Won 53–45 at Bothell": the Kangs' score first, and where it was played by the schedule (a result's own `home` is
-// the Kangs' score). A sport with draws (soccer: `tied` on the result) has "Drew 1–1".
+// the Kangs' score). A sport with draws (soccer: `tied` on the result) has "Drew 1–1", and a knockout it settled on
+// kicks says so after the score ("Won 1–1 (5–4 pens)").
 function resultItem(s) {
   const r = rows(s.results).at(-1);
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
   const figures = { h: formatNumber(r.home), a: formatNumber(r.away) },
-    away = rows(s.schedule)[r.week]?.home === false;
+    away = rows(s.schedule)[r.week]?.home === false,
+    kicks = kicksWords(otherSport(s), r);
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? t('ticker.drew', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? t('ticker.drew', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)}${kicks ? ` ${kicksText(kicks)}` : ''} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
 // "Won 3 in a row": how many of the latest results in a row ended the way the last one did. A draw is neither, so it

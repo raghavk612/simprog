@@ -4876,6 +4876,7 @@ export default {
       xg: 'Goles esperados',
       corners: 'Saques de esquina',
       fouls: 'Faltas',
+      kicks: '({{us}}–{{them}} en penaltis)',
     },
     hidden: {
       noSkills:

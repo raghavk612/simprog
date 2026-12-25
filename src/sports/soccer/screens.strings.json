@@ -120,7 +120,8 @@
     "soccer.table.col.ptsFull": "Points",
     "soccer.table.note": "Three points for a win, one for a draw.",
     "soccer.table.record": "W–D–L {{w}}–{{t}}–{{l}} · Team chemistry {{c}}%",
-    "soccer.table.reportRecord": "Record {{w}}–{{t}}–{{l}} (W–D–L)"
+    "soccer.table.reportRecord": "Record {{w}}–{{t}}–{{l}} (W–D–L)",
+    "soccer.result.kicks": "({{us}}–{{them}} pens)"
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
@@ -243,7 +244,8 @@
     "soccer.table.col.ptsFull": "Puntos",
     "soccer.table.note": "Tres puntos por victoria, uno por empate.",
     "soccer.table.record": "G–E–P {{w}}–{{t}}–{{l}} · Química del equipo {{c}}%",
-    "soccer.table.reportRecord": "Balance {{w}}–{{t}}–{{l}} (G–E–P)"
+    "soccer.table.reportRecord": "Balance {{w}}–{{t}}–{{l}} (G–E–P)",
+    "soccer.result.kicks": "({{us}}–{{them}} en penaltis)"
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
@@ -366,7 +368,8 @@
     "soccer.table.col.ptsFull": "联赛积分",
     "soccer.table.note": "胜一场积 3 分，平一场积 1 分。",
     "soccer.table.record": "胜–平–负 {{w}}–{{t}}–{{l}} · 球队默契 {{c}}%",
-    "soccer.table.reportRecord": "战绩 {{w}}–{{t}}–{{l}}（胜–平–负）"
+    "soccer.table.reportRecord": "战绩 {{w}}–{{t}}–{{l}}（胜–平–负）",
+    "soccer.result.kicks": "（点球 {{us}}–{{them}}）"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
@@ -489,7 +492,8 @@
     "soccer.table.col.ptsFull": "Points au classement",
     "soccer.table.note": "Trois points pour une victoire, un pour un match nul.",
     "soccer.table.record": "V–N–D {{w}}–{{t}}–{{l}} · Cohésion de l’équipe {{c}} %",
-    "soccer.table.reportRecord": "Bilan {{w}}–{{t}}–{{l}} (V–N–D)"
+    "soccer.table.reportRecord": "Bilan {{w}}–{{t}}–{{l}} (V–N–D)",
+    "soccer.result.kicks": "({{us}}–{{them}} aux tirs au but)"
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
@@ -612,7 +616,8 @@
     "soccer.table.col.ptsFull": "勝ち点",
     "soccer.table.note": "勝利で勝ち点 3、引き分けで勝ち点 1。",
     "soccer.table.record": "勝–分–敗 {{w}}–{{t}}–{{l}} · チームケミストリー {{c}}%",
-    "soccer.table.reportRecord": "成績 {{w}}–{{t}}–{{l}}（勝–分–敗）"
+    "soccer.table.reportRecord": "成績 {{w}}–{{t}}–{{l}}（勝–分–敗）",
+    "soccer.result.kicks": "（PK {{us}}–{{them}}）"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio undici migliore",
@@ -735,7 +740,8 @@
     "soccer.table.col.ptsFull": "Punti in classifica",
     "soccer.table.note": "Tre punti per la vittoria, uno per il pareggio.",
     "soccer.table.record": "V–N–P {{w}}–{{t}}–{{l}} · Intesa di squadra {{c}}%",
-    "soccer.table.reportRecord": "Bilancio {{w}}–{{t}}–{{l}} (V–N–P)"
+    "soccer.table.reportRecord": "Bilancio {{w}}–{{t}}–{{l}} (V–N–P)",
+    "soccer.result.kicks": "({{us}}–{{them}} ai rigori)"
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
@@ -858,6 +864,7 @@
     "soccer.table.col.ptsFull": "कुल अंक",
     "soccer.table.note": "जीत पर तीन अंक, ड्रॉ पर एक।",
     "soccer.table.record": "जीत–ड्रॉ–हार {{w}}–{{t}}–{{l}} · टीम केमिस्ट्री {{c}}%",
-    "soccer.table.reportRecord": "रिकॉर्ड {{w}}–{{t}}–{{l}} (जीत–ड्रॉ–हार)"
+    "soccer.table.reportRecord": "रिकॉर्ड {{w}}–{{t}}–{{l}} (जीत–ड्रॉ–हार)",
+    "soccer.result.kicks": "(पेनल्टी {{us}}–{{them}})"
   }
 }

@@ -351,6 +351,34 @@ test('a drawn match is a draw wherever a result is shown: the Journal’s tiles 
   assert.ok(gameTiles(hoops.mid).tiles.every(x => !('level' in x)));
 });
 
+test('a match won on kicks says so after its score: the tiles, the climb, the trail, the rail and the headlines', () => {
+  const s = structuredClone(soccer.mid),
+    at = s.results.length - 1;
+  Object.assign(s.results[at], { won: true, home: 1, away: 1, shootout: { us: 5, them: 4 } });
+  delete s.results[at].tied;
+  const tile = gameTiles(s).tiles[at],
+    kicks = { key: 'soccer.result.kicks', us: 5, them: 4 };
+  assert.deepEqual(tile.kicks, kicks);
+  assert.match(
+    resultHtml(tile),
+    /<span class="gt-score sn-i">1–1<\/span><span class="gt-kicks">\(5–4 pens\)<\/span>/,
+  );
+  assert.match(tileHtml(tile, { lead: '01', said: 'Game 1' }), /\(5–4 pens\)/);
+  const rows = trailRows(s);
+  assert.deepEqual(rows.find(r => r.index === at).kicks, kicks);
+  assert.match(trailHtml(rows), /\(5–4 pens\)/);
+  assert.deepEqual(railModel(s, 'standings').last.kicks, kicks);
+  assert.match(tickerModel(s).items.find(x => x.id === 'result').text, /^Won 1–1 \(5–4 pens\) (at|vs) /);
+  // a match settled in play has none, and basketball's tiles never do
+  assert.ok(
+    gameTiles(s)
+      .tiles.slice(0, at)
+      .every(x => !('kicks' in x)),
+  );
+  assert.ok(!('kicks' in railModel(soccer.mid, 'standings').last));
+  assert.ok(gameTiles(hoops.mid).tiles.every(x => !('kicks' in x)));
+});
+
 test('a school’s record on the rail counts its draws, in the sport’s order', () => {
   const s = structuredClone(soccer.mid),
     opp = s.schedule[s.week].opponent;

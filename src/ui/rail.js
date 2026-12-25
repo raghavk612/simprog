@@ -10,7 +10,7 @@ import { state } from './store.js';
 import { html, esc, btn, LOGO_WHITE } from './markup.js';
 import { railModel } from './seasonModel.js';
 import { crestHtml } from './views/crest.js';
-import { openWord } from './views/gameTile.js';
+import { openWord, kicksText } from './views/gameTile.js';
 
 // A side's crest (views/crest.js): the Kangs' own mark, a school's logo, or its letters where it has none.
 const crest = (name, own = false) =>
@@ -64,7 +64,7 @@ function lastCard(r) {
       <p class="mu mu-final">
         <span class="mu-side">${crest(kangs, true)}<span class="sr-only">${esc(kangs)}</span>${score(r.for, r.won)}</span>
         <span class="mu-mid">
-          <b class="mu-plate ${r.won ? 'mu-win' : 'mu-loss'}${r.level ? ' mu-level' : ''}"><span aria-hidden="true">${t(letter)}</span><span class="sr-only">${t(word)}</span></b>
+          <b class="mu-plate ${r.won ? 'mu-win' : 'mu-loss'}${r.level ? ' mu-level' : ''}"><span aria-hidden="true">${t(letter)}</span><span class="sr-only">${t(word)}</span></b>${r.kicks ? `<small class="mu-kicks">${esc(kicksText(r.kicks))}</small>` : ''}
         </span>
         <span class="mu-side">${score(r.against, !r.won && !r.level)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
       </p>

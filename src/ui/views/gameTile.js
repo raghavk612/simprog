@@ -16,20 +16,23 @@ const PLAYED = ['won', 'lost'];
 export const isPlayed = tile => PLAYED.includes(tile.state);
 // "61–50", the Kangs' score first.
 export const scoreText = score => `${formatNumber(score.for)}–${formatNumber(score.against)}`;
+// "(5–4 pens)": the kicks that settled a level knockout (`kicks`: seasonModel.js, src/sports/screens.js kicksWords).
+export const kicksText = kicks =>
+  t(kicks.key, { us: formatNumber(kicks.us), them: formatNumber(kicks.them) });
 // What a played game's control says: a forfeit has nothing to replay, and nor has a game whose result is a card with
 // no replay (`replay: false`: another sport's), which opens as its result.
 export const openWord = tile =>
   t(tile.forfeit ? 'journal.why' : tile.replay === false ? 'sportScreens.openResult' : 'journal.replay');
 
 // The W or L, with the word for a screen reader, then the score. A level game (`tile.level`: another sport's draw or
-// tie, seasonModel.js) has its own letter and word.
+// tie, seasonModel.js) has its own letter and word; one settled on kicks (`tile.kicks`) says so after its score.
 export const resultHtml = tile => {
   const won = tile.state === 'won',
     letter = tile.level?.letter ?? (won ? 'journal.col.w' : 'journal.col.l'),
     word = tile.level?.word ?? (won ? 'result.win' : 'result.loss');
   return html`
     <span class="gt-res">
-      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}
+      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.kicks ? `<span class="gt-kicks">${esc(kicksText(tile.kicks))}</span>` : ''}${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}
     </span>`;
 };
 const where = tile =>

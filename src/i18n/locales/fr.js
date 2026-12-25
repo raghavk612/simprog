@@ -4940,6 +4940,7 @@ export default {
       xg: 'Buts attendus',
       corners: 'Corners',
       fouls: 'Fautes',
+      kicks: '({{us}}–{{them}} aux tirs au but)',
     },
     hidden: {
       noSkills:

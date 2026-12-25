@@ -4894,6 +4894,7 @@ export default {
       xg: 'Gol attesi',
       corners: 'Calci d’angolo',
       fouls: 'Falli',
+      kicks: '({{us}}–{{them}} ai rigori)',
     },
     hidden: {
       noSkills:

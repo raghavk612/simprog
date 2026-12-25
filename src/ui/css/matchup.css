@@ -82,6 +82,15 @@
   align-items: center;
   gap: 8px;
 }
+/* a knockout settled on kicks: "(5–4 pens)" under the plate */
+.mu-kicks {
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
 /* the plate the matchup turns on: gold, at the one angle */
 .mu-plate {
   position: relative;

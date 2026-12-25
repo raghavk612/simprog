@@ -74,6 +74,13 @@ export const levelWords = entry => ({
   letter: tableKey(entry, 'col.d', 'sportScreens.col.t'),
   word: tableKey(entry, 'draw', 'sportScreens.tie'),
 });
+/** A knockout game settled on kicks (a result's `shootout`, which only another sport has): the suffix after its score
+    ("1–1 (5–4 pens)"), as the locale key in the sport's words (<names>.result.kicks) and its figures, the Kangs' first;
+    null for any other game. */
+export const kicksWords = (entry, r) =>
+  entry && r?.shootout
+    ? { key: nameKey(entry, 'result', 'kicks'), us: r.shootout.us, them: r.shootout.them }
+    : null;
 /** A school's record from its row of the standings ({ w, l, t? }), in the order the save's sport writes a record:
     wins and losses, with another sport's ties after them, or wins, draws, losses where its table counts points. */
 export function rowRecord(s, row) {

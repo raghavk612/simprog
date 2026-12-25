@@ -4808,6 +4808,7 @@ export default {
       xg: 'ゴール期待値',
       corners: 'コーナーキック',
       fouls: 'ファウル',
+      kicks: '（PK {{us}}–{{them}}）',
     },
     hidden: {
       noSkills:

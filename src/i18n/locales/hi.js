@@ -4821,6 +4821,7 @@ export default {
       xg: 'अपेक्षित गोल',
       corners: 'कॉर्नर',
       fouls: 'फ़ाउल',
+      kicks: '(पेनल्टी {{us}}–{{them}})',
     },
     hidden: {
       noSkills:

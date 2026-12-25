@@ -4641,6 +4641,7 @@ export default {
       xg: '预期进球',
       corners: '角球',
       fouls: '犯规',
+      kicks: '（点球 {{us}}–{{them}}）',
     },
     hidden: {
       noSkills: '技能树里的动作属于篮球，所以本版本的足球没有技能树。训练会提升一个位置所需的全部属性。',

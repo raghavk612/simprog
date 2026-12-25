@@ -4651,6 +4651,7 @@ export default {
       xg: 'Expected goals',
       corners: 'Corners',
       fouls: 'Fouls',
+      kicks: '({{us}}–{{them}} pens)',
     },
     hidden: {
       noSkills:

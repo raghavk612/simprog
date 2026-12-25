@@ -160,6 +160,10 @@ button.gt-face:hover {
 .gt-lost .gt-wl {
   color: var(--bad);
 }
+.gt-kicks {
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+}
 .gt-tag {
   padding: 2px 6px;
   border: 1px solid var(--bad);
