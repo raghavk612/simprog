@@ -89,11 +89,15 @@ export function sectorFx(tactics) {
 export function sectorsOf(players, slots, tactics, table = ratingTable(players)) {
   const roles = TACTICS.formation[tactics.formation].slots,
     shape = SHAPES[tactics.formation],
-    now = roles.map((slot, s) =>
-      slots[s] === null ? 0 : withCondition(table[slots[s]][slot.role], players[slots[s]]),
-    ),
-    raw = sums(shape, now),
-    outfield = now.reduce((sum, rating, s) => sum + (shape[s].keeper ? 0 : rating), 0),
+    now = []; // each slot's rating as its player stands (0: nobody there)
+  let outfield = 0;
+  for (let s = 0; s < roles.length; s++) {
+    const i = slots[s],
+      rating = i === null ? 0 : withCondition(table[i][roles[s].role], players[i]);
+    now.push(rating);
+    if (!shape[s].keeper) outfield += rating;
+  }
+  const raw = sums(shape, now),
     team = outfield / OUTFIELD,
     blend = (shaped, share) => team * (1 - share) + shaped * share,
     fx = sectorFx(tactics);
