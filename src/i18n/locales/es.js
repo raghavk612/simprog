@@ -3228,7 +3228,7 @@ export default {
       },
       tempo: {
         auto: {
-          name: 'Decide el técnico',
+          name: 'Decide el cuerpo técnico',
           hint: 'Acelera si va perdiendo al final; frena con ventaja.',
         },
         hurry: {
@@ -3246,7 +3246,7 @@ export default {
       },
       try: {
         auto: {
-          name: 'Decide el técnico',
+          name: 'Decide el cuerpo técnico',
           hint: 'Patea, salvo que el marcador pida ir por dos.',
         },
         kick: {
@@ -3260,7 +3260,7 @@ export default {
       },
       timeouts: {
         auto: {
-          name: 'Decide el técnico',
+          name: 'Decide el cuerpo técnico',
           hint: 'El cuerpo técnico para el reloj al final si va perdiendo.',
         },
         manual: {
@@ -3347,7 +3347,7 @@ export default {
         title: 'Decisiones del entrenador',
         offense: 'Ataque',
         nextPlay: 'Siguiente jugada',
-        staff: 'Decide el técnico',
+        staff: 'Decide el cuerpo técnico',
         staffHint: 'El coordinador elige según el plan.',
         tempo: 'Ritmo',
         defense: 'Defensa',
@@ -4306,7 +4306,7 @@ export default {
       },
       subs: {
         auto: {
-          name: 'Decide el técnico',
+          name: 'Decide el cuerpo técnico',
           hint: 'El cuerpo técnico refresca al equipo en las pausas.',
         },
         manual: {
