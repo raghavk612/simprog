@@ -12,11 +12,10 @@ import * as F from '../src/sports/football/season.js';
 import { SPORT_IDS, importRefusal, readSave, sportById } from '../src/sports/index.js';
 import { loadSeason, saveKeyOf } from '../src/sports/saves.js';
 import '../src/sports/register.js';
+import { sized } from './fixtures/soccerMatches.mjs';
+import { season, roundTrip, playGame, playUntil, theyWin, atThePlayoffs } from './fixtures/soccerSeasons.mjs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
-const data = read('./fixtures/soccer.json');
-const season = (difficulty = 'standard', seed = 7) => K.createGame(data, 'Soccer saves', difficulty, seed);
-const roundTrip = s => JSON.parse(JSON.stringify(s));
 
 test('a schedule and a league table that do not name the same schools, or a position that is none, are refused', () => {
   const good = roundTrip(season());
@@ -29,7 +28,7 @@ test('a schedule and a league table that do not name the same schools, or a posi
     'an own row named __proto__': s => {
       s.schedule[0].opponent = '__proto__';
       s.standings = JSON.parse(
-        JSON.stringify(s.standings).replace('{', '{"__proto__":{"name":"x","w":0,"l":0},'),
+        JSON.stringify(s.standings).replace('{', '{"__proto__":{"name":"__proto__","w":0,"l":0},'),
       );
     },
     'the Kangs against themselves': s => (s.schedule[0].opponent = YOU),
@@ -57,20 +56,19 @@ function liveSave(difficulty, seed, stop) {
   assert.ok(!SC.isOver(s.match.m), 'still being played');
   return s;
 }
-/* A save in the middle of the kicks from the mark: the first seeded C Team season to reach one. */
+let kicks;
+/* A save in the middle of the kicks from the mark, two or more taken by each team: a C Team season's first playoff. */
 function kicksSave() {
-  for (let seed = 1; seed <= 300; seed++) {
-    const s = season('rookie', seed);
-    for (const p of s.players) p.skill = 92;
-    while (!s.finished) {
-      K.match.start(s);
-      if (!s.match) continue;
-      SC.simTo(s.match.m, m => m.shootout && m.shootout.taken.home >= 2);
-      if (!SC.isOver(s.match.m)) return s;
-      K.match.finish(s);
-    }
+  if (!kicks) {
+    kicks = atThePlayoffs('rookie');
+    K.match.start(kicks);
+    playUntil(
+      kicks,
+      m => !SC.isOver(m),
+      m => m.shootout && Math.min(m.shootout.taken.home, m.shootout.taken.away) >= 2,
+    );
   }
-  throw Error('no shootout in 300 seasons');
+  return roundTrip(kicks);
 }
 const finishMatch = s => {
   SC.simToEnd(s.match.m);
@@ -111,50 +109,61 @@ test('a live match whose record of play is damaged is refused: it would fail at 
 
 test('a playoff saved when overtime was ten minutes a period loads, plays on by the five-minute rule and is settled', () => {
   const now = SC.RULES.overtime.periodSec,
-    seen = { first: 0, second: 0, past: 0, kicks: 0, over: 0 };
-  for (let seed = 1; seed <= 60 && Object.values(seen).some(n => n < 5); seed++) {
-    const s = season('rookie', seed),
-      saves = [];
-    for (const p of s.players) p.skill = 92; // good enough for the playoffs
-    // the season as the old rule wrote it, saved at every third event from the first whistle of an overtime on
+    seen = { first: 0, second: 0, past: 0, kicks: 0, over: 0 },
+    kickoff = atThePlayoffs('rookie'),
+    saves = [];
+  K.match.start(kickoff);
+  for (let n = 0; n < 40 && Object.values(seen).some(times => times < 2); n++) {
+    // a playoff level after 80 minutes, as the old rule wrote it on: saved at every fifth event from there
+    const s = roundTrip(kickoff);
+    s.match.m.seed += n * 1000003;
+    playUntil(
+      s,
+      m => !SC.isOver(m),
+      m => m.clock.period > SC.RULES.periods,
+    );
     SC.RULES.overtime.periodSec = 10 * 60;
     try {
-      while (!s.finished) {
-        K.match.start(s);
-        if (!s.match) continue;
-        const { m } = s.match;
-        while (!SC.isOver(m)) {
-          SC.step(m);
-          if (m.clock.period > SC.RULES.periods && (m.over || m.events.length % 3 === 0))
-            saves.push(roundTrip(s));
-        }
-        K.match.finish(s);
+      while (!SC.isOver(s.match.m)) {
+        SC.step(s.match.m);
+        const { period, sec } = s.match.m.clock,
+          { over } = s.match.m;
+        if (!over && s.match.m.events.length % 5) continue;
+        saves.push(roundTrip(s));
+        seen[over ? 'over' : period === 3 ? 'first' : period === 4 ? 'second' : 'kicks']++;
+        if (!over && period < 5 && sec > now) seen.past++;
       }
     } finally {
       SC.RULES.overtime.periodSec = now;
     }
-    for (const old of saves) {
-      const { m } = old.match,
-        { period, sec } = m.clock,
-        at = `seed ${seed}, period ${period}, ${sec} s`;
-      seen[m.over ? 'over' : period === 3 ? 'first' : period === 4 ? 'second' : 'kicks']++;
-      if (!m.over && period < 5 && sec > now) seen.past++;
-      assert.ok(K.validSave(old), `${at}: not refused`);
-      SC.simToEnd(m);
-      assert.ok(SC.result(m).winner, `${at}: somebody goes through`);
-      for (const side of ['home', 'away'])
-        assert.ok(
-          m.secs[side].every(played => played >= 0),
-          `${at}: nobody played less than nothing`,
-        );
-      assert.ok(K.validSave(roundTrip(old)), `${at}: and saves again`);
-      const last = K.match.finish(old);
-      assert.ok(last.won || last.score.us <= last.score.them, at);
-      assert.ok(K.validSave(roundTrip(old)), `${at}: after the final whistle too`);
-    }
+  }
+  // and one with a penalty still to take, past where the period ends now: the time does not run backwards for it
+  const late = saves.find(({ match: { m } }) => !m.over && m.clock.period < 5 && m.clock.sec > now);
+  saves.push(roundTrip(late));
+  Object.assign(saves.at(-1).match.m, {
+    ...{ next: { side: 'home', kind: 'penalty' }, dead: false, booking: null, forced: null },
+  });
+  for (const [n, old] of saves.entries()) {
+    const { m } = old.match,
+      { period, sec } = m.clock,
+      at = `save ${n}, period ${period}, ${sec} s`;
+    assert.ok(K.validSave(old), `${at}: not refused`);
+    const next = SC.step(m);
+    assert.ok(!next || next.clock.period > period || next.clock.sec >= sec, `${at}: the clock goes on`);
+    SC.simToEnd(m);
+    assert.ok(SC.result(m).winner, `${at}: somebody goes through`);
+    for (const side of ['home', 'away'])
+      assert.ok(
+        m.secs[side].every(played => played >= 0),
+        `${at}: nobody played less than nothing`,
+      );
+    assert.ok(K.validSave(roundTrip(old)), `${at}: and saves again`);
+    const last = K.match.finish(old);
+    assert.ok(last.won || last.score.us <= last.score.them, at);
+    assert.ok(K.validSave(roundTrip(old)), `${at}: after the final whistle too`);
   }
   assert.ok(
-    Object.values(seen).every(n => n >= 5),
+    Object.values(seen).every(n => n >= 2),
     JSON.stringify(seen),
   );
 });
@@ -193,7 +202,7 @@ test('how the ball comes back into play is saved with the match: every way the e
 });
 
 test('a kick from the mark without its count, a result without its figures, and a season past its end are refused', () => {
-  const kicks = roundTrip(kicksSave());
+  const kicks = kicksSave();
   kicks.match.m.shootout.goals = { home: 1, away: 1 };
   assert.ok(K.validSave(kicks), 'a save in the middle of the kicks is valid');
   const kick = kicks.match.m.events.findIndex(e => e.kind === 'pk');
@@ -211,12 +220,9 @@ test('a kick from the mark without its count, a result without its figures, and 
     damage(s);
     assert.equal(K.validSave(s), false, String(damage));
   }
-  const played = season('elite', 3);
-  while (!played.finished) {
-    K.match.start(played);
-    if (played.match) finishMatch(played);
-  }
-  const good = roundTrip(played);
+  const good = atThePlayoffs('rookie');
+  playGame(good, (m, us) => !theyWin(m, us));
+  assert.ok(good.finished, 'beaten in the first round');
   assert.ok(K.validSave(good));
   for (const damage of [
     s => (s.results[0].stats.home = {}),
@@ -254,50 +260,84 @@ function places(save) {
 const VALUES = [null, -1, 0, 7, 1e9, 'x', '__proto__', [], {}, true, [null]];
 const GONE = Symbol('gone');
 
+/* Writes `value` at `path` (GONE: takes the place out; out of a list, a file holds null there). Returns what undoes it. */
+function change(save, [path, value]) {
+  const parent = path.slice(0, -1).reduce((o, key) => o[key], save),
+    key = path.at(-1),
+    was = parent[key];
+  if (value !== GONE) parent[key] = structuredClone(value);
+  else if (Array.isArray(parent)) parent[key] = null;
+  else delete parent[key];
+  return () => (parent[key] = was);
+}
+/* Plays an accepted save on: to the final whistle, over the next kickoff, and through the pages' own readings of it. */
+function playOn(s) {
+  if (s.match) finishMatch(s);
+  assert.ok(K.validSave(roundTrip(s)), 'the save after the whistle is refused');
+  if (!s.finished) {
+    s.pendingEvent = null;
+    K.match.start(s);
+  }
+  assert.ok(K.validSave(roundTrip(s)), 'the save after the next kickoff is refused');
+  K.bracket(s);
+  K.reportCard(s);
+}
 test('any one field changed: the save is refused, or the season plays on from it to another valid save', () => {
-  const live = liveSave('elite', 11, m => m.events.length >= 90),
-    kicks = kicksSave();
-  // the season's own fields are tried in the first save, the match's in both
+  // The season's own fields are tried in the first save, the match's in both: one field and value in five in the first
+  // and one in eleven in the second, so every field gets two values or three and all of them come round (the long run
+  // tries every value in every field).
   const saves = [
-    [roundTrip(live), 3, () => true],
-    [roundTrip(kicks), 5, path => path[0] === 'match'],
+    [liveSave('elite', 11, m => m.events.length >= 90), sized(5, 1), () => true],
+    [kicksSave(), sized(11, 1), path => path[0] === 'match'],
   ];
   let refused = 0,
     played = 0;
-  for (const [good, every, wanted] of saves) {
-    const tries = places(good)
-      .filter(wanted)
-      .flatMap(path => [...VALUES, GONE].map(value => [path, value]))
-      .filter((_, i) => i % every === 0);
-    for (const [path, value] of tries) {
-      const s = roundTrip(good),
-        parent = path.slice(0, -1).reduce((o, key) => o[key], s),
-        what = `${path.join('.')} = ${value === GONE ? 'gone' : JSON.stringify(value)}`;
-      if (value === GONE) delete parent[path.at(-1)];
-      else parent[path.at(-1)] = structuredClone(value);
-      const stored = roundTrip(s); // as a file holds it: an array's missing place is null
-      if (!K.validSave(stored)) {
-        refused++;
-        continue;
+  for (const [save, every, wanted] of saves) {
+    const good = roundTrip(save),
+      text = JSON.stringify(good),
+      accepted = places(good)
+        .filter(wanted)
+        .flatMap(path => [...VALUES, GONE].map(value => [path, value]))
+        .filter((_, i) => i % every === 0)
+        .filter(one => {
+          const undo = change(good, one),
+            valid = K.validSave(good);
+          undo();
+          refused += !valid;
+          return valid;
+        });
+    assert.deepEqual(good, JSON.parse(text), 'reading a save changes nothing in it');
+    played += accepted.length;
+    // Played on: in the long run one change at a time; in every run eight at a time, spread over the save, and when
+    // that fails, each of them alone, to name the one.
+    const together = sized(8, 1),
+      groups = Math.ceil(accepted.length / together);
+    for (let g = 0; g < groups; g++) {
+      const group = accepted.filter((_, i) => i % groups === g),
+        attempt = changes => {
+          const s = JSON.parse(text);
+          try {
+            for (const one of changes) change(s, one); // (one can take away the place of another)
+            playOn(s);
+          } catch (e) {
+            return e;
+          }
+        };
+      if (!attempt(group)) continue;
+      for (const [path, value] of group) {
+        const e = attempt([[path, value]]);
+        if (e)
+          assert.fail(
+            `${path.join('.')} = ${value === GONE ? 'gone' : JSON.stringify(value)} was accepted, then: ${e.message}`,
+          );
       }
-      played++;
-      try {
-        if (stored.match) finishMatch(stored);
-        assert.ok(K.validSave(roundTrip(stored)), 'the save after the whistle is refused');
-        if (!stored.finished) {
-          stored.pendingEvent = null;
-          K.match.start(stored);
-        }
-        assert.ok(K.validSave(roundTrip(stored)), 'the save after the next kickoff is refused');
-        K.bracket(stored);
-        K.reportCard(stored);
-      } catch (e) {
-        assert.fail(`${what} was accepted, then: ${e.message}`);
-      }
-      assert.deepEqual(Object.keys(Object.prototype), [], what);
     }
+    assert.deepEqual(Object.keys(Object.prototype), []);
   }
-  assert.ok(refused > 500 && played > 100, `${refused} refused, ${played} played on`);
+  assert.ok(
+    refused > sized(900, 5000) && played > sized(250, 1500),
+    `${refused} refused, ${played} played on`,
+  );
 });
 
 test('the three sports’ saves are never each other’s: relabelled, under another key or imported', () => {

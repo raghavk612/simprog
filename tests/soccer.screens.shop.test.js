@@ -14,12 +14,11 @@ import { trailHtml } from '../src/ui/views/journal.js';
 import { staffHtml } from '../src/ui/views/staff.js';
 import { boardHtml } from '../src/ui/views/prepBoard.js';
 import { scoutEdge } from '../src/sports/season.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 
-const root = new URL('..', import.meta.url).pathname,
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root),
+const soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball'),
   entry = sportById('soccer');
 const OWN = ['courtshoes', 'speedshoes', 'shootingsleeve'];
 
