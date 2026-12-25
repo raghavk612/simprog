@@ -397,11 +397,13 @@ const overtimeOk = ot =>
     [0, 1].includes(ot.turn) &&
     num(ot.line, 1, 99) &&
     typeof ot.done === 'boolean');
+// every play is a team's (Game day draws it by its side); a quarter's start or end is of none
 const eventOk = e =>
   obj(e) &&
   int(e.n, 0, MOST_EVENTS) &&
   obj(e.clock) &&
   typeof e.kind === 'string' &&
+  (SIDES.includes(e.side) || (e.side === null && e.kind === 'period')) &&
   obj(e.text) &&
   typeof e.text.key === 'string' &&
   obj(e.score) &&
