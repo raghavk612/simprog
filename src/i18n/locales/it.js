@@ -1230,6 +1230,7 @@ export default {
       'FORFAIT {{home}}–{{away}} contro {{opp}}. Solo {{n}} giocatori potevano giocare; ne servono {{need}} per iniziare.',
     kickoff: 'Calcio d’inizio contro {{opp}}.',
     resultTie: 'PAREGGIO {{home}}–{{away}} contro {{opp}}.',
+    scoutOpp: 'Studio dei video di {{opp}}: le letture tattiche sono migliorate.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',

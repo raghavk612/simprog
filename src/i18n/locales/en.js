@@ -1051,6 +1051,7 @@ export default {
       'FORFEIT {{home}}–{{away}} vs {{opp}}. Only {{n}} players could play; a team needs {{need}} to start.',
     kickoff: 'Kickoff vs {{opp}}.',
     resultTie: 'DRAW {{home}}–{{away}} vs {{opp}}.',
+    scoutOpp: 'Film study on {{opp}}: tactical reads improved.',
   },
   error: {
     title: 'The program could not load.',

@@ -34,6 +34,7 @@ import { LEADER_STATS } from '../src/ui/views/standings.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
 import { EVENTS, resolveEvent } from '../src/events.js';
+import { logText } from '../src/narrative.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -447,5 +448,30 @@ test('a walk-on signed from the inbox has the sport’s position and attributes 
     postgame,
     /resolveEvent\(state, i\);\s*adoptNewcomers\(state\);[^\n]*\n\s*save\(\);/,
     'the inbox adopts him as it closes',
+  );
+});
+
+// Film study in another sport: it has no opponent styles (its rail shows a rating), so its log says what was studied,
+// never "the opponent's preferred style". The entry stays a film session (k 'scout') for the Journal's plates.
+test('film study in a sport names the opponent studied, never a preferred style', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid);
+    s.scouted = false;
+    s.tokens = 1000;
+    E.scout(s);
+    const entry = s.log[0],
+      opp = s.schedule[s.week].opponent;
+    assert.equal(entry.k, 'scout');
+    assert.doesNotMatch(entry.text, /style/, entry.text);
+    assert.equal(logText(entry, s), `Film study on ${opp}: tactical reads improved.`);
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
+  }
+  const s = structuredClone(hoops.mid);
+  s.scouted = false;
+  s.tokens = 1000;
+  E.scout(s);
+  assert.equal(
+    logText(s.log[0], s),
+    'Film study revealed the opponent’s preferred style. Tactical reads improved.',
   );
 });

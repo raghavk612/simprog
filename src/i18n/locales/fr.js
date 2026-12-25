@@ -1239,6 +1239,7 @@ export default {
       'FORFAIT {{home}}–{{away}} contre {{opp}}. Seuls {{n}} joueurs pouvaient jouer ; il en faut {{need}} pour commencer.',
     kickoff: 'Coup d’envoi contre {{opp}}.',
     resultTie: 'MATCH NUL {{home}}–{{away}} contre {{opp}}.',
+    scoutOpp: 'Étude vidéo de {{opp}} : vos lectures tactiques se sont améliorées.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',

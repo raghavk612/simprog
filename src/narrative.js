@@ -77,6 +77,8 @@ export function logText(entry, s = null) {
     p.outcome = up(t(p.won ? 'log.win' : 'log.loss'));
     p.reason = t(p.scouted ? 'log.reasonWithScouting' : 'log.reason', p);
   }
+  // another sport's film study names its opponent (engine.js scout): it has no styles to reveal
+  if (entry.k === 'scout' && p.opp) return t('log.scoutOpp', p);
   return t(`log.${entry.k}`, p) + (entry.k === 'train' && p.perfect ? ` · ${t('log.perfectBonus')}` : '');
 }
 export const reasonText = result =>

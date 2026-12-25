@@ -1226,6 +1226,7 @@ export default {
       'INCOMPARECENCIA {{home}}–{{away}} contra {{opp}}. Solo {{n}} jugadores podían jugar; un equipo necesita {{need}} para empezar.',
     kickoff: 'Saque inicial contra {{opp}}.',
     resultTie: 'EMPATE {{home}}–{{away}} contra {{opp}}.',
+    scoutOpp: 'Estudio de vídeo de {{opp}}: mejoraron las lecturas tácticas.',
   },
   error: {
     title: 'No se pudo cargar el programa.',

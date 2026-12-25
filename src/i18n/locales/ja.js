@@ -1206,6 +1206,7 @@ export default {
       '没収試合 {{home}}–{{away}} 対 {{opp}}。出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要です。',
     kickoff: '{{opp}} 戦のキックオフ。',
     resultTie: '引き分け {{home}}–{{away}}、{{opp}} 戦。',
+    scoutOpp: '{{opp}}の映像分析：戦術面の読みが向上しました。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',

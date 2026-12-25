@@ -1137,6 +1137,7 @@ export default {
     forfeit: '弃权 {{home}}–{{away}}，对阵 {{opp}}。只有 {{n}} 名球员可以上场；开赛需要 {{need}} 人。',
     kickoff: '与 {{opp}} 的比赛开球。',
     resultTie: '平局 {{home}}–{{away}}，对阵 {{opp}}。',
+    scoutOpp: '研究了 {{opp}} 的比赛录像：战术判断得到提升。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
