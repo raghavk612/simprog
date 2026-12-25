@@ -12,6 +12,7 @@ import { ATTRS } from '../src/sports/soccer/players.js';
 import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { shotsOf, xgTimeline } from '../src/sports/soccer/report.js';
 import * as K from '../src/sports/soccer/season.js';
+import { playoffGames } from '../src/sports/season.js';
 import { nextGameOf } from '../src/sports/soccer/ui/adapters.js';
 import * as F from '../src/sports/football/season.js';
 import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
@@ -416,6 +417,38 @@ test('the league’s other schools draw each other too, and the table replays fr
   );
   assert.notEqual(leagueHistory(old).before, null);
   assert.ok(K.validSave(old));
+});
+
+// A published result's margin is in goals: at basketball's 0.3 a point a real 8–0 was worth 2.4 and every real
+// opponent sat between 70.5 and 74.4. A goal is worth a rating point, to the same cap of six; and a school with a
+// published result is drawn into the playoffs by it, not by the rating its name alone would give it.
+test('a published result rates a school on soccer’s scale, and a school is drawn by its results', () => {
+  const s = season('elite', 1),
+    real = s.schedule.filter(g => !g.generated),
+    rated = (opponent, us, them) =>
+      E.opponentRating(
+        s,
+        real.find(g => g.opponent === opponent && g.points === us && g.against === them),
+        0,
+      );
+  assert.equal(rated('Skyline', 0, 8), 78, 'eight goals down: the cap');
+  assert.equal(rated('Woodinville', 0, 5), 77);
+  assert.equal(rated('Bellevue', 0, 1), 73);
+  assert.equal(rated('Interlake', 1, 0), 71);
+  const results = name =>
+    real.filter(g => g.opponent === name && Number.isInteger(g.points) && Number.isInteger(g.against));
+  let interlake = 0;
+  for (let seed = 1; seed <= 40; seed++)
+    for (const row of playoffGames(real, seed, 'soccer')) {
+      const known = results(row.opponent);
+      if (known.length)
+        assert.equal(row.standing, Math.max(...known.map(g => E.opponentRating(s, g, 0))), row.opponent);
+      interlake += row.opponent === 'Interlake';
+    }
+  assert.ok(!interlake, 'Interlake, beaten 1–0, is no longer the field’s strongest by its name');
+  // football keeps the shared scale
+  const fb = read('./fixtures/football.json').levels.varsity.games;
+  assert.deepEqual(playoffGames(fb, 3, 'football'), playoffGames(fb, 3));
 });
 
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {

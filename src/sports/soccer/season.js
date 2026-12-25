@@ -16,27 +16,32 @@ import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.j
 import { shotsOf, xgTimeline } from './report.js';
 import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int, num } from './saveCheck.js';
 
+/* What a goal of a published result's margin is worth in a school's rating, and the most it moves it (engine.js
+   setSportRating, below): the real results spread the schools from about 66 to 78. */
+const RESULT_SCALE = { perPoint: 1, cap: 6 };
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
-   opponentRating), and practice lifts any squad to 92 to 95 by the playoffs, the way basketball's does. So by then the
-   levels are alike, and a level is hard by its league: how many weeks it plays under its opponents before practice
-   tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win,
-   while about a match in five is drawn. The C Team starts well over its opponents, the JV under them, the Varsity far
-   under. Over 300 seeded seasons a level, a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
-   reaches the playoffs in 95 / 67 / 49 % of them (C Team / JV / Varsity) and wins the title in 37 / 27 / 16 %, near
-   basketball's ladder (36 / 29 / 16); one who also hires, buys, studies film and uses the press room and the inbox
-   wins it in 59 / 51 / 49 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 300 seasons is good to about 3
-   points either way, and any change to the match engine or its tactics moves these. One playoff match in five goes to
-   overtime.
+   opponentRating) and the four of its playoffs 73 to 78; practice lifts any squad to 92 to 95 by the playoffs, the way
+   basketball's does. So by then the levels are alike, and a level is hard by its league: how many weeks it plays under
+   its opponents before practice tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js
+   seasonPlan) and a draw is no win, while about a match in five is drawn. The C Team starts well over its opponents,
+   the JV under them, the Varsity far under. Over 600 seeded seasons a level, a coach who practises sensibly
+   (tests/soccerSeason.test.js `prepare`) reaches the playoffs in 89 / 66 / 48 % of them (C Team / JV / Varsity) and
+   wins the title in 28 / 21 / 15 % (basketball's: 36 / 20 / 15); one who also hires, buys, studies film and uses the
+   press room and the inbox wins it in 53 / 46 / 42 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 600
+   seasons is good to about 2 points either way, and any change to the match engine, its tactics or the schools' ratings
+   moves these. One playoff match in five goes to overtime.
+   A higher start is no cure for a hard final: at 87 the C Team's titles rose to 35 %, but a coach who did nothing then
+   reached 78 % of the playoffs (66 at 84). Bigger steps between the levels break the ladder: at 1, 4 and 6 points of
+   `film` the coach who does everything won more titles at the Varsity than at the C Team.
    `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
    day of practice, which is worth more the further a squad has to go: at one point a match, as in football, a Varsity
    coach who studied film every week gave up most of his titles (18 % to 5). Titles over 300 seasons without film, with
    it every week, and with it for the stronger opponents and the playoffs only: 34 / 44 / 44 % (C Team, whose squad has
    little left to learn), 29 / 32 / 35 % (JV) and 17 / 11 / 31 % (Varsity; 16 % on Prep's suggested plan, which has film
-   in it every week). Bigger steps between the levels break the ladder: at 1, 4 and 6 points the coach who does
-   everything won more titles at the Varsity than at the C Team. */
+   in it every week); these were measured before the schools were rated by their goals. */
 export const LEVEL = {
   c: { rating: 84, film: 2, years: ['Freshman', 'Sophomore'] },
-  jv: { rating: 67, film: 3, years: ['Sophomore', 'Junior'] },
+  jv: { rating: 65, film: 3, years: ['Sophomore', 'Junior'] },
   varsity: { rating: 55, film: 4, years: ['Junior', 'Senior'] },
 };
 /* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
@@ -440,6 +445,11 @@ E.setSportRoster(SPEC.id, {
   minPlayers: RULES.onField,
   startMin: RULES.minPlayers,
 });
+/* A published result rates a school on soccer's own scale (engine.js opponentRating): a goal of margin is worth a
+   rating point, up to basketball's cap of six (a six-goal margin; a real 8–0 was worth 2.4 at basketball's 0.3 a
+   point), so the real results spread the league as widely as a name alone does. A school with a published result is
+   rated by it, not by its name. */
+E.setSportRating(SPEC.id, RESULT_SCALE);
 
 export const createGame = (data, name, difficulty, seed) =>
   S.createSeason(SPEC, data, name, difficulty, seed);

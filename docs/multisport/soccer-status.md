@@ -4,7 +4,7 @@ Branch `references/multi-sport-soccer`, built on `references/multi-sport` at 50e
 merged into `references/multi-sport` or `main`.
 
 **It holds four of the other session's branches too**, because both were fixing soccer at once: `multi-sport-fix-soccer`
-(7b1519e), `-fix-shared` (f7308cc), `-fix-i18n` (f04de6a) and `-fix-coverage` (9c51cb6). Every clash is settled, each
+(d6ef968), `-fix-shared` (f7308cc), `-fix-i18n` (f04de6a) and `-fix-coverage` (9c51cb6). Every clash is settled, each
 merge commit says how, and all their tests run here. `-fix-football`, `-fix-basketball`, `-fix-perf` and `-demo-merge` are
 not in it. Merged in this order after the four, this branch brings nothing twice.
 
@@ -12,7 +12,7 @@ not in it. Merged in this order after the four, this branch brings nothing twice
 
 `references/multi-sport` already held a whole soccer mode (engine, season, match page, coaching screens), so the second
 engine written for phase 1 was not used. This branch is a check of the shipped mode and the fixes that came out of it:
-every page used in Chrome, 2,000-match measurements, random seasons, damaged saves, seven languages proofread, and three
+every page used in Chrome, 2,000-match measurements, random seasons, damaged saves, seven languages proofread, and four
 independent reviews.
 
 ## Fixed, by what a player would notice
@@ -74,11 +74,15 @@ two to three minutes. One test asks for that long run whenever a number of the e
 rating points better wins 57.0%; fifteen below wins 12.3%. The contract asks for 1.1 to 1.9, 8 to 16, 18 to 32%, at least
 55%, and 10 to 25%.
 
-| Coach (300 seasons a level)         | Titles, C Team / JV / Varsity | Playoffs     |
+| Coach (600 seasons a level)         | Titles, C Team / JV / Varsity | Playoffs     |
 | ----------------------------------- | ----------------------------- | ------------ |
-| practises sensibly                  | 37 / 27 / 16%                 | 95 / 67 / 49 |
-| also hires, buys, scouts and speaks | 59 / 51 / 49%                 | 99 / 91 / 79 |
-| does nothing                        | 3 / 0 / 0%                    | 59 / 1 / 0   |
+| practises sensibly                  | 28 / 21 / 15%                 | 89 / 66 / 48 |
+| also hires, buys, scouts and speaks | 53 / 46 / 42%                 | 99 / 87 / 78 |
+| does nothing                        | 3 / 0 / 0%                    | 66 / 0 / 0   |
+
+Basketball's sensible coach wins 36 / 20 / 15%. These were measured again on 2026-12-25 after the other session's fix that
+rates a school by its real results in goals. With it the C Team became harder to win than the JV, so the JV now starts at
+65 (it was 67); the C Team stays at 84 and the Varsity at 55.
 
 ## Decided by the owner
 

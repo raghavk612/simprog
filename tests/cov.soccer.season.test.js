@@ -93,13 +93,22 @@ test('the awards and leaders of a season before any match: nobody is named', () 
 });
 
 test('the awards after some matches: the boot to the top scorer, the most improved, no glove without a clean sheet', () => {
-  // Arrange: a few matches played, one player grown
-  const s = season(17);
-  for (let i = 0; i < 3; i++) {
-    K.match.start(s);
-    SC.simToEnd(s.match.m);
-    K.match.finish(s);
+  // Arrange: a few matches played with a goal let in in each (the first seed that has them), one player grown
+  const played = seed => {
+    const s = season(seed);
+    for (let i = 0; i < 3; i++) {
+      K.match.start(s);
+      SC.simToEnd(s.match.m);
+      K.match.finish(s);
+    }
+    return s;
+  };
+  let s = null;
+  for (let seed = 1; seed <= 60 && !s; seed++) {
+    const tried = played(seed);
+    if (tried.results.every(r => r.away > 0) && tried.results.some(r => r.home > 0)) s = tried;
   }
+  assert.ok(s, 'a season with a goal let in in every match');
   const grower = s.players[3];
   grower.skill = (grower.skill0 ?? grower.skill) + 4;
   const most = key => Math.max(...s.players.map(p => p.stats?.[key] ?? 0)),
