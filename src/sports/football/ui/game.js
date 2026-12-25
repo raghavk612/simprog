@@ -11,7 +11,6 @@
 // with the way to the Journal. After the results dialog it is basketball's post-game flow (ui/postgame.js): the press
 // room, then maybe the inbox, over Home.
 import * as E from '../../../engine.js';
-import { YOU } from '../../../league.js';
 import { play } from '../../../audio.js';
 import { t, up, localeTag, formatDate, translateError } from '../../../i18n/index.js';
 import { getA11y } from '../../../settings.js';
@@ -25,7 +24,7 @@ import { app, modal } from '../../../ui/page.js';
 import { render, goByHand } from '../../../ui/shell.js';
 import { show, confirmDialog } from '../../../ui/dialogs.js';
 import { notify } from '../../../ui/toast.js';
-import { nextStepLabel } from '../../../ui/nav.js';
+import { lastGame, seasonOver } from '../../../ui/sportGameDay.js';
 import { skipWords } from '../../../ui/views/tipoff.js';
 import { result } from '../../../ui/screens/results.js';
 import { postGame } from '../../../ui/postgame.js';
@@ -47,22 +46,6 @@ function notice(s) {
   const short = s.finished ? null : shortRoster(s, SPEC);
   return short ? t('sportSeason.game.short', { n: short.eligible, need: short.need }) : '';
 }
-function last(s) {
-  const g = s.lastGame;
-  if (!g) return null;
-  const text = g.forfeit
-    ? t('sportSeason.game.forfeited', { opp: g.opp })
-    : t('sportSeason.game.final', { team: YOU, us: g.score.us, opp: g.opp, them: g.score.them });
-  return { label: t('sportSeason.game.last'), text, results: !g.forfeit && !!g.report };
-}
-const over = s =>
-  s.finished
-    ? {
-        title: t('sportSeason.game.over'),
-        record: t('sportSeason.game.record', { wins: s.wins, losses: s.losses }),
-        next: nextStepLabel(s),
-      }
-    : null;
 // Kicking off would leave something undone for good (unused prep days, the press room and its fans, an open break):
 // ask first, as basketball's Tip off does. "Back to prep" opens Prep while a prep day is left.
 async function confirmKickoff(s) {
@@ -115,8 +98,8 @@ const host = {
   setPlan: setPlanOf,
   blocked,
   notice,
-  last,
-  over,
+  last: lastGame,
+  over: seasonOver,
   confirmKickoff,
   forfeited,
   resultClosed,

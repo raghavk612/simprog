@@ -29,6 +29,7 @@ import { tickerModel } from '../src/ui/views/ticker.js';
 import { scoreValues } from '../src/ui/navMotion.js';
 import { recordText, recordParams } from '../src/ui/record.js';
 import { recordOf } from '../src/sports/screens.js';
+import { lastGame, seasonOver } from '../src/ui/sportGameDay.js';
 import { t } from '../src/i18n/index.js';
 import { logText } from '../src/narrative.js';
 import { matchRating } from '../src/sports/season.js';
@@ -517,4 +518,22 @@ test('the ticker names another sport’s leader in its own stat, never basketbal
   const fresh = headlines(buildSportSaves(root, 'soccer').new);
   assert.equal(fresh.leader, undefined, 'nobody leads before a game is played');
   assert.match(headlines(hoops.mid).scorer, /^Top scorer: .+, 25\.0 PPG$/, 'basketball’s, as it was');
+});
+
+// Another sport's Game day around its games (football's and soccer's hosts): the last game in a line, and once the
+// season is over its record and the one way on, the Journal, so the page is never a dead end.
+test('Game day after the season: the last game and the season over, for football and soccer alike', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.finished, soccer.finished]) {
+    const over = seasonOver(save),
+      last = lastGame(save),
+      g = save.lastGame;
+    assert.equal(over.title, 'The season is over.');
+    assert.equal(over.next, 'Open the season journal');
+    assert.match(over.record, /^Record \d+–\d+/);
+    assert.equal(last.label, 'Last game');
+    assert.equal(last.text, `Final: Lake Washington ${g.score.us}, ${g.opp} ${g.score.them}`);
+  }
+  assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
+  assert.equal(lastGame(soccer.new), null, 'no last game before the first');
 });

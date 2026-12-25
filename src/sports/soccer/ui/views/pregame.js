@@ -64,12 +64,28 @@ function elevenHtml(c, eleven) {
     ${out.map(p => `<p class="fbg-hint scp-out">${esc(ui(c, 'pre.outOf', { name: p.name, pos: posName(c, p.pos), role: posName(c, p.role) }))}</p>`).join('')}`;
 }
 
+// The season is over: its record, the last match in a line, and the one way on, the Journal (the report card).
+const overHtml = (c, over, last) => html`
+  <section class="fbg fbp scp" data-scg="pregame">
+    <header class="fbp-head">
+      <span class="fbg-eyebrow">${esc(c.up(c.t('nav.game')))}</span>
+      <h1 tabindex="-1">${esc(over.title)}</h1>
+      <p class="fbp-meta">${esc(over.record)}</p>
+    </header>
+    ${last ? `<p class="fbp-last"><span class="fbg-eyebrow">${esc(last.label)}</span> ${esc(last.text)}</p>` : ''}
+    <div class="fbp-go page-action">
+      <button type="button" class="primary wide" data-view="season">${esc(over.next)}</button>
+    </div>
+  </section>`;
+
 /**
  * `game`: { kangs: { name, short, record }, opp: { name, short, record }, home (the Kangs are at home), when, venue,
  * type }, or null when no match is scheduled. `plan`: the standing tactics. `eleven`: adapters.js elevenOf (null when
- * too few can play). `blocked`: a line saying why the match cannot start yet, or ''.
+ * too few can play). `blocked`: a line saying why the match cannot start yet, or ''. `over`: { title, record, next }
+ * once the season is over (with no match), else null; `last`: { label, text } the last match, or null.
  */
-export function pregameHtml(c, { game, plan, eleven, blocked = '' }) {
+export function pregameHtml(c, { game, plan, eleven, blocked = '', last = null, over = null }) {
+  if (!game && over) return overHtml(c, over, last);
   if (!game)
     return html`
       <section class="fbg fbp scp" data-scg="pregame">

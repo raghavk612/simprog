@@ -586,6 +586,8 @@ export function createSoccerGame(host) {
         plan: host.plan(s),
         eleven: host.eleven(s),
         blocked: host.blocked?.(s) ?? '',
+        last: host.last?.(s) ?? null,
+        over: host.over?.(s) ?? null,
       });
     }
     const c = context(),
