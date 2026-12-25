@@ -24,10 +24,16 @@
   background: var(--page);
   overflow: hidden;
 }
+/* The dialog's content is a query box (live.css .post-board says why): 16px type of its own, so its breakpoints in em
+   (below) keep their px at any text size and any Safari zoom; the profile takes back the page's type size. */
 #modal.full > .modal-content {
   container: pf / inline-size;
   height: 100%;
   padding: 0;
+  font-size: 16px;
+}
+:where(#modal.full > .modal-content) > * {
+  font-size: 1rem;
 }
 #modal.full > .close {
   top: 8px;
@@ -649,7 +655,7 @@
 }
 
 /* ---- Wider: the cards pair up; wider still, the hero stands on the left and the details scroll beside it ---- */
-@container pf (min-width: 700px) {
+@container pf (min-width: 43.75em) {
   .pf-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -658,7 +664,7 @@
     grid-column: 1 / -1;
   }
 }
-@container pf (min-width: 960px) {
+@container pf (min-width: 60em) {
   .pf-stage {
     overflow: hidden;
   }
@@ -696,7 +702,7 @@
     overscroll-behavior: contain;
   }
 }
-@container pf (min-width: 1200px) {
+@container pf (min-width: 75em) {
   .pf-body {
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); /* the hexagon wants the wider half */
   }

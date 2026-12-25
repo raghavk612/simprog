@@ -66,8 +66,11 @@
   --pc-rim: var(--frame-legend);
 }
 /* The rim holds the card's drop shadow (and the picked card's glow), so it is never clipped itself: its metal is its
-   slanted ::before plate, the tier's colour with a white glint across its corner, and the face is clipped on its own. */
+   slanted ::before plate, the tier's colour with a white glint across its corner, and the face is clipped on its own.
+   It is also the container the card's width is asked of (below): as wide as the card, but sized by its insets rather
+   than a width of its own, which Safari at a page zoom other than 100% compares with an em threshold correctly. */
 .pc-rim {
+  container: pc-rim / inline-size;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -851,7 +854,12 @@
    or a card narrowed below the small card's 12.77) there is no room for the strip under the overall, and the card has
    none. Narrower than 8.5 lines: the plate drops the first name (the last name carries the card) and the portrait
    shrinks, so the plate clears the overall's column and the head stays on the card; and an ineligible player's tag
-   heads the plate in its flow, in place of the archetype chip, so the plate keeps about its height. */
+   heads the plate in its flow, in place of the archetype chip, so the plate keeps about its height.
+   The width is asked of the rim (pc-rim), not of the card: Safari at a page zoom other than 100% compares an em width
+   threshold with zoom counted twice on a box given a width of its own, as the card is (--pc-w), and the rim's width
+   comes from its insets. The heights are the card's own: they follow its aspect-ratio, which Safari measures right, on
+   every card but the phone's bench card (roster.compact.css), whose fixed 6.4 lines lie below both thresholds at any
+   zoom over 50%. */
 @container pc (max-height: 14em) {
   .pc-open {
     top: 4cqh;
@@ -871,7 +879,7 @@
     display: none;
   }
 }
-@container pc (max-width: 8.5em) {
+@container pc-rim (max-width: 8.5em) {
   .pc-first {
     display: none;
   }

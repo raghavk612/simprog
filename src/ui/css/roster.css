@@ -219,6 +219,12 @@
   position: relative;
   isolation: isolate;
   color: var(--art-ink);
+  /* a query box (live.css .post-board says why): 16px type of its own, so the 1120px breakpoint (70em) holds at any
+     text size and any Safari zoom; what is on it takes back the page's type size */
+  font-size: 16px;
+}
+:where(.ct-court) > * {
+  font-size: 1rem;
 }
 /* The slant's run at each end: slight on the narrow court, whose cards reach its edges, and the approved 40px on the
    wide one (it still sets how far in the court's words stand). It is set on the court's parts, since a container's own
@@ -377,7 +383,7 @@
 }
 /* Wide enough for five big cards at the text size 1 (5 × 196, the gaps and the slanted ends): the arc, and no dots.
    Larger text widens the cards past it, and the row then scrolls as the narrow one does. */
-@container ct-court (min-width: 1120px) {
+@container ct-court (min-width: 70em) {
   .ct-court::before,
   .ct-court > * {
     --ct-s: 40px;
@@ -445,7 +451,7 @@
 .ct-locked .pc {
   touch-action: manipulation;
 }
-@container ct-court (min-width: 1120px) {
+@container ct-court (min-width: 70em) {
   .ct:not(.ct-locked) .ct-spot .pc {
     touch-action: pan-y pinch-zoom;
   }

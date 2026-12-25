@@ -16,7 +16,9 @@
    A broadcast slab (game.css .gp-slab) and a size container, so its sides stack on a narrow slab and sit in a row on a
    wide one. The drawing is a square behind a scrim, and each team has a flat slanted plate over it at the slab's own
    angle. The page's heading is in it for screen readers; the big names and "VS" repeat it for the eye, and a long
-   name ends in an ellipsis. */
+   name ends in an ellipsis.
+   The slab is a query box (live.css .post-board says why): 16px type of its own, so its breakpoint in em (720px is
+   45em) keeps its px at any text size and any Safari zoom; what is in it takes back the page's type size. */
 .gd-mu {
   --h: calc(150px * var(--ts, 1) * var(--ls, 1));
   --kl: 0; /* as wide as the page: straight at both sides, the slant only between the two teams */
@@ -28,6 +30,10 @@
   gap: 10px 8px;
   padding-block: 14px 10px;
   color: var(--art-ink);
+  font-size: 16px;
+}
+:where(.gd-mu) > * {
+  font-size: 1rem;
 }
 .gd-mu::before {
   background: var(--art-plate);
@@ -215,7 +221,7 @@
 .gd-info > i {
   font-style: normal;
 }
-@container gd-mu (min-width: 720px) {
+@container gd-mu (min-width: 45em) {
   .gd-team {
     flex-direction: row;
     gap: 20px;

@@ -95,6 +95,10 @@
 /* ---- The hero plate: the coached team's next game, or its last result ---- */
 .dk-hero {
   container-type: inline-size;
+  font-size: 16px; /* a query box (live.css .post-board says why): its 620px breakpoint is 38.75em at any zoom */
+}
+:where(.dk-hero, .dk-season) > * {
+  font-size: 1rem;
 }
 .dk-match {
   display: grid;
@@ -154,7 +158,7 @@
 :is(.dk-hero-score, .dk-score) > b {
   font-weight: 800;
 }
-@container (max-width: 620px) {
+@container (max-width: 38.75em) {
   .dk-match {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -273,6 +277,7 @@
 /* ---- The season: Upcoming, then Final; a row a game ---- */
 .dk-season {
   container-type: inline-size;
+  font-size: 16px; /* a query box like the hero: its 470px breakpoint is 29.375em */
 }
 .dk-group {
   display: flex;
@@ -376,7 +381,7 @@
   color: var(--sec-team-ink);
 }
 /* a narrow list: the date goes over the opponent, so the name keeps the row's width */
-@container (max-width: 470px) {
+@container (max-width: 29.375em) {
   .dk-game {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
