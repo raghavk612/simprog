@@ -18,6 +18,7 @@ import { sportPickerHtml } from './views/sportPicker.js';
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const sportName = id => t(sportById(id).labelKey);
+const TYPED = ['#coach', '#code']; // the start form's text fields
 
 /** The sport's published data (public/<dataUrl>); a missing or broken file rejects, as basketball's always has. */
 export function loadSportData(id) {
@@ -61,11 +62,14 @@ export async function pickSport(el) {
     return;
   }
   play('confirm');
+  // the start form's typed fields live only in the page (its team is landing.js's own): carried over the redraw
+  const typed = TYPED.map(sel => [sel, $(sel)?.value ?? '']);
   switchSport(id);
   setData(fresh);
   clearPreviews();
   modal.close();
   render();
+  for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;
   $('#sport-switch')?.focus({ preventScroll: true });
   notify(t('sport.switched', { sport: sportName(id) }), { type: 'success', title: t('sport.title') });
 }

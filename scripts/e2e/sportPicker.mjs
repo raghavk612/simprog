@@ -566,4 +566,42 @@ export const scenarios = [
       h.check(!(await pause()), 'nor its pause plate');
     },
   },
+  {
+    // The start form's typed fields live only in the page, and picking a sport redraws the title: what was typed (the
+    // coach's name, the team, a season code) is still there after the switch, with the form still open.
+    name: 'sportPicker: switching sport with the start form open keeps the coach name, team and code typed',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.fill('#app #coach', 'Kim');
+      await page.click('#app #start-form .tt-opt:has(input[value="elite"])');
+      await page.click('#app #start-form .code-toggle summary');
+      await page.fill('#app #code', 'KANGS42');
+      const form = () =>
+        page.evaluate(() => ({
+          open: !document.querySelector('#start-sheet')?.hidden,
+          coach: document.querySelector('#coach')?.value,
+          code: document.querySelector('#code')?.value,
+          team: document.querySelector('#start-form input[name="difficulty"]:checked')?.value,
+        }));
+      const before = await form();
+      h.check(
+        before.coach === 'Kim' && before.team === 'elite',
+        `the form is filled in (${JSON.stringify(before)})`,
+      );
+      for (const sport of ['football', 'basketball']) {
+        h.check(await openPicker(page), `the dialog opens over the form (${sport})`);
+        await pressCard(page, sport);
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+        h.check(new RegExp(sport, 'i').test(await tag(page)), `the title names ${sport}`);
+        const after = await form();
+        h.check(after.open, `${sport}: the form stays open`);
+        h.check(after.coach === 'Kim', `${sport}: the coach name is kept (${after.coach})`);
+        h.check(after.team === 'elite', `${sport}: the team is kept (${after.team})`);
+        h.check(after.code === 'KANGS42', `${sport}: the season code is kept (${after.code})`);
+      }
+    },
+  },
 ];
