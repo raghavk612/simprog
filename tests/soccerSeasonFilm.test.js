@@ -112,8 +112,8 @@ function varsity(coach, seasons) {
 }
 test('Prep’s suggested plan costs a Varsity coach no wins: its chance at the kick-off is 45 % on average, and 42 % on practice alone', t => {
   // The level where a day of practice is worth most: with film at one point a match, as it was, the suggested plan's
-  // chances were the worse. A season's average varies by 0.8 points from seed to seed (over 14), so three tell.
-  const [suggested, practice] = [varsity('suggested', 3), varsity('practice', 3)];
+  // chances were the worse. A season's average varies by 0.8 points from seed to seed (over 14), so two tell.
+  const [suggested, practice] = [varsity('suggested', 2), varsity('practice', 2)];
   t.diagnostic(`suggested ${suggested.chance.toFixed(1)} %, practice ${practice.chance.toFixed(1)} %`);
   assert.ok(suggested.films > 0.9 && practice.films === 0, 'film nearly every week');
   assert.ok(

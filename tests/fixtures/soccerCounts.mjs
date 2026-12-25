@@ -1,7 +1,8 @@
 // What thousands of soccer matches add up to, for tests/soccer.realism.test.js: each count plays the match of a seed (or
 // the end of one) and adds what it saw to a plain object of numbers. The matches are shared out between this thread and
 // a second one, so a run of the file uses two cores: `node --test` gives a machine of two cores one file at a time.
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { once } from 'node:events';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { random } from '../../src/engine.js';
 import * as S from '../../src/sports/soccer/engine.js';
@@ -24,14 +25,14 @@ function merge(into, from) {
   return into;
 }
 /* What a result is worth to the home team, a draw being half a win. */
-const taken = winner => (winner === 'home' ? 1 : winner === null ? 0.5 : 0);
+const pointsOf = winner => (winner === 'home' ? 1 : winner === null ? 0.5 : 0);
 /* Is the win probability honest? Every 8th event's number against the result, by tenths of the scale. */
 function wpAgainst(sum, m, winner) {
   for (let i = 0; i < m.events.length; i += 8) {
     const { wp } = m.events[i],
       tenth = Math.min(9, Math.floor(wp * 10));
     add(sum, 1, 'wp', tenth, 'count');
-    add(sum, taken(winner), 'wp', tenth, 'won');
+    add(sum, pointsOf(winner), 'wp', tenth, 'won');
     add(sum, wp, 'wp', tenth, 'said');
   }
 }
@@ -163,17 +164,29 @@ const COUNTS = {
   },
 };
 
-/* Every other seed of `from` to `to`, from `from`. */
-function countAll({ what, from, to, options }) {
-  const sum = {};
-  for (let seed = from; seed <= to; seed += 2) COUNTS[what](sum, seed, options);
-  return sum;
+/* The seeds 1 to `matches` in handfuls, each taken by whichever thread is free: `next` is where the two stand. */
+const HANDFUL = 8;
+function countShare({ what, matches, options, next }) {
+  const sum = {},
+    taken = new Int32Array(next);
+  for (;;) {
+    const from = Atomics.add(taken, 0, HANDFUL);
+    if (from >= matches) return sum;
+    for (let seed = from + 1; seed <= Math.min(matches, from + HANDFUL); seed++)
+      COUNTS[what](sum, seed, options);
+  }
 }
+let other; // the second thread: started by the first count, kept warm for the next, and no reason to stay for the process
 /** Adds up a count (`what`: a name of COUNTS) over the seeds 1 to `matches`. */
 export async function count(what, matches, options = {}) {
-  const job = { what, to: matches, options },
-    other = new Worker(fileURLToPath(import.meta.url), { workerData: { ...job, from: 2 } }),
-    theirs = new Promise((resolve, reject) => other.once('message', resolve).once('error', reject));
-  return merge(countAll({ ...job, from: 1 }), await theirs);
+  other ??= new Worker(fileURLToPath(import.meta.url));
+  other.ref();
+  const job = { what, matches, options, next: new SharedArrayBuffer(4) },
+    reply = once(other, 'message'); // (or its error)
+  other.postMessage(job);
+  const ours = countShare(job),
+    [theirs] = await reply;
+  other.unref();
+  return merge(ours, theirs);
 }
-if (!isMainThread) parentPort.postMessage(countAll(workerData));
+if (!isMainThread) parentPort.on('message', job => parentPort.postMessage(countShare(job)));

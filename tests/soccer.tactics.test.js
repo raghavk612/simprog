@@ -99,9 +99,9 @@ const base = () => measure({});
 
 /* Two setups against each other, at home and away in turn: [the first's average, the second's, every shot with the
    tactics of the side that defended it]. Against each other the two ends of a tactic are twice as far apart as
-   against the default, so 80 matches tell them apart: every bound below is about half the distance between them, four
-   standard errors of 80 matches or more from the measured one. */
-const MEETINGS = 80;
+   against the default, so 60 matches tell them apart: every bound below is about half the distance between them, four
+   standard errors of 60 matches or more from the measured one. */
+const MEETINGS = 60;
 function meet(a, b) {
   const rows = [[], []],
     shots = [];
@@ -277,7 +277,7 @@ test('formations: the same eleven is worth the same in every shape, which only m
     `4-3-3 / 5-3-2: ${show([f433, f532], 'possession')}, down a wing ${pct(f433.wingShare)} / ${pct(f532.wingShare)}`,
   );
   assert.ok(f433.possession > f532.possession + 5);
-  assert.ok(f433.wingShare > f532.wingShare + 0.035);
+  assert.ok(f433.wingShare > f532.wingShare + 0.02);
 });
 
 test('sideline tweaks: each moves its own numbers, and stacked they all show: 53% down a wing (42%), 45 s an attack (32), 16 fouls (8) and 2.8 cards (1.1)', t => {

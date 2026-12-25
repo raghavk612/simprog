@@ -356,7 +356,7 @@ test('the squad: the eleven in its slots and the bench, with the legs each has l
   assert.deepEqual(waiting.pending, [{ out: striker.id, into: picked.bench[0].id }]);
   assert.equal(waiting.on.find(p => p.id === striker.id).leaving, true);
   assert.equal(waiting.bench.find(p => p.id === picked.bench[0].id).state, 'coming');
-  SC.simTo(m, (_, e) => e.kind === 'sub' && e.side === 'home');
+  SC.simTo(m, (_, e) => e.kind === 'sub' && e.side === 'home' && !e.forced);
   const after = squadModel(m, 'home');
   assert.ok(after.on.some(p => p.id === picked.bench[0].id) && after.bench.some(p => p.id === striker.id));
   assert.deepEqual(after.pending, []);

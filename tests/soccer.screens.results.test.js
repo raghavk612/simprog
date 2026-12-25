@@ -101,7 +101,7 @@ test('football’s past games and basketball’s tiles are as they were', () => 
   const r = football.mid.results.find(x => x.keyMoments?.length);
   assert.doesNotMatch(dialog(r, sportById('football'), football.mid), /sr-min|sr-after/);
   assert.equal(
-    gameTiles(hoops.finished).tiles.some(x => 'kicks' in x),
+    gameTiles(hoops.eight).tiles.some(x => 'kicks' in x),
     false,
   );
   assert.equal(
@@ -180,7 +180,7 @@ test('the headlines call a draw a draw, never a loss, and count the top scorer�
 });
 
 test('basketball’s and football’s headlines are as they were', () => {
-  const ppg = tickerModel(hoops.finished).items.find(x => x.id === 'scorer').text;
+  const ppg = tickerModel(hoops.eight).items.find(x => x.id === 'scorer').text;
   assert.match(ppg, /PPG$/);
   const tied = structuredClone(football.mid);
   Object.assign(tied.results.at(-1), { home: 14, away: 14, won: false, tied: true });

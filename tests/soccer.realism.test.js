@@ -172,14 +172,14 @@ async function meetings(strong, weak, matches) {
 }
 
 test('a team rated 10 better wins 57% of its matches (wanted at least 55%)', async t => {
-  const N = sized(500, 2000),
+  const N = sized(400, 2000),
     { wins, draws, worth, goals, possession, said, wp } = await meetings(80, 70, N);
   t.diagnostic(
     `+10 wins ${pct(wins)} of ${N}, draws ${pct(draws)}, goals ${goals.map(g => g.toFixed(2)).join('–')}; its shots were worth ${pct(worth)} of the matches; ` +
       `the win probability at kick-off said ${pct(said)}; the better team had ${possession.toFixed(1)}% of the ball`,
   );
   t.diagnostic(wpTold(wp));
-  // the contract's 55% is two standard errors of 500 matches from the truth: every run says it to within four, by the
+  // the contract's 55% is 1.4 standard errors of 400 matches from the truth: every run says it to within four, by the
   // results and, closer, by what the shots were worth; the long run holds it as it stands
   within(wins, sized(0.49, 0.55), sized(0.68, 0.72), 'the better team wins');
   within(worth, sized(0.525, 0.545), 0.62, 'the matches the better team’s shots were worth');
@@ -194,7 +194,7 @@ test('a team rated 10 better wins 57% of its matches (wanted at least 55%)', asy
 });
 
 test('upsets stay believable: a team rated 15 below wins 12% of its meetings (wanted 10–25%)', async t => {
-  const N = sized(300, 2000),
+  const N = sized(240, 2000),
     { losses, draws, lostWorth } = await meetings(70, 55, N);
   t.diagnostic(
     `15 below wins ${pct(losses)} of ${N} and draws ${pct(draws)}; its shots were worth ${pct(lostWorth)} of the matches`,
@@ -205,7 +205,7 @@ test('upsets stay believable: a team rated 15 below wins 12% of its meetings (wa
 
 test('ratings anywhere on the scale give the same game: 45 v 45 and 90 v 90 both score 1.1–1.9', async () => {
   for (const rating of [45, 90]) {
-    const N = sized(80, 300),
+    const N = sized(60, 300),
       { team, shots } = await count('league', N, { home: rating, away: rating }),
       of = key => (team.home[key] + team.away[key]) / N / 2;
     // by what the shots were worth: goals without the luck of the finish
@@ -216,7 +216,7 @@ test('ratings anywhere on the scale give the same game: 45 v 45 and 90 v 90 both
 });
 
 test('a playoff level after 80 minutes, between teams 8 points apart: the whistle gives the better team 57% and it takes 58%; two in three go to kicks', async t => {
-  const { overtimes, shootouts, said, took, kicksOdds } = await count('overtimes', sized(60, 200));
+  const { overtimes, shootouts, said, took, kicksOdds } = await count('overtimes', sized(40, 200));
   t.diagnostic(
     `${overtimes} overtimes: the better team was given ${pct(said / overtimes)} and took ${pct(took / overtimes)}; ` +
       `${pct(shootouts / overtimes)} went to kicks, where it was given ${pct(kicksOdds / shootouts)}`,

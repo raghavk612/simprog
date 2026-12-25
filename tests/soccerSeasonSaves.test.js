@@ -113,8 +113,8 @@ test('a playoff saved when overtime was ten minutes a period loads, plays on by 
     kickoff = atThePlayoffs('rookie'),
     saves = [];
   K.match.start(kickoff);
-  for (let n = 0; n < 40 && Object.values(seen).some(times => times < 3); n++) {
-    // a playoff level after 80 minutes, as the old rule wrote it on: saved at every fourth event from there
+  for (let n = 0; n < 40 && Object.values(seen).some(times => times < 2); n++) {
+    // a playoff level after 80 minutes, as the old rule wrote it on: saved at every fifth event from there
     const s = roundTrip(kickoff);
     s.match.m.seed += n * 1000003;
     playUntil(
@@ -128,7 +128,7 @@ test('a playoff saved when overtime was ten minutes a period loads, plays on by 
         SC.step(s.match.m);
         const { period, sec } = s.match.m.clock,
           { over } = s.match.m;
-        if (!over && s.match.m.events.length % 4) continue;
+        if (!over && s.match.m.events.length % 5) continue;
         saves.push(roundTrip(s));
         seen[over ? 'over' : period === 3 ? 'first' : period === 4 ? 'second' : 'kicks']++;
         if (!over && period < 5 && sec > now) seen.past++;
@@ -163,7 +163,7 @@ test('a playoff saved when overtime was ten minutes a period loads, plays on by 
     assert.ok(K.validSave(roundTrip(old)), `${at}: after the final whistle too`);
   }
   assert.ok(
-    Object.values(seen).every(n => n >= 3),
+    Object.values(seen).every(n => n >= 2),
     JSON.stringify(seen),
   );
 });

@@ -65,6 +65,11 @@ const basketball = {
       return mid.wins === 1 && { pre, mid };
     }),
   finished: () => buildSaves(root).finished,
+  // (not one of the scripts' own: enough of a season for its table, its tiles and its inbox, for a quarter of the time)
+  eight(saves) {
+    const s = structuredClone(saves.pre);
+    return E.playTo(s, 8);
+  },
 };
 export function lazySaves(id) {
   const saves = {};

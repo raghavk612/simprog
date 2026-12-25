@@ -203,7 +203,7 @@ for (const [n, difficulty] of DIFFICULTIES.entries())
           );
           V.resolveEvent(s, pick(open, d));
         }
-        s = reload(s, `${where}, after`);
+        if (LONG) s = reload(s, `${where}, after`); // (every run reloads it once the coach has had his week)
       }
       assert.throws(() => K.match.start(s), /season is complete/);
       const next = season(difficulty, seed + 1);

@@ -104,7 +104,7 @@ const WAS = {
   },
 };
 test('basketball’s and football’s inbox is unchanged, byte for byte', () => {
-  const saves = [hoops.finished, football.mid, football.finished], // (basketball's mid has one game: no event yet)
+  const saves = [hoops.eight, football.mid, football.finished], // (basketball's mid has one game: no event yet)
     now = saves.map(s => JSON.stringify(rolls(s))),
     kept = V.EVENTS.map(e => ({ ...e }));
   try {

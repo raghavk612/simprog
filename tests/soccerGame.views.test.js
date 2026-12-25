@@ -385,8 +385,11 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.match(all, /class="num scg-mark">\d\.\d</);
   assert.match(clean(ratingsHtml(c, boxScore(SC.result(match(3).m).stats), 'home')), /Nobody has played yet/);
   // the bench: pick, then bring
-  const live = match(5).m;
-  SC.simTo(live, x => x.clock.period === 2);
+  // half-time of a match in which nobody at home was sent off or sat out for a card
+  let live,
+    seed = 5;
+  do SC.simTo((live = match(seed++).m), x => x.clock.period === 2);
+  while (live.events.some(e => e.kind === 'card' && e.side === 'home'));
   const squad = squadModel(live, 'home'),
     plain = clean(squadHtml(c, squad));
   assert.equal(count(plain, 'data-sc="pick"'), 11);
