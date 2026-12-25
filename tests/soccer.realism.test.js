@@ -171,7 +171,7 @@ async function meetings(strong, weak, matches) {
   };
 }
 
-test('a team rated 10 better wins 58% of its matches (wanted at least 55%)', async t => {
+test('a team rated 10 better wins 57% of its matches (wanted at least 55%)', async t => {
   const N = sized(500, 2000),
     { wins, draws, worth, goals, possession, said, wp } = await meetings(80, 70, N);
   t.diagnostic(

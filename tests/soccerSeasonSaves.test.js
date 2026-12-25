@@ -28,7 +28,7 @@ test('a schedule and a league table that do not name the same schools, or a posi
     'an own row named __proto__': s => {
       s.schedule[0].opponent = '__proto__';
       s.standings = JSON.parse(
-        JSON.stringify(s.standings).replace('{', '{"__proto__":{"name":"x","w":0,"l":0},'),
+        JSON.stringify(s.standings).replace('{', '{"__proto__":{"name":"__proto__","w":0,"l":0},'),
       );
     },
     'the Kangs against themselves': s => (s.schedule[0].opponent = YOU),
@@ -137,11 +137,19 @@ test('a playoff saved when overtime was ten minutes a period loads, plays on by 
       SC.RULES.overtime.periodSec = now;
     }
   }
+  // and one with a penalty still to take, past where the period ends now: the time does not run backwards for it
+  const late = saves.find(({ match: { m } }) => !m.over && m.clock.period < 5 && m.clock.sec > now);
+  saves.push(roundTrip(late));
+  Object.assign(saves.at(-1).match.m, {
+    ...{ next: { side: 'home', kind: 'penalty' }, dead: false, booking: null, forced: null },
+  });
   for (const [n, old] of saves.entries()) {
     const { m } = old.match,
       { period, sec } = m.clock,
       at = `save ${n}, period ${period}, ${sec} s`;
     assert.ok(K.validSave(old), `${at}: not refused`);
+    const next = SC.step(m);
+    assert.ok(!next || next.clock.period > period || next.clock.sec >= sec, `${at}: the clock goes on`);
     SC.simToEnd(m);
     assert.ok(SC.result(m).winner, `${at}: somebody goes through`);
     for (const side of ['home', 'away'])

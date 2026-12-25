@@ -1719,7 +1719,7 @@ test('a new formation in the match: the same eleven, each where he fits best', (
   assert.ok(m.over);
 });
 
-test('fit in a match: with the keeper up front and a striker in goal, a team’s shots are worth 0.9 goals for 1.4 and its opponent’s 3.7 for 1.7', t => {
+test('fit in a match: with the keeper up front and a striker in goal, a team’s shots are worth 0.9 goals for 1.4 and its opponent’s 3.5 for 1.7', t => {
   const N = sized(40, 300),
     sum = { normal: [0, 0], swapped: [0, 0], shots: 0, low: 0 };
   for (let seed = 1; seed <= N; seed++)
