@@ -2,8 +2,8 @@
 // measured (in its name: the values on the day it was written; in its messages: the values now).
 //
 // Every run plays the 2,000 matches between equal teams the engine's contract asks for, once, and every question about
-// an ordinary match reads the same 2,000 (tests/fixtures/soccerCounts.mjs counts them). Other pairings get as many as
-// their question needs: every bound here is four standard errors of its sample or more from the measured value, unless
+// an ordinary match reads the same 2,000 (tests/fixtures/soccerCounts.mjs counts them); the contract's other two
+// pairings, ten better and fifteen worse, get 2,000 too and its own limits. The rest get as many as their question needs: every bound here is four standard errors of its sample or more from the measured value, unless
 // a test says otherwise. The long run (KANGS_LONG=1) has the full samples and the narrow bounds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -172,34 +172,33 @@ async function meetings(strong, weak, matches) {
 }
 
 test('a team rated 10 better wins 57% of its matches (wanted at least 55%)', async t => {
-  const N = sized(400, 2000),
+  const N = 2000,
     { wins, draws, worth, goals, possession, said, wp } = await meetings(80, 70, N);
   t.diagnostic(
     `+10 wins ${pct(wins)} of ${N}, draws ${pct(draws)}, goals ${goals.map(g => g.toFixed(2)).join('–')}; its shots were worth ${pct(worth)} of the matches; ` +
       `the win probability at kick-off said ${pct(said)}; the better team had ${possession.toFixed(1)}% of the ball`,
   );
   t.diagnostic(wpTold(wp));
-  // the contract's 55% is 1.4 standard errors of 400 matches from the truth: every run says it to within four, by the
-  // results and, closer, by what the shots were worth; the long run holds it as it stands
-  within(wins, sized(0.48, 0.55), sized(0.68, 0.72), 'the better team wins');
-  within(worth, sized(0.525, 0.545), 0.62, 'the matches the better team’s shots were worth');
+  // the contract's 55%, by the results: three standard errors of 2,000 matches from the truth (the seeds are fixed, so
+  // only a change to the engine can move it)
+  within(wins, 0.55, 0.72, 'the better team wins');
+  within(worth, 0.545, 0.62, 'the matches the better team’s shots were worth');
   within(possession, 54, 66, 'the better team’s share of the ball');
   within(said - worth, -0.04, 0.07, 'what the win probability says before kick-off');
   assert.equal(Object.keys(wp).length, 10, 'every tenth of the scale is said');
-  if (LONG)
-    for (const [tenth, { count: n, won, said: told }] of Object.entries(wp)) {
-      assert.ok(n >= 1000, `${n} moments at ${tenth * 10}–${tenth * 10 + 10}%`);
-      within((won - told) / n, -0.05, 0.05, `won minus said at ${tenth * 10}–${tenth * 10 + 10}%`);
-    }
+  for (const [tenth, { count: n, won, said: told }] of Object.entries(wp)) {
+    assert.ok(n >= 1000, `${n} moments at ${tenth * 10}–${tenth * 10 + 10}%`);
+    within((won - told) / n, -0.05, 0.05, `won minus said at ${tenth * 10}–${tenth * 10 + 10}%`);
+  }
 });
 
 test('upsets stay believable: a team rated 15 below wins 12% of its meetings (wanted 10–25%)', async t => {
-  const N = sized(240, 2000),
+  const N = 2000,
     { losses, draws, lostWorth } = await meetings(70, 55, N);
   t.diagnostic(
     `15 below wins ${pct(losses)} of ${N} and draws ${pct(draws)}; its shots were worth ${pct(lostWorth)} of the matches`,
   );
-  within(losses, sized(0.03, 0.1), 0.25, 'the weaker team wins');
+  within(losses, 0.1, 0.25, 'the weaker team wins'); // the contract's 10%: two and a half standard errors away
   within(lostWorth, 0.1, 0.25, 'the matches the weaker team’s shots were worth');
 });
 
