@@ -33,7 +33,10 @@ register('football', { pages: { game } }); // the live game page handles its own
   offers football and soccer (`ready`) and downloads a sport's chunk when it is played, at start when `kangs-sport` names
   it (`bootSport`, before the save is restored) or when its card is picked (`ui/sport.js`), early when the card is
   hovered or focused. A sport is played once its season layer is in (`sportLoaded`): until then `currentSport()` is
-  basketball. Node's tests and scripts import `src/sports/register.js`, which registers both layers at once. A new
+  basketball. A page plays its own sport (`src/sports/saves.js pageSport()`): the one it started into (`main.js` boot
+  restores bootSport's sport) or its coach switched to (`store.js switchSport`), whatever another tab picks since.
+  `kangs-sport` is the shared choice (`chosenSport()`, written by `setCurrentSport()` and `rememberSport()`), read only
+  by the next page opened. Node's tests and scripts import `src/sports/register.js`, which registers both layers at once. A new
   sport adds its entry to `SPORT_CHUNKS` and its own `<sport>.js` and `chunks/<sport>.js`; nothing a basketball session
   loads may import them (`tests/sportChunks.test.js`).
 - `createGame(data, name, difficulty, seed)` and `validSave(save)`: the title's start form and the store call them

@@ -54,6 +54,18 @@ async function pickSoccer(page) {
       !document.querySelector('#modal[open]'),
   );
 }
+// The title's sport switch, then the card of `sport`; the title names it once the dialog has closed.
+async function pickSport(page, sport) {
+  await page.click('#sport-switch');
+  await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
+  await page.click(`#modal .sp-card[data-sport="${sport}"]`);
+  await page.waitForFunction(
+    id =>
+      new RegExp(id, 'i').test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
+      !document.querySelector('#modal[open]'),
+    sport,
+  );
+}
 // A new season from the start form. Soccer has no assistant coach's lessons (src/sports/soccer/screens.js
 // `lessons: false`), so the form asks nothing about them; were it to ask, "Walk me through the first game" is left
 // off and the first card's Hide tips pressed, so no card stands over what the scenario presses.
@@ -311,6 +323,30 @@ export const scenarios = [
       await page.click('#modal [data-sc="results-close"]');
       await page.waitForTimeout(SETTLE_MS);
       h.check((await clocks()) === 0, `none once its result is closed (${await clocks()})`);
+    },
+  },
+  {
+    // Football's Game day keeps its controller for the rest of the page's session, watching every redraw of the page:
+    // a soccer match played after a switch of sport must never be opened as football's (it threw on each redraw).
+    name: 'soccerSeason: a football Game day drawn earlier in the session leaves a soccer match alone',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await pickSport(page, 'football');
+      await newSeason(page);
+      h.check(await h.open('game'), 'football’s Game day opens');
+      h.check(!!(await page.$('#app [data-fbg]')), 'and is football’s page');
+      await page.evaluate(async () => (await import('/src/ui/shell.js')).go('landing'));
+      await page.waitForSelector('#sport-switch');
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'soccer’s Game day opens');
+      h.check(await kickOff(page), 'the match is on');
+      for (let i = 0; i < 3; i++) await alter(page, () => {}); // the whole page drawn again, as each change does
+      await page.waitForTimeout(SETTLE_MS);
+      h.check(!!(await page.$('#app [data-scg="live"]')), 'soccer’s live match is still on the page');
+      const football = await page.evaluate(
+        async () => !!(await import('/src/sports/football/ui/game.js')).footballGame.live,
+      );
+      h.check(!football, 'and football’s page has opened no match of its own');
     },
   },
 ];

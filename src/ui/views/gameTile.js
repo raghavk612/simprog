@@ -16,6 +16,10 @@ const PLAYED = ['won', 'lost'];
 export const isPlayed = tile => PLAYED.includes(tile.state);
 // "61–50", the Kangs' score first.
 export const scoreText = score => `${formatNumber(score.for)}–${formatNumber(score.against)}`;
+// A level playoff match decided by kicks from the mark (another sport's result's `shootout`, { us, them }): "5–4 on
+// penalty kicks", said wherever its result is shown, so a win on a level score is never left unexplained.
+export const shootoutText = kicks =>
+  t('result.shootout', { score: scoreText({ for: kicks.us, against: kicks.them }) });
 // What a played game's control says: a forfeit has nothing to replay, and nor has a game whose result is a card with
 // no replay (`replay: false`: another sport's), which opens as its result.
 export const openWord = tile =>
@@ -29,7 +33,7 @@ export const resultHtml = tile => {
     word = tile.level?.word ?? (won ? 'result.win' : 'result.loss');
   return html`
     <span class="gt-res">
-      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}
+      <b class="gt-wl sn-i" aria-hidden="true">${t(letter)}</b><span class="sr-only">${t(word)} </span><span class="gt-score sn-i">${scoreText(tile.score)}</span>${tile.forfeit ? `<span class="gt-tag sn-l">${t('journal.forfeit')}</span>` : ''}${tile.shootout ? `<span class="gt-tag gt-pk sn-l" aria-hidden="true">${t('result.pkShort', { score: scoreText({ for: tile.shootout.us, against: tile.shootout.them }) })}</span><span class="sr-only"> ${shootoutText(tile.shootout)}</span>` : ''}
     </span>`;
 };
 const where = tile =>

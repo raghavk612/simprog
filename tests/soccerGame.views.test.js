@@ -203,6 +203,23 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
   assert.match(clean(pregameHtml(base, { game: null, plan: {}, eleven: null })), /No match is scheduled/);
 });
 
+test('the season over: its record, the last match and the one way on, the Journal; never a dead end', () => {
+  const over = { title: 'The season is over.', record: 'Record 12–4–4', next: 'Open the season journal' },
+    last = { label: 'Last game', text: 'Final: Lake Washington 0, Woodinville 1', results: true },
+    markup = clean(pregameHtml(base, { game: null, plan: {}, eleven: null, over, last }));
+  assert.equal(count(markup, 'class="primary'), 1, 'one purple button');
+  assert.match(
+    markup,
+    /<button type="button" class="primary wide" data-view="season">Open the season journal</,
+  );
+  assert.match(markup, /<h1 tabindex="-1">The season is over\.<\/h1>/);
+  assert.match(markup, /Record 12–4–4/);
+  assert.match(markup, /Last game<\/span> Final: Lake Washington 0, Woodinville 1/);
+  assert.match(markup, /data-scg="pregame"/);
+  assert.ok(!markup.includes('data-fb='), 'none of football’s buttons');
+  assert.doesNotMatch(markup, /No match is scheduled/);
+});
+
 test('the bug: both scores, the minute, cards as cards, possession, shots and xG, and the three chances', () => {
   const { m, c } = match(7);
   SC.simTo(m, (_, e) => e.kind === 'card');

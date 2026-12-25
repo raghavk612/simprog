@@ -69,6 +69,8 @@ export function gameTiles(s) {
       // a level game (only another sport's result is ever `tied`) is no loss: its letter and word, as locale keys
       // (the tile's state stays 'lost' for its shape; views/gameTile.js writes the draw)
       ...(r?.tied && { level: levelWords(sport) }),
+      // a level playoff match decided by kicks from the mark: the kicks, said beside the score (views/gameTile.js)
+      ...(r?.shootout && { shootout: r.shootout }),
     };
   });
   return { runAt: cut, tiles };
@@ -118,7 +120,18 @@ export function seasonPhases(s) {
 const SESSION_OF = { scout: 'film', talkFundraise: 'fundraise' },
   TACTIC_KEYS = ['adjustTactic', 'adviceTactic'],
   PACE_KEYS = ['adjustPace', 'advicePace'],
-  SAID = ['train', 'tipoff', 'result', 'forfeit', 'budget', ...TACTIC_KEYS, ...PACE_KEYS],
+  // (another sport's game is started by a kick-off, and a level one is logged as resultTie: src/sports/season.js)
+  SAID = [
+    'train',
+    'tipoff',
+    'kickoff',
+    'result',
+    'resultTie',
+    'forfeit',
+    'budget',
+    ...TACTIC_KEYS,
+    ...PACE_KEYS,
+  ],
   // Entries the engine logs once the week has turned (closeWeek adds one to the week, then says the season is over and
   // unlocks jerseys; a save's late jerseys are unlocked as it loads): each carries the next game's week, and belongs
   // to the game before it.
@@ -171,6 +184,7 @@ export function trailRows(s) {
       forfeit: tile.forfeit,
       ...(tile.replay === false && { replay: false }),
       ...(r && tile.level && { level: tile.level }),
+      ...(r && tile.shootout && { shootout: tile.shootout }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -252,6 +266,7 @@ export function railModel(s, v) {
           ...(otherSport(s) && { replay: false }),
           // a level game (only another sport's result is ever `tied`): its letter and word, as a tile's
           ...(r.tied && { level: levelWords(otherSport(s)) }),
+          ...(r.shootout && { shootout: r.shootout }), // decided by kicks from the mark (views/gameTile.js)
         }
       : null;
   let top = null;

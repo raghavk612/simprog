@@ -25,8 +25,11 @@ import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 // Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
-import { currentSport, sportById } from '../../sports/index.js';
+import { sportById } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
+import { otherSport } from '../../sports/screens.js';
+import { recordText } from '../record.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
 let titlePause = null; // { paused, rm } once the coach has pressed pause; rm is the reduced-motion setting at the time
@@ -87,13 +90,19 @@ const ICONS = {
 };
 
 // The game the lead tile leads to: "Game 1 of 17 · vs Bothell · 0–0" (escaped: the opponent is the data's).
-const gameLine = m =>
-  esc(
-    matchupLine(m, {
-      game: t('landing.nextGame', { n: formatNumber(m.game), total: formatNumber(m.games) }),
-      vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
-    }),
+// Multi-sport hook: another sport's season writes its record as every other line does, its ties or draws counted
+// (record.js recordText: "1–3–0", "0–2–2"); basketball's line is views/title.js matchupLine's, as it was.
+const gameLine = m => {
+  const words = {
+    game: t('landing.nextGame', { n: formatNumber(m.game), total: formatNumber(m.games) }),
+    vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
+  };
+  return esc(
+    m.continuing && otherSport(state)
+      ? [words.game, words.vs, recordText(state)].filter(Boolean).join(' · ')
+      : matchupLine(m, words),
   );
+};
 // The lead tile: the way forward and, under its name, the game it leads to.
 function leadTile(action, label, m, primary, extra = '') {
   const line = gameLine(m);
@@ -174,7 +183,7 @@ function startSheet(ask) {
           difficulty,
         )}
         ${
-          sportById(currentSport()).lessons === false
+          sportById(pageSport()).lessons === false
             ? '' // multi-sport hook: the lessons are basketball's, so another sport's form does not ask about them
             : choices(
                 'tips',
@@ -221,7 +230,7 @@ export function landing() {
         <div class="tt-brand-words">
           <b class="gb-word">KANGS</b>
           <span class="tt-school">${tu('landing.school')}</span>
-          <span class="tt-sport"><span>${tu(sportById(currentSport()).labelKey)}</span></span>
+          <span class="tt-sport"><span>${tu(sportById(pageSport()).labelKey)}</span></span>
         </div>
       </div>
       <h1 class="tt-title" tabindex="-1">
@@ -248,7 +257,7 @@ export function landing() {
       </nav>
       ${ended ? endSheet() : startSheet(startQuestionDefault())}
       <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b><i class="tt-third-slash"></i></div>
-      <footer class="tt-foot">${sportSwitchHtml(currentSport())}<span>${tu('landing.footerNote')}</span></footer>
+      <footer class="tt-foot">${sportSwitchHtml(pageSport())}<span>${tu('landing.footerNote')}</span></footer>
     </main>`;
 }
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
@@ -381,7 +390,7 @@ export async function startSeason(form) {
     formOpen = false;
     difficulty = DEFAULT_DIFFICULTY;
     setState(
-      sportById(currentSport()).createGame(
+      sportById(pageSport()).createGame(
         data,
         f.get('coach'),
         code ? code.difficulty : f.get('difficulty'),
@@ -440,7 +449,7 @@ export async function enterSeason(fromTitle) {
 }
 export function titlePreview(level = difficulty) {
   return data && E.DIFFICULTIES[level]
-    ? (previews[level] ??= sportById(currentSport()).createGame(data, 'Coach', level, 1))
+    ? (previews[level] ??= sportById(pageSport()).createGame(data, 'Coach', level, 1))
     : null;
 }
 // New season data arrived: the previews are rebuilt from it when next needed.

@@ -1,19 +1,20 @@
 // The sport picker (the title footer's switch opens it; views/sportPicker.js is its markup, css/sport.css its look) and
 // loading a sport's data file. Picking a ready sport loads its code (sports/load.js: usually already fetched while its
 // card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
-// season under its own sport's key, makes the new sport the current one (`kangs-sport`), loads its saved season
-// (store.js switchSport) and redraws the title, whose tag then names the sport. Picking the sport being played closes
-// the dialog, storing it again as the choice if another tab stored another. A sport not ready yet does nothing but
-// say why in the dialog's status line. A pick that fails says so. When the sport's code did not come it also offers to
-// reload into the sport: a page may never ask for a failed download again (Safari keeps the failed module; a deploy
-// replaces the file), and the next page loads the remembered sport as it starts (main.js bootSport). When only its data
-// file did not, pressing the card again fetches it again (sports/load.js loadPick). A pick given up while it loads (the
-// dialog closed, or the title left) ends quietly.
+// season under its own sport's key, makes the new sport the page's and the shared choice (`kangs-sport`), loads its
+// saved season (store.js switchSport) and redraws the title, whose tag then names the sport. The sport this page plays
+// (sports/saves.js pageSport) only closes the dialog, remembered again as the shared choice in case another tab picked
+// another since. A sport not ready yet does nothing but say why in the dialog's status line. A pick that fails says so.
+// When the sport's code did not come it also offers to reload into the sport: a page may never ask for a failed
+// download again (Safari keeps the failed module; a deploy replaces the file), and the next page loads the remembered
+// sport as it starts (main.js bootSport). When only its data file did not, pressing the card again fetches it again
+// (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the title left) ends quietly.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
-import { currentSport, chosenSport, allSports, sportById, rememberSport } from '../sports/index.js';
+import { allSports, sportById, rememberSport } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { loadPick } from '../sports/load.js';
 import { state, view, save, setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
@@ -27,6 +28,7 @@ const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
 let picking = null; // the card whose pick is loading its sport: another press waits for it, unless it was given up
 const sportName = id => t(sportById(id).labelKey);
+const TYPED = ['#coach', '#code']; // the start form's text fields
 
 /** The sport's published data (public/<dataUrl>); a missing or broken file rejects, as basketball's always has. */
 export function loadSportData(id) {
@@ -37,7 +39,7 @@ export function loadSportData(id) {
 }
 /** Opens the dialog with the sport being played focused. */
 export function openSportPicker() {
-  show(sportPickerHtml({ current: currentSport(), sports: allSports() }));
+  show(sportPickerHtml({ current: pageSport(), sports: allSports() }));
   modal.querySelector('.sp-card[aria-current="true"]')?.focus();
 }
 // The status line (a live region, which speaks only a change): emptied first and filled on the next frame, so the same
@@ -63,15 +65,14 @@ const givenUp = card => !modal.open || !modal.contains(card) || view !== 'landin
 /** A card was pressed (a click, Enter, Space or its number key). A pick given up while it loads ends quietly. */
 export async function pickSport(el) {
   const id = el.dataset.sport,
-    now = currentSport();
+    now = pageSport();
   if (!sportById(id)?.ready) {
     play('error');
     say(t('sport.soonNote', { sport: sportName(id), current: sportName(now) }));
     return;
   }
   if (id === now) {
-    // Another tab may have stored another sport: keeping this one makes it the choice again, and touches no save.
-    if (chosenSport() !== id) rememberSport(id);
+    rememberSport(id); // another tab may have picked another sport since: the next page opened starts on this one again
     modal.close();
     return;
   }
@@ -97,11 +98,14 @@ export async function pickSport(el) {
     return;
   }
   play('confirm');
+  // the start form's typed fields live only in the page (its team is landing.js's own): carried over the redraw
+  const typed = TYPED.map(sel => [sel, $(sel)?.value ?? '']);
   switchSport(id);
   setData(got.data);
   clearPreviews();
   modal.close();
   render();
+  for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;
   $('#sport-switch')?.focus({ preventScroll: true });
   notify(t('sport.switched', { sport: sportName(id) }), { type: 'success', title: t('sport.title') });
 }

@@ -342,6 +342,34 @@ test('soccer: a draw opens with a draw’s question, and its questions are socce
 
 /* ---- both ---- */
 
+// The scorer's questions are asked after any result (they are gated on goals only): a scorer's in a 1–2 loss or a 1–1
+// draw. Their words ask whether he was the player of the match, never whether he won it.
+test('soccer: a scorer’s questions fit any result: never “the match-winner” after a loss or a draw', () => {
+  const strings = read('../src/sports/press.strings.json'),
+    WON = {
+      en: /winner|won/i,
+      zh: /决定者|赢/,
+      ja: /勝利/,
+      hi: /जिता/,
+      es: /ganador/i,
+      fr: /vainqueur/i,
+      it: /vincitore/i,
+    };
+  for (const id of ['hattrick', 'brace', 'scorer']) {
+    const q = SOCCER.questions.find(x => x.id === id);
+    assert.ok(q && !q.when.toString().includes('won'), `${id} is asked after any result`);
+    for (const locale of LOCALES) {
+      const text = lookup(packs[locale], `soccer.press.${id}.q`);
+      assert.doesNotMatch(text, WON[locale], `${locale} ${id}: ${text}`);
+      assert.equal(
+        strings[locale][`soccer.press.${id}.q`],
+        text,
+        `${locale} ${id}: the mirror says the same`,
+      );
+    }
+  }
+});
+
 test('every question and answer has its words in all seven languages, with the placeholders its params fill', () => {
   for (const bank of [FOOTBALL, SOCCER]) {
     const ids = bank.questions.map(q => q.id);

@@ -29,6 +29,7 @@ import { tickerModel } from '../src/ui/views/ticker.js';
 import { scoreValues } from '../src/ui/navMotion.js';
 import { recordText, recordParams } from '../src/ui/record.js';
 import { recordOf } from '../src/sports/screens.js';
+import { lastGame, seasonOver } from '../src/ui/sportGameDay.js';
 import { t } from '../src/i18n/index.js';
 import { logText } from '../src/narrative.js';
 import { matchRating } from '../src/sports/season.js';
@@ -464,5 +465,117 @@ test('a past game’s dialog: the score, the player of the game’s own line, fo
       next: '',
     }),
     /Final · Tie/i,
+  );
+});
+
+// The ticker's season headlines in another sport: a level game is a draw (soccer) or a tie (football), never a loss,
+// and it ends a run of wins or losses (soccer-mid's D, L, D, L is no "Lost 4 in a row").
+const headlines = save =>
+  Object.fromEntries(
+    tickerModel(save)
+      .items.filter(x => !x.id.startsWith('fbla'))
+      .map(x => [x.id, x.text]),
+  );
+test('the ticker tells a draw or a tie as one, and a level game ends a run of wins or losses', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  const mid = headlines(soccer.mid);
+  assert.equal(
+    soccer.mid.results.map(r => (r.tied ? 'D' : r.won ? 'W' : 'L')).join(''),
+    'DLDL',
+    'the fixture’s run',
+  );
+  assert.match(mid.result, /^Lost 0–2 /);
+  assert.equal(mid.streak, undefined, 'one loss since the last draw is no run');
+  const drawn = { ...soccer.mid, results: soccer.mid.results.slice(0, 3) };
+  const level = headlines(drawn);
+  assert.match(level.result, /^Drew 3–3 vs Newport$/, level.result);
+  assert.equal(level.streak, undefined, 'a draw starts no losing run');
+  const lost = structuredClone(soccer.mid);
+  lost.results.forEach(r => Object.assign(r, { tied: false, won: false }));
+  assert.equal(headlines(lost).streak, 'Lost 4 in a row', 'four losses are still a run');
+  const tied = headlines(tie(football.mid));
+  assert.match(tied.result, /^Tied 21–21 /, tied.result);
+  assert.equal(tied.streak, undefined);
+  // basketball's, as it was
+  assert.match(headlines(hoops.mid).result, /^Won 62–34 at Bothell$/);
+});
+
+test('the ticker names another sport’s leader in its own stat, never basketball’s points per game', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const [save, stat] of [
+    [soccer.mid, 'Goals'],
+    [soccer.finished, 'Goals'],
+    [football.mid, 'Passing yards'],
+  ]) {
+    const all = tickerModel(save)
+      .items.map(x => x.text)
+      .join(' | ');
+    assert.doesNotMatch(all, /PPG|Top scorer/, all);
+    const lead = headlines(save).leader;
+    assert.match(lead ?? '', new RegExp(`^${stat} leader: [^,]+, [\\d,.]+$`), lead);
+    clean(lead);
+  }
+  const fresh = headlines(buildSportSaves(root, 'soccer').new);
+  assert.equal(fresh.leader, undefined, 'nobody leads before a game is played');
+  assert.match(headlines(hoops.mid).scorer, /^Top scorer: .+, 25\.0 PPG$/, 'basketball’s, as it was');
+});
+
+// Another sport's Game day around its games (football's and soccer's hosts): the last game in a line, and once the
+// season is over its record and the one way on, the Journal, so the page is never a dead end.
+test('Game day after the season: the last game and the season over, for football and soccer alike', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.finished, soccer.finished]) {
+    const over = seasonOver(save),
+      last = lastGame(save),
+      g = save.lastGame;
+    assert.equal(over.title, 'The season is over.');
+    assert.equal(over.next, 'Open the season journal');
+    assert.equal(over.record, `Record ${recordText(save)}`, 'its ties or draws counted');
+    assert.equal(last.label, 'Last game');
+    assert.equal(last.text, `Final: Lake Washington ${g.score.us}, ${g.opp} ${g.score.them}`);
+  }
+  assert.equal(seasonOver(soccer.finished).record, 'Record 12–4–4');
+  assert.equal(seasonOver(football.finished).record, 'Record 5–4–0');
+  assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
+  assert.equal(lastGame(soccer.new), null, 'no last game before the first');
+});
+
+// A Journal row already says its game: the kick-off and a draw's result are not repeated among its other entries, as
+// basketball's tip-off and result are not.
+test('the Journal’s rows do not repeat a sport game’s kick-off or its draw in their other entries', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.mid, soccer.mid, soccer.finished]) {
+    const repeated = trailRows(save).flatMap(r => r.more.filter(l => ['kickoff', 'resultTie'].includes(l.k)));
+    assert.deepEqual(
+      repeated.map(l => l.text),
+      [],
+      'no row lists them again',
+    );
+  }
+  assert.ok(
+    soccer.mid.log.some(l => l.k === 'kickoff') && soccer.mid.log.some(l => l.k === 'resultTie'),
+    'the saves log them',
+  );
+});
+
+// The jersey wall (the locker) is basketball's: football and soccer hide the page, so their seasons unlock no jersey
+// and their Journal never says one was.
+test('a football or soccer season unlocks no jerseys, so its Journal never announces one', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.finished, soccer.finished]) {
+    assert.deepEqual(
+      save.log.filter(l => l.k === 'kitUnlocked').map(l => l.text),
+      [],
+      `${save.sport}: no jersey unlocked`,
+    );
+    assert.deepEqual(save.unlockedKits ?? [], []);
+    assert.ok(
+      save.results.every(r => !r.kits),
+      'no result announces one',
+    );
+  }
+  assert.ok(
+    hoops.finished.log.some(l => l.k === 'kitUnlocked'),
+    'basketball’s still do',
   );
 });

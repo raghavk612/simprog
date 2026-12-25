@@ -23,7 +23,8 @@ import {
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
 import { stageOf } from './stage.js';
-import { currentSport, sportById } from '../sports/index.js';
+import { DEFAULT_SPORT, sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, mountTitle } from './screens/landing.js';
@@ -56,7 +57,7 @@ import { syncPickers } from './picker.js';
 import { breakHint } from './views/goals.js';
 
 // A sport's own pages (src/sports register) come before the shared PAGES; basketball has none of its own.
-const sportPages = () => sportById(currentSport()).pages;
+const sportPages = () => sportById(pageSport()).pages;
 
 const HOME = 'hub';
 const GROUPS = Object.keys(TAB_ICONS);
@@ -102,8 +103,8 @@ export function syncGfxClass() {
 // The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons. Another sport than basketball never
 // mounts the gym (no #arena, so render() hides it): its pages get a plain field backdrop (css/sport.css).
 export function stage(cls = '', { controls = true } = {}) {
-  if (currentSport() !== 'basketball')
-    return `<div class="sport-field ${esc(cls)}" data-sport="${currentSport()}" aria-hidden="true"></div>`;
+  if (pageSport() !== 'basketball')
+    return `<div class="sport-field ${esc(cls)}" data-sport="${pageSport()}" aria-hidden="true"></div>`;
   const cams = [
     ['auto', 'camAuto', 'stage.auto', 'stage.autoTitle'],
     ['broadcast', 'camWide', 'stage.wide'],
@@ -184,7 +185,7 @@ function bar(live) {
             <div class="gb-tiles">
               <dl class="gb-tile gb-tokens">
                 <dt>${t('scorebug.tokens')}</dt>
-                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin')}${formatNumber(d.tokens)}</dd>
+                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin', pageSport() !== DEFAULT_SPORT)}${formatNumber(d.tokens)}</dd>
               </dl>
               ${game ? nextGameTileHtml(game) : ''}
             </div>`

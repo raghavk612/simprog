@@ -116,7 +116,7 @@ const eventOk = e =>
   obj(e.clock) &&
   int(e.clock.period, 1, LAST_PERIOD) &&
   int(e.minute, 1, MOST_MINUTES) &&
-  (e.side === null || side(e.side)) &&
+  (side(e.side) || (e.side === null && e.kind === 'period')) && // a shot or a card is a side's (ui/model.js tallyOf)
   typeof e.kind === 'string' &&
   obj(e.text) &&
   typeof e.text.key === 'string' &&

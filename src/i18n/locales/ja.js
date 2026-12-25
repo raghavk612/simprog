@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}}から{{to}}',
     noChange: '{{name}}の能力は変わりません',
     toInventory: '所持品に入ります',
+    sportItems: {
+      courtshoes: 'プロスパイク',
+      speedshoes: 'スピードスパイク',
+      shootingsleeve: 'パフォーマンススリーブ',
+    },
   },
   meta: {
     title: 'KANGS • チャンピオンシップへの道',
@@ -754,6 +759,9 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
+    fictional: 'ここの選手は架空です。KingCo のロスターは使用していません。',
+    sportIntro:
+      '公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程です。シミュレーションとは別に管理されます。選手は架空です。',
   },
   flow: {
     doneBadge: '完了',
@@ -966,6 +974,8 @@ export default {
     forfeitWhy:
       '{{of}}人のうち出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要なため、{{opp}}の勝ちになりました。',
     forfeitFree: '誰も出場していません。ボックススコアも入場収入もなく、チームは休養しました。',
+    shootout: 'PK戦 {{score}}',
+    pkShort: 'PK {{score}}',
   },
   notify: {
     storage: 'ブラウザのストレージを利用できません。進行状況を残すにはシーズンをエクスポートしてください。',
@@ -1206,6 +1216,7 @@ export default {
       '没収試合 {{home}}–{{away}} 対 {{opp}}。出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要です。',
     kickoff: '{{opp}} 戦のキックオフ。',
     resultTie: '引き分け {{home}}–{{away}}、{{opp}} 戦。',
+    scoutOpp: '{{opp}}の映像分析：戦術面の読みが向上しました。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',
@@ -1859,6 +1870,7 @@ export default {
       auto: '自動',
       save: '操作のたびに保存',
       note: 'スキル、GPA、健康状態、試合の成績はすべてシミュレーションです。「{{export}}」でファイルに保存し、タイトル画面の「{{import}}」で読み込めます。',
+      sportLead: '日程は実在、選手は架空です。シーズンはシミュレーションです。',
     },
     l: {
       lead: 'どのレッスンももう一度見られます。ショップのレッスンはすぐ開き、ほかはその場面を待ちます。',
@@ -2633,6 +2645,9 @@ export default {
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
     forfeit: '没収試合で敗戦 {{h}}–{{a}}',
+    tied: '引き分け {{h}}–{{a}}',
+    drew: '引き分け {{h}}–{{a}}',
+    leader: '{{stat}}トップ：{{name}}、{{value}}',
   },
   cardTier: {
     bronze: 'ブロンズ',
@@ -4495,7 +4510,7 @@ export default {
         },
       },
       hattrick: {
-        q: '{{name}}がハットトリック、{{n}}ゴールです！彼が勝利の立役者ですか？',
+        q: '{{name}}がハットトリック、{{n}}ゴールです！彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           service: '彼へのパスのおかげ',
@@ -4503,7 +4518,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}}が2ゴール。彼が勝利の立役者ですか？',
+        q: '{{name}}が2ゴール。彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           service: '彼へのパスのおかげ',
@@ -4511,7 +4526,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}}がゴールを決めました。彼が勝利の立役者ですか？',
+        q: '{{name}}がゴールを決めました。彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           team: 'チーム全員の力だ',

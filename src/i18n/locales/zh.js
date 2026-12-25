@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}} 变为 {{to}}',
     noChange: '{{name}}的属性不变',
     toInventory: '放入库存',
+    sportItems: {
+      courtshoes: '专业钉鞋',
+      speedshoes: '速度钉鞋',
+      shootingsleeve: '竞技护袖',
+    },
   },
   meta: {
     title: 'KANGS • 通往冠军之路',
@@ -718,6 +723,9 @@ export default {
     latest: '最近一场比赛',
     tie: '平局',
     tieShort: '平',
+    fictional: '这里的球员是虚构的，未使用 KingCo 名单。',
+    sportIntro:
+      '已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程，与你的模拟分开显示。球员是虚构的。',
   },
   flow: {
     doneBadge: '完成',
@@ -925,6 +933,8 @@ export default {
     forfeit: '弃权',
     forfeitWhy: '{{of}} 名球员中只有 {{n}} 人可以上场。开赛需要 {{need}} 人，因此本场判给 {{opp}}。',
     forfeitFree: '无人上场：没有技术统计，也没有门票收入，球队得到了休息。',
+    shootout: '点球大战 {{score}}',
+    pkShort: '点球 {{score}}',
   },
   notify: {
     storage: '浏览器存储不可用。请导出你的赛季以保留进度。',
@@ -1137,6 +1147,7 @@ export default {
     forfeit: '弃权 {{home}}–{{away}}，对阵 {{opp}}。只有 {{n}} 名球员可以上场；开赛需要 {{need}} 人。',
     kickoff: '与 {{opp}} 的比赛开球。',
     resultTie: '平局 {{home}}–{{away}}，对阵 {{opp}}。',
+    scoutOpp: '研究了 {{opp}} 的比赛录像：战术判断得到提升。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -1733,6 +1744,7 @@ export default {
       auto: '自动',
       save: '每一步后自动保存',
       note: '技能、绩点、健康状况和比赛数据都是模拟的。用“{{export}}”保存文件备份，并在标题界面用“{{import}}”载入。',
+      sportLead: '真实的赛程，虚构的球员，而你的赛季是模拟的。',
     },
     l: {
       lead: '任何课程都能重看。商店课程立即打开，其他的等到相应时刻。',
@@ -2481,6 +2493,9 @@ export default {
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
     forfeit: '弃权负 {{h}}–{{a}}',
+    tied: '平 {{h}}–{{a}}',
+    drew: '平 {{h}}–{{a}}',
+    leader: '{{stat}}领先：{{name}}，{{value}}',
   },
   cardTier: {
     bronze: '青铜',
@@ -4327,7 +4342,7 @@ export default {
         },
       },
       hattrick: {
-        q: '{{name}} 上演帽子戏法：{{n}} 球！他是比赛的决定者吗？',
+        q: '{{name}} 上演帽子戏法：{{n}} 球！他是本场最佳球员吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4335,7 +4350,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}} 梅开二度。他是比赛的决定者吗？',
+        q: '{{name}} 梅开二度。他是本场最佳球员吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4343,7 +4358,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} 打进了这粒进球。他是比赛的决定者吗？',
+        q: '{{name}} 打进了这粒进球。他是本场最佳球员吗？',
         a: {
           praise: '表扬他',
           team: '这是全队的努力',

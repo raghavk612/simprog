@@ -248,16 +248,18 @@ window.addEventListener('kangs-language-changed', () => {
 });
 
 // Once the language is in (ui/page.js): load the sport played last (its code, for football or soccer, and its team
-// data: basketball's is data/kangs.json) and any saved season, then show the title screen. Not awaited here: a
-// top-level await would split the page's script in two (tests/sportChunks.test.js; docs/multisport/perf.md). A start
-// that fails shows the error screen, whose button reloads the page; a sport other than basketball is forgotten first,
-// so that reload starts basketball instead of failing the same way every time (a missing or broken data file, a chunk
-// that cannot be downloaded or throws as it runs).
+// data: basketball's is data/kangs.json) and any saved season, then show the title screen. The page plays that sport
+// from then on (restoreSave: sports/saves.js pageSport), whatever another tab picks while it loads or after. Not
+// awaited here: a top-level await would split the page's script in two (tests/sportChunks.test.js;
+// docs/multisport/perf.md). A start that fails shows the error screen, whose button reloads the page; a sport other
+// than basketball is forgotten first, so that reload starts basketball instead of failing the same way every time (a
+// missing or broken data file, a chunk that cannot be downloaded or throws as it runs).
 async function boot() {
   try {
     await languageReady;
-    setData((await bootSport(loadSportData)).data);
-    restoreSave();
+    const started = await bootSport(loadSportData);
+    setData(started.data);
+    restoreSave(started.id);
     if (sheetWanted) await showSheet();
     else {
       setView('landing');

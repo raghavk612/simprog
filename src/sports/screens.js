@@ -41,6 +41,13 @@ export function pickBestChart(s) {
   return { outcome: changed ? 'set' : 'stands', changed };
 }
 
+/** A player the shared layer has just added (an inbox walk-on: engine.js addWalkOn) gets the sport's position and
+    attributes at once (its roster.adopt), so his profile and rating are the sport's before the next kickoff. The
+    depth chart is left as it stands (it is picked at kickoff). Basketball's players need nothing. */
+export function adoptNewcomers(s) {
+  otherSport(s)?.roster.adopt?.(s);
+}
+
 /** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */
 export const hiddenPages = s => sportEntry(s).hidden ?? {};
 /** A section's pages (nav.js NAV rows) without the ones the save's sport hides. */

@@ -578,6 +578,8 @@ test('every string the season layer and its game-day page name is in the locales
     chunks = ['football', 'soccer'].map(id => new URL(`../src/sports/chunks/${id}.js`, import.meta.url)),
     files = [
       new URL('../src/sports/season.js', import.meta.url),
+      // what every sport's Game day says around its games (the last game, the season over), shared by their pages
+      new URL('../src/ui/sportGameDay.js', import.meta.url),
       ...chunks.flatMap(chunk =>
         [...fs.readFileSync(chunk, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => new URL(m[1], chunk)),
       ),

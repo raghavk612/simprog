@@ -608,6 +608,25 @@ test('a damaged soccer save is refused, never thrown on', () => {
   for (const junk of [null, undefined, 7, 'soccer', [], {}]) assert.equal(K.validSave(junk), false);
 });
 
+// Game day adds up each side's shots and cards from the events (ui/model.js tallyOf): a shot or a card of no side would
+// throw on every draw, so the save is refused as it loads. Only a period's whistle is of no side.
+test('a live match whose shot, goal or card names no side is refused; a period’s whistle has none', () => {
+  const s = season('standard', 5);
+  K.match.start(s);
+  SC.simTo(s.match.m, m => m.events.some(e => e.chance) && m.events.some(e => e.side === null));
+  const good = roundTrip(s);
+  assert.ok(K.validSave(good), 'a period’s whistle of no side is whole');
+  const shot = good.match.m.events.findIndex(e => e.chance);
+  for (const side of [null, 'x', undefined]) {
+    const copy = roundTrip(good);
+    copy.match.m.events[shot].side = side;
+    assert.equal(K.validSave(copy), false, `a shot of side ${side}`);
+  }
+  const card = roundTrip(good);
+  card.match.m.events[shot] = { ...card.match.m.events[shot], kind: 'card', card: 'yellow', side: null };
+  assert.equal(K.validSave(card), false, 'a card of no side');
+});
+
 test('registered: soccer is a ready sport with its season layer, its own key and data file', () => {
   const sport = sportById('soccer');
   assert.equal(sport.ready, true);

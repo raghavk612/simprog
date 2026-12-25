@@ -101,7 +101,7 @@ test('the title hooks the switch into its footer, outside the menu, and its tag 
   const menu = landing.slice(landing.indexOf('<nav class="tt-menu"'), landing.indexOf('</nav>'));
   assert.doesNotMatch(menu, /sportSwitchHtml/, 'not inside .tt-menu');
   assert.match(landing, /<footer class="tt-foot">\$\{sportSwitchHtml\(/);
-  assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(currentSport\(\)\)\.labelKey\)\}/);
+  assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(pageSport\(\)\)\.labelKey\)\}/);
 });
 
 // A controller reaches the switch by View (the standard mapping's button 8, Select or Back on older pads): its d-pad

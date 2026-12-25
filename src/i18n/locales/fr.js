@@ -79,6 +79,11 @@ export default {
     change: '{{stat}} de {{from}} à {{to}}',
     noChange: 'Aucun changement pour {{name}}',
     toInventory: 'Va dans l’inventaire',
+    sportItems: {
+      courtshoes: 'Crampons Pro',
+      speedshoes: 'Crampons vitesse',
+      shootingsleeve: 'Manchon de performance',
+    },
   },
   meta: {
     title: 'KANGS • La route vers le championnat',
@@ -771,6 +776,9 @@ export default {
     latest: 'Dernier match',
     tie: 'Match nul',
     tieShort: 'N',
+    fictional: 'Les joueurs sont fictifs ; aucune liste KingCo n’est utilisée.',
+    sportIntro:
+      'Calendriers {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de votre simulation. Les joueurs sont fictifs.',
   },
   flow: {
     doneBadge: 'Fait',
@@ -992,6 +1000,8 @@ export default {
     forfeitWhy:
       'Seuls {{n}} joueurs sur {{of}} pouvaient jouer. Il en faut {{need}} pour commencer : le match revient à {{opp}}.',
     forfeitFree: 'Personne n’a joué : ni feuille de match ni recette, et l’équipe s’est reposée.',
+    shootout: '{{score}} aux tirs au but',
+    pkShort: 'TAB {{score}}',
   },
   notify: {
     storage:
@@ -1239,6 +1249,7 @@ export default {
       'FORFAIT {{home}}–{{away}} contre {{opp}}. Seuls {{n}} joueurs pouvaient jouer ; il en faut {{need}} pour commencer.',
     kickoff: 'Coup d’envoi contre {{opp}}.',
     resultTie: 'MATCH NUL {{home}}–{{away}} contre {{opp}}.',
+    scoutOpp: 'Étude vidéo de {{opp}} : vos lectures tactiques se sont améliorées.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -1927,6 +1938,7 @@ export default {
       auto: 'Auto',
       save: 'sauvegarde après chaque action',
       note: 'Les compétences, la moyenne, la santé et les statistiques de match sont simulées. Utilisez « {{export}} » pour une sauvegarde en fichier et « {{import}} » sur l’écran-titre pour la charger.',
+      sportLead: 'Calendrier réel ; joueurs fictifs. Votre saison est une simulation.',
     },
     l: {
       lead: 'Revoyez n’importe quelle leçon. Celles de la boutique s’ouvrent tout de suite ; les autres attendent leur moment.',
@@ -2760,6 +2772,9 @@ export default {
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
     forfeit: 'Défaite par forfait {{h}}–{{a}}',
+    tied: 'Nul {{h}}–{{a}}',
+    drew: 'Nul {{h}}–{{a}}',
+    leader: 'En tête · {{stat}} : {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronze',

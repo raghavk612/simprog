@@ -24,6 +24,10 @@ const lowest = (list, key) =>
 const open = s => s.players.length < rosterMax(s);
 const freeNames = s => WALKON_NAMES.filter(n => !s.players.some(p => p.name === n));
 const name = (s, id) => s.players.find(p => p.id === id)?.name ?? '';
+// Another sport's season (src/sports) keeps every player's `minutes` at 0 and counts the games he played: there, one
+// who has not played sits on the bench with no game. Basketball reads its minutes, as it always has.
+const otherSport = s => !!s?.sport && s.sport !== 'basketball';
+const sitsOut = (s, p) => (otherSport(s) ? !p.starter && !(p.games > 0) : p.minutes === 0);
 
 /* Every event: when it can happen, what it needs to know (params, picked from the roster by hash), and its options. An option's effects say exactly what will change:
    team/player: per-player deltas (morale, energy, skill, gpa, injury); tokens, fans, chemistry; mods: next-game modifiers; roster: a new fictional player. */
@@ -77,9 +81,9 @@ export const EVENTS = [
     id: 'bench',
     weight: 3,
     icon: 'staff',
-    when: s => s.players.some(p => p.minutes === 0 && p.morale < 70),
+    when: s => s.players.some(p => sitsOut(s, p) && p.morale < 70),
     params: (s, h) => {
-      const c = s.players.filter(p => p.minutes === 0 && p.morale < 70);
+      const c = s.players.filter(p => sitsOut(s, p) && p.morale < 70);
       const p = byHash(c, h);
       return { pid: p.id, name: p.name };
     },
@@ -93,7 +97,8 @@ export const EVENTS = [
     id: 'shots',
     weight: 2,
     icon: 'ball',
-    when: s => starters(s).length > 0,
+    // a basketball scorer's complaint: another sport's starter may be a lineman or a keeper
+    when: s => !otherSport(s) && starters(s).length > 0,
     params: (s, h) => {
       const p = byHash(starters(s), h);
       return { pid: p.id, name: p.name };

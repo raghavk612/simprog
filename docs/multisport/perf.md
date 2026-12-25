@@ -57,11 +57,12 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   `load.js` sets it for football and soccer before any of their code is in. A sport is played only once its season
   layer has registered (`sportLoaded(id)`: its `validSave` is there). `currentSport()` is basketball until then;
   `setCurrentSport()` refuses a sport not loaded; `chosenSport()` is the remembered `kangs-sport` whether or not it is
-  in.
+  in. That stored choice is shared by every tab and read only by the next page opened: a page plays the sport it
+  opened (`src/sports/saves.js pageSport()`, set by `store.js restoreSave`), so another tab's pick never changes it.
 - **Start.** `main.js`'s `boot()` awaits the language (`ui/page.js languageReady`), then `bootSport(loadSportData)`:
-  the remembered sport's chunk and its data file together, then restores its save (`store.js restoreSave`, which reads
-  the save with that sport's validator). Basketball's start fetches what it always did (no chunk to load:
-  `loadSport('basketball')` resolves at once). A chunk that cannot be downloaded shows the same error screen as a data
+  the remembered sport's chunk and its data file together, then restores that sport's save (`restoreSave(id)` in
+  `store.js`, which reads the save with that sport's validator and makes it the page's sport). Basketball's start
+  fetches what it always did (no chunk to load: `loadSport('basketball')` resolves at once). A chunk that cannot be downloaded shows the same error screen as a data
   file that cannot. A start that fails forgets a sport other than basketball first (`forgetSport`), so the error
   screen's Reload starts basketball: a data file missing or broken after a deploy, or a chunk that cannot be downloaded
   or throws as it runs, would otherwise fail every start the same way, with no way back to basketball.

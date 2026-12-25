@@ -4,6 +4,8 @@
 import { state } from '../store.js';
 import { html, logoPair, sectionIcons, NAV_GLYPHS } from '../markup.js';
 import { glyphImage } from '../art.js';
+import { DEFAULT_SPORT } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { app, modal, host } from '../page.js';
 import { stage } from '../shell.js';
 import { playOnce } from '../uiMotion.js';
@@ -27,7 +29,7 @@ export function hub() {
         planned: plannedDays(),
         icons: sectionIcons(),
         brand: `${logoPair('hm-logo')}<b>KANGS</b>`,
-        coin: glyphImage('coin', NAV_GLYPHS.coin, 'hm-coin'),
+        coin: glyphImage('coin', NAV_GLYPHS.coin, 'hm-coin', pageSport() !== DEFAULT_SPORT),
       })}
     </div>`;
 }
