@@ -157,7 +157,7 @@ export const scenarios = [
       }));
       h.check(two.tweaks.join() === 'pushForward,wings', `two tweaks are on at once (${two.tweaks})`);
       h.check(two.pressed.join() === two.tweaks.join(), 'and both chips say so');
-      h.check(/wide|cross/i.test(two.hint), `the last one says what it does: "${two.hint}"`);
+      h.check(/attacks go down the wings/i.test(two.hint), `the last one says what it does: "${two.hint}"`);
       h.check(two.focus === 'wings', 'the focus stays on the tweak pressed');
       await page.click('[data-sc="tweak"][data-key="pushForward"]');
       await page.click('[data-sc="tactic"][data-group="tempo"][data-key="fast"]');
