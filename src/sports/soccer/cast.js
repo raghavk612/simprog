@@ -5,7 +5,7 @@ import { random } from '../../engine.js';
 import { other } from './rules.js';
 import { TACTICS } from './tactics.js';
 import { sectorsOf } from './sectors.js';
-import { ratedNowInMatch } from './players.js';
+import { ratingsInMatch } from './players.js';
 import { LANES } from './grid.js';
 
 /* How much of the way the team's shape follows the ball up the pitch, and how near a player must stand to be the
@@ -53,14 +53,18 @@ const fxOf = tactics => {
 /** Everything the tactics of one side come to, as numbers (tactics.js says what each is). */
 export const tacticFx = (m, side) => fxOf(m.tactics[side]);
 
-const teamOf = (m, side) => ({
-  side,
-  players: m.teams[side].players,
-  slots: m.lineup[side].slots,
-  shape: TACTICS.formation[m.tactics[side].formation].slots,
-  sectors: sectorsOf(m.teams[side].players, m.lineup[side].slots, m.tactics[side], ratedNowInMatch),
-  fx: tacticFx(m, side),
-});
+const teamOf = (m, side) => {
+  const { players } = m.teams[side],
+    { slots } = m.lineup[side];
+  return {
+    side,
+    players,
+    slots,
+    shape: TACTICS.formation[m.tactics[side].formation].slots,
+    sectors: sectorsOf(players, slots, m.tactics[side], ratingsInMatch(players)),
+    fx: tacticFx(m, side),
+  };
+};
 /** Both elevens as they stand now: players, slots, shape, sectors and what their tactics come to. */
 export const teamsOf = m => ({ home: teamOf(m, 'home'), away: teamOf(m, 'away') });
 /** A phase's cast from them: `att` has the ball, `def` has not. In open play an attack spread wide pulls the

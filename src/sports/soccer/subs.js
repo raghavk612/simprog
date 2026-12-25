@@ -1,7 +1,7 @@
 // Substitutions: the coach's (made at the next stoppage, NFHS 3-3), the one a caution forces, and the staff's own,
 // fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
-import { FATIGUE, ratedNowInMatch, ratedInMatch } from './players.js';
+import { FATIGUE, ratingsInMatch, withCondition } from './players.js';
 import { RULES, SIDES, other } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
@@ -15,6 +15,12 @@ export const onBench = (m, side, i) => {
   const { slots, off, wait } = m.lineup[side];
   return !slots.includes(i) && !off.includes(i) && !wait.includes(i);
 };
+/* How the players of a match's squad would play a role now, legs and spirits included: a function of a player's
+   index and the role (the ratings by attributes and fit are the match's remembered table, players.js). */
+function ratingNow(players) {
+  const table = ratingsInMatch(players);
+  return (i, role) => withCondition(table[i][role], players[i]);
+}
 const roleAt = (m, side, slot) => TACTICS.formation[m.tactics[side].formation].slots[slot].role;
 /* The bench player who would play a slot best now: one the coach has not taken off, if there is one; -1: nobody. */
 function bestFor(m, side, slot) {
@@ -22,7 +28,8 @@ function bestFor(m, side, slot) {
     role = roleAt(m, side, slot),
     free = players.map((_, i) => i).filter(i => onBench(m, side, i)),
     unpinned = free.filter(i => !m.lineup[side].pinned.includes(i)),
-    rating = i => ratedNowInMatch(players[i], role);
+    now = ratingNow(players),
+    rating = i => now(i, role);
   return (unpinned.length ? unpinned : free).reduce(
     (best, i) => (best < 0 || rating(i) > rating(best) ? i : best),
     -1,
@@ -30,21 +37,25 @@ function bestFor(m, side, slot) {
 }
 
 /** The average rating of the eleven as it stands (an empty slot counts for nothing less: the men short are
-    counted apart, stats.js), from attributes and fit; `rate` = players.js ratedNowInMatch counts tired legs and spirits. */
-export function strengthOf(m, side, rate = ratedInMatch) {
+    counted apart, stats.js), from attributes and fit; with `now`, as it plays now: tired legs and spirits count. */
+export function strengthOf(m, side, now = false) {
   const { players } = m.teams[side],
-    shape = TACTICS.formation[m.tactics[side].formation].slots;
+    table = ratingsInMatch(players),
+    shape = TACTICS.formation[m.tactics[side].formation].slots,
+    { slots } = m.lineup[side];
   let sum = 0,
     count = 0;
-  m.lineup[side].slots.forEach((i, s) => {
-    if (i === null) return;
-    sum += rate(players[i], shape[s].role);
+  for (let s = 0; s < slots.length; s++) {
+    const i = slots[s];
+    if (i === null) continue;
+    const rating = table[i][shape[s].role];
+    sum += now ? withCondition(rating, players[i]) : rating;
     count++;
-  });
+  }
   return count ? sum / count : 0;
 }
 /** The same as the eleven plays now: with its energy and its morale (what win probability reads). */
-export const strengthNow = (m, side) => strengthOf(m, side, ratedNowInMatch);
+export const strengthNow = (m, side) => strengthOf(m, side, true);
 
 /**
  * The coach's change. A player on the pitch for one on the bench: made at the next stoppage (a 'sub' event). Two
@@ -85,30 +96,25 @@ function keeperOn(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
+    table = ratingsInMatch(players),
+    now = ratingNow(players),
     inGoal = lineup.slots[0];
   if (inGoal === null) return null;
   let into = -1,
     out = -1;
   players.forEach((p, i) => {
     if (p.pos !== 'GK' || !onBench(m, side, i) || lineup.pinned.includes(i)) return;
-    if (into < 0 || ratedNowInMatch(p, 'GK') > ratedNowInMatch(players[into], 'GK')) into = i;
+    if (into < 0 || now(i, 'GK') > now(into, 'GK')) into = i;
   });
   if (into < 0) return null;
   if (players[inGoal].pos === 'GK') {
-    const better =
-      ratedInMatch(players[into], 'GK') > ratedInMatch(players[inGoal], 'GK') &&
-      ratedNowInMatch(players[into], 'GK') > ratedNowInMatch(players[inGoal], 'GK') * FATIGUE.fresher;
+    const better = table[into].GK > table[inGoal].GK && now(into, 'GK') > now(inGoal, 'GK') * FATIGUE.fresher;
     return better && !lineup.pinned.includes(inGoal) ? { side, out: inGoal, into, auto: true } : null;
   }
   for (let s = 1; s < lineup.slots.length; s++) {
     const i = lineup.slots[s];
     if (i === null || lineup.pinned.includes(i)) continue;
-    if (
-      out < 0 ||
-      ratedNowInMatch(players[i], shape[s].role) <
-        ratedNowInMatch(players[out], shape[lineup.slots.indexOf(out)].role)
-    )
-      out = i;
+    if (out < 0 || now(i, shape[s].role) < now(out, shape[lineup.slots.indexOf(out)].role)) out = i;
   }
   return out < 0 ? null : { side, out, into, auto: true, reshape: true };
 }
@@ -117,7 +123,8 @@ function keeperOn(m, side) {
 function autoSub(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
-    shape = TACTICS.formation[m.tactics[side].formation].slots;
+    shape = TACTICS.formation[m.tactics[side].formation].slots,
+    now = ratingNow(players);
   if (m.tactics[side].subs !== 'auto') return null;
   const keeper = keeperOn(m, side);
   if (keeper) return keeper;
@@ -128,10 +135,10 @@ function autoSub(m, side) {
   for (let s = 1; s < lineup.slots.length; s++) {
     const out = lineup.slots[s];
     if (out === null || players[out].energy >= FATIGUE.tired || lineup.pinned.includes(out)) continue;
-    const now = ratedNowInMatch(players[out], shape[s].role) * FATIGUE.fresher;
+    const tired = now(out, shape[s].role) * FATIGUE.fresher;
     for (let i = 0; i < players.length; i++) {
       if (!onBench(m, side, i) || lineup.pinned.includes(i)) continue;
-      const better = ratedNowInMatch(players[i], shape[s].role) - now;
+      const better = now(i, shape[s].role) - tired;
       if (better > gain) [best, gain] = [{ side, out, into: i, auto: true }, better];
     }
   }

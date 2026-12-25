@@ -7,7 +7,7 @@
 // (`SHAPE`, a share for each kind of sector) and part the whole team (the outfield players' average, a tenth of it
 // missing for every man short).
 import { TACTICS } from './tactics.js';
-import { ratedNow } from './players.js';
+import { ratingTable, withCondition } from './players.js';
 
 /* How much of each sector is the shape's (the rest is the whole team's). All three were 0.5: since a team keeps the
    ball it wins, the midfield decides less of who attacks than of how each move goes, and a 4-4-2 (the fewest in
@@ -83,13 +83,15 @@ export function sectorFx(tactics) {
 
 /**
  * A team's sectors now: { mid, att: [left, centre, right], def: [left, centre, right] } in rating points, left and
- * right being the team's own. `slots` are the eleven as indexes into `players` (null: nobody there). `rate` is
- * how a player is rated in a role: the engine passes players.js `ratedNowInMatch` for a match's own players.
+ * right being the team's own. `slots` are the eleven as indexes into `players` (null: nobody there). `table` is
+ * `ratingTable(players)` when the caller already has it (the engine keeps one for each squad of a match).
  */
-export function sectorsOf(players, slots, tactics, rate = ratedNow) {
+export function sectorsOf(players, slots, tactics, table = ratingTable(players)) {
   const roles = TACTICS.formation[tactics.formation].slots,
     shape = SHAPES[tactics.formation],
-    now = roles.map((slot, s) => (slots[s] === null ? 0 : rate(players[slots[s]], slot.role))),
+    now = roles.map((slot, s) =>
+      slots[s] === null ? 0 : withCondition(table[slots[s]][slot.role], players[slots[s]]),
+    ),
     raw = sums(shape, now),
     outfield = now.reduce((sum, rating, s) => sum + (shape[s].keeper ? 0 : rating), 0),
     team = outfield / OUTFIELD,

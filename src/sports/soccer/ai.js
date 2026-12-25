@@ -9,9 +9,8 @@ import { minuteOf } from './stats.js';
 const WIDTH_GAP = 3; // rating points between the wings and the middle before the team plays to one of them
 
 /** The plan a squad is set up with: the formation its best eleven rates highest in, and the width of its attack.
-    Returns { tactics, slots }: the plan and that eleven. */
-export function aiPlan(players) {
-  const table = ratingTable(players);
+    Returns { tactics, slots }: the plan and that eleven. `table` is `ratingTable(players)` when the caller has it. */
+export function aiPlan(players, table = ratingTable(players)) {
   let formation = DEFAULT_TACTICS.formation,
     slots = null,
     best = -1;
@@ -22,7 +21,7 @@ export function aiPlan(players) {
     if (total > best + 1e-9) [formation, slots, best] = [key, eleven, total];
   }
   const tactics = { ...DEFAULT_TACTICS, formation },
-    { att } = sectorsOf(players, slots, tactics),
+    { att } = sectorsOf(players, slots, tactics, table),
     wings = (att[0] + att[2]) / 2 - att[1];
   return {
     tactics: { ...tactics, width: wings > WIDTH_GAP ? 'wide' : wings < -WIDTH_GAP ? 'narrow' : 'balanced' },

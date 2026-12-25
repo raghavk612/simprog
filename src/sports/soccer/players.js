@@ -89,32 +89,11 @@ export const moraleMult = morale => 1 + CONDITION.moraleSwing * (morale / 100 - 
 /** A player's rating in a role with his fit applied: what the eleven is picked by. Worked out from the attributes
     as they are now, never cached: a player on the save is trained in place. */
 export const rated = (player, role) => roleRating(player, role) * fit(player.pos, role);
-/** The same as he stands on the pitch: with his energy and his morale. */
-export const ratedNow = (player, role) =>
-  rated(player, role) * energyMult(player.energy) * moraleMult(player.morale);
-
-/* The same two numbers for a player of a match, remembered: a match asks for them about 9,000 times, and nearly
-   every time only the energy has changed. What is kept is the rating in each role from the attributes alone, under
-   the player's `attrs` object. That is safe for a match and only for one: createMatch copies every player and his
-   attributes (engine.js copyTeam), a loaded save gets new objects from JSON, and the engine never writes to a
-   copy's attributes, only to its energy. So the numbers kept can never be out of date, and they go when the match
-   does (a WeakMap holds nothing alive). Players of a save are trained in place: for them use `rated` and
-   `ratedNow` above, which always work from the attributes as they are. */
-const ROLE_RATINGS = new WeakMap();
-function roleRatings(player) {
-  let ratings = ROLE_RATINGS.get(player.attrs);
-  if (!ratings) {
-    ratings = {};
-    for (const role of POSITIONS) ratings[role] = roleRating(player, role);
-    ROLE_RATINGS.set(player.attrs, ratings);
-  }
-  return ratings;
-}
-/** `rated` for a player of a match (the engine's own copy). */
-export const ratedInMatch = (player, role) => roleRatings(player)[role] * fit(player.pos, role);
-/** `ratedNow` for a player of a match. */
-export const ratedNowInMatch = (player, role) =>
-  ratedInMatch(player, role) * energyMult(player.energy) * moraleMult(player.morale);
+/** A rating as the player stands on the pitch: with his energy and his morale. */
+export const withCondition = (rating, player) =>
+  rating * energyMult(player.energy) * moraleMult(player.morale);
+/** A player's rating in a role as he stands on the pitch. */
+export const ratedNow = (player, role) => withCondition(rated(player, role), player);
 
 /**
  * A rating at four levels that build on each other: [attributes only, with fit, with energy, with morale]. The
@@ -131,6 +110,21 @@ export function levels(player, role, skill) {
 /** Every player's rating in every role (with fit): what picking an eleven compares. */
 export const ratingTable = players =>
   players.map(p => Object.fromEntries(POSITIONS.map(role => [role, rated(p, role)])));
+
+/* The same table for the squad of a match, remembered: a match reads a rating about 9,000 times, and nearly every
+   time only the player's energy has changed. That is safe for a match and only for one. createMatch copies every
+   squad (engine.js copyTeam) and a loaded save gets new lists from JSON; the engine never adds, drops or reorders
+   the players of its copy, and never writes to their attributes or positions, only to their energy and morale
+   (which `withCondition` reads afresh every time). So a remembered table can never be out of date, and it goes
+   when the match does: a WeakMap keeps nothing alive. A squad on the save is trained in place: for it use
+   `ratingTable`, `rated` and `ratedNow`, which always work from the attributes as they are. */
+const MATCH_TABLES = new WeakMap();
+/** `ratingTable(players)` for a match's own list of players (m.teams[side].players). */
+export function ratingsInMatch(players) {
+  let table = MATCH_TABLES.get(players);
+  if (!table) MATCH_TABLES.set(players, (table = ratingTable(players)));
+  return table;
+}
 
 /**
  * Puts the players `pool` (indexes into `players`) into the formation's slots: the best pairing of a player and a

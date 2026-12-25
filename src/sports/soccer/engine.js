@@ -30,7 +30,7 @@ import { SPORT, RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
 import { scramble } from './seed.js';
-import { ATTRS, FATIGUE, assign, buildLineup, drainOf } from './players.js';
+import { ATTRS, FATIGUE, assign, buildLineup, drainOf, ratingsInMatch } from './players.js';
 import { GRID, zoneOf, mirror } from './grid.js';
 import { edge } from './sectors.js';
 import { teamsOf, castOf } from './cast.js';
@@ -167,13 +167,13 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
   };
   for (const side of SIDES) {
     const { players } = teams[side];
-    const plan = tactics[side] ? null : aiPlan(players);
+    const plan = tactics[side] ? null : aiPlan(players, ratingsInMatch(players));
     m.ai[side] = !!plan;
     m.tactics[side] = validTactics(tactics[side] ?? plan.tactics, DEFAULT_TACTICS);
     const { formation, pressing, tempo, tweaks } = m.tactics[side];
     m.plan[side] = { pressing, tempo, tweaks: [...tweaks] };
     m.lineup[side] = {
-      slots: plan?.slots ?? buildLineup(players, formation),
+      slots: plan?.slots ?? buildLineup(players, formation, ratingsInMatch(players)),
       ...{ off: [], pinned: [], wait: [], auto: 0 },
     };
     m.strength[side] = strengthOf(m, side);
@@ -187,10 +187,12 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
 
 function reshape(m, side) {
   const lineup = m.lineup[side];
+  const { players } = m.teams[side];
   lineup.slots = assign(
-    m.teams[side].players,
+    players,
     m.tactics[side].formation,
     lineup.slots.filter(i => i !== null),
+    ratingsInMatch(players),
   );
   m.strength[side] = strengthOf(m, side);
 }
