@@ -1136,7 +1136,7 @@ export default {
     skipOvertime: '花 {{cost}} 代币跳过了加时剩余时间。',
     forfeit: '弃权 {{home}}–{{away}}，对阵 {{opp}}。只有 {{n}} 名球员可以上场；开赛需要 {{need}} 人。',
     kickoff: '与 {{opp}} 的比赛开球。',
-    resultTie: '平局 {{home}}–{{away}}，对阵 {{opp}}。',
+    resultTie: '平 {{home}}–{{away}} 对阵 {{opp}}。',
   },
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
@@ -2729,7 +2729,7 @@ export default {
     title: '运动',
     pick: '选择运动',
     pickLine: '每项运动都有自己的赛季：切换不会影响其他运动。',
-    current: '正在进行',
+    current: '正在执教',
     soon: '即将在本版本推出',
     soonNote: '{{sport}}即将在本版本推出。你仍在执教{{current}}。',
     switched: '你现在执教{{sport}}。',
@@ -2749,8 +2749,8 @@ export default {
           3: '{{name}}拉开到边路，前进{{yards}}码。',
         },
         none: {
-          1: '{{name}}在起球线被{{def}}拦下。',
-          2: '没有推进：{{def}}在起球线迎上{{name}}。',
+          1: '{{name}}在争球线被{{def}}拦下。',
+          2: '没有推进：{{def}}在争球线迎上{{name}}。',
         },
         loss: {
           1: '{{name}}在线后被{{def}}放倒，损失{{yards}}码。',
@@ -2949,7 +2949,7 @@ export default {
       fit: '位置不合',
       energy: '体能',
       morale: '士气',
-      limit: '没有十拿九稳的事',
+      limit: '凡事没有百分之百',
     },
     tactic: {
       offense: {
@@ -2959,11 +2959,11 @@ export default {
         },
         ground: {
           name: '地面进攻',
-          hint: '多数档次跑球，并借此打假跑真传。',
+          hint: '多数档都跑球，并借此打假跑真传。',
         },
         air: {
           name: '空中进攻',
-          hint: '多数档次打短传和屏风传球。',
+          hint: '多数档都打短传和屏风传球。',
         },
         vertical: {
           name: '纵深进攻',
@@ -2973,7 +2973,7 @@ export default {
       defense: {
         auto: {
           name: '由协调员决定',
-          hint: '教练组根据档次、码数和时间来叫战术。',
+          hint: '教练组根据当前档数、所需码数和比赛时间来叫战术。',
         },
         base: {
           name: '基本防守',
@@ -3055,7 +3055,7 @@ export default {
         },
         runOutside: {
           name: '外侧跑球',
-          hint: '长跑更多，掉码也更多。',
+          hint: '长距离突破更多，失码也更多。',
         },
         shortPass: {
           name: '短传',
@@ -3166,8 +3166,8 @@ export default {
         overtime: '加时赛不弃踢。',
       },
       boost: {
-        go: '拼第四档的增益：比最佳踢球选择多{{pp}}个百分点的胜率。',
-        two: '拼两分：比踢附加分多{{pp}}个百分点的胜率。',
+        go: '拼第四档的增益：相较最佳踢球选择，胜率{{pp}}个百分点。',
+        two: '拼两分：相较踢附加分，胜率{{pp}}个百分点。',
       },
       fx: {
         sack: '擒杀 {{pp}}',
@@ -3245,7 +3245,7 @@ export default {
           punt: '弃踢',
           turnover: '丢失球权',
           downs: '四档未果',
-          safety: '安防',
+          safety: '安全分',
           returnTd: '回攻达阵',
           half: '半场结束',
           end: '比赛结束',
@@ -3422,7 +3422,7 @@ export default {
         1: '二阵',
         2: '三阵',
       },
-      weakUnit: '评分较低的一侧',
+      weakUnit: '评分较低的一组',
       offChart: '不在阵容深度表上',
     },
     hidden: {
@@ -3453,7 +3453,7 @@ export default {
         q: '打平了。是保住了比赛，还是放走了比赛？',
         a: {
           fight: '他们拼到了最后',
-          finish: '我们必须把进攻推进打完',
+          finish: '我们必须把推进转化为得分',
           deflect: '无可奉告',
         },
       },
@@ -3498,7 +3498,7 @@ export default {
         },
       },
       runner: {
-        q: '{{name}} 用跑攻扛起进攻（冲球码数 {{yds}}，达阵 {{td}}）。他是你们的关键人物吗？',
+        q: '{{name}} 用跑攻扛起进攻（跑球码数 {{yds}}，达阵 {{td}}）。他是你们的关键人物吗？',
         a: {
           praise: '表扬他',
           line: '归功于锋线的阻挡',
@@ -3514,7 +3514,7 @@ export default {
         },
       },
       defender: {
-        q: '{{name}} 领衔防守（擒抱 {{tackles}}，擒杀 {{sacks}}，抢断 {{takeaways}}）。他是防守的核心吗？',
+        q: '{{name}} 领衔防守（擒抱 {{tackles}}，擒杀 {{sacks}}，夺球 {{takeaways}}）。他是防守的核心吗？',
         a: {
           praise: '表扬他',
           team: '防守靠的是全部十一人',
@@ -3562,7 +3562,7 @@ export default {
         },
       },
       takeaways: {
-        q: '今天抢断 {{n}} 次。这从何而来？',
+        q: '今天夺回 {{n}} 次球权。这从何而来？',
         a: {
           hustle: '每一档都拼抢球',
           team: '每个人都尽了本分',
@@ -3615,7 +3615,7 @@ export default {
     aria: {
       football: '橄榄球场俯视图。',
       soccer: '足球场俯视图。',
-      waiting: '尚无进攻。',
+      waiting: '尚未开球。',
     },
     cell: {
       down: '档数',
@@ -3627,7 +3627,7 @@ export default {
     down3: '第3档',
     down4: '第4档',
     downDistance: '{{down}}，还需{{toGo}}码',
-    downGoal: '{{down}}，攻至达阵线',
+    downGoal: '{{down}}，目标达阵',
     kickoff: '开球',
     try: '附加分',
     possession: '{{team}}球权',
@@ -3661,7 +3661,7 @@ export default {
       fieldGoal: '射门得分',
       good: '踢进',
       noGood: '未踢进',
-      safety: '安防',
+      safety: '安全分',
       touchback: '回阵',
       punt: '弃踢{{n}}码',
       kick: '踢出{{n}}码',
@@ -3697,7 +3697,7 @@ export default {
     awayAria: '，客串出场（本职 {{pos}}）',
     noPlayer: '无人',
     rest: '其他在册球员',
-    noPosition: '尚未定位置',
+    noPosition: '尚未确定位置',
     attributes: '属性',
     keyAttr: '对其位置最重要',
     keyAttrNote: '带标记：对其位置（{{pos}}）最重要的属性。',
@@ -3719,7 +3719,7 @@ export default {
     },
     reportForfeits: {
       one: '{{n}} 场判负：可上场球员不足 {{need}} 人',
-      other: '{{n}} 场判负：可上场球员不足 {{need}} 人。',
+      other: '{{n}} 场判负：可上场球员不足 {{need}} 人',
     },
     reportRecord: '战绩 {{w}}–{{l}}–{{t}}',
     reportPractice: '完成了 {{n}} 次训练',
@@ -3743,12 +3743,12 @@ export default {
         shot: {
           1: '进球！{{name}}完成破门。',
           2: '{{name}}破门得分！',
-          3: '球进了！{{name}}攻破门将。',
+          3: '球进了！{{name}}击败了门将。',
         },
         assist: {
           1: '进球！{{name}}接{{from}}的传球破门。',
           2: '{{from}}找到{{name}}，球进了！',
-          3: '{{name}}一蹴而就，{{from}}送出助攻。',
+          3: '{{name}}把握机会破门，{{from}}送出助攻。',
         },
         header: {
           1: '进球！{{name}}头球顶进{{from}}的传中。',
@@ -3775,7 +3775,7 @@ export default {
         hold: {
           1: '{{keeper}}扑住了{{name}}的射门。',
           2: '{{name}}起脚，被{{keeper}}化解。',
-          3: '{{keeper}}一次精彩扑救，拒绝了{{name}}。',
+          3: '{{keeper}}一次精彩扑救，没让{{name}}得手。',
         },
         corner: {
           1: '{{keeper}}将{{name}}的射门托出底线，角球。',
@@ -3937,7 +3937,7 @@ export default {
           3: '球进了！{{name}}主罚命中。',
         },
         save: {
-          1: '扑出！{{keeper}}拒绝了{{name}}。',
+          1: '扑出！{{keeper}}挡出了{{name}}的点球。',
           2: '{{keeper}}判断正确，扑出{{name}}的点球。',
         },
         miss: {
@@ -3947,13 +3947,13 @@ export default {
       },
     },
     why: {
-      finishing: '射门者对门将',
+      finishing: '射手对门将',
       pressure: '该路进攻对防守',
       tactics: '战术与留出的空间',
       fit: '位置不合',
       fatigue: '疲劳',
       morale: '士气',
-      limit: '没有十拿九稳的事',
+      limit: '凡事没有百分之百',
     },
     group: {
       formation: '阵型',
@@ -3972,7 +3972,7 @@ export default {
       formation: {
         f442: {
           name: '4-4-2',
-          hint: '双前锋加两条四人防线：锋线强，中场略薄。',
+          hint: '双前锋加两条四人线：锋线强，中场略薄。',
         },
         f433: {
           name: '4-3-3',
@@ -4148,7 +4148,7 @@ export default {
         why: '为什么？',
       },
       why: {
-        title: '这脚射门为什么这样？',
+        title: '为什么是这个结果？',
         head: {
           shot: '这脚射门的进球概率。',
           header: '这记头球的进球概率。',
@@ -4325,7 +4325,7 @@ export default {
         },
       },
       hattrick: {
-        q: '{{name}} 上演帽子戏法：{{n}} 球！他是比赛的决定者吗？',
+        q: '{{name}} 上演帽子戏法：{{n}} 球！他是本场的制胜功臣吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4333,7 +4333,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}} 梅开二度。他是比赛的决定者吗？',
+        q: '{{name}} 梅开二度。他是本场的制胜功臣吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4341,7 +4341,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} 打进了这粒进球。他是比赛的决定者吗？',
+        q: '{{name}} 打进了全队唯一的进球。他是本场的制胜功臣吗？',
         a: {
           praise: '表扬他',
           team: '这是全队的努力',
@@ -4357,7 +4357,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} 今天为进球做嫁衣（助攻：{{n}}）。他的视野有多重要？',
+        q: '{{name}} 今天化身助攻者（助攻：{{n}}）。他的视野有多重要？',
         a: {
           praise: '表扬他',
           vision: '这就是我们整周练习的传球',
@@ -4423,7 +4423,7 @@ export default {
       shootoutlost: {
         q: '点球大战 {{us}} 比 {{them}} 出局。你怎么看？',
         a: {
-          lottery: '点球就是抽签',
+          lottery: '点球大战全凭运气',
           practice: '我们会多练点球',
           deflect: '无可奉告',
         },
@@ -4596,7 +4596,7 @@ export default {
         desc: '演练以射门收尾的配合。提升技能，但会消耗体能。',
       },
       defense: {
-        name: '防守阵形',
+        name: '防守阵型',
         desc: '保持防线，一起逼抢。提升技能和球队默契。',
       },
     },
