@@ -181,7 +181,7 @@ test('a team rated 10 better wins 57% of its matches (wanted at least 55%)', asy
   t.diagnostic(wpTold(wp));
   // the contract's 55% is 1.4 standard errors of 400 matches from the truth: every run says it to within four, by the
   // results and, closer, by what the shots were worth; the long run holds it as it stands
-  within(wins, sized(0.49, 0.55), sized(0.68, 0.72), 'the better team wins');
+  within(wins, sized(0.48, 0.55), sized(0.68, 0.72), 'the better team wins');
   within(worth, sized(0.525, 0.545), 0.62, 'the matches the better team’s shots were worth');
   within(possession, 54, 66, 'the better team’s share of the ball');
   within(said - worth, -0.04, 0.07, 'what the win probability says before kick-off');

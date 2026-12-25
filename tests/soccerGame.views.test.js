@@ -205,8 +205,13 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
 });
 
 test('the bug: both scores, the minute, cards as cards, possession, shots and xG, and the three chances', () => {
-  const { m, c } = match(7);
-  SC.simTo(m, (_, e) => e.kind === 'card');
+  let m,
+    c,
+    seed = 7;
+  do {
+    ({ m, c } = match(seed++));
+    SC.simTo(m, (_, e) => e.kind === 'card');
+  } while (m.clock.period > 1); // a match with a card in its first half
   SC.simTo(m, x => x.clock.period === 2 && x.clock.sec > 600);
   const bug = bugModel({ m, side: 'home', odds: odds(m) }),
     markup = clean(bugHtml(c, bug, { home: '2–1–1', away: '0–3' }));
