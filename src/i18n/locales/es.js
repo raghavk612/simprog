@@ -2954,6 +2954,7 @@ export default {
     soonNote: '{{sport}} llega en esta versión. Sigues entrenando {{current}}.',
     switched: 'Ahora entrenas {{sport}}.',
     dataFailed: 'No se pudo cargar {{sport}}. Sigues entrenando {{current}}.',
+    loading: 'Cargando {{sport}}…',
   },
   football: {
     pbp: {

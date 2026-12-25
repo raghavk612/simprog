@@ -1,0 +1,162 @@
+// Scenarios for football and soccer downloaded on demand (src/sports/load.js, src/sports/chunks): a basketball title
+// and Home fetch no module of theirs; a sport's card hovered or focused fetches that sport's chunk before it is
+// pressed; a pick that has to wait says so; and a reload with a sport remembered opens it straight away. The dev
+// server serves each module as its own file, so the requests the page makes say what was fetched.
+const DESKTOP = [1366, 768];
+const SPORT_KEY = 'kangs-sport';
+// What only football or soccer run: their folders and chunks and their field views. (Their stylesheets load with the
+// page, before a11y.css: src/sports/chunks/football.js.)
+const SPORT_ONLY =
+  /\/src\/sports\/(football|soccer|chunks)\/|\/src\/sports\/(football|soccer|register)\.js|\/src\/ui\/field2d\/(football|soccer)/;
+const CHUNK = id => `/src/sports/chunks/${id}.js`;
+
+// Every file the page asks for from now on, by path (a module the dev server sends again unchanged is still asked for).
+function listen(page) {
+  const paths = [];
+  page.on('request', r => paths.push(new URL(r.url()).pathname));
+  return () => paths;
+}
+const sportFiles = asked => asked().filter(p => SPORT_ONLY.test(p));
+const has = (asked, path) => asked().includes(path);
+const waitFor = async (asked, path, ms = 15000) => {
+  for (const until = Date.now() + ms; Date.now() < until;) {
+    if (has(asked, path)) return true;
+    await new Promise(done => setTimeout(done, 100));
+  }
+  return false;
+};
+// The registry, as the app has it: the dev server serves the same module to the page and to this import.
+const loaded = (page, id) =>
+  page.evaluate(async id => (await import('/src/sports/index.js')).sportLoaded(id), id);
+const openPicker = async page => {
+  await page.focus('#sport-switch');
+  await page.keyboard.press('Enter');
+  return !!(await page.waitForSelector('#modal[open] .sp-card', { timeout: 4000 }).catch(() => null));
+};
+const cardMiddle = (page, id) =>
+  page.evaluate(id => {
+    const r = document.querySelector(`#modal .sp-card[data-sport="${id}"]`).getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  }, id);
+const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+const closed = page =>
+  page
+    .waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+
+export const scenarios = [
+  {
+    name: 'sportLoad: a basketball title, Home, the Roster and Game day fetch nothing of football’s or soccer’s',
+    viewport: DESKTOP,
+    save: 'mid',
+    run: async (page, h) => {
+      const asked = listen(page);
+      await page.reload();
+      await page.waitForSelector('#app .landing', { timeout: 30000 });
+      await page.click('#app [data-action="continue"]');
+      await page.waitForFunction(() => (document.body.dataset.view ?? 'landing') !== 'landing');
+      h.check(
+        asked().some(p => p.endsWith('/src/main.js')),
+        'the reload is watched from its first module',
+      );
+      h.check(asked().includes('/src/sports/load.js'), 'the loader is part of the page');
+      h.check(await h.open('roster'), 'the Roster opens');
+      h.check(await h.open('game'), 'Game day opens');
+      h.check(sportFiles(asked).length === 0, `nothing of theirs (${sportFiles(asked)})`);
+    },
+  },
+  {
+    name: 'sportLoad: hovering football’s card fetches its chunk before the press; the pick and a reload open football',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const asked = listen(page);
+      h.check(await openPicker(page), 'the dialog opens');
+      await page.waitForTimeout(300);
+      h.check(sportFiles(asked).length === 0, `opening it fetches nothing (${sportFiles(asked)})`);
+      const [x, y] = await cardMiddle(page, 'football');
+      await page.mouse.move(x, y);
+      h.check(await waitFor(asked, CHUNK('football')), 'hovering football’s card fetches football’s chunk');
+      const inBeforePress = await page
+        .waitForFunction(async () => (await import('/src/sports/index.js')).sportLoaded('football'), null, {
+          timeout: 20000,
+          polling: 200,
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      h.check(inBeforePress, 'football is in before its card is pressed');
+      h.check(
+        sportFiles(asked).every(p => !/soccer/.test(p)),
+        `nothing of soccer’s (${sportFiles(asked).filter(p => /soccer/.test(p))})`,
+      );
+      await page.mouse.down();
+      await page.mouse.up();
+      h.check(await closed(page), 'the press switches and closes the dialog');
+      h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+      h.check(
+        (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) === 'football',
+        'football is remembered',
+      );
+
+      const again = listen(page);
+      await page.reload();
+      await page.waitForSelector('#app .landing', { timeout: 30000 });
+      h.check(/football/i.test(await tag(page)), `a reload opens football (${await tag(page)})`);
+      h.check(has(again, CHUNK('football')), 'its chunk loaded as the page started');
+      h.check(!has(again, CHUNK('soccer')), 'and soccer’s did not');
+      h.check(await loaded(page, 'football'), 'football is in');
+    },
+  },
+  {
+    name: 'sportLoad: soccer focused by the arrow keys is fetched early; a pick that waits says it is loading soccer',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const asked = listen(page);
+      // soccer's chunk held back for 1.5 s: a pick before it arrives has to wait
+      let held = 0;
+      await page.route(`**${CHUNK('soccer')}*`, async route => {
+        held++;
+        await new Promise(done => setTimeout(done, 1500));
+        await route.continue();
+      });
+      h.check(await openPicker(page), 'the dialog opens');
+      await page.keyboard.press('End');
+      h.check(
+        await page.evaluate(() => document.activeElement?.dataset.sport === 'soccer'),
+        'End focuses soccer’s card',
+      );
+      await page.keyboard.press('Enter');
+      const note = await page
+        .waitForFunction(() => document.querySelector('#modal .sp-note')?.textContent, null, {
+          timeout: 4000,
+        })
+        .then(r => r.jsonValue())
+        .catch(() => '');
+      h.check(/loading soccer/i.test(note), `the status line says soccer is loading (${note})`);
+      h.check(
+        await page.evaluate(
+          () =>
+            document.querySelector('#modal .sp-card[data-sport="soccer"]')?.getAttribute('aria-busy') ===
+            'true',
+        ),
+        'its card is busy meanwhile',
+      );
+      h.check(await closed(page), 'then the pick completes');
+      h.check(/soccer/i.test(await tag(page)), `the title names soccer (${await tag(page)})`);
+      h.check(held === 1, `the focus and the press shared one download (${held})`);
+      h.check(!has(asked, CHUNK('football')), 'football’s chunk was never fetched');
+
+      await page.reload();
+      await page.waitForSelector('#app .landing', { timeout: 30000 });
+      h.check(/soccer/i.test(await tag(page)), `a reload opens soccer (${await tag(page)})`);
+    },
+  },
+];

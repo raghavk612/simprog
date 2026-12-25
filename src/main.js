@@ -1,7 +1,5 @@
 // KANGS · Road to the Championship. This file starts the app and connects the page's events to the code in src/ui/.
 // src/ui/README.md says where everything lives.
-// first of all: the new sports register before anything reads which sport is being played (src/sports/register.js)
-import './sports/register.js';
 import './style.css';
 import './theme.css';
 import './ui/css/game.css';
@@ -66,6 +64,8 @@ import './ui/css/data.css';
 import './ui/css/dialogs.css';
 import './ui/css/choices.css';
 import './ui/css/drills.css';
+// football's and soccer's stylesheets stay here, before a11y.css (whose settings must win over them), though their code
+// is downloaded only when the sport is played (src/sports/load.js; docs/multisport/perf.md)
 import './ui/css/field2d.css';
 import './ui/css/footballgame.css';
 import './ui/css/footballgame.full.css';
@@ -111,8 +111,7 @@ import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { onPanelKey } from './ui/screens/hub.js';
 import { onTitleKey } from './ui/titlePad.js';
 import { loadSportData, onSportKey } from './ui/sport.js';
-import { currentSport } from './sports/index.js';
-import './sports/pages.js';
+import { bootSport, preloadSport } from './sports/load.js';
 import { pollSnapshot } from './sports/poll.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
@@ -172,6 +171,11 @@ modal.addEventListener('close', () => {
 });
 modal.addEventListener('keydown', pickWithNumberKeys);
 modal.addEventListener('keydown', onSportKey); // the sport dialog's arrow keys (ui/sport.js)
+// A sport's card under the pointer or the focus starts downloading that sport's code, so picking it rarely waits
+// (sports/load.js; basketball, the sport in and a sport not offered fetch nothing).
+const preloadCard = e => preloadSport(e.target.closest?.('.sp-card')?.dataset.sport);
+modal.addEventListener('pointerover', preloadCard);
+modal.addEventListener('focusin', preloadCard);
 modal.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'rename-form') renamePlayer(e.target);
@@ -242,9 +246,10 @@ window.addEventListener('kangs-language-changed', () => {
   if (data) sheetWanted ? showSheet() : render();
 });
 
-// Load the sport's team data (basketball's is data/kangs.json) and any saved season, then show the title screen.
+// Load the sport played last (its code, for football or soccer, and its team data: basketball's is data/kangs.json) and
+// any saved season, then show the title screen.
 try {
-  setData(await loadSportData(currentSport()));
+  setData((await bootSport(loadSportData)).data);
   restoreSave();
   if (sheetWanted) await showSheet();
   else {

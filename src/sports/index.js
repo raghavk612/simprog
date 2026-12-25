@@ -4,10 +4,12 @@
 //
 // id, labelKey, icon, saveKey and dataUrl are fixed here. Basketball is a thin adapter over the modules it has always
 // used (engine.js), so nothing moves and its save stays `kangs-three-season-v2` with no `sport` field. Football and
-// soccer start as placeholders (`ready: false`: the picker shows them as coming); their season layer calls
-// `register(id, impl)` to fill in createGame, validSave, match, pages, stats... and `ready: true`, without editing this
-// file. The chosen sport is remembered under `kangs-sport` (missing, unknown or not ready = basketball). No DOM here;
-// the store is passed in (localStorage by default), so node's tests run it.
+// soccer start as placeholders (`ready: false`: the picker shows them as coming); `ready: true` offers one on the
+// picker, and its season layer calls `register(id, impl)` to fill in createGame, validSave, match, pages, stats...
+// without editing this file. The app downloads a new sport's code only when it is played (load.js offers football and
+// soccer before then); node's tests and scripts register both at once (register.js). A sport is played once its season
+// layer is in (sportLoaded). The chosen sport is remembered under `kangs-sport` (missing, unknown, not ready or not in
+// yet = basketball). No DOM here; the store is passed in (localStorage by default), so node's tests run it.
 import * as E from '../engine.js';
 import { PREP } from '../prepPlan.js';
 
@@ -80,19 +82,28 @@ const browserStore = () => {
   }
 };
 let chosen = null; // the last choice, for a browser whose storage refuses writes
-/** The sport being played: the remembered one if it is known and ready, else basketball. */
-export function currentSport(storage = browserStore()) {
+/** Whether a sport's season layer is in (its validator): basketball's always is; another sport's once it registered. */
+export const sportLoaded = id => typeof sportById(id)?.validSave === 'function';
+/** The sport remembered under `kangs-sport` if it is known and ready (offered), whether or not its code is in yet: the
+ *  one the app loads as it starts (load.js bootSport); else basketball. */
+export function chosenSport(storage = browserStore()) {
   let id = chosen;
   try {
     id = storage?.getItem(SPORT_KEY) ?? chosen;
   } catch {}
   return sportById(id)?.ready ? id : DEFAULT_SPORT;
 }
-/** Remembers the sport; a sport that is unknown or not ready yet is refused (thrown). */
+/** The sport being played: the remembered one once its code is in (sportLoaded), else basketball. */
+export function currentSport(storage = browserStore()) {
+  const id = chosenSport(storage);
+  return sportLoaded(id) ? id : DEFAULT_SPORT;
+}
+/** Remembers the sport; a sport that is unknown, not ready yet or whose code is not in yet is refused (thrown). */
 export function setCurrentSport(id, storage = browserStore()) {
   const s = sportById(id);
   if (!s) throw Error(`unknown sport: ${id}`);
   if (!s.ready) throw Error(`sport not ready: ${id}`);
+  if (!sportLoaded(id)) throw Error(`sport not loaded: ${id}`);
   chosen = id;
   try {
     storage?.setItem(SPORT_KEY, id);

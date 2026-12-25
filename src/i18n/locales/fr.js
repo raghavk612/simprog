@@ -3018,6 +3018,7 @@ export default {
     soonNote: '{{sport}} arrive dans cette version. Tu entraînes toujours en {{current}}.',
     switched: 'Tu entraînes maintenant en {{sport}}.',
     dataFailed: 'Impossible de charger {{sport}}. Tu entraînes toujours en {{current}}.',
+    loading: 'Chargement de {{sport}}…',
   },
   football: {
     pbp: {

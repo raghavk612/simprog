@@ -2902,6 +2902,7 @@ export default {
     soonNote: '{{sport}} इस संस्करण में आ रहा है। आप अभी भी {{current}} की कोचिंग कर रहे हैं।',
     switched: 'अब आप {{sport}} की कोचिंग कर रहे हैं।',
     dataFailed: '{{sport}} लोड नहीं हो सका। आप अभी भी {{current}} की कोचिंग कर रहे हैं।',
+    loading: '{{sport}} लोड हो रहा है…',
   },
   football: {
     pbp: {

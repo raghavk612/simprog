@@ -1,12 +1,15 @@
 // The sport picker (the title footer's switch opens it; views/sportPicker.js is its markup, css/sport.css its look) and
-// loading a sport's data file. Picking a ready sport saves the open season under its own sport's key, makes the new
-// sport the current one (`kangs-sport`), loads its data and its saved season (store.js switchSport) and redraws the
-// title, whose tag then names the sport. A sport not ready yet does nothing but say why in the dialog's status line.
+// loading a sport's data file. Picking a ready sport loads its code (sports/load.js: usually already fetched while its
+// card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
+// season under its own sport's key, makes the new sport the current one (`kangs-sport`), loads its saved season
+// (store.js switchSport) and redraws the title, whose tag then names the sport. A sport not ready yet does nothing but
+// say why in the dialog's status line.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { currentSport, allSports, sportById } from '../sports/index.js';
+import { loadSport } from '../sports/load.js';
 import { setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
@@ -16,6 +19,8 @@ import { clearPreviews } from './screens/landing.js';
 import { sportPickerHtml } from './views/sportPicker.js';
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
+let picking = false; // a pick is loading its sport: another press waits for it
 const sportName = id => t(sportById(id).labelKey);
 
 /** The sport's published data (public/<dataUrl>); a missing or broken file rejects, as basketball's always has. */
@@ -51,13 +56,21 @@ export async function pickSport(el) {
     modal.close();
     return;
   }
+  if (picking) return;
+  picking = true;
+  el.setAttribute('aria-busy', 'true');
+  const slow = setTimeout(() => say(t('sport.loading', { sport: sportName(id) })), SLOW_PICK_MS);
   let fresh;
   try {
-    fresh = await loadSportData(id);
+    [fresh] = await Promise.all([loadSportData(id), loadSport(id)]);
   } catch {
     play('error');
     say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }));
     return;
+  } finally {
+    clearTimeout(slow);
+    picking = false;
+    el.removeAttribute('aria-busy');
   }
   play('confirm');
   switchSport(id);
