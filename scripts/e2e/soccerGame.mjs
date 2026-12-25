@@ -985,4 +985,40 @@ export const scenarios = [
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },
+  {
+    name: 'soccerGame: the results dialog keeps every column of the players’ marks, in Japanese and at larger text',
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      for (const [width, lang, textScale] of [
+        [390, 'en', 1],
+        [360, 'ja', 1],
+        [390, 'ja', 1.5],
+        [390, 'en', 1.8],
+        [390, 'es', 1.8],
+        [768, 'ja', 1.5],
+      ]) {
+        await page.setViewportSize({ width, height: 844 });
+        const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
+        await h.settings({ textScale });
+        await kickOff(page);
+        await page.click('[data-sc="final"]');
+        await page.click('.confirm-dlg [data-yes]');
+        await page.waitForSelector('#modal[open] .scr');
+        const out = await page.evaluate(() => {
+          const edge = document.querySelector('#modal .scr').getBoundingClientRect().right;
+          return [...document.querySelectorAll('#modal .scr :is(table, .scr-pitch, .scr-ends, .scg-mom)')]
+            .map(el => [
+              el.className.baseVal ?? el.className,
+              Math.round(el.getBoundingClientRect().right - edge),
+            ])
+            .filter(([, over]) => over > 1);
+        });
+        const where = `${width} px, ${lang}, text ${textScale}`;
+        h.check(!out.length, `${where}: ${out.map(o => o.join(' ')).join('; ') || 'nothing past the edge'}`);
+        h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
+      }
+      await h.settings({ textScale: 1 });
+    },
+  },
 ];

@@ -55,3 +55,6 @@
 :root[data-mode='compact'] .scr-goals {
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
+:root[data-mode='compact'] .scg-ratings :is(th, td) {
+  padding-inline: 3px;
+}
