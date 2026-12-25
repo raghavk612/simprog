@@ -6,6 +6,7 @@ import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam } from './season.js';
 import { art } from './art.js';
+import { KEY_ACTIONS } from './ui/shortcuts.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -269,9 +270,9 @@ export const screens = {
   /* Pages basketball has and football does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
-  /* The shortcuts football's pages read (Game day's live.js, and the app's sound, Settings and Help): Settings lists
-     only these. */
-  keys: ['playPause', 'nextPlay', 'timeout', 'speed', 'sound', 'settings', 'rules'],
+  /* The shortcuts football's pages read (Game day's, and the app's sound, Settings and Help): Settings lists only
+     these. */
+  keys: KEY_ACTIONS,
   /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. Total
      yards are net of sacks, as the results dialog counts them (ui/summary.js teamRow). */
   result: {

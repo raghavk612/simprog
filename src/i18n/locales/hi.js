@@ -3275,7 +3275,6 @@ export default {
       live: {
         title: '{{home}} बनाम {{away}}',
         lastNone: 'अब शुरुआती किकऑफ़ होगा।',
-        keys: 'स्पेस: देखें या रोकें · N या →: अगला प्ले · D: अगला फ़ैसला · K: अहम पल · F: अंत तक · 1–5: आपका फ़ैसला',
         panels: 'मैच का ब्योरा',
       },
       watch: '▶ देखें',
@@ -3447,6 +3446,17 @@ export default {
         box: 'आँकड़े',
       },
       timeoutDecision: 'पहले अपना फ़ैसला करें।',
+      hint: {
+        space: 'स्पेस',
+        watch: '{{keys}}: देखें या रोकें',
+        next: '{{keys}}: अगला प्ले',
+        decision: '{{keys}}: अगला फ़ैसला',
+        key: '{{keys}}: अहम पल',
+        final: '{{keys}}: अंत तक',
+        timeout: '{{keys}}: टाइमआउट',
+        speed: '{{keys}}: गति',
+        call: '1–5: आपका फ़ैसला',
+      },
     },
     group: {
       offense: 'ऑफ़ेंस',

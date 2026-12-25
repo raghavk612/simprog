@@ -3106,7 +3106,6 @@ export default {
       live: {
         title: '{{home}} v. {{away}}',
         lastNone: 'The opening kickoff is next.',
-        keys: 'Space: watch or pause · N or →: next play · D: next decision · K: key moments · F: to the final · 1–5: your call',
         panels: 'Game details',
       },
       watch: '▶ Watch',
@@ -3280,6 +3279,17 @@ export default {
         box: 'Box score',
       },
       timeoutDecision: 'Make your call first.',
+      hint: {
+        space: 'Space',
+        watch: '{{keys}}: watch or pause',
+        next: '{{keys}}: next play',
+        decision: '{{keys}}: next decision',
+        key: '{{keys}}: key moments',
+        final: '{{keys}}: to the final',
+        timeout: '{{keys}}: timeout',
+        speed: '{{keys}}: speed',
+        call: '1–5: your call',
+      },
     },
     group: {
       offense: 'Offense',

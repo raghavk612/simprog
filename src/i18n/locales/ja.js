@@ -3264,7 +3264,6 @@ export default {
       live: {
         title: '{{home}} 対 {{away}}',
         lastNone: 'まもなくキックオフ。',
-        keys: 'スペース：観戦または一時停止 · N または →：次のプレー · D：次の判断 · K：キーモーメント · F：試合終了まで · 1–5：あなたの判断',
         panels: '試合の詳細',
       },
       watch: '▶ 観戦',
@@ -3435,6 +3434,17 @@ export default {
         box: 'スタッツ',
       },
       timeoutDecision: '先に判断を決めてください。',
+      hint: {
+        space: 'スペース',
+        watch: '{{keys}}：観戦または一時停止',
+        next: '{{keys}}：次のプレー',
+        decision: '{{keys}}：次の判断',
+        key: '{{keys}}：キーモーメント',
+        final: '{{keys}}：試合終了まで',
+        timeout: '{{keys}}：タイムアウト',
+        speed: '{{keys}}：速度',
+        call: '1–5：あなたの判断',
+      },
     },
     group: {
       offense: 'オフェンス',

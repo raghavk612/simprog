@@ -3327,7 +3327,6 @@ export default {
       live: {
         title: '{{home}} vs. {{away}}',
         lastNone: 'A continuación, la patada de salida.',
-        keys: 'Espacio: ver o pausar · N o →: siguiente jugada · D: siguiente decisión · K: momentos clave · F: al final · 1–5: tu decisión',
         panels: 'Detalles del partido',
       },
       watch: '▶ Ver',
@@ -3501,6 +3500,17 @@ export default {
         box: 'Estadísticas',
       },
       timeoutDecision: 'Primero toma tu decisión.',
+      hint: {
+        space: 'Espacio',
+        watch: '{{keys}}: ver o pausar',
+        next: '{{keys}}: siguiente jugada',
+        decision: '{{keys}}: siguiente decisión',
+        key: '{{keys}}: momentos clave',
+        final: '{{keys}}: al final',
+        timeout: '{{keys}}: tiempo muerto',
+        speed: '{{keys}}: velocidad',
+        call: '1–5: tu decisión',
+      },
     },
     group: {
       offense: 'Ataque',

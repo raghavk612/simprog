@@ -17,7 +17,8 @@
 //   confirm(question, { yes })   a yes/no question; resolves true for yes
 //   announce(text), notify(text) a screen reader's polite region; a visible notice (a game that could not start)
 //   settings()                   { reducedMotion, timingAssist, playbackSpeed }
-//   keys()                       { playPause, nextPlay, timeout, speed }: the coach's shortcut keys (KeyboardEvent.code)
+//   keys()                       the coach's shortcut bindings (src/keys.js: { action: KeyboardEvent.code }); the page
+//                                reads shortcuts.js KEY_ACTIONS of them
 //   game(s)                      the next game for the page before kickoff (views/pregame.js), or null
 //   plan(s), setPlan(s, g, key)  the standing game plan in the save
 //   blocked(s)                   optional: why the game cannot start yet, or ''
@@ -54,6 +55,7 @@ import { bugHtml } from './views/bug.js';
 import { callsHtml, decisionHtml } from './views/calls.js';
 import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS } from './views/panels.js';
 import { liveHtml, transportHtml, lastHtml, SPEEDS } from './views/live.js';
+import { keyAction } from './shortcuts.js';
 import { pregameHtml } from './views/pregame.js';
 import { resultsHtml, resultsReport } from './views/results.js';
 import { ui } from './views/words.js';
@@ -181,6 +183,7 @@ export function createFootballGame(host) {
       over: live.m.over || live.closing,
       timeouts: live.m.timeouts[live.side],
       clockRunning: clockRuns(live.m),
+      keys: host.keys(),
     });
   function whyEvent() {
     const events = shownEvents();
@@ -628,6 +631,7 @@ export function createFootballGame(host) {
       transport: transportPart(),
       panels: panelsPart(),
       deciding: !!live.decision,
+      keys: host.keys(),
     });
   }
 
@@ -672,20 +676,22 @@ export function createFootballGame(host) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const target = e.target;
     if (TYPING.includes(target?.tagName) || target?.isContentEditable) return;
-    const keys = host.keys(),
-      onControl = !!target?.closest?.('button, a, summary, [tabindex="0"]'),
-      digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
-    let run = null;
-    if (digit && live.decision) run = () => $$('.fbg-opt')[+digit - 1]?.click();
-    else if (e.code === 'Space' && !onControl) run = toggleWatch;
-    else if (e.code === keys.playPause) run = toggleWatch;
-    else if (e.code === keys.nextPlay || e.code === 'KeyN' || e.code === 'ArrowRight') run = ACTIONS.next;
-    else if (e.code === 'KeyD') run = nextDecision;
-    else if (e.code === 'KeyK') run = ACTIONS.key;
-    else if (e.code === 'KeyF') run = toFinal;
-    else if (e.code === keys.timeout) run = timeout;
-    else if (e.code === keys.speed)
-      run = () => setSpeed(SPEEDS[(SPEEDS.indexOf(live.speed) + 1) % SPEEDS.length]);
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1],
+      // the coach's bindings before the page's fixed letters (shortcuts.js): a letter bound elsewhere is the binding's
+      action = keyAction(host.keys(), e.code, {
+        onControl: !!target?.closest?.('button, a, summary, [tabindex="0"]'),
+        deciding: !!live.decision,
+      }),
+      run = {
+        watch: toggleWatch,
+        next: ACTIONS.next,
+        timeout,
+        speed: () => setSpeed(SPEEDS[(SPEEDS.indexOf(live.speed) + 1) % SPEEDS.length]),
+        decision: nextDecision,
+        key: ACTIONS.key,
+        final: toFinal,
+        call: () => $$('.fbg-opt')[+digit - 1]?.click(),
+      }[action];
     if (!run) return;
     e.preventDefault();
     run();

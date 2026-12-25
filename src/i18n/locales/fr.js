@@ -3391,7 +3391,6 @@ export default {
       live: {
         title: '{{home}} – {{away}}',
         lastNone: 'Le coup d’envoi arrive.',
-        keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · D : décision suivante · K : moments clés · F : jusqu’à la fin · 1–5 : votre choix',
         panels: 'Détails du match',
       },
       watch: '▶ Regarder',
@@ -3565,6 +3564,17 @@ export default {
         box: 'Statistiques',
       },
       timeoutDecision: 'Faites d’abord votre choix.',
+      hint: {
+        space: 'Espace',
+        watch: '{{keys}} : regarder ou mettre en pause',
+        next: '{{keys}} : action suivante',
+        decision: '{{keys}} : décision suivante',
+        key: '{{keys}} : moments clés',
+        final: '{{keys}} : jusqu’à la fin',
+        timeout: '{{keys}} : temps mort',
+        speed: '{{keys}} : vitesse',
+        call: '1–5 : votre choix',
+      },
     },
     group: {
       offense: 'Attaque',

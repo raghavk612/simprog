@@ -3107,7 +3107,6 @@ export default {
       live: {
         title: '{{home}} 对 {{away}}',
         lastNone: '接下来是开场开球。',
-        keys: '空格：观看或暂停 · N 或 →：下一档 · D：下一个决定 · K：关键时刻 · F：直接到终场 · 1–5：你的决定',
         panels: '比赛详情',
       },
       watch: '▶ 观看',
@@ -3277,6 +3276,17 @@ export default {
         box: '数据统计',
       },
       timeoutDecision: '请先做出决定。',
+      hint: {
+        space: '空格',
+        watch: '{{keys}}：观看或暂停',
+        next: '{{keys}}：下一档',
+        decision: '{{keys}}：下一个决定',
+        key: '{{keys}}：关键时刻',
+        final: '{{keys}}：直接到终场',
+        timeout: '{{keys}}：暂停',
+        speed: '{{keys}}：速度',
+        call: '1–5：你的决定',
+      },
     },
     group: {
       offense: '进攻组',

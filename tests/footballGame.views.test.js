@@ -21,6 +21,8 @@ import { bugHtml } from '../src/sports/football/ui/views/bug.js';
 import { callsHtml, decisionHtml } from '../src/sports/football/ui/views/calls.js';
 import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS } from '../src/sports/football/ui/views/panels.js';
 import { liveHtml, transportHtml, lastHtml } from '../src/sports/football/ui/views/live.js';
+import { pageKeys, keyAction } from '../src/sports/football/ui/shortcuts.js';
+import { DEFAULT_KEYS } from '../src/keys.js';
 import { pregameHtml, PLAN_GROUPS } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport, wpGraphHtml } from '../src/sports/football/ui/views/results.js';
 
@@ -252,6 +254,57 @@ test('the transport: Watch is the one purple button, and a decision takes it and
   assert.match(transportHtml(c, { ...state, watching: true }), />Pause</);
   assert.match(transportHtml(c, { ...state, paused: true }), />Resume</);
   assert.match(transportHtml(c, { ...state, keyMoments: true }), /Watch key moments/);
+});
+test('the page’s shortcuts are the coach’s: a binding comes before a fixed letter, and every button and the hint say so', () => {
+  const { c } = match(2),
+    state = { speed: 2, timeouts: 2, clockRunning: true },
+    shortcut = (markup, fb) =>
+      markup.match(new RegExp(`<button[^>]*data-fb="${fb}"[^>]*>`))[0].match(/aria-keyshortcuts="([^"]*)"/)?.[1];
+  // the defaults
+  assert.deepEqual(pageKeys(DEFAULT_KEYS), {
+    watch: ['Space', 'KeyW'],
+    next: ['KeyN', 'ArrowRight'],
+    timeout: ['KeyT'],
+    speed: ['KeyS'],
+    decision: ['KeyD'],
+    key: ['KeyK'],
+    final: ['KeyF'],
+  });
+  const open = transportHtml(c, { ...state, keys: DEFAULT_KEYS });
+  assert.deepEqual(
+    ['watch', 'next', 'decision', 'key', 'final', 'timeout'].map(fb => shortcut(open, fb)),
+    ['Space W', 'N ArrowRight', 'D', 'K', 'F', 'T'],
+  );
+  // the coach binds the timeout to F and Watch to P: F is the timeout's now, and To the final has no key
+  const mine = { ...DEFAULT_KEYS, timeout: 'KeyF', playPause: 'KeyP' },
+    moved = transportHtml(c, { ...state, keys: mine });
+  assert.equal(shortcut(moved, 'timeout'), 'F');
+  assert.equal(shortcut(moved, 'final'), undefined, 'F is no longer the final’s');
+  assert.equal(shortcut(moved, 'watch'), 'Space P');
+  assert.equal(keyAction(mine, 'KeyF'), 'timeout', 'F calls the timeout, not the sim to the final');
+  assert.equal(keyAction(mine, 'KeyT'), null, 'T does nothing once it is unbound');
+  assert.equal(keyAction(mine, 'KeyP'), 'watch');
+  // a letter bound to the app's own (sound, Settings, Help) is the app's
+  assert.equal(keyAction({ ...DEFAULT_KEYS, sound: 'KeyK' }, 'KeyK'), null);
+  assert.equal(keyAction(DEFAULT_KEYS, 'KeyK'), 'key');
+  // Space is the focused control's; a digit is a call only while one is asked
+  assert.equal(keyAction(DEFAULT_KEYS, 'Space'), 'watch');
+  assert.equal(keyAction(DEFAULT_KEYS, 'Space', { onControl: true }), null);
+  assert.equal(keyAction(DEFAULT_KEYS, 'Digit2', { deciding: true }), 'call');
+  assert.equal(keyAction(DEFAULT_KEYS, 'Digit2'), null);
+  // the hint under the page names the coach's keys, and drops a letter a binding has taken
+  const hint = keys =>
+    liveHtml(c, { title: '', meta: '', bug: '', last: '', calls: '', transport: '', panels: '', keys }).match(
+      /<p class="fbg-keys">([^<]*)<\/p>/,
+    )[1];
+  assert.equal(
+    hint(DEFAULT_KEYS),
+    'Space / W: watch or pause · N / →: next play · D: next decision · K: key moments · F: to the final · T: timeout · S: speed · 1–5: your call',
+  );
+  assert.equal(
+    hint(mine),
+    'Space / P: watch or pause · N / →: next play · D: next decision · K: key moments · F: timeout · S: speed · 1–5: your call',
+  );
 });
 test('the page composes its parts in the rail’s order: the decision first while one is asked, else the transport', () => {
   const { c } = match(2),

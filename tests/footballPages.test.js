@@ -238,7 +238,7 @@ test('the Data page with football’s snapshot: no empty roster table and no dra
 
 test('Settings in a football season lists only the shortcuts football reads, and no assistant-coach tips', () => {
   const football = sportSettings(sportById('football')),
-    live = fs.readFileSync(new URL('../src/sports/football/ui/live.js', import.meta.url), 'utf8');
+    live = fs.readFileSync(new URL('../src/sports/football/ui/shortcuts.js', import.meta.url), 'utf8');
   assert.deepEqual(football.actions, [
     'playPause',
     'nextPlay',
