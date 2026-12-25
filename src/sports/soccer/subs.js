@@ -123,22 +123,24 @@ function keeperOn(m, side) {
 function autoSub(m, side) {
   const lineup = m.lineup[side],
     { players } = m.teams[side],
-    shape = TACTICS.formation[m.tactics[side].formation].slots,
-    now = ratingNow(players);
+    shape = TACTICS.formation[m.tactics[side].formation].slots;
   if (m.tactics[side].subs !== 'auto') return null;
   const keeper = keeperOn(m, side);
   if (keeper) return keeper;
   if (lineup.auto >= SUBS.most) return null;
   if (m.clock.period === 1 && m.clock.sec < SUBS.from) return null;
+  const now = ratingNow(players);
   let best = null,
-    gain = 0;
+    gain = 0,
+    bench = null; // who may come on: the same for every tired player, so listed once, when the first is found
   for (let s = 1; s < lineup.slots.length; s++) {
     const out = lineup.slots[s];
     if (out === null || players[out].energy >= FATIGUE.tired || lineup.pinned.includes(out)) continue;
-    const tired = now(out, shape[s].role) * FATIGUE.fresher;
-    for (let i = 0; i < players.length; i++) {
-      if (!onBench(m, side, i) || lineup.pinned.includes(i)) continue;
-      const better = now(i, shape[s].role) - tired;
+    bench ??= players.map((_, i) => i).filter(i => onBench(m, side, i) && !lineup.pinned.includes(i));
+    const { role } = shape[s],
+      tired = now(out, role) * FATIGUE.fresher;
+    for (const i of bench) {
+      const better = now(i, role) - tired;
       if (better > gain) [best, gain] = [{ side, out, into: i, auto: true }, better];
     }
   }
@@ -163,9 +165,10 @@ export function cautionChange(m, side, out) {
 /* A team a man short for a caution, not a red card: the best free player comes (back) on into the empty slot. */
 function backOn(m, side) {
   const { slots } = m.lineup[side],
-    empty = slots.indexOf(null),
-    on = slots.filter(i => i !== null).length;
-  if (empty < 0 || on >= RULES.onField - m.reds[side]) return null;
+    empty = slots.indexOf(null);
+  if (empty < 0) return null;
+  const on = slots.filter(i => i !== null).length;
+  if (on >= RULES.onField - m.reds[side]) return null;
   const into = bestFor(m, side, empty);
   return into < 0 ? null : { side, out: null, into, auto: false, back: true };
 }
@@ -199,11 +202,13 @@ function turns(m, order) {
 /** The next change to make at this stoppage, or null: a team short for a caution back to its number first, then
     the coach's, then the staff's, each by the sides that may change now. */
 export function nextSub(m) {
-  for (const side of turns(m, SIDES)) {
+  const inTurn = turns(m, SIDES);
+  for (const side of inTurn) {
     const back = backOn(m, side);
     if (back) return back;
   }
-  for (const side of turns(m, SIDES)) {
+  for (const side of inTurn) {
+    if (!m.pending[side].length) continue; // the coach has asked for nothing
     const { slots, off } = m.lineup[side],
       // a change overtaken by events (the player was sent off, has already come off or is already on) is dropped;
       // one that brings on a cautioned player waits for the next stoppage
