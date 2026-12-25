@@ -624,3 +624,34 @@ test('every string of the page is used by some view, or by the controller', () =
   assert.deepEqual(unused, []);
   assert.ok(Object.keys(TACTICS.tweaks).every(key => used.has(`soccer.tactic.tweaks.${key}.name`)));
 });
+
+test('the gold bar of a chosen chip, a picked player and the winning side is a box of its own, never an inset shadow', () => {
+  // WebKit leaves an inset shadow out for some widths when a pixel ratio is not whole or is 3, as an iPhone's is: on a
+  // 390 px screen the 4× chip was chosen with no bar under it, on a 402 px one the 4-4-2 chip
+  const css = ['soccergame', 'soccergame.full', 'soccergame.compact', 'soccerresult']
+      .map(name => fs.readFileSync(new URL(`../src/ui/css/${name}.css`, import.meta.url), 'utf8'))
+      .join('\n')
+      .replace(/\/\*[^]*?\*\//g, ''),
+    rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+      selector: selector.trim(),
+      body,
+    }));
+  assert.deepEqual(
+    rules.filter(r => /box-shadow:[^;]*\binset\b/.test(r.body)).map(r => r.selector),
+    [],
+    'no inset shadow in soccer’s stylesheets',
+  );
+  // the chip and the winning side are football's (footballgame.css, footballresult.css): soccer takes the shadow off
+  for (const part of ['.fbg-chip[aria-pressed', '.scg-player[aria-pressed', '.fbr-team.won']) {
+    const mine = rules.filter(r => r.selector.includes(part));
+    assert.ok(
+      mine.some(r => r.selector.includes('::after') && /background: var\(--fb-gold\)/.test(r.body)),
+      `${part}: the bar is drawn as a box`,
+    );
+    if (!part.startsWith('.scg'))
+      assert.ok(
+        mine.some(r => !r.selector.includes('::') && /box-shadow: none/.test(r.body)),
+        `${part}: football’s inset shadow is off`,
+      );
+  }
+});

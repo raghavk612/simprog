@@ -293,6 +293,32 @@
   transform: translateX(-100%);
 }
 
+/* The gold bar of what is chosen (a chip, the player picked to come off) is a box of its own. Football's chip draws it
+   as an inset shadow (footballgame.css), and Safari's engine leaves such a shadow out for some widths at an iPhone's
+   pixel ratio of 3: the 4x chip was chosen with no bar under it. */
+:is(.scg, .scp) .fbg-chip[aria-pressed='true'] {
+  position: relative;
+  box-shadow: none;
+}
+.scg-player[aria-pressed='true'] {
+  position: relative;
+}
+:is(.scg, .scp) .fbg-chip[aria-pressed='true']::after,
+.scg-player[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 0 0 1px 1px;
+  background: var(--fb-gold);
+}
+.scg-player[aria-pressed='true']::after {
+  inset: 0 auto 0 0;
+  width: 3px;
+  height: auto;
+  border-radius: 1px 0 0 1px;
+}
+
 /* ---- The transport and the sideline ---- */
 .scg-speeds {
   flex-wrap: nowrap;
@@ -494,7 +520,6 @@
 .scg-player[aria-pressed='true'] {
   border-color: var(--selected-line);
   background: var(--selected-bg);
-  box-shadow: inset 3px 0 0 var(--fb-gold);
   color: var(--selected-ink);
 }
 .scg-player:disabled {
