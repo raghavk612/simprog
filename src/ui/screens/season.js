@@ -138,6 +138,10 @@ function reportOf(s) {
       t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v: sport ? awardFigure(v) : v }),
   };
 }
+// The scoring line's figures: another sport's in the reader's number format, as its awards' are ("1,5" goals a game in
+// French); basketball's as they always were.
+const scoringParams = R =>
+  otherSport(state) ? { f: awardFigure(R.ppg), a: awardFigure(R.oppg) } : { f: R.ppg, a: R.oppg };
 // The season report card, with the working behind the grade shown so it can be questioned.
 function reportCard() {
   const words = reportOf(state),
@@ -146,7 +150,7 @@ function reportCard() {
     who = id => esc(state.players.find(p => p.id === id)?.name || '—');
   const facts = [
     words.record,
-    t('report.scoring', { f: R.ppg, a: R.oppg }),
+    t('report.scoring', scoringParams(R)),
     R.bestWin && t('report.bestWin', { opp: esc(R.bestWin.opponent), h: R.bestWin.home, a: R.bestWin.away }),
     R.toughestLoss &&
       t('report.worstLoss', {
@@ -235,7 +239,7 @@ export async function saveReportCard() {
       goals: goalsCount(state),
       lines: [
         words.record,
-        t('report.scoring', { f: R.ppg, a: R.oppg }),
+        t('report.scoring', scoringParams(R)),
         ...(R.bestWin
           ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
           : []),

@@ -512,4 +512,11 @@ test('an award’s figure on the report card is in the reader’s number format,
     /\{ v: sport \? awardFigure\(v\) : v \}/,
     'another sport’s figure is formatted; basketball’s is not',
   );
+  // the scoring line too, on the card and on its picture: goals a game are "1,5–0,8" in French, not "1.5–0.8"
+  assert.match(
+    screen,
+    /const scoringParams = R =>\s*otherSport\(state\) \? \{ f: awardFigure\(R\.ppg\), a: awardFigure\(R\.oppg\) \} : \{ f: R\.ppg, a: R\.oppg \};/,
+  );
+  assert.equal(screen.match(/t\('report\.scoring', scoringParams\(R\)\)/g)?.length, 2, 'both scoring lines');
+  assert.ok(!screen.includes("t('report.scoring', { f: R.ppg"), 'no scoring line left unformatted');
 });
