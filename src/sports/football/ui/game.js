@@ -30,7 +30,7 @@ import { skipWords } from '../../../ui/views/tipoff.js';
 import { result } from '../../../ui/screens/results.js';
 import { postGame } from '../../../ui/postgame.js';
 import { createFootballGame } from './live.js';
-import { nextGameOf, planOf, setPlanOf, finishWithReport } from './adapters.js';
+import { nextGameOf, planOf, setPlanOf, finishWithReport, roundKey } from './adapters.js';
 
 export { createFootballGame } from './live.js';
 export { resultsReport, resultsHtml } from './views/results.js';
@@ -109,8 +109,7 @@ const host = {
   notify: message => notify(translateError(message), { type: 'error', now: true }),
   settings: getA11y,
   keys: () => keys,
-  game: s =>
-    nextGameOf(s, kangs(s), { date: formatDate, type: tv, round: id => t(`sportSeason.round.${id}`) }),
+  game: s => nextGameOf(s, kangs(s), { date: formatDate, type: tv, round: id => t(roundKey(id)) }),
   plan: planOf,
   setPlan: setPlanOf,
   blocked,

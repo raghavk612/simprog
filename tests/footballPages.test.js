@@ -9,7 +9,9 @@ import en from '../src/i18n/locales/en.js';
 import * as FB from '../src/sports/football/engine.js';
 import * as F from '../src/sports/football/season.js';
 import '../src/sports/register.js';
-import { finishWithReport, planOf } from '../src/sports/football/ui/adapters.js';
+import * as E from '../src/engine.js';
+import { finishWithReport, planOf, nextGameOf, roundKey } from '../src/sports/football/ui/adapters.js';
+import { FINAL_ROUND } from '../src/ui/views/climb.js';
 import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
 import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
@@ -144,6 +146,22 @@ test('the page before kickoff names the home team first, as the live game does: 
       pregameHtml(base, { game: game(home), plan: planOf(s) }).match(/<h1[^>]*>([^<]*)<\/h1>/)[1];
   assert.equal(title(true), 'Lake Washington v. Wenatchee');
   assert.equal(title(false), 'Wenatchee v. Lake Washington');
+});
+
+test('Game day names a playoff round as the Bracket does: Round 1, Quarterfinal, Semifinal, Final', () => {
+  const s = season(),
+    { cut, rounds } = E.runBracket(s),
+    n = rounds.length,
+    words = { round: id => t(roundKey(id)) };
+  const named = rounds.map((r, i) => {
+    assert.equal(
+      roundKey(s.schedule[cut + i].round),
+      `bracket.round.${FINAL_ROUND - (n - 1 - i)}`,
+      'the Bracket’s key',
+    );
+    return nextGameOf({ ...s, week: cut + i }, { name: 'Lake Washington' }, words).type;
+  });
+  assert.deepEqual(named, ['Round 1', 'Quarterfinal', 'Semifinal', 'Final']);
 });
 
 test('the season’s end: the record, the last game and one purple way to the Journal', () => {

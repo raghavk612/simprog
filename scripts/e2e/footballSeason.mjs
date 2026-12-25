@@ -23,10 +23,11 @@ const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the su
 const SEASON_GAMES = 20; // more than any level's schedule (10 + 4 at varsity)
 const REGULAR_GAMES = 6; // the default level's (JV) games before its playoffs: a season plays them at least
 const ROUND_NAMES = {
-  round16: 'Round of 16',
+  // the Bracket's words (bracket.round.*), so Game day and the Bracket name a game alike
+  round16: 'Round 1',
   quarter: 'Quarterfinal',
   semi: 'Semifinal',
-  final: 'Championship game',
+  final: 'Final',
 };
 
 // ---- reading the game ----
