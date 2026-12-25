@@ -269,10 +269,11 @@ export const screens = {
   /* Pages basketball has and football does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
-  /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */
+  /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. Total
+     yards are net of sacks, as the results dialog counts them (ui/summary.js teamRow). */
   result: {
     rows: [
-      { key: 'totalYards', of: line => (line.rushYds || 0) + (line.passYds || 0) },
+      { key: 'totalYards', of: line => (line.rushYds || 0) + (line.passYds || 0) - (line.sackYds || 0) },
       { key: 'firstDowns', of: line => line.firstDowns },
       { key: 'rushing', of: line => line.rushYds },
       { key: 'passing', of: line => line.passYds },

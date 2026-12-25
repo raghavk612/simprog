@@ -153,3 +153,25 @@ test('the forfeit’s recap says the sport’s minimum when the record carries o
     /Only 9 of 12 players could play\. A team needs 11 to start/,
   );
 });
+
+test('the Journal’s past game counts total yards as the results dialog does: net of sacks', async () => {
+  const { screens } = await import('../src/sports/football/screens.js'),
+    { boxScore } = await import('../src/sports/football/ui/summary.js'),
+    total = screens.result.rows.find(row => row.key === 'totalYards');
+  let sacked = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = FB.createMatch({
+      home: FB.makeOpponent('Lake Washington', 70, seed * 2 + 1),
+      away: FB.makeOpponent('Wenatchee', 70, seed * 2 + 2),
+      seed,
+    });
+    FB.simToEnd(m);
+    const { stats } = FB.result(m),
+      box = boxScore(stats);
+    for (const side of ['home', 'away']) {
+      sacked += stats.team[side].sackYds > 0;
+      assert.equal(total.of(stats.team[side]), box[side].team.totalYards, `seed ${seed} ${side}`);
+    }
+  }
+  assert.ok(sacked > 5, `${sacked} sides were sacked`);
+});
