@@ -108,12 +108,18 @@ const seedOf = (m, i) => scramble((m.seed + (i + 1) * SEED_STEP) >>> 0);
 // After the snap, the match is brought to a state its win probability can be read at. The whistles that follow with no
 // snap between are blown (the end of the half or of regulation: the ball's place is then worth nothing, and a game
 // decided is 1 or 0). An overtime period is played out to its end: there the engine's win probability does not read
-// the ball's place (stats.js fieldValue), and the second series ends the game.
+// the ball's place (stats.js fieldValue), and the second series ends the game. So are the last PLAY_OUT seconds of
+// the half or of regulation, when the decision is asked in them: the engine values the ball's place as a whole
+// possession, and a team pinned deep with twenty seconds left has no possession to make of it.
 const MAX_SETTLE = 200; // an overtime period is two series of a few dozen events at most
-function settle(c) {
+export const PLAY_OUT = 120;
+const late = m =>
+  !m.ot && (m.clock.period === HALF || m.clock.period === RULES.periods) && m.clock.sec <= PLAY_OUT;
+function settle(c, toWhistle = false) {
   const period = c.clock.period;
+  toWhistle ||= !!c.ot;
   for (let i = 0; i < MAX_SETTLE && !c.over; i++) {
-    const more = c.ot ? c.clock.period === period : noSnapLeft(c) && c.phase !== 'try';
+    const more = toWhistle ? c.clock.period === period : noSnapLeft(c) && c.phase !== 'try';
     if (!more) return;
     step(c);
   }
@@ -121,12 +127,13 @@ function settle(c) {
 
 // One fourth-down choice played SAMPLES times: the average win probability it leaves, and how often it worked.
 function weighFourth(m, side, id) {
-  const base = withoutEvents(m);
+  const base = withoutEvents(m),
+    toWhistle = late(m);
   let wp = 0,
     worked = 0;
   for (let i = 0; i < SAMPLES; i++) {
     const { after, event } = playAhead(base, seedOf(m, i), c => decideFourth(c, side, id));
-    if (event && snapped(event)) settle(after);
+    if (event && snapped(event)) settle(after, toWhistle);
     wp += forSide(winProb(after), side);
     if (event?.down === RULES.downs && event.firstDown) worked++; // the line to gain, or the goal line
   }

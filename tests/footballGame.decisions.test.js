@@ -194,6 +194,21 @@ test('a field goal from the own half is never offered, however good the kicker',
   F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine: 70, period: 2, sec: 500 });
   assert.equal(byId(fourthOptions(m, 'home').options, 'fg').available, true, 'a 47-yard kick is');
 });
+test('in the last minute a fourth down is weighed to the whistle: a punt that hands the ball over for good is never the call', () => {
+  const down1 = fourthOptions(
+      fourth({ yardLine: 70, toGo: 10, period: F.RULES.periods, sec: 20 }, { score: { home: 13, away: 14 } }),
+      'home',
+    ),
+    punt = byId(down1.options, 'punt');
+  assert.notEqual(down1.recommend, 'punt', `one behind, 0:20 left: ${down1.recommend}`);
+  assert.ok(punt.wp < 0.1, `a punt there almost always loses (${punt.wp})`);
+  const tied = fourthOptions(
+    fourth({ yardLine: 72, toGo: 8, period: F.RULES.periods, sec: 30 }, { score: { home: 14, away: 14 } }),
+    'home',
+  );
+  assert.notEqual(tied.recommend, 'punt', `tied, 0:30 left at the opponent's 28: ${tied.recommend}`);
+  assert.ok(byId(tied.options, 'punt').wp < 0.65, `a punt there (${byId(tied.options, 'punt').wp})`);
+});
 test('fourth down: the win probability is the Kangs’ whichever side they are', () => {
   const m = fourth({ yardLine: 60, toGo: 4 }, { score: { home: 20, away: 3 } });
   const home = fourthOptions(m, 'home');
