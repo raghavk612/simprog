@@ -240,13 +240,13 @@ test('files.js checks a file with the sport being played, and gives jerseys only
   const src = fs.readFileSync(new URL('../src/ui/files.js', import.meta.url), 'utf8');
   assert.match(
     src,
-    /importRefusal\(s, sport\)/,
-    'the sport’s own check (its sport named first, then its validator)',
+    /importProblem\(s, sport\)/,
+    'the sport’s own check (its sport named first, then its validator; saves.js importProblem)',
   );
   assert.doesNotMatch(src, /E\.validSave\(/, 'not basketball’s validator whatever the sport');
   assert.match(src, /t\('notify\.wrongSport'/);
   assert.ok(
-    src.indexOf('importRefusal(') < src.indexOf('setState('),
+    src.indexOf('importProblem(') < src.indexOf('setState('),
     'before the season replaces the open one',
   );
   assert.match(src, /sport === DEFAULT_SPORT \? E\.updateKits\(state\) : \[\]/, 'jerseys are basketball’s');

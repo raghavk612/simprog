@@ -14,7 +14,15 @@ import {
   setCurrentSport,
   readSave,
 } from '../src/sports/index.js';
-import { loadSeason, saveKeyOf, keepKits, takeKits, pageSport, openSport } from '../src/sports/saves.js';
+import {
+  loadSeason,
+  saveKeyOf,
+  keepKits,
+  takeKits,
+  pageSport,
+  openSport,
+  importProblem,
+} from '../src/sports/saves.js';
 import * as FootballSeason from '../src/sports/football/season.js';
 import * as SoccerSeason from '../src/sports/soccer/season.js';
 import { YOU } from '../src/league.js';
@@ -392,4 +400,31 @@ test('football’s and soccer’s final whistle saves only a game that settled',
     assert.ok(settle >= 0 && saved > settle && saved < caught, `${file}: saved after the settle, in its try`);
     assert.equal(finish.split('host.save()').length, 2, `${file}: and nowhere else in finish`);
   }
+});
+
+// Import says a file is another sport's season only when it is one (that sport's own validator takes it), so the advice
+// to switch sport and import it again leads somewhere. Anything else is not a season (an object without a sport field
+// reads as basketball, but that is no reason to send a football coach to basketball).
+test('import names another sport only for a whole season of it; anything else is not a season', () => {
+  withFootball(() => {
+    for (const junk of [
+      {},
+      [],
+      { name: 'kangs', version: '2.0.0', dependencies: {} },
+      { sport: 'football' },
+    ]) {
+      assert.deepEqual(importProblem(junk, 'football'), { bad: true }, `${JSON.stringify(junk)} in football`);
+      assert.deepEqual(
+        importProblem(junk, 'basketball'),
+        { bad: true },
+        `${JSON.stringify(junk)} in basketball`,
+      );
+    }
+    assert.deepEqual(importProblem(season(4), 'football'), { sport: 'basketball' }, 'a basketball season');
+    assert.deepEqual(importProblem(footballSeason(2), 'basketball'), { sport: 'football' }, 'a football one');
+    assert.equal(importProblem(footballSeason(2), 'football'), null, 'its own sport takes it');
+    assert.equal(importProblem(season(4), 'basketball'), null);
+  });
+  const files = read('../src/ui/files.js');
+  assert.match(files, /importProblem\(s, sport\)/, 'files.js asks importProblem');
 });

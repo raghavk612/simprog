@@ -4,7 +4,7 @@
 // time, never fixed when a module loads: a season layer calls register() after store.js has loaded.
 import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
-import { DEFAULT_SPORT, currentSport, readSave, sportById } from './index.js';
+import { DEFAULT_SPORT, currentSport, importRefusal, readSave, sportById } from './index.js';
 
 /** The key `id`'s season is saved under (basketball's is `kangs-three-season-v2`, as it has always been). */
 export const saveKeyOf = id => sportById(id).saveKey;
@@ -46,4 +46,13 @@ export const keepKits = (pending, id, kits) =>
 export function takeKits(pending, id) {
   const { [id]: kits = [], ...rest } = pending;
   return { kits, rest: id in pending ? rest : pending };
+}
+
+/** Why a season file cannot replace the open season while `current` is played, as the import tells it (src/ui/files.js),
+ *  or null when it can: { sport } only for a whole season of another sport, one its own validator takes (the coach can
+ *  switch to it and import the file there), else { bad: true }. A file without a `sport` field reads as basketball
+ *  (index.js importRefusal), so an object that is no season at all must not send a football coach to basketball. */
+export function importProblem(save, current) {
+  const refused = importRefusal(save, current);
+  return refused?.sport && !sportById(refused.sport).validSave?.(save) ? { bad: true } : refused;
 }
