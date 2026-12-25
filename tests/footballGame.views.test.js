@@ -186,6 +186,25 @@ test('a whole game draws: the bug, the calls, each decision, the panels and the 
   }
   assert.ok(kinds.has('fourth') && kinds.has('try') && kinds.has('defense'), [...kinds].join());
 });
+test('the drive summary gives an overtime drive no time: overtime is untimed', () => {
+  const { m } = match(4);
+  m.clock = { period: F.RULES.periods, sec: 0, running: false };
+  F.simToEnd(m);
+  const report = resultsReport(m, 'home'),
+    rows = resultsHtml(base, report)
+      .split('<tr class=')
+      .slice(1)
+      .map(row => [...row.matchAll(/<td class="num">([^<]*)<\/td>/g)].map(x => x[1]));
+  assert.ok(
+    report.overtime > 0 && report.drives.some(d => d.period > F.RULES.periods),
+    'overtime was played',
+  );
+  report.drives.forEach((d, i) => {
+    const [, , time] = rows[i];
+    if (d.period > F.RULES.periods) assert.equal(time, '–', `overtime drive ${i}`);
+    else assert.match(time, /^\d+:\d\d$/, `drive ${i}`);
+  });
+});
 test('the transport: Watch is the one purple button, and a decision takes it and the Next buttons away', () => {
   const { c } = match(2),
     state = {

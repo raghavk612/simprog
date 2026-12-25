@@ -74,15 +74,16 @@ export function wpGraphHtml(c, report) {
 
 function driveRow(c, report, d) {
   const key = RESULT_KEY[d.result] ?? d.result,
-    scored = d.points > 0;
+    scored = d.points > 0,
+    overtime = d.period > RULES.periods; // untimed: no start on the clock, no time used
   return html`
     <tr class="${d.side === report.side ? 'mine' : ''}${scored ? ' scored' : ''}">
       <th scope="row"><span class="fbg-crest ${d.side}" aria-hidden="true">${esc(report.teams[d.side].short)}</span><span class="fbg-sr">${esc(report.teams[d.side].name)}</span></th>
-      <td>${esc(period(c, periodName(d.period)))}${d.period > RULES.periods ? '' : ` ${clockText(d.sec)}`}</td>
+      <td>${esc(period(c, periodName(d.period)))}${overtime ? '' : ` ${clockText(d.sec)}`}</td>
       <td>${d.from === null ? '–' : esc(spot(c, d.side, d.from))}</td>
       <td class="num">${d.plays}</td>
       <td class="num">${d.yards}</td>
-      <td class="num">${mmss(d.time)}</td>
+      <td class="num">${overtime ? '–' : mmss(d.time)}</td>
       <td class="fbr-res ${key}">${esc(ui(c, `drv.r.${key}`))}</td>
       <td class="num">${d.score.home}–${d.score.away}</td>
     </tr>`;
