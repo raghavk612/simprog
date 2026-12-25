@@ -32,14 +32,21 @@ import {
   demoStep,
   demoGo,
   demoJump,
-  demoEnd,
   demoClose,
   demoTopic,
+  demoTopicBack,
+  demoQa,
+  demoQaBack,
   demoA11y,
+  demoHuddlePicked,
   restartDemo,
   restartClock,
   showDemoGuide,
+  demoSize,
+  demoReady,
+  demoReadyUse,
 } from './demo.js';
+import { demoOutcome, demoOther, demoOtherBack } from './demoOutcome.js';
 import {
   showEvent,
   openPress,
@@ -197,11 +204,19 @@ const ACTIONS = {
   'demo-exit': click(() => exitDemo()),
   'demo-hide': click(() => showDemoGuide(false)),
   'demo-show': click(() => showDemoGuide(true)),
+  'demo-size': click(() => demoSize()),
+  'demo-ready': click(() => demoReady()),
+  'demo-ready-use': click(el => demoReadyUse(el.dataset.level)),
   'demo-jump': click(() => demoJump()),
   'demo-close': click(() => demoClose()),
   'demo-go': click(el => demoGo(+el.dataset.step)),
-  'demo-end': click(() => demoEnd()),
+  'demo-outcome': click(() => demoOutcome()),
+  'demo-other': click(() => demoOther()),
+  'demo-other-back': click(() => demoOtherBack()),
   'demo-topic': click(el => demoTopic(el.dataset.id)),
+  'demo-topic-back': click(() => demoTopicBack()),
+  'demo-qa': click(el => demoQa(el.dataset.id)),
+  'demo-qa-back': click(() => demoQaBack()),
   'demo-a11y': click(el => demoA11y(el.dataset.kind)),
   'demo-restart': click(() => restartDemo()),
   'demo-clock': click(() => restartClock()),
@@ -350,6 +365,7 @@ const SEASON_ACTIONS = {
   },
   auto: () => toggleWatch(),
   huddle: el => {
+    demoHuddlePicked(el.dataset.message); // the judge demo's guide tells what the timeout changed
     E.timeout(state, el.dataset.message);
     modal.close();
     arena.paused = false;

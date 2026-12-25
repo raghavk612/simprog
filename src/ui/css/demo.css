@@ -1,0 +1,542 @@
+/* The judge demo's guide in its compact form, and where the guide stands in the live game (ui/demo.js; demoPlan.js
+   guideMode). The full guide's card is older: its layout is in style.css and its parts in theme.css.
+
+   Compact is the chapter's title with its number, the talk clock, the size toggle, one thing to do (the close finish's
+   next action, or the chapter's own buttons), Back and Next, and in the close finish what the timeout changed. (The
+   full guide's toggle is one of its foot's text buttons.)
+
+   In the live game it is part of the game's layout (demo.js placeGuide), and its place comes from the screen as
+   measured, following the live game's own breakpoint (760px, style.css), not the layout mode:
+   - from 1280px wide it stands in the score bug's band, left of the bug, over the stands: the bug is 700px wide and
+     centred, so the room beside it is half the width less 350px, less the 20px margin and a 12px gap. The venue's tag
+     moves right by as much, and notifications show under the bug instead of in the corner the guide stands in;
+   - narrower, it stands under that band at the left edge, where the full guide stood, a third of its height;
+   - on a phone it is a strip in the page's flow between the court and the sideline. The court gives up the strip's
+     height (--demo-dock-h, measured by demo.js), so the sideline's controls stay where they were, and nothing is
+     covered at any scroll position.
+
+   The topic chapter on Tryouts (.board, demoTopic.js): the topic's eight parts as plates, read from across a table.
+   A plate is the part in large type over the screen it opens, with an icon; the two the talk opens carry a gold edge
+   and the word "Open", and Tryouts' own is the selected one. Here they are two to a row, in the guide's card or a
+   phone's sheet; on a laptop the guide is a column beside the page, one plate to a row (demo.full.css). Over the
+   drill the chapter opens, one line ties it to the topic and says how to shoot (.demo-drill). */
+.demo-guide.compact {
+  width: 320px;
+  padding: 10px 12px;
+}
+.demo-guide.compact .demo-head {
+  gap: 8px;
+}
+.demo-guide.compact h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo-n {
+  margin-right: 4px;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.demo-guide.compact .demo-clock {
+  flex: none;
+}
+/* "press to start" is the clock's label and tooltip here; the warning and "Time" still show */
+.demo-guide.compact .demo-clock[data-phase='idle'] .demo-clock-note {
+  display: none;
+}
+.demo-size {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.demo-size:hover {
+  color: var(--ink);
+  border-color: var(--accent-ink);
+}
+.demo-size svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.demo-guide.compact .demo-next-action {
+  margin: 6px 0;
+  padding: 5px 8px;
+}
+.demo-guide.compact .demo-next-do {
+  font-size: calc(16px * var(--ts, 1) * var(--ls, 1));
+}
+.demo-guide.compact .demo-actions {
+  margin: 6px 0;
+}
+.demo-guide.compact .demo-nav {
+  flex-wrap: nowrap;
+  margin: 6px 0 0;
+}
+.demo-guide.compact .demo-decision {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.demo-guide.compact .demo-decision li {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+}
+/* ---- The guide's way forward (demoPlan.js guideWay): Next, or the chapter's own way (the outcomes chapter's next
+   action, back to the topic, back to Q&A, back from the other season), and the hidden guide's one button. It has the
+   shape of a page's way forward in the demo's own gold, never its purple, so the page under the guide keeps its one
+   purple button. The gold is the Team section's (the same in both themes, and its own in high contrast). ---- */
+.demo-way {
+  --h: max(40px, 2.5em);
+  --s: calc(var(--h) * var(--slant));
+  --c: 0.8em;
+  position: relative;
+  isolation: isolate;
+  min-height: var(--h);
+  padding: 4px calc(var(--c) + 1em) 4px calc(var(--s) + 0.8em);
+  border: 2px solid transparent; /* forced colours draw it as the button's outline */
+  color: var(--sec-team-ink);
+  font: italic 800 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.demo-way::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--sec-team);
+  clip-path: polygon(var(--s) 0, calc(100% - var(--c)) 0, 100% 50%, calc(100% - var(--c)) 100%, 0 100%);
+}
+.demo-way:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+:root[data-mode='compact'] .demo-way {
+  --h: max(44px, 2.5em);
+}
+@media (forced-colors: active) {
+  .demo-way::before {
+    display: none;
+  }
+}
+
+/* ---- The outcomes chapter's next action (demoOutcome.js): its button in the block, and under the other seeded
+   season's line what it is. The last chapter's Q&A list (demoQa.js) is a row of ordinary buttons under its label,
+   and its box score a dialog. ---- */
+.demo-outcome .demo-way,
+.demo-other .demo-way {
+  margin-top: 6px;
+}
+.demo-guide .demo-other-note {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+.demo-qa {
+  margin-bottom: 2px;
+}
+.demo-qa .demo-actions {
+  margin-top: 4px;
+}
+.demo-box h1 {
+  margin-bottom: 12px;
+}
+
+/* The hidden guide is its one button: the rest of its box lets the page through. */
+.demo-guide.collapsed {
+  pointer-events: none;
+}
+.demo-guide.collapsed > * {
+  pointer-events: auto;
+}
+
+/* ---- Wider than a phone ----
+   On the pages the compact guide stands at the bottom left. The bottom right, where the full guide stands, is where a
+   page keeps its way forward and its buy or unlock button (Tip off, Prep's next step, the Skill tree's "Hold to
+   unlock"): measured on every chapter's and topic part's page at 1366x768 and 1440x900, the compact guide covers no
+   purple button from the bottom left and one on four pages from the bottom right. Home, the section hubs and Overview
+   are the exception: the hubs' panels fill the page and the first one's caption, with Home's next step, is at the
+   bottom left, as Overview's next step is, so there it keeps the full guide's corner. Before tip-off the full guide
+   stands at the bottom left too, clear of the game plan's plates and Tip off. */
+@media (min-width: 761px) {
+  body:not(.live-match, [data-view^='hub'], [data-view='home']) .demo-guide.compact {
+    inset: auto auto 20px 20px;
+  }
+  body[data-view='game']:not(.live-match) .demo-guide.full {
+    left: 20px;
+    right: auto;
+  }
+  .live-match .game-layout > .demo-guide.compact {
+    position: absolute;
+    inset: 106px auto auto 20px;
+  }
+}
+@media (min-width: 1280px) {
+  .live-match .game-layout > .demo-guide.compact {
+    top: 6px;
+    width: min(360px, calc(50% - 382px));
+  }
+  :root[data-demo-guide='compact'] body.live-match .game-arena .arena-top {
+    left: calc(min(360px, 50% - 382px) + 32px);
+  }
+  :root.demo-on body.live-match #toast {
+    top: 164px;
+    left: calc(50% - min(calc(360px * var(--ts, 1)), calc(100vw - 48px)) / 2);
+  }
+}
+
+/* ---- A phone ---- */
+@media (max-width: 760px) {
+  /* the page keeps the guide's sheet's height free under its end (demo.js watchSheet), so its foot scrolls up above it */
+  :root.demo-on body:not(.live-match) .shell {
+    padding-bottom: calc(var(--demo-sheet-h, 0px) + 27px);
+  }
+  /* on the pages the compact guide keeps the bottom sheet's place, with nothing to scroll */
+  .tutorial.demo-guide.compact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 6px 12px;
+  }
+  .tutorial.demo-guide.compact > :is(.demo-head, .demo-decision, .demo-plates) {
+    grid-column: 1 / -1;
+  }
+  .tutorial.demo-guide.compact > :is(.demo-next-action, .demo-actions) {
+    grid-column: 1;
+    margin: 0;
+  }
+  .tutorial.demo-guide.compact > .demo-nav {
+    grid-column: 2;
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* with nothing to do beside them, Back and Next take the row */
+  .tutorial.demo-guide.compact > .demo-head + .demo-nav {
+    grid-column: 1 / -1;
+  }
+  /* the gold edge and the key say it is the next action: its label is for screen readers here */
+  .tutorial.demo-guide.compact .demo-next-action > .eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tutorial.demo-guide.compact .demo-next-do {
+    margin: 0;
+    font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  }
+  .tutorial.demo-guide.compact .demo-decision {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .tutorial.demo-guide.compact .demo-decision li {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  .tutorial.demo-guide.compact .demo-nav > :is(.primary, .secondary) {
+    min-height: 44px;
+  }
+  .tutorial.demo-guide.compact :is(.demo-clock, .demo-size) {
+    min-height: 32px;
+  }
+  .tutorial.demo-guide.compact .demo-size {
+    width: 32px;
+  }
+  .demo-guide.collapsed {
+    right: auto;
+  }
+  /* the live game: a strip between the court and the sideline */
+  .live-match .game-layout > .tutorial.demo-guide:is(.compact, .collapsed) {
+    position: static;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border-width: 2px 0;
+    border-radius: 0;
+  }
+  .live-match .game-layout > .tutorial.demo-guide.collapsed {
+    padding: 6px 12px;
+    border-width: 1px 0;
+    border-color: var(--line);
+    background: var(--page);
+    text-align: right;
+  }
+  :root:is([data-demo-guide='compact'], [data-demo-guide='hidden']) body.live-match .game-arena {
+    height: calc(100svh - 120px - var(--demo-dock-h, 0px)) !important;
+    /* "Why that shot?" opens 524px tall from the court's top: the court never ends above it */
+    min-height: 530px;
+  }
+}
+
+/* ---- The topic chapter's plates ---- */
+.demo-guide.board .demo-head {
+  gap: 6px;
+}
+.demo-guide.board .demo-n {
+  flex: none;
+  margin: 0;
+}
+.demo-guide.board h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.demo-guide.board .demo-clock {
+  flex: none;
+}
+.demo-guide.board .demo-clock[data-phase='idle'] .demo-clock-note {
+  display: none;
+}
+.demo-plates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.demo-plate {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-left-width: 4px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-hover);
+}
+.demo-plate:hover {
+  background: var(--panel-3);
+}
+.dp-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.dp-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dp-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dp-head {
+  font: 800 calc(20px * var(--ts, 1) * var(--ls, 1)) / 1.05 var(--display);
+  letter-spacing: 0.01em;
+  overflow-wrap: break-word;
+}
+.dp-where {
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.2;
+}
+.dp-chip {
+  grid-column: 2;
+  justify-self: start;
+  padding: 0 6px;
+  border: 1px solid var(--score);
+  border-radius: 3px;
+  color: var(--ink);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.5 var(--display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+/* the two the talk opens */
+.demo-plate[data-plate='press'] {
+  border-color: var(--score);
+  background: var(--warn-soft);
+}
+.demo-plate[data-plate='press'] .dp-icon {
+  color: var(--ink);
+}
+.demo-plate[data-plate='press']:hover {
+  box-shadow: inset 0 0 0 1px var(--score);
+}
+/* the screen the chapter stands on */
+.demo-plate[data-plate='here'] {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  cursor: default;
+}
+.demo-plate[data-plate='here'] .dp-chip {
+  border-color: var(--selected-line);
+}
+
+/* ---- The topic chapter's drill: one line over it, and the way back ---- */
+.demo-drill-top {
+  flex-wrap: nowrap;
+  gap: 14px;
+  padding: 0 54px 8px 0;
+}
+/* the line's second row of words is made up for here, so the drill is as tall as in a week's practice */
+.demo-drill .drill-head {
+  margin: 4px 0 8px;
+}
+.demo-drill-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding-left: 10px;
+  border-left: 3px solid var(--score);
+}
+.modal-content .demo-drill-line p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.35;
+}
+.demo-drill-line b {
+  color: var(--ink);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+.demo-drill-top > .demo-drill-back {
+  flex: none;
+}
+.demo-drill .drill-result .demo-drill-back {
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  /* a phone's sheet holds the eight plates and stays under two thirds of the screen: Tryouts shows over it */
+  .demo-guide.board:not(.collapsed) {
+    max-height: 62vh;
+  }
+  .demo-plate {
+    min-height: 48px;
+    padding: 4px 6px;
+    gap: 1px 6px;
+  }
+  .dp-head {
+    font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  }
+  .dp-where {
+    font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-top {
+    flex-wrap: wrap;
+    padding-right: 0;
+  }
+  .demo-drill-line {
+    flex-basis: 100%;
+    margin-right: 46px; /* the dialog's × */
+  }
+  .modal-content .demo-drill-line p {
+    font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-line b {
+    font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  }
+  .demo-drill-top > .demo-drill-back {
+    min-height: 44px;
+  }
+}
+/* A two-finger scroll over the drill moves nothing behind it: Tryouts is where it was when the drill closes. */
+:root:has(#modal[open] .demo-drill) {
+  overflow: hidden;
+}
+
+/* The Ready check (demoReady.js), in the full guide during the set-up and from its foot later: its state, then one
+   quiet row each with a mark for its tone (✓ ok, … waiting, ! check it, i for information), and a secondary button
+   when a lower graphics level is suggested. Tight, so the guide grows by a few lines only. */
+.demo-ready {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--line-2);
+  background: var(--panel-2);
+}
+.demo-ready[data-state='ready'],
+.demo-ready[data-state='online'] {
+  border-left-color: var(--good-solid);
+}
+.demo-ready[data-state='check'] {
+  border-left-color: var(--score);
+}
+.demo-ready-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.demo-ready-state {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+  color: var(--ink);
+}
+.demo-ready ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-ready li {
+  display: flex;
+  gap: 6px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.demo-ready-mark {
+  flex: none;
+  width: 1.1em;
+  font-weight: 700;
+  text-align: center;
+}
+.demo-ready li[data-tone='ok'] .demo-ready-mark {
+  color: var(--good);
+}
+.demo-ready li[data-tone='warn'] {
+  color: var(--ink);
+}
+.demo-ready li[data-tone='warn'] .demo-ready-mark {
+  color: var(--score);
+}
+.demo-ready .secondary {
+  margin-top: 6px;
+}

@@ -56,6 +56,7 @@ export const scenarios = [
       await page.waitForFunction(() =>
         /Simmed/.test(document.querySelector('#app .play-call')?.textContent || ''),
       );
+      await page.keyboard.press('g'); // the live game's guide is compact: Exit is in the full one
       await page.evaluate(() => document.querySelector('[data-action="demo-exit"]').click());
       await page.waitForSelector('[data-action="continue"]', { state: 'attached' });
       await page.evaluate(() => document.querySelector('[data-action="continue"]').click());

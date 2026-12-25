@@ -264,7 +264,8 @@
     .shot-drill .d3-meter em,
     .d3-phase,
     .d3-shot-guide b,
-    .drill-shell .drill-result b
+    .drill-shell .drill-result b,
+    .demo-way
   ) {
   font-style: normal;
   font-synthesis-style: none;

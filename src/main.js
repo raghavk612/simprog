@@ -75,6 +75,8 @@ import './ui/css/soccergame.css';
 import './ui/css/soccergame.full.css';
 import './ui/css/soccergame.compact.css';
 import './ui/css/soccerresult.css';
+import './ui/css/demo.css';
+import './ui/css/demo.full.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';

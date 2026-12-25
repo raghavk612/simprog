@@ -1,7 +1,7 @@
 // Keyboard shortcuts (rebindable in Settings, see keys.js). They press the visible buttons, so a disabled control
 // stays disabled (Q, Skip quarter, among them: it still asks first). ? opens Help, J jumps ahead in the judge demo, and 1–3 pick an answer in the press room and inbox.
-// Only in the judge demo: C jumps to a close fourth quarter, and on the live game D, K and F press its fast-forward
-// buttons (fastsim.js DEMO_KEYS); outside the demo those keys do nothing.
+// Only in the judge demo: C jumps to a close fourth quarter, G changes the guide's size, and on the live game D, K and F
+// press its fast-forward buttons (fastsim.js DEMO_KEYS); outside the demo those keys do nothing.
 // In `npm run dev` only, ` (backquote) toggles 64× playback for testing whole games quickly; production builds drop it.
 import { ACTIONS } from '../keys.js';
 import { keys, view, ui } from './store.js';

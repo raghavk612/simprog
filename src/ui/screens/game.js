@@ -35,7 +35,7 @@ import { ariaKey, keyLabel } from '../../keys.js';
 import { segmentedHtml } from '../views/picker.js';
 import { callRowHtml } from '../views/bugCall.js';
 import { callNow, CALLING } from '../bugCall.js';
-import { demo } from '../demo.js';
+import { demo, demoWhy, demoHoldsResult } from '../demo.js';
 import { endscreen } from './season.js';
 import { nextStepButton } from './home.js';
 
@@ -445,7 +445,7 @@ function liveGame(m) {
           <div class="live-plan">${planPicker('tactic', TACTICS, m)}${planPicker('pace', PACES, m)}</div>
           ${speedControls()}
           ${planWhy()}
-          ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch })}
+          ${fastBarHtml({ demo: !!demo, keyMoments: ui.auto && ui.keyMoments, closing: !!ui.closingMatch, held: !!ui.closingMatch && demoHoldsResult() })}
           ${btn(
             ui.closingMatch
               ? arena.paused
@@ -480,17 +480,26 @@ export function game() {
   return m ? liveGame(m) : matchup();
 }
 // "Why that shot?": how each factor moved the chance of the latest resolved play, in percentage points. The bars are decoration; the numbers carry the meaning.
+// In the judge demo, after a timeout, the rows that timeout moved come first and say so (demo.js demoWhy): the huddle's
+// own lift when the shot's chance carries it, and the row its message feeds. Outside the demo nothing is marked.
+const HUDDLE_ROW = 'huddle';
 export function whyHtml(c) {
-  const rows = Object.entries(c.impacts || {}),
-    max = Math.max(8, ...rows.map(([, v]) => Math.abs(v)));
+  const mark = demoWhy(c),
+    moved = k => !!mark && (k === HUDDLE_ROW || k === mark.stat),
+    all = [...(mark?.boost ? [[HUDDLE_ROW, mark.boost]] : []), ...Object.entries(c.impacts || {})],
+    rows = [...all.filter(([k]) => moved(k)), ...all.filter(([k]) => !moved(k))],
+    max = Math.max(8, ...rows.map(([, v]) => Math.abs(v))),
+    label = k => (k === HUDDLE_ROW ? t('demo.why.boost') : has(`impact.${k}`) ? t(`impact.${k}`) : k),
+    // the huddle's lift is the timeout's own; the other row is the one its message fed (timeout.calm, timeout.belief)
+    by = k => (k === HUDDLE_ROW ? t('demo.why.moved') : t(`timeout.${mark.message}`));
   return html`
     <p class="why-head">${esc(t('game.whyShot', { player: c.player, shot: shot(c), n: c.shotChance }))}</p>
     <ul>
       ${rows
         .map(
           ([k, v]) => html`
-            <li>
-              <span>${esc(has(`impact.${k}`) ? t(`impact.${k}`) : k)}</span><b>${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} pp</b><i aria-hidden="true" class="${v >= 0 ? 'up' : 'down'}" style="width:${Math.round((Math.abs(v) / max) * 100)}%"></i>
+            <li${moved(k) ? ' class="moved"' : ''}>
+              <span>${esc(label(k))}${moved(k) ? ` <em class="why-moved">${esc(by(k))}</em>` : ''}</span><b>${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)} pp</b><i aria-hidden="true" class="${v >= 0 ? 'up' : 'down'}" style="width:${Math.round((Math.abs(v) / max) * 100)}%"></i>
             </li>`,
         )
         .join('')}
