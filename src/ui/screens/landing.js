@@ -279,7 +279,8 @@ export function syncTitlePause() {
   const rm = !!getA11y().reducedMotion;
   document.querySelectorAll('[data-action="title-pause"]').forEach(b => {
     b.setAttribute('aria-pressed', String(bgPaused()));
-    b.hidden = rm; // with reduced motion the gym is already still: no pause button
+    // with reduced motion the gym is already still: no pause button; another sport's title has no gym (multi-sport hook)
+    b.hidden = rm || pageSport() !== 'basketball';
   });
 }
 export function toggleTitlePause() {
