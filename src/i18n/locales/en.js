@@ -4339,7 +4339,7 @@ export default {
         },
       },
       hattrick: {
-        q: 'A hat trick for {{name}}: {{n}} goals! Is he your match-winner?',
+        q: 'A hat trick for {{name}}: {{n}} goals! Is he your player of the match?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4347,7 +4347,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}} scored twice. Is he your match-winner?',
+        q: '{{name}} scored twice. Is he your player of the match?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4355,7 +4355,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} got the goal. Is he your match-winner?',
+        q: '{{name}} got the goal. Is he your player of the match?',
         a: {
           praise: 'Praise him',
           team: 'It’s a team effort',
