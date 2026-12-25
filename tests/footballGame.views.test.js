@@ -259,7 +259,9 @@ test('the page’s shortcuts are the coach’s: a binding comes before a fixed l
   const { c } = match(2),
     state = { speed: 2, timeouts: 2, clockRunning: true },
     shortcut = (markup, fb) =>
-      markup.match(new RegExp(`<button[^>]*data-fb="${fb}"[^>]*>`))[0].match(/aria-keyshortcuts="([^"]*)"/)?.[1];
+      markup
+        .match(new RegExp(`<button[^>]*data-fb="${fb}"[^>]*>`))[0]
+        .match(/aria-keyshortcuts="([^"]*)"/)?.[1];
   // the defaults
   assert.deepEqual(pageKeys(DEFAULT_KEYS), {
     watch: ['Space', 'KeyW'],
