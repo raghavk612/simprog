@@ -301,7 +301,17 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   assert.match(transport, />Next chance</);
   assert.match(clean(transportHtml(c, { ...state, watching: true })), />Pause</);
   assert.match(clean(transportHtml(c, { ...state, paused: true })), />Resume</);
-  assert.match(clean(transportHtml(c, { ...state, keyMoments: true })), />▶ Watch key moments</);
+  // Watch's triangle is drawn: iPhones write the character U+25B6 as a coloured emoji (iOS 26.1), and read it aloud
+  for (const [keyMoments, name] of [
+    [false, 'Watch'],
+    [true, 'Watch key moments'],
+  ]) {
+    const button = clean(transportHtml(c, { ...state, keyMoments })).match(
+      /<button[^>]*data-sc="watch"[^>]*>(.*?)<\/button>/s,
+    )[1];
+    assert.match(button, /^<svg class="scg-play"[^>]*aria-hidden="true"/, 'the triangle is a drawing');
+    assert.equal(button.replace(/<svg.*<\/svg>/s, '').trim(), name);
+  }
   assert.equal(count(clean(transportHtml(c, { ...state, over: true })), ' disabled'), 5);
   SC.setTactic(m, 'home', 'tweaks.pushForward.on');
   SC.setTactic(m, 'home', 'tweaks.wings.on');
@@ -623,4 +633,40 @@ test('every string of the page is used by some view, or by the controller', () =
     );
   assert.deepEqual(unused, []);
   assert.ok(Object.keys(TACTICS.tweaks).every(key => used.has(`soccer.tactic.tweaks.${key}.name`)));
+});
+
+test('the gold bar of a chosen chip, a picked player and the winning side is a box of its own, never an inset shadow', () => {
+  // WebKit leaves an inset shadow out for some widths when a pixel ratio is not whole or is 3, as an iPhone's is: on a
+  // 390 px screen the 4× chip was chosen with no bar under it, on a 402 px one the 4-4-2 chip
+  const css = ['soccergame', 'soccergame.full', 'soccergame.compact', 'soccerresult']
+      .map(name => fs.readFileSync(new URL(`../src/ui/css/${name}.css`, import.meta.url), 'utf8'))
+      .join('\n')
+      .replace(/\/\*[^]*?\*\//g, ''),
+    rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+      selector: selector.trim(),
+      body,
+    }));
+  assert.deepEqual(
+    rules.filter(r => /box-shadow:[^;]*\binset\b/.test(r.body)).map(r => r.selector),
+    [],
+    'no inset shadow in soccer’s stylesheets',
+  );
+  // the chip and the winning side are football's (footballgame.css, footballresult.css): soccer takes the shadow off
+  for (const part of ['.fbg-chip[aria-pressed', '.scg-player[aria-pressed', '.fbr-team.won']) {
+    const mine = rules.filter(r => r.selector.includes(part));
+    assert.ok(
+      mine.some(r => r.selector.includes('::after') && /background: var\(--fb-gold\)/.test(r.body)),
+      `${part}: the bar is drawn as a box`,
+    );
+    if (!part.startsWith('.scg'))
+      assert.ok(
+        mine.some(r => !r.selector.includes('::') && /box-shadow: none/.test(r.body)),
+        `${part}: football’s inset shadow is off`,
+      );
+  }
+});
+
+test('on a phone two quick taps on a button are two presses, not a double-tap zoom', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
 });

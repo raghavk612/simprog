@@ -1,5 +1,10 @@
 /* Soccer game day on a phone (soccergame.css has what both layouts share): one column, the pitch first, then the
-   transport, the sideline and the panels; everything a finger presses is 44px or more. */
+   transport, the sideline and the panels; everything a finger presses is 44px or more. Next play is pressed again and
+   again, so two quick taps on a button are two presses and never an iPhone's double-tap zoom, as on basketball's game
+   day (gameday.compact.css); a pinch still zooms and a finger still scrolls. */
+:root[data-mode='compact'] :is(.scg, .scp) button {
+  touch-action: manipulation;
+}
 :root[data-mode='compact'] .scg-grid,
 :root[data-mode='compact'] .scp-cols {
   grid-template-columns: minmax(0, 1fr);
@@ -49,4 +54,15 @@
 }
 :root[data-mode='compact'] .scr-goals {
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .scg-ratings :is(th, td) {
+  padding-inline: 3px;
+}
+/* A phone held sideways: the pitch is half as wide again as it is tall, so it is only as wide as lets all of it show in
+   the window (svh: the size with the browser's bars on, so it does not change as they slide away), in the middle. */
+@media (orientation: landscape) {
+  :root[data-mode='compact'] .scg-field {
+    width: min(100%, calc((100svh - 24px) * 1.5));
+    margin-inline: auto;
+  }
 }

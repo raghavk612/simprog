@@ -293,7 +293,40 @@
   transform: translateX(-100%);
 }
 
+/* The gold bar of what is chosen (a chip, the player picked to come off) is a box of its own. Football's chip draws it
+   as an inset shadow (footballgame.css), and Safari's engine leaves such a shadow out for some widths at an iPhone's
+   pixel ratio of 3: the 4x chip was chosen with no bar under it. */
+:is(.scg, .scp) .fbg-chip[aria-pressed='true'] {
+  position: relative;
+  box-shadow: none;
+}
+.scg-player[aria-pressed='true'] {
+  position: relative;
+}
+:is(.scg, .scp) .fbg-chip[aria-pressed='true']::after,
+.scg-player[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 0 0 1px 1px;
+  background: var(--fb-gold);
+}
+.scg-player[aria-pressed='true']::after {
+  inset: 0 auto 0 0;
+  width: 3px;
+  height: auto;
+  border-radius: 1px 0 0 1px;
+}
+
 /* ---- The transport and the sideline ---- */
+/* Watch's triangle (views/live.js), as tall as the button's capitals; the button's own gap sets it off the word */
+.scg-play {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  fill: currentColor;
+}
 .scg-speeds {
   flex-wrap: nowrap;
 }
@@ -412,17 +445,22 @@
   padding: 4px 5px;
   text-align: left;
 }
+/* (the game's tables keep every cell on one line, style.css: on a phone a heading takes two lines here, and a name goes
+   under its shirt, before a column runs out of the dialog) */
 .scg-ratings thead th {
   color: var(--ink-3);
   font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  vertical-align: bottom;
+  white-space: normal;
 }
 .scg-ratings tbody tr {
   border-top: 1px solid var(--line);
 }
 .scg-ratings tbody th {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 2px 7px;
   color: var(--ink);
   font-weight: 600;
   white-space: normal;
@@ -494,7 +532,6 @@
 .scg-player[aria-pressed='true'] {
   border-color: var(--selected-line);
   background: var(--selected-bg);
-  box-shadow: inset 3px 0 0 var(--fb-gold);
   color: var(--selected-ink);
 }
 .scg-player:disabled {

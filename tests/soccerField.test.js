@@ -441,6 +441,43 @@ test('painting: the pitch, both shapes of dot, a gold ring and the word for a go
   assert.ok(drawn.some(call => call.op === 'fill' && call.fillStyle === 'flag'));
 });
 
+/* Browsers do not agree on the canvas's 'middle' baseline. Measured with the game's fonts: Chrome and Firefox put the
+   letters' own baseline a third of the type's size under the point they are given, WebKit (Safari) 0.4 of it, so there
+   every word sat low on its plate and the letters on the grass 6 px under the middle of the pitch. */
+const MIDDLE_EM = { 'Chrome and Firefox': 1 / 3, WebKit: 0.4 };
+test('painting: every word sits at the same height in every browser, the letters on the grass in the middle of it', () => {
+  const { m, events } = played(3),
+    env = envOf(m),
+    layout = soccerLayout(900, soccer.heightFor(900)),
+    middle = layout.scale.y(50);
+  for (const kind of ['goal', 'card']) {
+    const texts = paint(
+      frameOf(
+        env,
+        events,
+        find(events, e => e.kind === kind),
+      ),
+    ).filter(call => call.op === 'text');
+    assert.ok(texts.length >= 4, `${kind}: ${texts.length} words`);
+    for (const call of texts) {
+      const px = Number(/([\d.]+)px/.exec(call.font)[1]),
+        [chrome, webkit] = Object.values(MIDDLE_EM).map(
+          em => call.at[1] + (call.textBaseline === 'middle' ? em * px : 0),
+        );
+      assert.ok(
+        Math.abs(chrome - webkit) < 0.01,
+        `${kind}: "${call.text}" is ${(webkit - chrome).toFixed(1)} px lower in WebKit`,
+      );
+      // a capital is 0.7 of the type's size tall: half of that over its baseline is where the eye reads the word
+      if (['LW', 'JUA'].includes(call.text))
+        assert.ok(
+          Math.abs(chrome - 0.35 * px - middle) < 0.04 * px,
+          `"${call.text}" is ${(chrome - 0.35 * px - middle).toFixed(1)} px off the middle`,
+        );
+    }
+  }
+});
+
 test('the adapter: an event with its shape as it stood, in pitch units, and never a change to the engine’s record', () => {
   const m = match(9),
     raw = SC.step(m),

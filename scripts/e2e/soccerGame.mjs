@@ -933,4 +933,154 @@ export const scenarios = [
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },
+  {
+    name: 'soccerGame: a control pressed with the mouse while the match plays on is never taken from under it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      // A click takes a tenth of a second and a watched match at 4x tells an event several times a second: the button
+      // the mouse went down on must still be there when it comes up, or the browser clicks nothing.
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      const watching = () => read(page, l => l.watching && !l.view.paused);
+      // the mouse goes down on `selector`, the match goes on to its next event, and the mouse comes up
+      const slowPress = async selector => {
+        if (!(await watching())) await page.click('[data-sc="watch"]');
+        const control = page.locator(selector).first();
+        await control.scrollIntoViewIfNeeded();
+        const at = await control.boundingBox(),
+          run = await read(page, l => l.view.run);
+        await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+        await page.mouse.down();
+        await page.waitForFunction(n => window.__soccer.game.live.view.run > n, run, {
+          timeout: WATCH_MS,
+        });
+        await page.mouse.up();
+      };
+      await slowPress('[data-sc="key"]');
+      h.check(await read(page, l => l.keyMoments), 'Key moments goes on');
+      await slowPress('[data-sc="key"]');
+      h.check(await read(page, l => !l.keyMoments), 'and off again');
+      await page.click('[data-sc="tab"][data-tab="squad"]');
+      await slowPress('[data-sc="pick"]');
+      h.check(await read(page, l => l.pick !== null), 'a player pressed on the Bench panel is picked');
+      await slowPress('[data-sc="watch"]');
+      h.check(!(await watching()), 'Pause pauses');
+      // the page then goes on telling the match: the bug and the panels are not left behind
+      const before = await page.textContent('#scg-last p');
+      await page.keyboard.press('n');
+      await atRest(page);
+      const now = await page.textContent('#scg-last p');
+      h.check(now !== before, `the next event is told (${now})`);
+      // a press that ends away from the button lets the page go on too
+      await page.click('[data-sc="watch"]');
+      const at = await page.locator('[data-sc="next"]').boundingBox();
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      const label = () => page.textContent('[data-sc="watch"]');
+      await blur(page);
+      await page.keyboard.press('Space');
+      h.check((await label()).trim() !== 'Pause', `the transport is drawn again after it (${await label()})`);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
+  {
+    name: 'soccerGame: the results dialog keeps every column of the players’ marks, in Japanese and at larger text',
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      for (const [width, lang, textScale] of [
+        [390, 'en', 1],
+        [360, 'ja', 1],
+        [390, 'ja', 1.5],
+        [390, 'en', 1.8],
+        [390, 'es', 1.8],
+        [768, 'ja', 1.5],
+      ]) {
+        await page.setViewportSize({ width, height: 844 });
+        const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
+        await h.settings({ textScale });
+        await kickOff(page);
+        await page.click('[data-sc="final"]');
+        await page.click('.confirm-dlg [data-yes]');
+        await page.waitForSelector('#modal[open] .scr');
+        const out = await page.evaluate(() => {
+          const edge = document.querySelector('#modal .scr').getBoundingClientRect().right;
+          return [...document.querySelectorAll('#modal .scr :is(table, .scr-pitch, .scr-ends, .scg-mom)')]
+            .map(el => [
+              el.className.baseVal ?? el.className,
+              Math.round(el.getBoundingClientRect().right - edge),
+            ])
+            .filter(([, over]) => over > 1);
+        });
+        const where = `${width} px, ${lang}, text ${textScale}`;
+        h.check(!out.length, `${where}: ${out.map(o => o.join(' ')).join('; ') || 'nothing past the edge'}`);
+        h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
+      }
+      await h.settings({ textScale: 1 });
+    },
+  },
+  {
+    name: 'soccerGame: on a phone held sideways the whole pitch is in the window at once',
+    viewport: [844, 390],
+    touch: true,
+    run: async (page, h) => {
+      // an iPhone's window sideways, with Safari's bars (750 by 340) and without them (844 by 390)
+      for (const [width, height] of [
+        [750, 340],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const errors = await openPreview(page, STRONG);
+        await kickOff(page);
+        const at = await page.evaluate(() => {
+          const field = document.querySelector('#scg-field'),
+            pitch = document.querySelector('.f2d-canvas').getBoundingClientRect(),
+            main = document.querySelector('.scg-main').getBoundingClientRect();
+          return {
+            field: Math.round(field.getBoundingClientRect().height),
+            shape: pitch.width / pitch.height,
+            off: Math.round(pitch.left + pitch.width / 2 - (main.left + main.width / 2)),
+          };
+        });
+        h.check(at.field <= height, `${width} x ${height}: the pitch is ${at.field} px tall`);
+        h.check(Math.abs(at.shape - 1.53) < 0.05, `in its own shape (${at.shape.toFixed(2)})`);
+        h.check(Math.abs(at.off) <= 1, `in the middle of the page (${at.off} px off)`);
+        h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+      }
+    },
+  },
+  {
+    name: 'soccerGame: a font that arrives late is on the pitch as soon as it is there',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      // a canvas keeps the letters it was drawn with: on a slow line the players' names stayed in the fallback font
+      // until something else was drawn
+      const NAMES = '**/fonts/barlow-condensed-latin-700-normal.woff2'; // the weight only the canvas uses
+      let asked = 0;
+      await page.route(NAMES, async route => {
+        asked++;
+        await new Promise(r => setTimeout(r, 3000));
+        await route.continue();
+      });
+      const errors = await openPreview(page, `${STRONG}&motion=reduced`);
+      await page.click('[data-sc="kickoff"]');
+      await page.keyboard.press('c');
+      await atRest(page);
+      h.check(asked === 1, `the names’ font is asked for (${asked})`);
+      await page.waitForFunction(() => document.fonts.status === 'loaded');
+      await page.waitForTimeout(200);
+      const same = await page.evaluate(async () => {
+        const canvas = document.querySelector('.f2d-canvas'),
+          shown = canvas.toDataURL();
+        window.__soccer.game.live.view.relabel();
+        await new Promise(r => setTimeout(r, 200));
+        return shown === canvas.toDataURL();
+      });
+      h.check(same, 'the pitch at rest is already drawn with it');
+      await page.unroute(NAMES);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
 ];
