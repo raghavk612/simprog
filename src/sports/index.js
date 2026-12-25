@@ -82,21 +82,31 @@ const browserStore = () => {
   }
 };
 let chosen = null; // the last choice, for a browser whose storage refuses writes
+// The sport this page plays: `kangs-sport` as it was when the page first asked, then only the page's own choice
+// (setCurrentSport). Another tab's choice changes the stored one, for the next page opened, never this page's season.
+let pageSport = null;
+const stored = storage => {
+  try {
+    return storage?.getItem(SPORT_KEY) ?? chosen;
+  } catch {
+    return chosen;
+  }
+};
 /** Whether a sport's season layer is in (its validator): basketball's always is; another sport's once it registered. */
 export const sportLoaded = id => typeof sportById(id)?.validSave === 'function';
-/** The sport remembered under `kangs-sport` if it is known and ready (offered), whether or not its code is in yet: the
- *  one the app loads as it starts (load.js bootSport); else basketball. */
+/** The shared choice: the sport remembered under `kangs-sport` as it stands now (another tab may have changed it from
+ *  this page's own) if it is known and ready (offered), whether or not its code is in yet: the one the next page loads
+ *  as it starts (load.js bootSport); else basketball. Safe where site data is blocked. */
 export function chosenSport(storage = browserStore()) {
-  let id = chosen;
-  try {
-    id = storage?.getItem(SPORT_KEY) ?? chosen;
-  } catch {}
+  const id = stored(storage);
   return sportById(id)?.ready ? id : DEFAULT_SPORT;
 }
-/** The sport being played: the remembered one once its code is in (sportLoaded), else basketball. */
-export function currentSport(storage = browserStore()) {
-  const id = chosenSport(storage);
-  return sportLoaded(id) ? id : DEFAULT_SPORT;
+/** The sport being played: the remembered one once its code is in (sportLoaded), else basketball. Without a storage
+ *  given it is this page's (pageSport); a storage given is read as it stands. */
+export function currentSport(storage) {
+  const id =
+    storage === undefined ? (pageSport ??= stored(browserStore()) ?? DEFAULT_SPORT) : chosenSport(storage);
+  return sportById(id)?.ready && sportLoaded(id) ? id : DEFAULT_SPORT;
 }
 /** Remembers a sport offered on the picker whether or not its code is in: the one the next page loads as it starts
  *  (chosenSport; ui/sport.js, after a download this page cannot retry). Unknown or not ready: refused (thrown). */
@@ -116,11 +126,13 @@ export function rememberSport(id, storage = browserStore()) {
 export function forgetSport(storage = browserStore()) {
   if (chosenSport(storage) !== DEFAULT_SPORT) rememberSport(DEFAULT_SPORT, storage);
 }
-/** Remembers the sport to play now; a sport that is unknown, not ready yet or whose code is not in yet is refused
- *  (thrown). */
+/** This page plays the sport now, and remembers it for the next page opened; a sport that is unknown, not ready yet or
+ *  whose code is not in yet is refused (thrown). */
 export function setCurrentSport(id, storage = browserStore()) {
   if (sportById(id)?.ready && !sportLoaded(id)) throw Error(`sport not loaded: ${id}`);
-  return rememberSport(id, storage);
+  rememberSport(id, storage);
+  pageSport = id;
+  return id;
 }
 /** A save's sport: one without the field is basketball (every save before the other sports). */
 export const sportOf = s => s?.sport ?? DEFAULT_SPORT;

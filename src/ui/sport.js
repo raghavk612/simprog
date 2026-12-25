@@ -2,7 +2,8 @@
 // loading a sport's data file. Picking a ready sport loads its code (sports/load.js: usually already fetched while its
 // card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
 // season under its own sport's key, makes the new sport the current one (`kangs-sport`), loads its saved season
-// (store.js switchSport) and redraws the title, whose tag then names the sport. A sport not ready yet does nothing but
+// (store.js switchSport) and redraws the title, whose tag then names the sport. Picking the sport being played closes
+// the dialog, storing it again as the choice if another tab stored another. A sport not ready yet does nothing but
 // say why in the dialog's status line. A pick that fails says so. When the sport's code did not come it also offers to
 // reload into the sport: a page may never ask for a failed download again (Safari keeps the failed module; a deploy
 // replaces the file), and the next page loads the remembered sport as it starts (main.js bootSport). When only its data
@@ -12,7 +13,7 @@
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
-import { currentSport, allSports, sportById, rememberSport } from '../sports/index.js';
+import { currentSport, chosenSport, allSports, sportById, rememberSport } from '../sports/index.js';
 import { loadPick } from '../sports/load.js';
 import { state, view, save, setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
@@ -69,6 +70,8 @@ export async function pickSport(el) {
     return;
   }
   if (id === now) {
+    // Another tab may have stored another sport: keeping this one makes it the choice again, and touches no save.
+    if (chosenSport() !== id) rememberSport(id);
     modal.close();
     return;
   }

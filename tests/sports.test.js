@@ -104,6 +104,45 @@ test('the chosen sport: missing, unknown or not ready is basketball; a ready one
   assert.equal(SPORT_KEY, 'kangs-sport');
 });
 
+// Two tabs share one localStorage. A page reads its sport once and keeps it, so another tab picking a sport writes the
+// shared choice (the sport the next page opens on) and never takes over this page's open season: a basketball season
+// driven by football's pages, or left under football's key. Each import of the registry with its own query is a page.
+const openPage = async name => import(`../src/sports/index.js?page=${name}`);
+test('a page keeps its own sport when another tab picks one; the shared choice is for the next page opened', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const shared = memory();
+  Object.defineProperty(globalThis, 'localStorage', { value: shared, configurable: true, writable: true });
+  try {
+    const [a, b] = [await openPage('a'), await openPage('b')];
+    const loaded = { ready: true, validSave: () => true }; // offered, and its code is in (sports/load.js)
+    for (const page of [a, b]) page.register('football', loaded);
+    assert.equal(a.currentSport(), 'basketball', 'nothing remembered: basketball');
+    b.setCurrentSport('football');
+    assert.equal(shared.getItem(SPORT_KEY), 'football');
+    assert.equal(b.currentSport(), 'football');
+    assert.equal(a.currentSport(), 'basketball', 'the other tab’s choice does not take over this page');
+    assert.equal(a.currentSport(shared), 'football', 'a storage passed in is read as it stands');
+    assert.equal(a.chosenSport(), 'football', 'the shared choice, which this page’s own may differ from');
+    const c = await openPage('c');
+    assert.equal(c.currentSport(), 'basketball', 'football’s code is not in on this page yet');
+    c.register('football', loaded);
+    assert.equal(
+      c.currentSport(),
+      'football',
+      'a page opened later starts on the last choice once its code is in',
+    );
+    a.setCurrentSport('football');
+    assert.equal(a.currentSport(), 'football', 'the page’s own choice changes it');
+    b.setCurrentSport('basketball');
+    assert.equal(a.currentSport(), 'football');
+    assert.equal(b.currentSport(), 'basketball');
+    assert.equal(a.chosenSport(), 'basketball');
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('register fills in a sport and makes it ready, without changing its key or data file', () => {
   const before = sportById('soccer');
   assert.throws(() => register('basketball', { ready: true }), /basketball/);
