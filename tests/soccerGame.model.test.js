@@ -97,7 +97,7 @@ test('the bug stays with the event being drawn: its minute, and the score and th
     'still marked with the pitch at rest on the goal',
   );
   const on = JSON.parse(JSON.stringify(m));
-  SC.step(on);
+  SC.simTo(on, (_, e) => e.zone !== undefined && e.kind !== 'goal');
   assert.equal(bugModel({ m: on, side, odds }).scored, null, 'play has gone on');
   assert.equal(
     bugModel({ m: on, side, told: goal.n, odds }).scored,

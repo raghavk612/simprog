@@ -67,11 +67,12 @@ const frameOf = (env, events, i, patch = {}) => {
   };
 };
 const find = (events, want) => events.findIndex(want);
-// The first match from `seed` on that has an event to show.
-function playedWith(want, seed) {
-  while (find(played(seed).events, want) < 0) seed++;
+// The first match from `seed` on that has an event of every kind a test shows.
+function playedWith(seed, ...wants) {
+  while (wants.some(want => find(played(seed).events, want) < 0)) seed++;
   return played(seed);
 }
+const isKind = (kind, card) => e => e.kind === kind && e.card === card;
 
 // A 2D context that keeps what was painted: { op, fillStyle, strokeStyle, globalAlpha, text?, at? }.
 function recorder() {
@@ -185,7 +186,7 @@ test('every result and every banner is a word the renderer has, in English here 
 });
 
 test('a shot’s ring appears when it is struck, its area the chance’s xG, and turns to a goal’s only when decided', () => {
-  const { m, events } = playedWith(e => e.kind === 'goal', 3),
+  const { m, events } = playedWith(3, isKind('goal')),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     goal = events[i],
@@ -213,7 +214,7 @@ test('a shot’s ring appears when it is struck, its area the chance’s xG, and
 
 test('the two elevens follow the ball, and a named player leaves his place for it as it reaches him', () => {
   const longSave = e => e.kind === 'save' && cleanPath(e.path).length >= 4,
-    { m, events } = playedWith(longSave, 5),
+    { m, events } = playedWith(5, longSave),
     env = envOf(m),
     i = find(events, longSave),
     event = events[i],
@@ -348,9 +349,9 @@ test('between two events nobody jumps: an event opens with both elevens where th
 });
 
 test('an event with no place on the pitch leaves the ball where it stopped and says its word across the middle', () => {
-  const { m, events } = played(7),
+  const { m, events } = playedWith(7, isKind('card', 'yellow')),
     env = envOf(m),
-    i = find(events, e => e.kind === 'card'),
+    i = find(events, isKind('card', 'yellow')),
     card = events[i],
     scene = soccerScene(frameOf(env, events, i)),
     foul = events.slice(0, i).findLast(onField),
@@ -390,7 +391,7 @@ test('a kick of the shootout shows the kicker and the keeper alone, and is no sh
 });
 
 test('painting: the pitch, both shapes of dot, a gold ring and the word for a goal, on a laptop and on a phone', () => {
-  const { m, events } = playedWith(e => e.kind === 'goal', 3),
+  const { m, events } = playedWith(3, isKind('goal'), isKind('save'), isKind('card', 'yellow')),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     scorer = env.playerOf(events[i].players[0]);
@@ -448,7 +449,7 @@ test('painting: the pitch, both shapes of dot, a gold ring and the word for a go
   assert.ok(faded.some(call => call.fillStyle === 'turf' && call.globalAlpha === 1));
   assert.ok(faded.filter(call => call.text === 'GOAL').every(call => call.globalAlpha <= 0.25));
   // a card is the card's own shape in its colour, beside its word
-  const card = find(events, e => e.kind === 'card'),
+  const card = find(events, isKind('card', 'yellow')),
     drawn = paint(frameOf(env, events, card));
   assert.ok(words(drawn).some(w => w.startsWith('YELLOW CARD · ')));
   assert.ok(drawn.some(call => call.op === 'fill' && call.fillStyle === 'flag'));

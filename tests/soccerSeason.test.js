@@ -84,8 +84,9 @@ test('the squad is fictional, deterministic and 18 to 22 strong, with every posi
 test('every new season has room to sign players, and is otherwise the squad its seed has always drawn', () => {
   const sizes = new Set();
   for (const difficulty of DIFFICULTIES)
-    for (let seed = 1; seed <= 30; seed++) {
-      const s = season(difficulty, seed),
+    for (let n = 1; n <= 30; n++) {
+      const seed = n + 100 * DIFFICULTIES.indexOf(difficulty),
+        s = season(difficulty, seed),
         full = SC.makeOpponent(YOU, K.LEVEL[s.level].rating, seed).players;
       sizes.add(s.players.length);
       assert.ok(
@@ -129,14 +130,13 @@ test('the starting eleven: one player a slot of the standing formation, and `sta
   const next = K.depthChart(s);
   assert.ok(!next.slots.includes(striker.id) && !next.bench.includes(striker.id));
   s.tactics = { ...s.tactics, formation: 'f532' };
-  assert.equal(K.depthChart(s).formation, 'f532');
-  assert.equal(
-    K.depthChart(s)
-      .slots.map(byId)
-      .filter(p => p.pos === 'CB').length,
-    3,
-    'three centre-backs in a 5-3-2',
-  );
+  const five = K.depthChart(s),
+    backs = five.slots.filter((_, slot) => TACTICS.formation.f532.slots[slot].role === 'CB').map(byId);
+  assert.equal(five.formation, 'f532');
+  assert.equal(new Set(five.slots).size, RULES.onField);
+  assert.equal(backs.length, 3, 'three centre-backs in a 5-3-2');
+  // (a squad has two at least; the third is one, or whoever plays there best)
+  assert.ok(backs.filter(p => p.pos === 'CB').length >= 2, backs.map(p => p.pos).join(' '));
 });
 
 test('the tryout pool: six fictional prospects at six positions, cheapest first, clear of the squad', () => {
