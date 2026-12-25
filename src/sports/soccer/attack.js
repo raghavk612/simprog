@@ -203,16 +203,22 @@ function classify(m, from, to) {
   return moveLength(from, to) < 1.5 && random(m) < PLAY.dribble ? 'carry' : 'pass';
 }
 
-/** The chance a move arrives: the move model for average teams, moved by the two teams and their tactics. */
-export function arrive({ att, def }, from, to) {
+/** The chance a move arrives: the move model for average teams, moved by the two teams and their tactics. The
+    teams do not change during an attack, and an edge (a power of each side) is the slowest sum of a move: `edges`
+    ({ mid, lanes: [left, centre, right] }) keeps each one from the first move that needs it for the later ones. */
+export function arrive({ att, def }, from, to, edges = { lanes: [] }) {
   const lane = LANES.indexOf(laneOf(centerOf(to).y)),
     final = colOf(to) >= PLAY.finalFrom;
   let p = moveSuccess(from, to) + att.fx.tempo.pass + def.fx.win;
   p += colOf(from) <= PLAY.counterUpTo ? def.fx.pressing.ownHalf : def.fx.pressing.behind;
   if (colOf(to) >= GRID.cols - 2) p += def.fx.line.box;
-  p += final
-    ? PLAY.edge.final * edge(att.sectors.att[lane], def.sectors.def[2 - lane])
-    : PLAY.edge.mid * edge(att.sectors.mid, def.sectors.mid);
+  if (final) {
+    edges.lanes[lane] ??= edge(att.sectors.att[lane], def.sectors.def[2 - lane]);
+    p += PLAY.edge.final * edges.lanes[lane];
+  } else {
+    edges.mid ??= edge(att.sectors.mid, def.sectors.mid);
+    p += PLAY.edge.mid * edges.mid;
+  }
   return clamp(p, 0.05, 0.98);
 }
 
@@ -382,14 +388,15 @@ function lost(m, c, a, type, to, dest, onside = false) {
  * up the pitch (the attack is more direct, and a shot at its end finds the defence out of shape). `put` says the ball
  * was dead and how it is put into play ('kickOff', 'throwIn', 'goalKick' or 'freeKick'): nobody can foul its taker
  * before he has played it, and nobody is offside from it but from a free kick (Law 11; at a kick-off everybody is in
- * his own half).
+ * his own half). `midEdge` is the edge of the attack's midfield over the other's when the caller has worked it out.
  */
-export function openPlay(m, c, { zone, counter = false, put = null }) {
+export function openPlay(m, c, { zone, counter = false, put = null, midEdge }) {
   const { att, def } = c,
     lane = colOf(zone) >= PLAY.lanes.from ? laneOf(centerOf(zone).y) : pickLane(m, c),
     forward = att.fx.forward + (counter ? PLAY.counterForward : 0),
     spot = within(m, zone),
     a = { zone, spot, lane, t: 0, gained: 0, peak: XT[zone], prev: -1, via: null, counter },
+    edges = { mid: midEdge, lanes: [] },
     touch = (x, y, skip) => pickSomeone(m, att, x, y, WEIGHTS.touch, false, skip),
     // the outcome with the number of moves that arrived (written into it: an outcome is a new object every time)
     after = (outcome, moves) => {
@@ -413,7 +420,7 @@ export function openPlay(m, c, { zone, counter = false, put = null }) {
       type = classify(m, a.zone, to),
       dest = within(m, to);
     creditTeam(m, att.side, { passes: 1 });
-    if (random(m) >= arrive(c, a.zone, to))
+    if (random(m) >= arrive(c, a.zone, to, edges))
       return after(lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), move);
     const gain = XT[to] - XT[a.zone],
       mover = playerAt(att, a.holder);

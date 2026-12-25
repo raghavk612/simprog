@@ -440,9 +440,12 @@ function shootoutStep(m) {
    restart, a set piece, a counter or in the keeper's hands that team has it. A ball won in the winner's own half
    (`won`) it keeps `MATCH.keep` of the time, more for the better midfield, and otherwise loses straight back where
    it stands. A loose ball (`loose`, a clearance upfield or a blocked shot) and the first ball of all are a
-   contest the midfields decide (`home`: the home team's chance). `zone` is in the frame of the team that has it. */
-function holder(m, teams, next, home) {
-  const contest = () => (random(m) < home ? 'home' : 'away');
+   contest the midfields decide. `zone` is in the frame of the team that has it. */
+function holder(m, teams, next) {
+  const contest = () => {
+    const home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession);
+    return random(m) < home ? 'home' : 'away';
+  };
   if (!next) return { side: contest() };
   if (next.kind === 'loose') {
     const side = contest();
@@ -461,14 +464,15 @@ function holder(m, teams, next, home) {
 function phase(m) {
   const teams = teamsOf(m),
     next = m.next,
-    home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession),
-    { side, zone: from } = holder(m, teams, next, home),
+    { side, zone: from } = holder(m, teams, next),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
     c = castOf(teams, side, !set),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
     span =
       (lo + random(m) * (hi - lo)) *
-      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1));
+      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1)),
+    // the attack's midfield over the other's: the same for every move of the phase, so worked out once
+    control = set ? 0 : edge(c.att.sectors.mid, c.def.sectors.mid);
   m.next = null;
   inPlay(m);
   let o;
@@ -482,14 +486,13 @@ function phase(m) {
         PLAY.start[0] + Math.floor(random(m) * (PLAY.start[1] - PLAY.start[0] + 1)),
         Math.floor(random(m) * GRID.rows),
       );
-    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put });
+    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put, midEdge: control });
   }
   // a spell of open play lasts as long as the team keeps the ball: by the moves of it that arrived
   const hold =
     set || o.moves === undefined
       ? 1
-      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) *
-        (1 + MATCH.control * edge(c.att.sectors.mid, c.def.sectors.mid));
+      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) * (1 + MATCH.control * control);
   spend(m, teams, Math.round(span * hold), side);
   if (o.goal) {
     m.score[side]++;
