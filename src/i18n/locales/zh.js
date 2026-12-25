@@ -3945,6 +3945,10 @@ export default {
           1: '{{team}}以{{won}}–{{lost}}赢得点球大战。',
           2: '比赛结束：{{team}}点球大战{{won}}–{{lost}}晋级。',
         },
+        abandoned: {
+          1: '{{team}}场上不足七人，无法继续。比赛中止：{{home}}–{{away}}。',
+          2: '{{team}}只剩不到七人，被判负，比分记为{{home}}–{{away}}。',
+        },
       },
       pk: {
         goal: {
@@ -4316,6 +4320,7 @@ export default {
         shots: '射门',
         onTarget: '射正',
         pair: '{{home}}–{{away}}',
+        abandoned: '比赛中止',
       },
     },
     press: {

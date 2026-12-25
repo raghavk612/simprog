@@ -11,29 +11,24 @@ import { decided, kicker } from './kicks.js';
 
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
-/* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best from the mark
-   first (in the slot he plays, as for a penalty in the match). The keeper kicks too, but tired legs do not send him
-   up the order (he has hardly run): he goes after every outfield player who is at least as good from the mark by
-   his attributes, so first only if he really is the team's best. A team with more players than the other leaves
-   out its weakest kickers, never its keeper, until both have `most`. */
+/* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best outfield player
+   from the mark first (in the slot he plays, as for a penalty in the match), and the keeper last, as a coach sends
+   them. A team with more players than the other leaves out its weakest kickers, never its keeper, until both have
+   `most`. */
 function orderOf(m, side, most) {
   const { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
-    ranked = m.lineup[side].slots
-      .flatMap((i, s) => {
-        if (i === null) return [];
-        const [raw, , , skill] = levels(players[i], kickRole(shape, s, players[i]), 'penalty');
-        return [{ i, keeper: s === 0, raw, skill }];
-      })
-      .sort((a, b) => b.skill - a.skill || a.i - b.i),
-    keeper = ranked.find(k => k.keeper),
-    outfield = ranked.filter(k => !k.keeper),
-    kickers = outfield.slice(0, outfield.length - Math.max(0, ranked.length - most));
-  if (keeper) {
-    const after = kickers.findLastIndex(k => k.raw >= keeper.raw || k.skill > keeper.skill);
-    kickers.splice(after + 1, 0, keeper);
-  }
-  return kickers.map(k => k.i);
+    { slots } = m.lineup[side],
+    outfield = slots
+      .flatMap((i, s) =>
+        i === null || s === 0
+          ? []
+          : [{ i, skill: levels(players[i], kickRole(shape, s, players[i]), 'penalty')[3] }],
+      )
+      .sort((a, b) => b.skill - a.skill || a.i - b.i)
+      .map(k => k.i),
+    keeper = slots[0] === null ? [] : [slots[0]];
+  return [...outfield.slice(0, most - keeper.length), ...keeper];
 }
 const onPitch = (m, side) => m.lineup[side].slots.filter(i => i !== null).length;
 /* The chance of each kicker in a team's order against the other team's keeper, as the kick itself will have it. */

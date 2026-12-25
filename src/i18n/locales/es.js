@@ -4176,6 +4176,10 @@ export default {
           1: '{{team}} gana la tanda {{won}}–{{lost}}.',
           2: 'Se acabó: {{team}} avanza, {{won}}–{{lost}} en los penaltis.',
         },
+        abandoned: {
+          1: '{{team}} no puede seguir con menos de siete. Partido suspendido: {{home}}–{{away}}.',
+          2: 'Con menos de siete jugadores, {{team}} pierde el partido por reglamento: {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4552,6 +4556,7 @@ export default {
         shots: 'Tiros',
         onTarget: 'A puerta',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Suspendido',
       },
     },
     press: {

@@ -101,7 +101,8 @@ function agrees(s, where) {
       `${at}: ${r.home}–${r.away}`,
     );
     if (r.shootout) assert.equal(r.home, r.away, `${at}: kicks follow a level match`);
-    if (week >= cut) assert.ok(!r.tied, `${at}: a playoff has a winner`);
+    // (the Varsity's own Postseason matches come before the cut: K.knockout)
+    if (week >= cut || K.knockout(s.schedule[week])) assert.ok(!r.tied, `${at}: a playoff has a winner`);
     else assert.ok(!r.shootout && !r.overtime, `${at}: a league match ends at 80 minutes`);
     assert.equal(
       Object.values(r.box).reduce((a, b) => a + b, 0),
@@ -239,7 +240,7 @@ test('beaten in each round, and champions: the season ends there, and the bracke
   }
 });
 
-test('a side of seven that plays rough is short for a while, and its save is valid at every event', () => {
+test('a side of seven that plays rough is cut under seven and forfeits there, and its save is valid at every event', () => {
   let short = 0;
   for (let seed = 1; seed <= 3; seed++) {
     const s = season('elite', seed);
@@ -255,5 +256,5 @@ test('a side of seven that plays rough is short for a while, and its save is val
     K.match.finish(s);
     assert.ok(K.validSave(roundTrip(s)));
   }
-  assert.ok(short > 0, 'a caution with nobody to come on left it short');
+  assert.ok(short > 0, 'a caution with nobody to come on left it short, and that ended the match');
 });

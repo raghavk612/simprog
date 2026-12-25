@@ -52,9 +52,12 @@ soccer does differently:
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two
   five-minute golden-goal overtime periods and then kicks from the mark, so it is settled
-  with `won` and `shootout: { us, them }`; the score stays level.
+  with `won` and `shootout: { us, them }`; the score stays level. The real schedule's own `Postseason` matches (the
+  Varsity's district games, before the generated rounds) are knockouts too (`season.js` `knockout`).
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
-  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play.
+  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
+  (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led
+  (`result(m).abandoned`; the engine's README).
 - **`s.lastGame`**: `{ week, opp, home, kangs, won, tied, score: { us, them }, shootout?, overtime, final, xg, shots,
 momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key
   moments), `xg` the timeline (`report.js xgTimeline`: a row a shot with both running totals), `shots` the shot map
@@ -63,8 +66,8 @@ momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player s
   `stats: { home: <the Kangs' team line>, away }` and up to 24 `keyMoments`.
 - **Player totals** (`STAT_KEYS` on `p.stats`): minutes, goals, assists, shots, on target, xG, key passes, tackles,
   interceptions, clearances, blocks, saves, conceded, fouls, cards, `rating`, the sum of his marks (divide by
-  `p.games`; `stats.averaged` names such keys), and `cleanSheets`, which the season counts itself (a goalkeeper who
-  played half the match or more of one the opponent never scored in). `p.points` is his goals.
+  `p.games`; `stats.averaged` names such keys), and `cleanSheets`, which the season counts itself (the player who
+  kept goal for half the match or more of one the opponent never scored in: the engine's `m.inGoal` seconds). `p.points` is his goals.
 
 ## The page
 

@@ -58,9 +58,10 @@ export const STAT_KEYS = [
   ...['tackles', 'interceptions', 'clearances', 'blocks', 'saves', 'conceded'],
   ...['fouls', 'yellow', 'red', 'rating', 'cleanSheets'],
 ];
-/* A clean sheet is a goalkeeper's who played half the match or more of one the opponent never scored in (the rule
-   the engine marks a keeper by: stats.js RATING.cleanSheet). Kicks from the mark are no goals of the match. */
-const CLEAN_SHEET = { pos: 'GK', minutes: RULES.periodSec / 60 };
+/* A clean sheet is the keeper's who kept goal for half the match or more of one the opponent never scored in (the
+   rule the engine marks a keeper by: stats.js RATING.cleanSheet): by his time in goal (m.inGoal), so a second keeper
+   who played outfield has none. Kicks from the mark are no goals of the match. */
+const CLEAN_SHEET = { pos: 'GK', secs: RULES.periodSec };
 const FULL_MATCH = RULES.periods * RULES.periodSec;
 const LEAST_LOAD = 0.25; // anyone who got on the pitch counts for a quarter of a match at least
 /* Team chemistry on the pitch: it moves the morale a player takes into the match, a fifth of a point for each point
@@ -222,6 +223,10 @@ function refresh(s) {
 
 const pointsOf = line => line.goals || 0;
 const statsOf = line => Object.fromEntries(STAT_KEYS.filter(key => line[key]).map(key => [key, line[key]]));
+/* The seconds a player kept goal; a match saved before the engine counted them (no m.inGoal) takes a keeper's whole
+   time on the pitch. */
+const inGoalOf = (m, side, i, line) =>
+  m.inGoal ? m.inGoal[side][i] : line.pos === CLEAN_SHEET.pos ? m.secs[side][i] : 0;
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
@@ -231,7 +236,7 @@ function playedBy(match, final) {
     const secs = m.secs[kangs][i],
       line = final.stats.players[p.id];
     if (!secs || !line) return;
-    const kept = shutOut && line.pos === CLEAN_SHEET.pos && line.minutes >= CLEAN_SHEET.minutes;
+    const kept = shutOut && inGoalOf(m, kangs, i, line) >= CLEAN_SHEET.secs;
     played[p.id] = {
       load: clamp(secs / FULL_MATCH, LEAST_LOAD, 1),
       points: pointsOf(line),
@@ -291,6 +296,10 @@ export function shortName(name) {
     .toUpperCase()
     .slice(0, 4);
 }
+/** A knockout match: a playoff round, or one of the real schedule's own Postseason matches (the Varsity's district
+    games), which the shared layer counts in the league's stretch before its generated rounds. A level knockout goes
+    to golden-goal overtime and kicks from the mark, never a draw. */
+export const knockout = g => !!g && (g.type === 'Postseason' || !!g.round);
 /**
  * Kicks off the next scheduled match: s.match = { m, game, opp, home, kangs, rating }. Refused while the season is
  * over, a game is on or the inbox waits (thrown, as engine.js startMatch). With fewer than seven who may play the
@@ -308,7 +317,8 @@ function start(s) {
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
     teams = go.kangs === 'home' ? { home: kangs, away: opponent } : { home: opponent, away: kangs },
-    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff: go.playoff });
+    playoff = go.playoff || knockout(s.schedule[go.game]),
+    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff });
   s.match = { m, game: go.game, opp: go.opp, home: go.home, kangs: go.kangs, rating: go.rating };
 }
 /** Settles the finished match (../season.js settleGame), sets s.lastGame for the results dialog and returns it. A
@@ -393,9 +403,8 @@ export const SPEC = {
   id: SC.SPORT,
   minPlayers: RULES.minPlayers, // NFHS 3-1-1: a team may start with seven
   rosterMax: RULES.rosterMax,
-  /* A forfeited soccer match is recorded 1–0 (NFHS; from memory of the rule book, not read in the current edition:
-     check before relying on the number). */
-  forfeitScore: { us: 0, them: 1 },
+  /* A forfeited soccer match is recorded 1–0, as one abandoned for a team cut under seven (rules.js forfeitGoals). */
+  forfeitScore: { us: 0, them: RULES.forfeitGoals },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
   /* Some fifteen play, so the chance each carries is under basketball's (0.025, engine.js finish) for a like share of

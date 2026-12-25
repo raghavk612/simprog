@@ -12,6 +12,7 @@ import { ATTRS } from '../src/sports/soccer/players.js';
 import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { shotsOf, xgTimeline } from '../src/sports/soccer/report.js';
 import * as K from '../src/sports/soccer/season.js';
+import { nextGameOf } from '../src/sports/soccer/ui/adapters.js';
 import * as F from '../src/sports/football/season.js';
 import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
 import '../src/sports/register.js';
@@ -299,6 +300,28 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
   );
 });
 
+test('the real schedule’s Postseason matches are knockouts: overtime and kicks, never a draw', () => {
+  let level = 0;
+  for (let seed = 1; seed <= 80 && level < 3; seed++) {
+    const s = season('elite', seed),
+      weeks = s.schedule.flatMap((g, i) => (g.type === 'Postseason' && !g.generated ? [i] : []));
+    assert.equal(weeks.length, 2, 'the Varsity’s two real Postseason matches');
+    for (const week of weeks) {
+      const copy = roundTrip(s);
+      copy.week = week;
+      assert.equal(nextGameOf(copy, K.match.team(copy)).playoff, true, 'the page before kick-off says so');
+      K.match.start(copy);
+      assert.equal(copy.match.m.playoff, true, `seed ${seed} week ${week}`);
+      SC.simToEnd(copy.match.m);
+      const last = K.match.finish(copy);
+      assert.equal(last.tied, false, `seed ${seed} week ${week}`);
+      assert.ok(!copy.results.at(-1).tied);
+      level += last.score.us === last.score.them;
+    }
+  }
+  assert.ok(level >= 3, `${level} level after 80 minutes`);
+});
+
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {
   const kept = [],
     let_in = [];
@@ -344,6 +367,30 @@ test('a keeper who came on for the last twenty minutes of a match without a goal
     found++;
   }
   assert.equal(found, 1, 'such a match was played');
+});
+
+test('a clean sheet is the keeper’s who kept goal: a second keeper who played outfield gets none', () => {
+  let shutouts = 0;
+  for (let seed = 1; seed <= 80 && shutouts < 2; seed++) {
+    const s = season('rookie', seed),
+      keepers = s.players.filter(p => p.pos === 'GK');
+    for (const p of s.players.filter(x => x.pos !== 'GK').slice(7)) p.injury = 3;
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      on = m.lineup[us].slots.flatMap(i => (i === null ? [] : [m.teams[us].players[i].id])),
+      inGoal = on[0];
+    assert.ok(
+      keepers.length === 2 && keepers.every(k => on.includes(k.id)),
+      `seed ${seed}: both keepers start`,
+    );
+    SC.simToEnd(m);
+    const last = K.match.finish(s);
+    if (last.score.them !== 0 || m.events.some(e => e.kind === 'card' && e.players[0] === inGoal)) continue;
+    shutouts++;
+    for (const k of keepers)
+      assert.equal(k.stats.cleanSheets ?? 0, k.id === inGoal ? 1 : 0, `seed ${seed}: ${k.name}`);
+  }
+  assert.ok(shutouts >= 2, `${shutouts} shutouts`);
 });
 
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
@@ -691,6 +738,7 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => (x.match.m.teams.home.players[2].attrs = null),
     x => (x.match.m.teams.away.players = x.match.m.teams.away.players.slice(0, 5)),
     x => (x.match.m.secs.home = []),
+    x => (x.match.m.inGoal.away = [Infinity]),
     x => (x.match.m.pending.home = [[0]]),
     x => (x.match.m.events[3].text = 'hello'),
     x => (x.match.m.events = 'none'),
@@ -700,12 +748,37 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => delete x.match.m.threat,
     x => (x.match.m.teams[x.match.kangs].players[0].id = 999),
     x => (x.lastGame = { week: 0, opp: 'X', won: true }),
+    x => delete x.match.m.stats.team.home.shots, // step() would add to it and write NaN into the save
+    x => (x.match.m.stats.team.away.xg = null),
   ];
   for (const [i, damage] of broken.entries()) {
     const copy = roundTrip(good);
     damage(copy);
     assert.doesNotThrow(() => K.validSave(copy), `damage ${i}`);
     assert.equal(K.validSave(copy), false, `damage ${i} is refused`);
+  }
+  // a finished game's record, as the Journal and the results dialog read it
+  const after = season('standard', 5);
+  playGame(after);
+  const done = roundTrip(after);
+  assert.ok(K.validSave(done) && done.results[0].keyMoments.length > 0);
+  const moment = x => x.results[0].keyMoments[0];
+  const damaged = [
+    x => (moment(x).text = { key: 5, params: {} }), // the Journal splits the key: it would throw
+    x => (moment(x).text = { key: 'soccer.pbp.kickoff.1', params: 'none' }),
+    x => delete moment(x).minute,
+    x => (moment(x).n = -1),
+    x => (moment(x).side = 'north'),
+    x => (moment(x).kind = 7),
+    x => (moment(x).score = 'one-nil'),
+    x => delete x.results[0].stats.home.shots,
+    x => delete x.lastGame.final.stats.team.away.possession,
+  ];
+  for (const [i, damage] of damaged.entries()) {
+    const copy = roundTrip(done);
+    damage(copy);
+    assert.doesNotThrow(() => K.validSave(copy), `result damage ${i}`);
+    assert.equal(K.validSave(copy), false, `result damage ${i} is refused`);
   }
   for (const junk of [null, undefined, 7, 'soccer', [], {}]) assert.equal(K.validSave(junk), false);
 });

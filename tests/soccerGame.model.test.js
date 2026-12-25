@@ -23,6 +23,7 @@ import {
   periodName,
   figuresOf,
   possessionShares,
+  oddsShares,
 } from '../src/sports/soccer/ui/model.js';
 import { rosterOf } from '../src/sports/soccer/ui/fieldEvent.js';
 import {
@@ -309,6 +310,29 @@ test('possession is the home share rounded once and the away share the rest: nev
       bug = bugModel({ m, side: 'home', odds: { before: oddsOf(m, 'home'), now: oddsOf(m, 'home') } });
     assert.deepEqual(bug.possession, possessionShares(share), 'the bug agrees with the engine’s result');
   }
+});
+
+test('the three chances are whole percent rounded together: never 101%, the leftover to the largest fractions', () => {
+  assert.deepEqual(oddsShares({ win: 0.355, draw: 0.3, loss: 0.345 }), { win: 36, draw: 30, loss: 34 });
+  assert.deepEqual(oddsShares({ win: 0.364, draw: 0.3, loss: 0.346 }), { win: 36, draw: 30, loss: 34 });
+  assert.deepEqual(oddsShares({ win: 1 / 3, draw: 1 / 3, loss: 1 / 3 }), { win: 34, draw: 33, loss: 33 });
+  assert.deepEqual(oddsShares({ win: 0.555, draw: 0, loss: 0.445 }), { win: 56, draw: 0, loss: 44 });
+  assert.deepEqual(oddsShares({ win: 1, draw: 0, loss: 0 }), { win: 100, draw: 0, loss: 0 });
+  let seen = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const m = match(seed, { playoff: seed % 2 === 0 });
+    while (!m.over) {
+      const e = SC.step(m),
+        now = oddsOf(m, 'home'),
+        bug = bugModel({ m, side: 'home', told: e.n, odds: { before: now, now } }),
+        { win, draw, loss } = bug.percents;
+      assert.equal(win + draw + loss, 100, `seed ${seed} event ${e.n}`);
+      assert.deepEqual(bug.percents, oddsShares(now));
+      for (const key of ['win', 'draw', 'loss']) assert.ok(Math.abs(bug.percents[key] - now[key] * 100) < 1);
+      seen++;
+    }
+  }
+  assert.ok(seen > 400);
 });
 
 test('the squad: the eleven in its slots and the bench, with the legs each has left; a pick rates the bench for his slot', () => {

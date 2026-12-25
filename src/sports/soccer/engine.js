@@ -5,14 +5,16 @@
 // rules of the game with their sources.
 //
 // Besides the contract's n, clock (seconds played in the period), side (the team with the ball, or the team a
-// card, a change or a kick belongs to; null for a whistle, except the last one of a shootout: its winner), kind,
+// card, a change or a kick belongs to; null for a whistle, except the last one of a shootout: its winner, and an
+// abandoned match's: the team that could not go on), kind,
 // text, players, score, chance and path, an event carries:
 //   from       how the phase began: 'open', 'counter', 'corner', 'freekick', 'penalty' or 'shootout'
 //   xg, zone   a shot's chance by place alone (the chance's base), and the zone of the threat grid the phase ended
 //              in (0–95: column × 8 + row, in the acting team's frame: column 11 is the opponent's goal line)
 //   threat     the expected threat the attack's moves added; lane: 'left' | 'center' | 'right' (the team's own)
 //   header, distance (metres), penalty (the foul gave one), foulBy (the side that fouled), card ('yellow',
-//   'second' or 'red'), period ('half', 'full', 'overtime', 'overtimeBreak', 'shootout', 'final'), shootout
+//   'second' or 'red'), period ('half', 'full', 'overtime', 'overtimeBreak', 'shootout', 'final', 'abandoned':
+//   a team was cut under seven, and the event's side is that team), shootout
 //   ({ home, away } after a kick from the mark), tactic (what the other bench changed), wonHigh (the ball was won
 //   in the winner's attacking half: a counter follows)
 //   stoppage   on a phase that ends with the ball dead: { kind: 'throwIn' | 'goalKick' | 'corner' | 'goal', side }
@@ -151,6 +153,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     yellow: { home: [], away: [] },
     reds: { home: 0, away: 0 },
     secs: {},
+    inGoal: {},
     threat: { home: [], away: [] },
     stats: newStats(),
     phase: 'kickoff',
@@ -178,6 +181,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     };
     m.strength[side] = strengthOf(m, side);
     m.secs[side] = players.map(() => 0);
+    m.inGoal[side] = players.map(() => 0); // the seconds each kept goal (slot 0): a clean sheet is his
   }
   m.firstKick = random(m) < 0.5 ? 'home' : 'away'; // the toss
   return m;
@@ -258,6 +262,7 @@ function spend(m, teams, seconds, side) {
       { slots, off } = m.lineup[s],
       drain = teams[s].fx.drain * used,
       secs = m.secs[s],
+      kept = m.inGoal?.[s], // none in a match saved before it was kept
       // the slot each player stands in (-1: not on the pitch), listed once instead of searched for player by player
       slotOf = players.map(() => -1);
     for (let slot = slots.length - 1; slot >= 0; slot--) if (slots[slot] !== null) slotOf[slots[slot]] = slot;
@@ -270,6 +275,7 @@ function spend(m, teams, seconds, side) {
       }
       p.energy = Math.max(0, p.energy - drainOf(p) * drain * (slot === 0 ? FATIGUE.keeper : 1));
       secs[i] += used;
+      if (slot === 0 && kept) kept[i] += used;
     }
   }
 }
@@ -311,17 +317,13 @@ function showCard(m) {
     slot = lineup.slots.indexOf(index),
     player = m.teams[side].players[index],
     second = !red && m.yellow[side].includes(index),
-    // the last player of a team is never sent off: there would be nobody to play (the rules forfeit the match
-    // long before, at six: rules.js minPlayers; this engine plays on, and so must always have someone)
-    last = lineup.slots.filter(i => i !== null).length <= 1,
-    card = last ? 'yellow' : red ? 'red' : second ? 'second' : 'yellow';
+    card = red ? 'red' : second ? 'second' : 'yellow';
   m.booking = null;
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
   m.stoppage = { kind: 'card', side };
   if (card === 'yellow') {
     if (!m.yellow[side].includes(index)) m.yellow[side] = [...m.yellow[side], index];
-    // (the last player of a team with nobody to come on for him stays: leave() takes him off only for a change)
-    if (slot >= 0) leave(m, side, index, slot, last);
+    if (slot >= 0) leave(m, side, index, slot);
   } else {
     if (slot >= 0) lineup.slots[slot] = null;
     lineup.off = [...lineup.off, index];
@@ -346,10 +348,9 @@ function showCard(m) {
 
 /* NFHS 3-3-1: a cautioned player leaves the field. Whoever comes on for him is the next event (m.forced); with
    nobody to come on, the team plays a man short until its next stoppage. He may not come back at this one. */
-function leave(m, side, index, slot, last = false) {
+function leave(m, side, index, slot) {
   const lineup = m.lineup[side],
     change = cautionChange(m, side, index);
-  if (!change && last) return;
   lineup.wait = [...lineup.wait, index];
   m.forced = change;
   if (m.forced) return;
@@ -373,6 +374,26 @@ function subEvent(m, sub) {
     'sub',
     { name: on.name, off: off.name, team },
     { players: [on.id, off.id], ...(sub.forced && { forced: true }) },
+  );
+}
+
+/* NFHS 3-1-1: a match does not go on with fewer than seven a side. The team cut under (a red card, or a caution
+   with nobody to come on) loses it there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it stands when the
+   other team already leads. The whistle is the match's last event. */
+const shortSide = m =>
+  SIDES.find(side => m.lineup[side].slots.filter(i => i !== null).length < RULES.minPlayers) ?? null;
+function abandon(m, side) {
+  const winner = other(side);
+  if (m.score[winner] <= m.score[side])
+    m.score = Object.fromEntries(SIDES.map(s => [s, s === winner ? RULES.forfeitGoals : 0]));
+  Object.assign(m, { over: true, phase: 'over', abandoned: side, next: null, dead: true, golden: false });
+  return push(
+    m,
+    side,
+    'period',
+    'period.abandoned',
+    { team: m.teams[side].short, home: m.score.home, away: m.score.away },
+    { period: 'abandoned' },
   );
 }
 
@@ -533,6 +554,8 @@ export function step(m) {
     m.forced = null;
     return subEvent(m, sub); // the cautioned player's replacement, straight after his card
   }
+  const short = shortSide(m);
+  if (short) return abandon(m, short);
   // time is up: only a penalty already given is still taken (NFHS 7-1-3 extends a period for one)
   if (m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty')) return endPeriod(m);
   // the ball is dead before every kick-off too: changes between periods are made in the break (NFHS 3-3)

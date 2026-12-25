@@ -76,6 +76,18 @@ function matches() {
     Object.assign(x, { next: null, dead: false, stoppage: null });
     told.push({ m: x, events: [card, ...S.simToEnd(x)] });
   }
+  // seven, and one of them sent off: the match ends there
+  for (let seed = 1; seed <= 6; seed++) {
+    const { home, away } = squads(seed),
+      x = S.createMatch({
+        home: { ...home, players: home.players.slice(0, S.RULES.minPlayers) },
+        away,
+        seed,
+      });
+    S.step(x);
+    x.booking = { side: 'home', index: x.lineup.home.slots.findLast(i => i !== null), red: true };
+    told.push({ m: x, events: S.simToEnd(x) });
+  }
   return told;
 }
 

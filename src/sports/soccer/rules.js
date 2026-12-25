@@ -22,9 +22,12 @@ export const RULES = {
   stoppageTime: false,
   onField: 11, // NFHS 3-1-1: eleven a side, one of them the goalkeeper
   /* NFHS 3-1-1: a team may start and go on with fewer than eleven, but not fewer than seven (with fewer the match
-     is forfeited: confirmed in the NFHS comparison guide). The engine refuses to start a team of fewer; it does not
-     end a match in which red cards bring a team under seven (five for one team: it plays on, short). */
+     is forfeited: confirmed in the NFHS comparison guide). */
   minPlayers: 7,
+  /* A team cut under seven in a match (a red card, or a caution with nobody to come on) loses it there as a forfeit:
+     recorded 1–0, or as the score stands when the other team already leads (NFHS; from memory of the rule book, not
+     read in the current edition: check before relying on the number). The season's forfeitScore is the same. */
+  forfeitGoals: 1,
   rosterMin: 14,
   rosterMax: 24,
   positions: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'],

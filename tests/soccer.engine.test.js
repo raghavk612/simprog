@@ -880,9 +880,8 @@ test('no generated player has the name of a real one in the published data', () 
 /* ---- who takes a kick from the mark ---- */
 
 const posOf = (m, side, id) => m.teams[side].players.find(p => p.id === id).pos;
-const penaltySkill = p => 0.5 * p.attrs.finishing + 0.5 * p.attrs.composure;
 
-test('a penalty in the match, or a free kick struck at goal, is taken by an outfield player: the keeper only when nobody else is left', () => {
+test('a penalty in the match, or a free kick struck at goal, is taken by an outfield player, however well the keeper strikes a ball', () => {
   // late in a match, the outfield legs gone and a keeper who has hardly run and shoots better than any of them: still
   // not his (and none of the 780 of 2,000 whole matches is: soccer.realism.test.js)
   const penaltyOf = m => {
@@ -908,70 +907,37 @@ test('a penalty in the match, or a free kick struck at goal, is taken by an outf
     assert.equal(kick.path[0].a, 'shot', `seed ${seed}: struck at goal`);
     assert.notEqual(posOf(m, 'home', kick.players[0]), 'GK', `seed ${seed}: the keeper struck it`);
   }
-  // nobody else left: then it is his
-  const m = match(3);
-  S.simTo(m, (_, e) => e.kind === 'kickoff');
-  const keeper = m.teams.home.players[m.lineup.home.slots[0]];
-  m.lineup.home.slots = m.lineup.home.slots.map((i, s) => (s === 0 ? i : null));
-  assert.equal(penaltyOf(m).players[0], keeper.id, 'with no outfield player on, the keeper takes it');
 });
 
-test('kicks from the mark: the keeper kicks after every outfield player at least as good from the mark, so rarely among the first five', () => {
-  const count = { teams: 0, firstFive: 0 };
+test('kicks from the mark: the outfield players go best first and the keeper last, even one who is the best from the mark', () => {
   for (let seed = 1; seed <= 100; seed++) {
-    const m = kicksBetween(seed);
+    const star = seed % 10 === 0,
+      m = star
+        ? levelAt(4, seed, {
+            before(x) {
+              const keeper = x.teams.home.players[x.lineup.home.slots[0]];
+              Object.assign(keeper.attrs, { finishing: 97, composure: 97 });
+            },
+          })
+        : kicksBetween(seed);
+    if (star) S.simToEnd(m);
     for (const side of ['home', 'away']) {
       const { players } = m.teams[side],
         order = m.shootout.order[side],
         keeper = m.lineup[side].slots[0],
-        at = order.indexOf(keeper),
-        better = order.filter(
-          i =>
-            i !== keeper &&
-            players[i].pos !== 'GK' &&
-            penaltySkill(players[i]) >= penaltySkill(players[keeper]),
-        );
-      // the outfield players kick best first: by the kick as each stands now (his slot's fit, his legs, his spirits)
-      const shape = S.TACTICS.formation[m.tactics[side].formation].slots,
+        shape = S.TACTICS.formation[m.tactics[side].formation].slots,
+        // by the kick as each stands now (his slot's fit, his legs, his spirits)
         now = order
-          .filter(i => i !== keeper)
+          .slice(0, -1)
           .map(i => levels(players[i], shape[m.lineup[side].slots.indexOf(i)].role, 'penalty')[3]);
+      assert.equal(order.at(-1), keeper, `seed ${seed}: the ${side} keeper kicks last`);
       assert.deepEqual(
         now,
-        [...now].sort((a, b) => b - a),
+        [...now].sort((x, y) => y - x),
         `seed ${seed} ${side}: the best from the mark kicks first`,
       );
       assert.ok(now[0] - now.at(-1) > 5, 'and the order matters: the first is well above the last');
-      count.teams++;
-      count.firstFive += at < RULES.shootout.kicks;
-      assert.ok(at >= 0, `seed ${seed}: the ${side} keeper is in the order`);
-      for (const i of better)
-        assert.ok(
-          order.indexOf(i) < at,
-          `seed ${seed} ${side}: the keeper (${penaltySkill(players[keeper])}) kicks ${at + 1}th, ahead of ` +
-            `${players[i].pos} ${players[i].name} (${penaltySkill(players[i])})`,
-        );
     }
-  }
-  assert.ok(
-    count.firstFive / count.teams < 0.03,
-    `the keeper is among the first five kickers of ${count.firstFive} of ${count.teams} teams`,
-  );
-});
-
-test('kicks from the mark: a keeper who really is the best from the mark kicks first', () => {
-  for (let seed = 1; seed <= 5; seed++) {
-    let star;
-    const m = levelAt(4, seed, {
-      before(x) {
-        star = x.teams.home.players[x.lineup.home.slots[0]];
-        Object.assign(star.attrs, { finishing: 97, composure: 97 });
-      },
-    });
-    S.simToEnd(m);
-    const first = m.teams.home.players[m.shootout.order.home[0]];
-    assert.equal(star.pos, 'GK');
-    assert.equal(first.id, star.id, `seed ${seed}: the best kicker goes first, keeper or not`);
   }
 });
 
@@ -1030,8 +996,9 @@ test('a penalty’s chance is the kicker against the keeper, bounded: the better
     chance = () => {
       const copy = JSON.parse(JSON.stringify(m));
       copy.next = { side: 'home', kind: 'penalty' };
-      // only the man in `slot` is left with the keeper, so he takes it
-      copy.lineup.home.slots = copy.lineup.home.slots.map((i, s) => (s === 0 || s === slot ? i : null));
+      // nobody else on his team can strike a ball, so he takes it
+      for (const p of copy.teams.home.players)
+        if (p.id !== kicker.id) Object.assign(p.attrs, { finishing: 1, composure: 1 });
       return S.step(copy).chance;
     },
     set = (player, attrs, energy = 100) => {
@@ -1468,7 +1435,7 @@ test('a team short for a caution when overtime ends has its player back for the 
 
 test('a stand-in keeper takes a kick from the mark as the outfield player he is', () => {
   let kicks = 0;
-  for (let seed = 1; seed <= 30; seed++) {
+  for (let seed = 1; seed <= 150; seed++) {
     // the keeper sent off, and no other on the bench
     const m = levelAt(4, seed, {
       before(x) {
@@ -1478,6 +1445,8 @@ test('a stand-in keeper takes a kick from the mark as the outfield player he is'
         );
         x.booking = { side: 'home', index: x.lineup.home.slots[0], red: true };
         S.step(x);
+        // and seven left, so that the keeper's kick, the last of a team's, is the seventh and not the tenth
+        x.lineup.home.slots = x.lineup.home.slots.map((i, s) => (s < 7 ? i : null));
       },
     });
     S.simToEnd(m);
@@ -1492,6 +1461,67 @@ test('a stand-in keeper takes a kick from the mark as the outfield player he is'
     );
   }
   assert.ok(kicks >= 3, `${kicks} stand-in keepers kicked`);
+});
+
+/* A squad of `size`: its keeper and the first outfield players. */
+const squadOf = (team, size) => {
+  const keeper = team.players.find(p => p.pos === 'GK');
+  return { ...team, players: [keeper, ...team.players.filter(p => p !== keeper).slice(0, size - 1)] };
+};
+const BEGIN_PLAY = [...PLAY, 'kickoff'];
+test('a team cut under seven (NFHS 3-1-1) loses there as a forfeit: no phase is played short of seven, nothing throws', () => {
+  const hard = { tweaks: ['hardTackling'] },
+    count = { abandoned: 0, led: 0 };
+  for (const size of [7, 8])
+    for (let seed = 1; seed <= 120; seed++) {
+      const t = teams(seed),
+        m = S.createMatch({
+          ...{ home: squadOf(t.home, size), away: t.away, seed, playoff: seed % 2 === 0 },
+          tactics: { home: hard, away: hard },
+        }),
+        where = `${size} players, seed ${seed}`;
+      while (!m.over) {
+        const e = S.step(m);
+        if (BEGIN_PLAY.includes(e.kind))
+          for (const side of ['home', 'away'])
+            assert.ok(onPitch(m, side).length >= RULES.minPlayers, `${where} event ${e.n}: ${side} short`);
+      }
+      if (!m.abandoned) continue;
+      count.abandoned++;
+      const last = m.events.at(-1),
+        r = S.result(m),
+        winner = m.abandoned === 'home' ? 'away' : 'home';
+      assert.deepEqual([last.kind, last.period, last.side], ['period', 'abandoned', m.abandoned], where);
+      assert.match(last.text.key, /^soccer\.pbp\.period\.abandoned\.\d$/);
+      assert.ok(onPitch(m, m.abandoned).length < RULES.minPlayers, where);
+      assert.equal(r.winner, winner, where);
+      assert.equal(r.abandoned, m.abandoned, where);
+      assert.ok(r[winner] > r[m.abandoned], `${where}: the score says who won (${r.home}–${r.away})`);
+      assert.deepEqual(last.score, { home: r.home, away: r.away });
+      assert.ok(r.keyMoments.includes(last), `${where}: the abandonment is a key moment`);
+      count.led += r[winner] > RULES.forfeitGoals;
+    }
+  assert.ok(count.abandoned > 30, JSON.stringify(count));
+});
+
+test('a team that starts with seven and has a player cautioned, nobody to come on, loses 1–0 or by the score', () => {
+  for (const lead of [0, 2]) {
+    const t = teams(3),
+      m = S.createMatch({ home: squadOf(t.home, 7), away: t.away, seed: 3 });
+    S.simTo(m, x => x.clock.sec > 300 && !m.booking && !m.forced);
+    const index = onPitch(m, 'home')[4];
+    m.score = { home: 0, away: lead };
+    m.booking = { side: 'home', index, red: false };
+    const card = S.step(m),
+      end = S.step(m),
+      r = S.result(m);
+    assert.deepEqual([card.kind, card.card], ['card', 'yellow']);
+    assert.equal(onPitch(m, 'home').length, 6, 'he left the field and nobody came on');
+    assert.deepEqual([end.kind, end.period, end.side, m.over], ['period', 'abandoned', 'home', true]);
+    assert.equal(S.step(m), null);
+    assert.deepEqual([r.home, r.away, r.winner], [0, lead || RULES.forfeitGoals, 'away']);
+    assert.equal(S.outcome(m).away, 1);
+  }
 });
 
 test('substitute: made at the next stoppage; two on the pitch swap at once; the staff rest tired legs', () => {
@@ -2240,61 +2270,6 @@ test('a coach who changes players and shape at random: the eleven stays lawful a
     count.asked > 400 && count.refused > 100 && count.made > 300 && count.cards > 5,
     JSON.stringify(count),
   );
-});
-
-test('a team cut down by red cards plays on and nothing throws: seven at kick-off, then six, two, one', () => {
-  const hard = { tweaks: ['hardTackling'] },
-    count = { matches: 0, underSeven: 0, one: 0 };
-  for (let seed = 1; seed <= 36; seed++) {
-    const squads = teams(seed);
-    squads.home.players = squads.home.players.slice(0, 7);
-    const m = S.createMatch({
-        ...squads,
-        seed,
-        playoff: seed % 2 === 0,
-        tactics: { home: hard, away: hard },
-      }),
-      // every third match the referee sends them off by hand, down to the last man
-      target = seed % 3 ? 7 : 1 + (seed % 2);
-    while (!m.over) {
-      if (
-        onPitch(m, 'home').length > target &&
-        !m.booking &&
-        !m.forced &&
-        m.phase === 'play' &&
-        m.events.length > 20
-      )
-        m.booking = { side: 'home', index: onPitch(m, 'home').at(-1), red: true };
-      const e = S.step(m),
-        on = onPitch(m, 'home').length;
-      assert.ok(on >= 1, `seed ${seed} event ${e.n}: nobody left on the pitch`);
-      assert.notEqual(m.lineup.home.slots[0], null, `seed ${seed} event ${e.n}: nobody in goal`);
-      for (const id of e.players)
-        assert.ok(id !== undefined && id !== null, `seed ${seed} event ${e.n} (${e.kind})`);
-      for (const [key, value] of Object.entries(e.text.params))
-        assert.ok(
-          value !== undefined && value !== null,
-          `seed ${seed} event ${e.n}: ${e.text.key} has no ${key}`,
-        );
-    }
-    count.matches++;
-    count.underSeven += onPitch(m, 'home').length < RULES.minPlayers;
-    count.one += onPitch(m, 'home').length === 1;
-    const r = S.result(m);
-    assert.ok(Number.isFinite(r.home) && Number.isFinite(r.away));
-    if (m.playoff) assert.ok(r.winner, `seed ${seed}: a playoff has a winner`);
-    assert.deepEqual(JSON.parse(JSON.stringify(m)), m);
-  }
-  assert.ok(count.underSeven >= 12 && count.one >= 6, JSON.stringify(count));
-  // the last player of a team is never sent off: there would be nobody to play
-  const m = stoppedAt(5, 10);
-  m.lineup.home.slots = m.lineup.home.slots.map((i, s) => (s === 0 ? i : null));
-  m.booking = { side: 'home', index: m.lineup.home.slots[0], red: true };
-  const card = S.step(m);
-  assert.equal(card.kind, 'card');
-  assert.notEqual(m.lineup.home.slots[0], null, 'he stays on');
-  assert.equal(m.reds.home, 0);
-  S.simToEnd(m);
 });
 
 test('winProb: even at kick-off between equals, decided at the end, and it follows the score, the clock and the cards', () => {

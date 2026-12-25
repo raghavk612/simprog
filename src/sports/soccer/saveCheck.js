@@ -6,6 +6,7 @@ import { SPORT, RULES, SIDES } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS } from './players.js';
 import { GRID } from './grid.js';
+import { TEAM_KEYS } from './stats.js';
 
 export const num = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 export const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -77,16 +78,12 @@ function lineupOk(lineup, size) {
     int(lineup.auto, 0, MOST_EVENTS)
   );
 }
-/* A team's line of the box score: every figure the season's result, the press room and the pages read, and any other a
-   number too. */
-const TEAM_LINE = [
-  ...['shots', 'onTarget', 'xg', 'corners', 'fouls', 'yellow', 'red', 'offsides'],
-  ...['passes', 'passesMade', 'tackles', 'interceptions', 'saves', 'possession'],
-];
+/** A team's line of the box score: every figure the engine keeps (stats.js TEAM_KEYS), which the season's result, the
+    press room and the pages read, and any other a number too. */
 export const teamLineOk = line =>
   obj(line) &&
   Object.keys(line).length <= 40 &&
-  TEAM_LINE.every(key => Object.hasOwn(line, key)) &&
+  TEAM_KEYS.every(key => Object.hasOwn(line, key)) &&
   Object.values(line).every(n => num(n, 0, 100000));
 /* A player's: who he is, and counts. They are added to his season's totals, so a count is a number of nothing or
    more; only the threat of his moves can come out under nothing. */
@@ -212,6 +209,7 @@ export function validMatch(match, s) {
     int(m.seed, 0, UINT32) &&
     int(m.seedStart, 0, UINT32) &&
     ['over', 'playoff', 'golden', 'dead'].every(key => typeof m[key] === 'boolean') &&
+    (m.abandoned === undefined || (m.over && side(m.abandoned))) &&
     PHASES.includes(m.phase) &&
     obj(m.clock) &&
     int(m.clock.period, 1, LAST_PERIOD) &&
@@ -242,6 +240,11 @@ export function validMatch(match, s) {
         Array.isArray(m.secs[name]) &&
         m.secs[name].length === sized(name) &&
         m.secs[name].every(secs => num(secs, 0, MOST_SECONDS)) &&
+        (m.inGoal === undefined ||
+          (obj(m.inGoal) &&
+            Array.isArray(m.inGoal[name]) &&
+            m.inGoal[name].length === sized(name) &&
+            m.inGoal[name].every(secs => num(secs, 0, MOST_SECONDS)))) &&
         list(m.threat[name], MOST_MINUTES + 1, value => num(value, 0, 1)) &&
         int(m.subsNow[name], 0, RULES.rosterMax),
     ) &&
