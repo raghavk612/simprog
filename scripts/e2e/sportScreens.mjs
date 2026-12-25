@@ -559,6 +559,28 @@ export const scenarios = [
     },
     { viewport: PHONE, touch: true },
   ),
+  football(
+    'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
+    async (page, h) => {
+      for (const [sport, record] of [
+        [FOOTBALL, '1–3–0'],
+        [SOCCER, '0–2–2'],
+      ]) {
+        const save = buildSportSaves(root, sport).mid;
+        await page.evaluate(
+          ([key, s, id]) => {
+            localStorage.setItem(key, s);
+            localStorage.setItem('kangs-sport', id);
+          },
+          [sportById(sport).saveKey, JSON.stringify(save), sport],
+        );
+        await page.reload();
+        await page.waitForSelector('#app [data-action="continue"] .tt-lead-game');
+        const line = await text(page, '#app [data-action="continue"] .tt-lead-game');
+        h.check(line.endsWith(` · ${record}`), `${sport}’s Continue line reads ${line}, not … · ${record}`);
+      }
+    },
+  ),
 ];
 
 // ---- Soccer ----

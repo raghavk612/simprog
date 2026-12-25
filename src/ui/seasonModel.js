@@ -123,7 +123,18 @@ export function seasonPhases(s) {
 const SESSION_OF = { scout: 'film', talkFundraise: 'fundraise' },
   TACTIC_KEYS = ['adjustTactic', 'adviceTactic'],
   PACE_KEYS = ['adjustPace', 'advicePace'],
-  SAID = ['train', 'tipoff', 'result', 'forfeit', 'budget', ...TACTIC_KEYS, ...PACE_KEYS],
+  // (another sport's game is started by a kick-off, and a level one is logged as resultTie: src/sports/season.js)
+  SAID = [
+    'train',
+    'tipoff',
+    'kickoff',
+    'result',
+    'resultTie',
+    'forfeit',
+    'budget',
+    ...TACTIC_KEYS,
+    ...PACE_KEYS,
+  ],
   // Entries the engine logs once the week has turned (closeWeek adds one to the week, then says the season is over and
   // unlocks jerseys; a save's late jerseys are unlocked as it loads): each carries the next game's week, and belongs
   // to the game before it.

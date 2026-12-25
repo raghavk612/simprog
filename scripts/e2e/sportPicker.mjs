@@ -519,4 +519,89 @@ export const scenarios = [
       );
     },
   },
+  {
+    // The highlight reel's lower third names the basketball dribbler's moves over the gym; another sport's title has no
+    // gym (a still field backdrop), so none of it plays there, nor the pause that only holds that gym still.
+    name: 'sportPicker: the football and soccer titles play no basketball reel: no move plate over the field, no pause',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const pause = () =>
+        page.evaluate(() => {
+          const b = document.querySelector('#app [data-action="title-pause"]');
+          return !!b && !b.hidden && b.getClientRects().length > 0;
+        });
+      // every move plate shown over the title for `ms`
+      const plates = ms =>
+        page.evaluate(async ms => {
+          const seen = new Set(),
+            end = performance.now() + ms;
+          while (performance.now() < end) {
+            const el = document.querySelector('#app .tt-third');
+            if (el && !el.hidden) seen.add(el.textContent.replace(/\s+/g, ' ').trim());
+            await new Promise(r => setTimeout(r, 200));
+          }
+          return [...seen];
+        }, ms);
+      h.check(await pause(), 'basketball’s title has its pause (its gym moves)');
+      const played = await page
+        .waitForFunction(() => !document.querySelector('#app .tt-third')?.hidden, null, { timeout: 20000 })
+        .then(() => true)
+        .catch(() => false);
+      h.check(played, 'basketball’s reel names a move (so a plate carried over would be seen)');
+      for (const sport of ['football', 'soccer']) {
+        h.check(await openPicker(page), `the dialog opens for ${sport}`);
+        await pressCard(page, sport);
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+        const seen = await plates(10000);
+        h.check(!seen.length, `${sport}’s title shows no basketball move (${seen.join(' | ')})`);
+        h.check(!(await pause()), `${sport}’s title has no pause plate: its backdrop is still`);
+      }
+      await page.reload(); // a fresh load straight into soccer, the sport last picked
+      await page.waitForSelector('#app .tt-sport');
+      h.check(/soccer/i.test(await tag(page)), `the page opens on soccer (${await tag(page)})`);
+      const fresh = await plates(12000);
+      h.check(!fresh.length, `a fresh soccer title shows no basketball move (${fresh.join(' | ')})`);
+      h.check(!(await pause()), 'nor its pause plate');
+    },
+  },
+  {
+    // The start form's typed fields live only in the page, and picking a sport redraws the title: what was typed (the
+    // coach's name, the team, a season code) is still there after the switch, with the form still open.
+    name: 'sportPicker: switching sport with the start form open keeps the coach name, team and code typed',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      await page.click('#app .tt-menu [data-action="new-season-form"]');
+      await page.fill('#app #coach', 'Kim');
+      await page.click('#app #start-form .tt-opt:has(input[value="elite"])');
+      await page.click('#app #start-form .code-toggle summary');
+      await page.fill('#app #code', 'KANGS42');
+      const form = () =>
+        page.evaluate(() => ({
+          open: !document.querySelector('#start-sheet')?.hidden,
+          coach: document.querySelector('#coach')?.value,
+          code: document.querySelector('#code')?.value,
+          team: document.querySelector('#start-form input[name="difficulty"]:checked')?.value,
+        }));
+      const before = await form();
+      h.check(
+        before.coach === 'Kim' && before.team === 'elite',
+        `the form is filled in (${JSON.stringify(before)})`,
+      );
+      for (const sport of ['football', 'basketball']) {
+        h.check(await openPicker(page), `the dialog opens over the form (${sport})`);
+        await pressCard(page, sport);
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+        h.check(new RegExp(sport, 'i').test(await tag(page)), `the title names ${sport}`);
+        const after = await form();
+        h.check(after.open, `${sport}: the form stays open`);
+        h.check(after.coach === 'Kim', `${sport}: the coach name is kept (${after.coach})`);
+        h.check(after.team === 'elite', `${sport}: the team is kept (${after.team})`);
+        h.check(after.code === 'KANGS42', `${sport}: the season code is kept (${after.code})`);
+      }
+    },
+  },
 ];

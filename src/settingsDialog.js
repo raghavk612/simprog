@@ -20,10 +20,11 @@ import {
   FONT_FAMILIES,
   PLAYBACK_SPEEDS,
 } from './settings.js';
-import { SOUND_KEYS, preview } from './audio.js';
+import { soundKeysFor, preview } from './audio.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
-import { currentSport, sportById } from './sports/index.js';
+import { sportById } from './sports/index.js';
+import { pageSport } from './sports/saves.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
@@ -68,7 +69,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   const tabs = () => [...(isTouchOnly() ? [] : ['controls']), 'sound', 'accessibility', 'language', 'game'];
 
   function controlsPanel() {
-    const own = sportById(currentSport()).controls, // the actions another sport's match answers; basketball's are all
+    const own = sportById(pageSport()).controls, // the actions another sport's match answers; basketball's are all
       rows = (own ? ACTIONS.filter(a => own.includes(a)) : ACTIONS)
         .map(a => {
           const name = t(`settings.controls.actions.${a}`),
@@ -86,15 +87,17 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   function soundPanel() {
     const s = getSound(),
       pct = v => `${Math.round(v * 100)}%`;
-    const items = SOUND_KEYS.map(k =>
-      toggleRow(
-        `sound.${k}`,
-        t(`settings.sound.items.${k}.name`),
-        t(`settings.sound.items.${k}.desc`),
-        s.toggles[k],
-        s.muted,
-      ),
-    ).join('');
+    const items = soundKeysFor(pageSport())
+      .map(k =>
+        toggleRow(
+          `sound.${k}`,
+          t(`settings.sound.items.${k}.name`),
+          t(`settings.sound.items.${k}.desc`),
+          s.toggles[k],
+          s.muted,
+        ),
+      )
+      .join('');
     return (
       section(
         t('settings.sound.title'),
@@ -284,7 +287,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
         `<div class="game-actions">${row('export', t('top.export'))}${row('credits', t('side.credits'))}</div>`,
       ) +
       `<section class="ssection sleave"><h3>${esc(t('settings.game.leaveTitle'))}</h3><div class="game-actions">${row('title', t('settings.game.exit'), 'secondary danger small')}</div></section>` +
-      `<p class="statement">${esc(t(sportById(currentSport()).realData?.footer ?? 'side.footerNote'))}</p>`
+      `<p class="statement">${esc(t(sportById(pageSport()).realData?.footer ?? 'side.footerNote'))}</p>`
     );
   }
   function html() {

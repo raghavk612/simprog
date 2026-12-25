@@ -79,6 +79,11 @@ export default {
     change: '{{stat}} de {{from}} a {{to}}',
     noChange: 'Sin cambios para {{name}}',
     toInventory: 'Va al inventario',
+    sportItems: {
+      courtshoes: 'Tacos Pro',
+      speedshoes: 'Tacos de velocidad',
+      shootingsleeve: 'Manga de rendimiento',
+    },
   },
   meta: {
     title: 'KANGS • El camino al campeonato',
@@ -772,6 +777,9 @@ export default {
     latest: 'Último partido',
     tie: 'Empate',
     tieShort: 'E',
+    fictional: 'Los jugadores son ficticios; no se usa ninguna plantilla de KingCo.',
+    sportIntro:
+      'Calendarios publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación. Los jugadores son ficticios.',
   },
   flow: {
     doneBadge: 'Hecho',
@@ -1226,6 +1234,7 @@ export default {
       'INCOMPARECENCIA {{home}}–{{away}} contra {{opp}}. Solo {{n}} jugadores podían jugar; un equipo necesita {{need}} para empezar.',
     kickoff: 'Saque inicial contra {{opp}}.',
     resultTie: 'EMPATE {{home}}–{{away}} contra {{opp}}.',
+    scoutOpp: 'Estudio de vídeo de {{opp}}: mejoraron las lecturas tácticas.',
   },
   error: {
     title: 'No se pudo cargar el programa.',
@@ -1892,6 +1901,7 @@ export default {
       auto: 'Auto',
       save: 'guardado tras cada acción',
       note: 'Las habilidades, el GPA, la salud y las estadísticas del partido son simuladas. Usa «{{export}}» para una copia en archivo y «{{import}}» en la pantalla de inicio para cargarla.',
+      sportLead: 'Calendario real; jugadores ficticios. Tu temporada es una simulación.',
     },
     l: {
       lead: 'Repite cualquier lección. Las de la tienda se abren al momento; las demás esperan su momento.',
@@ -2696,6 +2706,9 @@ export default {
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
     forfeit: 'Derrota por incomparecencia {{h}}–{{a}}',
+    tied: 'Empatado {{h}}–{{a}}',
+    drew: 'Empatado {{h}}–{{a}}',
+    leader: 'Líder en {{stat}}: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronce',
@@ -4976,12 +4989,9 @@ export default {
       },
     },
     log: {
-      scout: 'Video estudiado: la fuerza del rival baja en el próximo partido.',
+      scout: 'Video sobre {{opp}} estudiado: la fuerza del rival baja en el próximo partido.',
     },
-    ticker: {
-      drew: 'Empatado {{h}}–{{a}}',
-      scorer: 'Máximo goleador: {{name}} ({{v}})',
-    },
+    ticker: {},
     credits: {
       schedule:
         '{{link}}: calendarios y marcadores finales publicados del fútbol masculino de Lake Washington, primavera de 2026.',

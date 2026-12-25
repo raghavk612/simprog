@@ -371,6 +371,11 @@ export default {
     change: '{{stat}} {{from}} to {{to}}',
     noChange: 'No change for {{name}}',
     toInventory: 'Goes to inventory',
+    sportItems: {
+      courtshoes: 'Pro cleats',
+      speedshoes: 'Speed cleats',
+      shootingsleeve: 'Performance sleeve',
+    },
   },
   skills: {
     title: 'Skill tree',
@@ -761,6 +766,9 @@ export default {
     latest: 'Latest game',
     tie: 'Tie',
     tieShort: 'T',
+    fictional: 'The players here are fictional; no KingCo roster is used.',
+    sportIntro:
+      'Published {{season}} Varsity, Junior Varsity and C-Team schedules, kept separate from your simulation. The players are fictional.',
   },
   flow: {
     doneBadge: 'Done',
@@ -1051,6 +1059,7 @@ export default {
       'FORFEIT {{home}}–{{away}} vs {{opp}}. Only {{n}} players could play; a team needs {{need}} to start.',
     kickoff: 'Kickoff vs {{opp}}.',
     resultTie: 'DRAW {{home}}–{{away}} vs {{opp}}.',
+    scoutOpp: 'Film study on {{opp}}: tactical reads improved.',
   },
   error: {
     title: 'The program could not load.',
@@ -1698,6 +1707,7 @@ export default {
       auto: 'Auto',
       save: 'save after every move',
       note: 'Skills, GPA, health and in-game stats are simulated. Use {{export}} for a file backup, and {{import}} on the title screen to load it.',
+      sportLead: 'Real schedule; fictional players. Your season is a simulation.',
     },
     l: {
       lead: 'Replay any lesson. Shop lessons open right away; the others wait for their moment.',
@@ -2475,6 +2485,9 @@ export default {
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
     forfeit: 'Forfeit loss {{h}}–{{a}}',
+    tied: 'Tied {{h}}–{{a}}',
+    drew: 'Drew {{h}}–{{a}}',
+    leader: '{{stat}} leader: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronze',
@@ -4751,12 +4764,9 @@ export default {
       },
     },
     log: {
-      scout: 'Film studied: the opponent’s strength is lower in the next match.',
+      scout: 'Film study on {{opp}}: their strength is lower in the next match.',
     },
-    ticker: {
-      drew: 'Drew {{h}}–{{a}}',
-      scorer: 'Top scorer: {{name}} ({{v}})',
-    },
+    ticker: {},
     credits: {
       schedule: '{{link}}: Lake Washington’s published boys soccer schedules and final scores, spring 2026.',
       rules:

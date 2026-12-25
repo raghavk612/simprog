@@ -495,6 +495,9 @@ export function scout(s) {
   if (s.scouted) throw Error('Opponent already scouted.');
   spend(s, filmCost(s));
   s.scouted = true;
+  // another sport has no opponent styles (src/sports): its log names the opponent studied
+  const opp = otherSport(s) ? s.schedule[s.week]?.opponent : null;
+  if (opp) return void log(s, `Film study on ${opp}: tactical reads improved.`, 'scout', { opp });
   log(s, 'Film study revealed the opponent’s preferred style. Tactical reads improved.', 'scout');
 }
 /* Token economy. Income per game = base + fans/10 (capped) + win bonus; costs per game = assistant upkeep + travel to away games. Program upgrades are bought once, in the Coach's office. Tokens never go below zero. */
@@ -677,6 +680,7 @@ export const kitUnlocked = (s, k) =>
   CORE_KITS.includes(k) || (SPECIAL_KITS.includes(k) && !!s.unlockedKits?.includes(k));
 /* Adds newly earned kits to s.unlockedKits and returns just the new ones. */
 export function updateKits(s) {
+  if (otherSport(s)) return []; // the jersey wall is basketball's: another sport hides it, so unlocks none (src/sports)
   const fresh = earnedKits(s).filter(k => !s.unlockedKits?.includes(k));
   if (fresh.length) {
     s.unlockedKits = [...(s.unlockedKits || []), ...fresh];

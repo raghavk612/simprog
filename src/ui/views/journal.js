@@ -47,7 +47,7 @@ function rowHtml(row, s) {
             ? plate(
                 `tr-budget ${row.budget.net < 0 ? 'tr-down' : 'tr-up'}`,
                 t('journal.budget'),
-                `<b aria-hidden="true">${sign(row.budget.net)}</b><span class="sr-only">${esc(logText(row.budget.entry))}</span>`,
+                `<b aria-hidden="true">${sign(row.budget.net)}</b><span class="sr-only">${esc(logText(row.budget.entry, s))}</span>`,
               )
             : ''
         }

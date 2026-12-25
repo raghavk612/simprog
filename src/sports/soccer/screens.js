@@ -270,6 +270,7 @@ export const screens = {
     stands: chartStands,
     setBest: setBestChart,
     rating: chartRating,
+    adopt: SPEC.adopt,
   },
   /* `cardNames`: a player card's plate names his position in short words (<names>.posCard.<position>): "Central
      midfielder" and its like do not fit the small card */
@@ -336,16 +337,6 @@ export const screens = {
       { key: 'corners', of: line => line.corners },
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],
-  },
-  /* The bar's headlines (ui/views/ticker.js): a drawn match, and the leader in goals (null while nobody has any). */
-  ticker: {
-    drew: 'soccer.ticker.drew',
-    scorer: s => {
-      const top = leaders(s).find(l => l.stat === 'goals');
-      return top.id === null
-        ? null
-        : ['soccer.ticker.scorer', { name: s.players.find(p => p.id === top.id).name, v: top.value }];
-    },
   },
   /* Basketball's trophies soccer cannot earn: there is no drill to play perfectly, and no five to start at full
      energy. */

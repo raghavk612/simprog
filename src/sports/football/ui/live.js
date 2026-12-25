@@ -117,12 +117,13 @@ export function createFootballGame(host) {
     clearInterval(timer);
     timer = 0;
   }
-  // The match the page is on: the save's, or the one just finished for as long as its result is on screen.
+  // The match the page is on: the save's, or the one just finished for as long as its result is on screen. A save of
+  // another sport (a soccer match in progress, after a switch of sport in the same session) has none for this page.
   function current() {
     const match = host.state()?.match;
     if (live && ((live.closing && host.dialog.el.open) || live.m === match?.m)) return live;
     close();
-    if (match?.m) {
+    if (match?.m?.sport === F.SPORT) {
       live = open(match);
       if (doc) timer = setInterval(tick, TICK_MS);
     }
@@ -569,12 +570,13 @@ export function createFootballGame(host) {
     live.decision = null;
     const report = resultsReport(live.m, live.side),
       s = host.state();
+    // a game that fails to settle leaves the season half-changed: the save from before the whistle is kept
     try {
       if (s.match) host.match.finish(s);
+      host.save();
     } catch (error) {
       host.notify(error.message);
     }
-    host.save();
     paintAll();
     host.dialog.el.addEventListener('close', () => leave(s), { once: true });
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));

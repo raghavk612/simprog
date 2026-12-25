@@ -1,5 +1,6 @@
 // The Shop, the Journal and Real Kangs data in a soccer save, where the shared words or pictures are basketball's: the
 // Gear shop's pieces, what a purchase says, the Staff cards' pictures and room, and a roster nobody has published.
+import { gearNameKey } from '../src/sports/screens.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/engine.js';
@@ -65,11 +66,11 @@ test('the Staff cards show soccer’s sessions, never a hoop or a court; the oth
   }
 });
 
-test('basketball’s and football’s gear is as it was', () => {
+test('basketball’s gear is as it was; football’s has the same pictures and the shared names of a sport played outdoors', () => {
   for (const s of [hoops.mid, football.mid]) {
     const page = gearBody(s, s.players[0].id);
     for (const { key } of GEAR) {
-      assert.ok(page.includes(`<h3>${t(`gear.items.${key}`)}</h3>`), key);
+      assert.ok(page.includes(`<h3>${t(gearNameKey(s, key))}</h3>`), key);
       assert.ok(page.includes(`${key}.webp`), key);
     }
   }
@@ -88,7 +89,10 @@ test('Prep says what film does in soccer, which has no styles to learn, and its 
   assert.match(line(football.mid), /Learn how Hazen plays\./);
   assert.match(line(hoops.pre), /Learn how Hazen plays\./);
   const film = { k: 'scout', week: 1, text: 'as stored' };
-  assert.match(logText(film, soccer.mid), /opponent’s strength is lower/);
+  assert.equal(
+    logText({ ...film, p: { opp: 'Hazen' } }, soccer.mid),
+    'Film study on Hazen: their strength is lower in the next match.',
+  );
   for (const s of [football.mid, hoops.mid, null]) assert.match(logText(film, s), /preferred style/);
   assert.equal(t(entry.practice.next), 'Next session');
 });

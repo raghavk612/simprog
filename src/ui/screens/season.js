@@ -20,7 +20,8 @@ import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 import { otherSport, awardsOf, awardFigure, nameKey, pointsTable, tableKey } from '../../sports/screens.js';
 import { perGame } from '../views/standings.js';
-import { currentSport, sportById } from '../../sports/index.js';
+import { sportById } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { recordParams } from '../record.js';
 
 // The season code, a footnote under the Bracket, and copying it.
@@ -301,7 +302,7 @@ export function dataView() {
   // the team last picked this season (screenState.js), else the one being coached
   const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
-    ${header(t('data.title'), t(otherSport(state)?.realData?.intro ?? 'data.intro', { season: esc(data.season) }))}
+    ${header(t('data.title'), t(otherSport(state)?.realData?.intro ?? (otherSport(state) ? 'data.sportIntro' : 'data.intro'), { season: esc(data.season) }))}
     ${dataHtml({
       data,
       today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published
@@ -323,7 +324,7 @@ export function pickDataLevel(key) {
 export async function refresh() {
   try {
     // the file of the sport being played (basketball's is data/kangs.json, as it has always been)
-    const sport = sportById(currentSport()),
+    const sport = sportById(pageSport()),
       next = await fetch(`${import.meta.env.BASE_URL}${sport.dataUrl}?t=${Date.now()}`, {
         cache: 'no-store',
       }).then(r => {

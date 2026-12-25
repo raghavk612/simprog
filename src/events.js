@@ -19,21 +19,23 @@ const WALKON_NAMES = [
 ];
 const byHash = (list, h) => list[h % list.length];
 const starters = s => s.players.filter(p => p.starter);
-/* Soccer keeps no minutes plan (`minutes` is basketball's, 0 for all its players), so there the one who has not played
-   is a substitute who could and never has; and the one who wants more shots is one whose place is to take them, not a
-   goalkeeper. Every other sport's events are picked as they always were. */
-const isSoccer = s => s.sport === 'soccer';
-const SHOOTERS = ['ST', 'W', 'AM'];
-const idle = s =>
-  s.players.filter(
-    p => (isSoccer(s) ? !p.starter && !p.games && eligible(p) : p.minutes === 0) && p.morale < 70,
-  );
-const shooters = s => (isSoccer(s) ? starters(s).filter(p => SHOOTERS.includes(p.pos)) : starters(s));
 const lowest = (list, key) =>
   list.reduce((b, p) => (!b || p[key] < b[key] || (p[key] === b[key] && p.id < b.id) ? p : b), null);
 const open = s => s.players.length < rosterMax(s);
 const freeNames = s => WALKON_NAMES.filter(n => !s.players.some(p => p.name === n));
 const name = (s, id) => s.players.find(p => p.id === id)?.name ?? '';
+// Another sport's season (src/sports) keeps every player's `minutes` at 0 and counts the games he played: there, one
+// who has not played sits on the bench with no game. Basketball reads its minutes, as it always has.
+const otherSport = s => !!s?.sport && s.sport !== 'basketball';
+const sitsOut = (s, p) => (otherSport(s) ? !p.starter && !(p.games > 0) : p.minutes === 0);
+// The unhappy ones among them (soccer's could have come on: nobody hurt, tired or under the grade line).
+const idle = s =>
+  s.players.filter(p => sitsOut(s, p) && p.morale < 70 && (s.sport !== 'soccer' || eligible(p)));
+/* Who may ask for more shots: basketball's starters, and in soccer the ones whose place is to take them. Nobody in
+   football, where a starter may be a lineman. */
+const SHOOTERS = ['ST', 'W', 'AM'];
+const shooters = s =>
+  s.sport === 'soccer' ? starters(s).filter(p => SHOOTERS.includes(p.pos)) : otherSport(s) ? [] : starters(s);
 
 /* Every event: when it can happen, what it needs to know (params, picked from the roster by hash), and its options. An option's effects say exactly what will change:
    team/player: per-player deltas (morale, energy, skill, gpa, injury); tokens, fans, chemistry; mods: next-game modifiers; roster: a new fictional player. */

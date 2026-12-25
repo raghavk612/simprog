@@ -8,6 +8,11 @@ export const GEAR = [
   { key: 'focusband', slot: 'head', cost: 240, buff: { skill: 1, morale: 3 } },
 ];
 export const GEAR_SLOTS = ['feet', 'arm', 'head'];
+// The court shoes and the shooter's sleeve are basketball's: another sport (`other`) names them its own way
+// (gear.sportItems: cleats and a sleeve); the rest are any sport's.
+const COURT_GEAR = ['courtshoes', 'speedshoes', 'shootingsleeve'];
+export const gearNameKey = (key, other = false) =>
+  other && COURT_GEAR.includes(key) ? `gear.sportItems.${key}` : `gear.items.${key}`;
 export const gearItem = key => GEAR.find(g => g.key === key);
 export const gearOwner = (s, key) =>
   Object.entries(s.gear?.equipped || {}).find(([, slots]) => Object.values(slots).includes(key))?.[0];

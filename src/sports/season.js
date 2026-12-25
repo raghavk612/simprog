@@ -650,6 +650,8 @@ export function validSeason(s, spec) {
       s.results.length === s.week &&
       obj(s.standings) &&
       Object.keys(s.standings).length <= 60 &&
+      // a game settles into the rows of the Kangs and its opponent without a guard (recordStandings)
+      [YOU, ...s.schedule.map(g => g.opponent)].every(school => Object.hasOwn(s.standings, school)) &&
       Object.values(s.standings).every(
         row =>
           obj(row) &&

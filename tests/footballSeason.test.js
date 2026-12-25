@@ -564,6 +564,29 @@ test('a damaged football save is refused, never thrown on', () => {
     assert.equal(F.validSave(junk), false);
 });
 
+// Game day draws every event of the live game on the field by its side (field2d/football.js reads the team of it): an
+// event whose side is not a team's would throw on every draw, so the save is refused as it loads. A quarter's start or
+// end is the one event of no side.
+test('a live game whose events name no team are refused; a period’s event has none', () => {
+  const live = season('standard', 5);
+  F.match.start(live);
+  for (let i = 0; i < 30; i++) FB.step(live.match.m);
+  assert.equal(F.validSave(roundTrip(live)), true);
+  const play = live.match.m.events.findIndex(e => e.kind !== 'period');
+  for (const side of ['x', null, undefined, 'constructor']) {
+    const s = roundTrip(live);
+    s.match.m.events[play].side = side;
+    assert.equal(F.validSave(s), false, `a play of side ${side}`);
+  }
+  const s = roundTrip(live);
+  s.match.m.events.forEach(e => (e.side = 'x'));
+  assert.equal(F.validSave(s), false, 'every event of a side that is no team');
+  const ended = season('standard', 6);
+  F.match.start(ended);
+  while (!ended.match.m.events.some(e => e.kind === 'period')) FB.step(ended.match.m);
+  assert.equal(F.validSave(roundTrip(ended)), true, 'a period’s event of no side is whole');
+});
+
 test('registered: football is a ready sport with its season layer, its own key and data file', () => {
   const entry = sportById('football');
   assert.equal(entry.ready, true);

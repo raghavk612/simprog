@@ -10,8 +10,7 @@ import { btn, html, esc, hintJ } from './markup.js';
 import { noteWeek } from './screens/results.js';
 import { resetFast, simFast } from './playback.js';
 import { showEvent } from './postgame.js';
-import { currentSport } from '../sports/index.js';
-import { saveKeyOf } from '../sports/saves.js';
+import { saveKeyOf, pageSport } from '../sports/saves.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
 import {
@@ -69,7 +68,7 @@ function freshSeason() {
 export function enterDemo() {
   if (demo) return;
   // the demo season is basketball's (engine.js demoSeason): another sport's title says so and changes nothing
-  if (currentSport() !== 'basketball') {
+  if (pageSport() !== 'basketball') {
     notify(t('demo.basketballOnly'), { type: 'info', title: t('demo.jumpedTitle') });
     return;
   }
@@ -102,7 +101,7 @@ export function leaveDemo() {
   clearInterval(ticker);
   ticker = 0;
   resetFast();
-  setSaveKey(saveKeyOf(currentSport())); // the season put back is the current sport's
+  setSaveKey(saveKeyOf(pageSport())); // the season put back is the current sport's
   setState(realState);
   realState = null;
 }

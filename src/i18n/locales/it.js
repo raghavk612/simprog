@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} da {{from}} a {{to}}',
     noChange: 'Nessun cambiamento per {{name}}',
     toInventory: 'Va nell’inventario',
+    sportItems: {
+      courtshoes: 'Scarpe tacchettate Pro',
+      speedshoes: 'Scarpe tacchettate veloci',
+      shootingsleeve: 'Manica performance',
+    },
   },
   meta: {
     title: 'KANGS • La strada verso il campionato',
@@ -771,6 +776,9 @@ export default {
     latest: 'Ultima partita',
     tie: 'Pareggio',
     tieShort: 'P',
+    fictional: 'I giocatori sono immaginari; non si usa alcun roster KingCo.',
+    sportIntro:
+      'Calendari {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione. I giocatori sono immaginari.',
   },
   flow: {
     doneBadge: 'Fatto',
@@ -1230,6 +1238,7 @@ export default {
       'FORFAIT {{home}}–{{away}} contro {{opp}}. Solo {{n}} giocatori potevano giocare; ne servono {{need}} per iniziare.',
     kickoff: 'Calcio d’inizio contro {{opp}}.',
     resultTie: 'PAREGGIO {{home}}–{{away}} contro {{opp}}.',
+    scoutOpp: 'Studio dei video di {{opp}}: le letture tattiche sono migliorate.',
   },
   error: {
     title: 'Non è stato possibile caricare il programma.',
@@ -1905,6 +1914,7 @@ export default {
       auto: 'Auto',
       save: 'salvataggio dopo ogni mossa',
       note: 'Abilità, GPA, salute e statistiche di gioco sono simulati. Usa «{{export}}» per un backup su file e «{{import}}» nella schermata iniziale per caricarlo.',
+      sportLead: 'Calendario reale; giocatori immaginari. La tua stagione è una simulazione.',
     },
     l: {
       lead: 'Rivedi qualsiasi lezione. Quelle del negozio si aprono subito; le altre aspettano il loro momento.',
@@ -2715,6 +2725,9 @@ export default {
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
     forfeit: 'Sconfitta a tavolino {{h}}–{{a}}',
+    tied: 'Pareggiata {{h}}–{{a}}',
+    drew: 'Pareggiata {{h}}–{{a}}',
+    leader: 'In testa · {{stat}}: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronzo',
@@ -4995,12 +5008,9 @@ export default {
       },
     },
     log: {
-      scout: 'Video studiato: la forza dell’avversario cala nella prossima partita.',
+      scout: 'Video su {{opp}} studiato: la forza dell’avversario cala nella prossima partita.',
     },
-    ticker: {
-      drew: 'Pari {{h}}–{{a}}',
-      scorer: 'Capocannoniere: {{name}} ({{v}})',
-    },
+    ticker: {},
     credits: {
       schedule:
         '{{link}}: calendari e risultati finali pubblicati della squadra maschile di calcio di Lake Washington, primavera 2026.',

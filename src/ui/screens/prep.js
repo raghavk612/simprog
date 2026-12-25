@@ -402,7 +402,7 @@ export function nextDrill() {
         save();
         msg = t(r.perfect ? 'practice.unlockedPerfect' : 'practice.unlockedMsg', {
           name,
-          log: state.log[0] ? logText(state.log[0]) : '',
+          log: state.log[0] ? logText(state.log[0], state) : '',
         }).trim();
       } catch (err) {
         msg = translateError(err.message);

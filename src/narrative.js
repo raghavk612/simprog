@@ -51,7 +51,8 @@ export function logText(entry, s = null) {
   const stored = entry.text ?? entry.detail;
   if (!entry.k || !has(`log.${entry.k}`)) return stored;
   const p = { ...entry.p },
-    said = otherSport(s)?.log?.[entry.k]; // a line the sport says its own way (soccer's film study)
+    // a line the sport says its own way: soccer's film study, which names the opponent (an older save's log does not)
+    said = (entry.k !== 'scout' || p.opp) && otherSport(s)?.log?.[entry.k];
   if (said) return t(said, p);
   if (entry.k === 'train') {
     const own = sessionWords(s, p.plan);
@@ -79,6 +80,8 @@ export function logText(entry, s = null) {
     p.outcome = up(t(p.won ? 'log.win' : 'log.loss'));
     p.reason = t(p.scouted ? 'log.reasonWithScouting' : 'log.reason', p);
   }
+  // another sport's film study names its opponent (engine.js scout): it has no styles to reveal
+  if (entry.k === 'scout' && p.opp) return t('log.scoutOpp', p);
   return t(`log.${entry.k}`, p) + (entry.k === 'train' && p.perfect ? ` · ${t('log.perfectBonus')}` : '');
 }
 export const reasonText = result =>

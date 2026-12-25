@@ -4,10 +4,21 @@
 // time, never fixed when a module loads: a season layer calls register() after store.js has loaded.
 import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
-import { DEFAULT_SPORT, readSave, sportById } from './index.js';
+import { DEFAULT_SPORT, currentSport, importRefusal, readSave, sportById } from './index.js';
 
 /** The key `id`'s season is saved under (basketball's is `kangs-three-season-v2`, as it has always been). */
 export const saveKeyOf = id => sportById(id).saveKey;
+
+let opened = null; // the sport whose season this page opened last (store.js restoreSave), null before
+/** The sport this page plays: the one whose season, data and save key it opened (store.js restoreSave and switchSport),
+ *  until it opens another. Not the remembered choice (index.js currentSport), which is read from storage on every call:
+ *  another tab picking a sport changes that under this page, and a browser whose storage refuses writes keeps the old
+ *  one there. Before any season is opened: the remembered one. */
+export const pageSport = () => opened ?? currentSport();
+/** This page now plays `id` (store.js restoreSave; null forgets it, for node's tests). */
+export function openSport(id) {
+  opened = id;
+}
 
 /** `id`'s saved season from `storage`, opened: { state, kits }. A basketball season gets its goals (a save from before
  *  the goals gets its three; stored targets are brought up to date) and the special jerseys it has earned since it was
@@ -35,4 +46,13 @@ export const keepKits = (pending, id, kits) =>
 export function takeKits(pending, id) {
   const { [id]: kits = [], ...rest } = pending;
   return { kits, rest: id in pending ? rest : pending };
+}
+
+/** Why a season file cannot replace the open season while `current` is played, as the import tells it (src/ui/files.js),
+ *  or null when it can: { sport } only for a whole season of another sport, one its own validator takes (the coach can
+ *  switch to it and import the file there), else { bad: true }. A file without a `sport` field reads as basketball
+ *  (index.js importRefusal), so an object that is no season at all must not send a football coach to basketball. */
+export function importProblem(save, current) {
+  const refused = importRefusal(save, current);
+  return refused?.sport && !sportById(refused.sport).validSave?.(save) ? { bad: true } : refused;
 }

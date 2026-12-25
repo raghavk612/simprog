@@ -3,6 +3,7 @@
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
 import { shortRoster } from '../engine.js';
+import { gearNameKey as sharedGearKey } from '../gear.js';
 import { formatNumber, localeTag } from '../i18n/index.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
@@ -41,6 +42,13 @@ export function pickBestChart(s) {
   return { outcome: changed ? 'set' : 'stands', changed };
 }
 
+/** A player the shared layer has just added (an inbox walk-on: engine.js addWalkOn) gets the sport's position and
+    attributes at once (its roster.adopt), so his profile and rating are the sport's before the next kickoff. The
+    depth chart is left as it stands (it is picked at kickoff). Basketball's players need nothing. */
+export function adoptNewcomers(s) {
+  otherSport(s)?.roster.adopt?.(s);
+}
+
 /** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */
 export const hiddenPages = s => sportEntry(s).hidden ?? {};
 /** A section's pages (nav.js NAV rows) without the ones the save's sport hides. */
@@ -60,7 +68,9 @@ export function sessionWords(s, key) {
 /** The name of a piece of gear as a locale key: the sport's own for the pieces it calls its own way (its entry's `gear`:
     soccer's cleats and gloves, <names>.gear.<piece>), else the shared one. */
 export const gearNameKey = (s, key) =>
-  otherSport(s)?.gear?.includes(key) ? nameKey(otherSport(s), 'gear', key) : `gear.items.${key}`;
+  otherSport(s)?.gear?.includes(key)
+    ? nameKey(otherSport(s), 'gear', key)
+    : sharedGearKey(key, !!otherSport(s)); // cleats and a sleeve for any sport but basketball
 /** The words of an inbox event (src/events.js) as a locale key: `part` is 'title', 'text' or 'o.<choice>'. The sport's own
     for the ones it says its own way (its entry's `events`: ['shots.title', ...], <names>.ev.<event>.<part>), else the
     shared ones. */

@@ -132,7 +132,8 @@ test('Real Kangs data claims no roster soccer does not have: a sentence, no empt
   assert.ok(text(html).includes(t('soccer.data.noRoster')));
   assert.doesNotMatch(html, /<table role="table" aria-labelledby="dk-roster-h"|dk-opps|dk-real/);
   assert.match(html, /<a href="https:\/\/www\.kingcoathletics\.com/);
-  assert.match(page(load('football'), sportById('football')), /dk-opps/, 'football’s page is as it was');
+  // football, which has no line of its own, says it in the shared one
+  assert.ok(text(page(load('football'), sportById('football'))).includes(t('data.fictional')));
 });
 
 test('the headlines call a draw a draw, never a loss, and count the top scorer’s goals', () => {
@@ -159,15 +160,11 @@ test('the headlines call a draw a draw, never a loss, and count the top scorer�
     kicks.join(' | '),
   );
   const best = Math.max(...s.players.map(p => p.stats?.goals ?? 0)),
-    scorer = drawn.find(x => x.startsWith('Top scorer'));
-  assert.match(scorer, new RegExp(` \\(${best}\\)$`));
+    scorer = drawn.find(x => x.startsWith('Goals leader'));
+  assert.match(scorer, new RegExp(`, ${best}$`));
   assert.ok(!drawn.some(x => /PPG/.test(x)));
 });
 
-test('basketball’s and football’s headlines are as they were', () => {
-  const ppg = tickerModel(hoops.eight).items.find(x => x.id === 'scorer').text;
-  assert.match(ppg, /PPG$/);
-  const tied = structuredClone(football.mid);
-  Object.assign(tied.results.at(-1), { home: 14, away: 14, won: false, tied: true });
-  assert.match(tickerModel(tied).items.find(x => x.id === 'result').text, /^Lost 14–14/);
+test('basketball’s headlines are as they were', () => {
+  assert.match(tickerModel(hoops.eight).items.find(x => x.id === 'scorer').text, /PPG$/);
 });

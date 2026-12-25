@@ -577,6 +577,7 @@ test('every string the season layer and its game-day page name is in the locales
     pages = new URL('../src/sports/pages.js', import.meta.url),
     files = [
       new URL('../src/sports/season.js', import.meta.url),
+      new URL('../src/ui/sportGameDay.js', import.meta.url), // the last game and the season's end, for a sport's page
       ...[...fs.readFileSync(pages, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => new URL(m[1], pages)),
     ];
   assert.ok(files.length > 2, `the layer, the registry and a page at least (${files.length} files)`);

@@ -505,7 +505,6 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'statFull',
       'statGroup',
       'table',
-      'ticker',
     ].sort(),
   );
 });

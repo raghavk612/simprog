@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}}から{{to}}',
     noChange: '{{name}}の能力は変わりません',
     toInventory: '所持品に入ります',
+    sportItems: {
+      courtshoes: 'プロスパイク',
+      speedshoes: 'スピードスパイク',
+      shootingsleeve: 'パフォーマンススリーブ',
+    },
   },
   meta: {
     title: 'KANGS • チャンピオンシップへの道',
@@ -754,6 +759,9 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
+    fictional: 'ここの選手は架空です。KingCo のロスターは使用していません。',
+    sportIntro:
+      '公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程です。シミュレーションとは別に管理されます。選手は架空です。',
   },
   flow: {
     doneBadge: '完了',
@@ -1206,6 +1214,7 @@ export default {
       '没収試合 {{home}}–{{away}} 対 {{opp}}。出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要です。',
     kickoff: '{{opp}} 戦のキックオフ。',
     resultTie: '引き分け {{home}}–{{away}}、{{opp}} 戦。',
+    scoutOpp: '{{opp}}の映像分析：戦術面の読みが向上しました。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',
@@ -1859,6 +1868,7 @@ export default {
       auto: '自動',
       save: '操作のたびに保存',
       note: 'スキル、GPA、健康状態、試合の成績はすべてシミュレーションです。「{{export}}」でファイルに保存し、タイトル画面の「{{import}}」で読み込めます。',
+      sportLead: '日程は実在、選手は架空です。シーズンはシミュレーションです。',
     },
     l: {
       lead: 'どのレッスンももう一度見られます。ショップのレッスンはすぐ開き、ほかはその場面を待ちます。',
@@ -2633,6 +2643,9 @@ export default {
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
     forfeit: '没収試合で敗戦 {{h}}–{{a}}',
+    tied: '引き分け {{h}}–{{a}}',
+    drew: '引き分け {{h}}–{{a}}',
+    leader: '{{stat}}トップ：{{name}}、{{value}}',
   },
   cardTier: {
     bronze: 'ブロンズ',
@@ -4907,12 +4920,9 @@ export default {
       },
     },
     log: {
-      scout: '映像を分析しました。次の試合で相手の強さが下がります。',
+      scout: '{{opp}}の映像を分析しました。次の試合で相手の強さが下がります。',
     },
-    ticker: {
-      drew: '引き分け {{h}}–{{a}}',
-      scorer: 'チーム得点王：{{name}}（{{v}} 得点）',
-    },
+    ticker: {},
     credits: {
       schedule: '{{link}}：Lake Washington 男子サッカー部の公開日程と最終スコア（2026年春）。',
       rules:

@@ -462,10 +462,51 @@ test('the Data page writes soccer’s real records W–D–L and a level game as
     /<span class="dk-chip dk-t sn-i"><span aria-hidden="true">D<\/span><span class="sr-only">Draw<\/span>/,
   );
   assert.ok(!/aria-hidden="true">T<\/span>|sr-only">Tie</.test(html), 'no T or Tie on soccer’s page');
-  // football and basketball: unchanged
+  // football and basketball: won–lost–tied
   assert.equal(dataRecordText(jv, sportById('football')), `${jv.wins}–${jv.losses}–${jv.ties}`);
-  assert.equal(page(sportById('football')), page(null));
+  assert.match(page(sportById('football')), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
   assert.match(page(null), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
+});
+
+// Football's and soccer's snapshots list no players (their players are fictional): the Data page has no empty roster
+// table or opponent-roster drawer there, one plain line in their place, and the page's intro promises no rosters.
+test('the Data page of a sport with fictional players shows no empty roster table or opponent rosters', () => {
+  const page = (file, sport, pick = 'varsity') =>
+    dataHtml({
+      data: JSON.parse(fs.readFileSync(new URL(`../public/data/${file}.json`, import.meta.url), 'utf8')),
+      today: new Date(2027, 5, 1),
+      pick,
+      coached: 'varsity',
+      kangsLogo: '/k.png',
+      sport,
+    });
+  for (const [file, sport] of [
+    ['soccer', entry],
+    ['football', sportById('football')],
+  ])
+    for (const pick of ['varsity', 'jv', 'c']) {
+      const html = page(file, sport, pick);
+      clean(html);
+      assert.ok(!html.includes('<table'), `${file} ${pick}: no roster table`);
+      assert.ok(!html.includes('dk-opps'), `${file} ${pick}: no opponent rosters`);
+      assert.ok(
+        html.includes(
+          sport.realData
+            ? t(sport.realData.noRoster)
+            : 'The players here are fictional; no KingCo roster is used.',
+        ),
+        `${file} ${pick}`,
+      );
+      assert.equal((html.match(/class="primary/g) || []).length, 0, 'no purple button of its own');
+    }
+  const hoopsPage = page('kangs', null);
+  assert.ok(
+    hoopsPage.includes('<table') && hoopsPage.includes('dk-opps'),
+    'basketball’s rosters are still shown',
+  );
+  assert.ok(!hoopsPage.includes('fictional; no KingCo roster'));
+  const screen = fs.readFileSync(new URL('../src/ui/screens/season.js', import.meta.url), 'utf8');
+  assert.match(screen, /\?\? \(otherSport\(state\) \? 'data\.sportIntro' : 'data\.intro'\)/);
 });
 
 test('the result’s “What changed” keeps the standings move after a season that opened with draws only', () => {

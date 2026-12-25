@@ -85,7 +85,7 @@ test('the ground behind the title and Overview: soccer’s is drawn, football ke
   // shell.js draws the page and needs one, so its guard is read, not run
   assert.match(
     fs.readFileSync(`${root}src/ui/shell.js`, 'utf8'),
-    /class="sport-field [^`]*\$\{sportById\(currentSport\(\)\)\.art\?\.field \?\? ''\}<\/div>/,
+    /class="sport-field [^`]*\$\{sportById\(pageSport\(\)\)\.art\?\.field \?\? ''\}<\/div>/,
   );
 });
 
