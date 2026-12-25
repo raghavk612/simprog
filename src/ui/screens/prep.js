@@ -374,7 +374,7 @@ export function nextDrill() {
       save();
       msg = E.plans[key]
         ? t('sportScreens.sessionDone', { name, log: logText(state.log[0], state) })
-        : logText(state.log[0]);
+        : logText(state.log[0], state);
     } catch (err) {
       ok = false;
       msg = translateError(err.message);
@@ -400,7 +400,7 @@ export function nextDrill() {
         save();
         msg = t(r.perfect ? 'practice.unlockedPerfect' : 'practice.unlockedMsg', {
           name,
-          log: state.log[0] ? logText(state.log[0]) : '',
+          log: state.log[0] ? logText(state.log[0], state) : '',
         }).trim();
       } catch (err) {
         msg = translateError(err.message);

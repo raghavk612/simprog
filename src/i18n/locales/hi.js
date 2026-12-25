@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}} से {{to}}',
     noChange: '{{name}} के लिए कोई बदलाव नहीं',
     toInventory: 'संग्रह में जाएगा',
+    sportItems: {
+      courtshoes: 'प्रो क्लीट्स',
+      speedshoes: 'स्पीड क्लीट्स',
+      shootingsleeve: 'परफ़ॉर्मेंस स्लीव',
+    },
   },
   meta: {
     title: 'KANGS • चैंपियनशिप की राह',

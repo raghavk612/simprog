@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} da {{from}} a {{to}}',
     noChange: 'Nessun cambiamento per {{name}}',
     toInventory: 'Va nell’inventario',
+    sportItems: {
+      courtshoes: 'Scarpe tacchettate Pro',
+      speedshoes: 'Scarpe tacchettate veloci',
+      shootingsleeve: 'Manica performance',
+    },
   },
   meta: {
     title: 'KANGS • La strada verso il campionato',

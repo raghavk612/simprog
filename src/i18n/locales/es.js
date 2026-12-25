@@ -79,6 +79,11 @@ export default {
     change: '{{stat}} de {{from}} a {{to}}',
     noChange: 'Sin cambios para {{name}}',
     toInventory: 'Va al inventario',
+    sportItems: {
+      courtshoes: 'Tacos Pro',
+      speedshoes: 'Tacos de velocidad',
+      shootingsleeve: 'Manga de rendimiento',
+    },
   },
   meta: {
     title: 'KANGS • El camino al campeonato',

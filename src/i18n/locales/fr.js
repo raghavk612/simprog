@@ -79,6 +79,11 @@ export default {
     change: '{{stat}} de {{from}} à {{to}}',
     noChange: 'Aucun changement pour {{name}}',
     toInventory: 'Va dans l’inventaire',
+    sportItems: {
+      courtshoes: 'Crampons Pro',
+      speedshoes: 'Crampons vitesse',
+      shootingsleeve: 'Manchon de performance',
+    },
   },
   meta: {
     title: 'KANGS • La route vers le championnat',

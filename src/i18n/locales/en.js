@@ -371,6 +371,11 @@ export default {
     change: '{{stat}} {{from}} to {{to}}',
     noChange: 'No change for {{name}}',
     toInventory: 'Goes to inventory',
+    sportItems: {
+      courtshoes: 'Pro cleats',
+      speedshoes: 'Speed cleats',
+      shootingsleeve: 'Performance sleeve',
+    },
   },
   skills: {
     title: 'Skill tree',

@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}}から{{to}}',
     noChange: '{{name}}の能力は変わりません',
     toInventory: '所持品に入ります',
+    sportItems: {
+      courtshoes: 'プロスパイク',
+      speedshoes: 'スピードスパイク',
+      shootingsleeve: 'パフォーマンススリーブ',
+    },
   },
   meta: {
     title: 'KANGS • チャンピオンシップへの道',

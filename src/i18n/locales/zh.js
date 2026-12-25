@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}} 变为 {{to}}',
     noChange: '{{name}}的属性不变',
     toInventory: '放入库存',
+    sportItems: {
+      courtshoes: '专业钉鞋',
+      speedshoes: '速度钉鞋',
+      shootingsleeve: '竞技护袖',
+    },
   },
   meta: {
     title: 'KANGS • 通往冠军之路',

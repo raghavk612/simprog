@@ -35,6 +35,7 @@ import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
 import { EVENTS, resolveEvent } from '../src/events.js';
 import { logText } from '../src/narrative.js';
+import { gearBody, gearCard } from '../src/gearView.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -474,4 +475,43 @@ test('film study in a sport names the opponent studied, never a preferred style'
     logText(s.log[0], s),
     'Film study revealed the opponent’s preferred style. Tactical reads improved.',
   );
+});
+
+// The Gear page in another sport: basketball's court shoes and shooter's sleeve go by sport-neutral names there (on the
+// cards, the loadout and in the log the toast and Journal read); the rest are any sport's, and basketball keeps its own.
+test('another sport’s Gear page and log name no basketball shoes or shooter’s sleeve', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid),
+      p = s.players[0];
+    s.tokens = 5000;
+    s.match = null;
+    assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, 'Pro cleats');
+    assert.equal(gearCard(s, p, E.gearItem('speedshoes')).name, 'Speed cleats');
+    assert.equal(gearCard(s, p, E.gearItem('shootingsleeve')).name, 'Performance sleeve');
+    assert.equal(gearCard(s, p, E.gearItem('compression')).name, 'Compression sleeve');
+    E.buyGear(s, 'courtshoes', p.id);
+    E.buyGear(s, 'shootingsleeve', p.id);
+    const page = gearBody(s, p.id);
+    assert.doesNotMatch(page, /Court Pro|Fastbreak|Shooter/, sport);
+    assert.match(page, /Pro cleats/);
+    assert.equal(logText(s.log[0], s), `Equipped Performance sleeve on ${p.name}.`);
+    assert.equal(logText(s.log[1], s), 'Bought Performance sleeve for 160 tokens.');
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
+  }
+  const s = structuredClone(hoops.mid),
+    p = s.players[0];
+  assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, 'Court Pro shoes');
+  assert.equal(
+    logText({ k: 'gearBuy', p: { item: 'courtshoes', cost: 180 } }, s),
+    'Bought Court Pro shoes for 180 tokens.',
+  );
+  assert.equal(
+    logText({ k: 'gearBuy', p: { item: 'courtshoes', cost: 180 } }),
+    'Bought Court Pro shoes for 180 tokens.',
+  );
+  // the toast, the Journal's lines and the prep notes read the log with the save, so they say the sport's names
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('../src/ui/toast.js'), /logText\(state\.log\[0\], state\)/);
+  assert.doesNotMatch(read('../src/ui/views/journal.js'), /logText\([^,)]*\)/);
+  assert.match(read('../src/ui/screens/season.js'), /trailHtml\(rows, state\)/);
 });
