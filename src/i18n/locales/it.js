@@ -2989,7 +2989,7 @@ export default {
         },
         none: {
           1: '{{name}} è fermato sulla linea da {{def}}.',
-          2: 'Nessun guadagno: {{def}} aspetta {{name}} sulla linea.',
+          2: 'Nessun guadagno: {{def}} ferma {{name}} sulla linea.',
         },
         loss: {
           1: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
@@ -3028,7 +3028,7 @@ export default {
         },
         defended: {
           1: '{{def}} devia il passaggio per {{name}}.',
-          2: '{{qb}} cerca {{name}}, ma {{def}} la toglie.',
+          2: '{{qb}} cerca {{name}}, ma {{def}} la respinge.',
         },
       },
       sack: {
@@ -3041,7 +3041,7 @@ export default {
         2: '{{name}} anticipa il passaggio: intercetto.',
         3: '{{qb}} è intercettato da {{name}}.',
         td: {
-          1: 'Intercetto di {{name}}, che va fino in fondo! Touchdown!',
+          1: 'Intercetto di {{name}}, che lo riporta fino in end zone! Touchdown!',
           2: '{{name}} intercetta {{qb}} e riporta in touchdown!',
         },
       },
@@ -3269,7 +3269,7 @@ export default {
           hint: 'Calcia, a meno che il punteggio chieda i due punti.',
         },
         kick: {
-          name: 'Calcio',
+          name: 'Calcia',
           hint: 'Un punto dal kicker.',
         },
         two: {
@@ -3333,8 +3333,8 @@ export default {
         q2: '2º',
         q3: '3º',
         q4: '4º',
-        ot: 'SUPPL.',
-        otN: 'SUPPL. {{n}}',
+        ot: 'OT',
+        otN: '{{n}}OT',
       },
       bug: {
         final: 'Finale',
@@ -3359,7 +3359,7 @@ export default {
       toFinal: 'Fino alla fine',
       finalAsk: 'Simulare fino al fischio finale? Da qui decide tutto lo staff.',
       finalYes: 'Simula fino alla fine',
-      timeout: 'Timeout · {{n}}',
+      timeout: 'Timeout · {{n}} rimasti',
       timeoutNone: 'Nessun timeout rimasto.',
       timeoutStopped: 'Il cronometro è fermo.',
       calls: {
@@ -3626,7 +3626,7 @@ export default {
     prep: {
       shooting: {
         name: 'Installazione offensiva',
-        desc: 'Ripetete ogni traccia e ogni blocco. Fa crescere l’abilità ma costa energia.',
+        desc: 'Ripetete ogni route e ogni blocco. Fa crescere l’abilità ma costa energia.',
       },
       defense: {
         name: 'Assetti difensivi',
@@ -3716,7 +3716,7 @@ export default {
         a: {
           hungry: 'Restiamo affamati',
           backups: 'Le riserve si sono guadagnate i loro snap',
-          confident: 'Siamo la squadra migliore di questa lega',
+          confident: 'Siamo la squadra migliore di questo campionato',
         },
       },
       routed: {
@@ -3800,7 +3800,7 @@ export default {
         },
       },
       sacks: {
-        q: 'La vostra difesa ha placcato il loro quarterback {{n}} volte. Cosa funziona davanti?',
+        q: 'La vostra difesa ha messo a segno {{n}} sack sul loro quarterback. Cosa funziona davanti?',
         a: {
           front: 'Merito dei sette davanti',
           blitz: 'Continueremo a mettere pressione',
@@ -3900,11 +3900,11 @@ export default {
       incomplete: 'Incompleto',
       sack: 'Sack, −{{n}} yd',
       interception: 'Intercetto',
-      fumble: 'Palla sfuggita',
+      fumble: 'Fumble',
       turnover: 'Palla persa',
       downs: 'Palla persa sui down',
       touchdown: 'Touchdown',
-      fieldGoal: 'Calcio piazzato',
+      fieldGoal: 'Field goal',
       good: 'Buono',
       noGood: 'Sbagliato',
       safety: 'Safety',
@@ -4009,7 +4009,7 @@ export default {
           2: '{{name}} ci prova da fuori, ed entra!',
         },
         counter: {
-          1: 'Palla recuperata alta e punizione immediata: segna {{name}}!',
+          1: 'Recuperano palla alta e puniscono subito: segna {{name}}!',
           2: 'Gol in contropiede! {{name}} finalizza la ripartenza.',
         },
         freekick: {
@@ -4101,7 +4101,7 @@ export default {
       },
       claim: {
         1: '{{name}} esce e fa sua la palla.',
-        2: '{{name}} blocca la sfera.',
+        2: '{{name}} blocca il pallone.',
       },
       foul: {
         freekick: {
@@ -4207,11 +4207,11 @@ export default {
     },
     group: {
       formation: 'Modulo',
-      pressing: 'Intensità del pressing',
+      pressing: 'Pressing',
       line: 'Linea difensiva',
       tempo: 'Ritmo di gioco',
       width: 'Ampiezza',
-      tweaks: 'Indicazioni dalla panchina',
+      tweaks: 'Dalla panchina',
       subs: 'Sostituzioni',
       keeper: 'Portiere',
       defense: 'Difesa',
@@ -4230,7 +4230,7 @@ export default {
         },
         f352: {
           name: '3-5-2',
-          hint: 'Cinque a centrocampo con ali da quinti: domina il centro, scoperto sulle fasce.',
+          hint: 'Cinque a centrocampo con gli esterni da quinti: domina il centro, scoperto sulle fasce.',
         },
         f4231: {
           name: '4-2-3-1',
@@ -4460,7 +4460,7 @@ export default {
       },
       pre: {
         plan: 'Piano partita',
-        eleven: 'Undici titolare',
+        eleven: 'Undici titolari',
         elevenLine: '{{formation}} · {{n}} in panchina',
         note: 'Tutto questo si può cambiare durante la partita. Una gara di campionato che finisce pari è un pareggio.',
         notePlayoff:
@@ -4502,8 +4502,8 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: '{{n}} azioni passate.',
-        simmedOne: '1 azione passata.',
+        simmed: '{{n}} azioni trascorse.',
+        simmedOne: '1 azione trascorsa.',
         tactic: '{{group}}: {{name}}.',
         tweakOn: '{{name}}: attivo.',
         tweakOff: '{{name}}: disattivato.',
@@ -4747,22 +4747,22 @@ export default {
       },
     },
     chart: {
-      best: 'Scegli il mio undici migliore',
-      set: 'Undici migliore scelto',
-      stands: 'È già il tuo undici migliore',
+      best: 'Scegli il mio miglior undici',
+      set: 'Miglior undici scelto',
+      stands: 'È già il tuo miglior undici',
       stale:
         'L’undici non è aggiornato: un titolare non può giocare, c’è un giocatore migliore in attesa o il modulo è cambiato. Sceglilo ora, oppure verrà scelto di nuovo al calcio d’inizio.',
-      note: 'Partono in {{n}}. L’undici sono i migliori che possono giocare in ogni posto del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.',
+      note: 'Partono in {{n}}. L’undici è composto dai migliori che possono giocare in ogni ruolo del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.',
       back: 'Torna all’undici',
       weakUnit: 'Reparto con valutazione più bassa',
       offChart: 'fuori dai convocati',
       string: {
-        0: 'undici titolare',
+        0: 'undici titolari',
       },
       bench: 'in panchina',
     },
     board: {
-      eleven: 'Undici titolare',
+      eleven: 'Undici titolari',
       formation: 'Modulo',
       bench: 'Panchina',
       pitch: 'L’undici titolare con il {{formation}}, dal portiere in avanti',
@@ -4901,7 +4901,7 @@ export default {
       CB: 'Centrale',
       FB: 'Terzino',
       DM: 'Mediano',
-      CM: 'Mezzala',
+      CM: 'Centrocampista',
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',
