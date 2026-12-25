@@ -39,11 +39,16 @@ export const decided = event => decidedAt(cleanPath(event.path), DECIDING);
 
 export const isShot = event => SHOT_KINDS.includes(event?.kind) || event?.kind === 'pk';
 
+// Which point of a shot's clean path it was struck at: the last 'shot' one, else the last but one.
+function struckAt(path) {
+  const at = path.findLastIndex(p => p.a === 'shot');
+  return at >= 0 ? at : Math.max(0, path.length - 2);
+}
 /** Where a shot was struck from and when: the path's last 'shot' point (null for an event that is no shot). */
 export function shotPoint(event) {
   if (!isShot(event)) return null;
   const path = cleanPath(event.path);
-  return path.findLast(p => p.a === 'shot') ?? path.at(-2) ?? path.at(-1) ?? null;
+  return path[struckAt(path)] ?? null;
 }
 
 // The ids after the first, told apart by side: the first on the other team stopped it, the first on the shooter's
@@ -75,8 +80,9 @@ export function castOf(event, sideOf = () => null) {
       cast.push({ id, role, team: sideOf(id) ?? team, x: point.x, y: point.y, t: point.t ?? end.t, key });
     };
   if (isShot(event)) {
-    const struck = shotPoint(event),
-      setUp = path[path.indexOf(struck) - 1] ?? null,
+    const at = struckAt(path),
+      struck = path[at],
+      setUp = path[at - 1] ?? null,
       [stopper, maker] = helpers(event, sideOf),
       mouth = { x: end.x > 50 ? GOAL_MOUTH.far : GOAL_MOUTH.near, y: 50, t: end.t };
     add(ids[0], event.kind === 'pk' ? 'kicker' : 'shooter', attack, struck, true);
