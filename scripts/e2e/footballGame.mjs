@@ -513,6 +513,22 @@ export const scenarios = [
         (await h.targets('.fbg-live')).length === 0,
         `the live game: ${(await h.targets('.fbg-live')).join(', ')}`,
       );
+      // the bug shows the crests only, yet still names each team to a screen reader
+      const names = await page.evaluate(() =>
+        [...document.querySelectorAll('.fbg-bug .fbg-tname b')].map(b => {
+          const css = getComputedStyle(b),
+            box = b.getBoundingClientRect();
+          return {
+            text: b.textContent,
+            shown: css.display !== 'none' && css.visibility !== 'hidden',
+            w: box.width,
+          };
+        }),
+      );
+      h.check(
+        names.length === 2 && names.every(n => n.text && n.shown && n.w <= 1),
+        `each team's name is read, not drawn (${JSON.stringify(names)})`,
+      );
       h.check(await reach(page, 'fourth'), 'a fourth down is asked for');
       const seen = await page.evaluate(() => {
         const d = document.querySelector('.fbg-decision').getBoundingClientRect(),
