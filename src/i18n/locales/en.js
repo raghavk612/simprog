@@ -761,6 +761,7 @@ export default {
     latest: 'Latest game',
     tie: 'Tie',
     tieShort: 'T',
+    noRoster: 'No player names are published for this team, so the game makes up its players.',
   },
   flow: {
     doneBadge: 'Done',

@@ -12,6 +12,7 @@ import '../src/sports/register.js';
 import * as E from '../src/engine.js';
 import { finishWithReport, planOf, nextGameOf, roundKey } from '../src/sports/football/ui/adapters.js';
 import { FINAL_ROUND } from '../src/ui/views/climb.js';
+import { dataHtml } from '../src/ui/views/data.js';
 import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
 import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
@@ -208,4 +209,26 @@ test('the Journal’s past game counts total yards as the results dialog does: n
     }
   }
   assert.ok(sacked > 5, `${sacked} sides were sacked`);
+});
+
+test('the Data page with football’s snapshot: no empty roster table and no drawer of rosters that list nobody', () => {
+  const snap = read('../public/data/football.json'),
+    kangs = read('../public/data/kangs.json'),
+    page = (data, pick) =>
+      dataHtml({ data, today: new Date(2026, 8, 1), pick, coached: pick, kangsLogo: '/k.png', sport: null });
+  for (const pick of Object.keys(snap.levels)) {
+    assert.equal(snap.levels[pick].players.length, 0, `${pick}: football publishes no names`);
+    const html = page(snap, pick),
+      roster = html.match(/<section class="card dk-roster"[\s\S]*?<\/section>/)[0];
+    assert.doesNotMatch(roster, /<table/, `${pick}: no table with no rows`);
+    assert.ok(roster.includes(en.data.noRoster), `${pick}: it says why`);
+    assert.ok(!roster.includes('KingCo roster ('), `${pick}: and claims no published roster`);
+    assert.match(roster, /data-action|href=/, `${pick}: the KingCo page stays a link`);
+    assert.doesNotMatch(html, /dk-opps|dk-opp-team/, `${pick}: no opponents drawer without a name in it`);
+  }
+  // basketball's snapshot, with names: its table and its drawer as before
+  const hoops = page(kangs, 'jv');
+  assert.match(hoops, /<section class="card dk-roster"[\s\S]*?<table/);
+  assert.ok(!hoops.includes(en.data.noRoster ?? '\u0000'));
+  assert.match(hoops, /class="card dk-opps"/);
 });

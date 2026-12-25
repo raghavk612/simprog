@@ -718,6 +718,7 @@ export default {
     latest: '最近一场比赛',
     tie: '平局',
     tieShort: '平',
+    noRoster: '该队没有公布球员姓名，因此游戏会自行生成球员。',
   },
   flow: {
     doneBadge: '完成',

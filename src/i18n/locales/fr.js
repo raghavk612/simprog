@@ -771,6 +771,7 @@ export default {
     latest: 'Dernier match',
     tie: 'Match nul',
     tieShort: 'N',
+    noRoster: 'Aucun nom de joueur n’est publié pour cette équipe : le jeu invente donc ses joueurs.',
   },
   flow: {
     doneBadge: 'Fait',

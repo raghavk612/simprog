@@ -754,6 +754,7 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
+    noRoster: 'このチームの選手名は公表されていないため、選手はゲームが作ります。',
   },
   flow: {
     doneBadge: '完了',

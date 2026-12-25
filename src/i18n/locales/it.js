@@ -771,6 +771,8 @@ export default {
     latest: 'Ultima partita',
     tie: 'Pareggio',
     tieShort: 'P',
+    noRoster:
+      'Per questa squadra non sono pubblicati nomi di giocatori, quindi il gioco inventa i suoi giocatori.',
   },
   flow: {
     doneBadge: 'Fatto',

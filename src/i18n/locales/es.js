@@ -772,6 +772,7 @@ export default {
     latest: 'Último partido',
     tie: 'Empate',
     tieShort: 'E',
+    noRoster: 'No se publican nombres de jugadores de este equipo, así que el juego inventa sus jugadores.',
   },
   flow: {
     doneBadge: 'Hecho',
