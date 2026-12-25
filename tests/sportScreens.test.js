@@ -32,6 +32,7 @@ import { NAV } from '../src/ui/nav.js';
 import { LEADER_STATS } from '../src/ui/views/standings.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
+import { EVENTS } from '../src/events.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -374,4 +375,36 @@ test('the screens’ strings: seven languages with the same keys and placeholder
   for (const col of [...entry.stats.first, ...entry.stats.groups.flatMap(g => g.columns)])
     for (const kind of ['stat', 'col', 'statFull']) assert.ok(keys.includes(`football.${kind}.${col}`), col);
   for (const row of entry.result.rows) assert.ok(keys.includes(`football.result.${row.key}`), row.key);
+});
+
+// The inbox's events read playing time from the box score: another sport's season layer keeps every player's
+// `minutes` at 0, so "a player wants minutes" is one who sits on the bench and has played no game, and "not enough
+// shots" (a basketball scorer's complaint, which a lineman or a keeper would never make) is not asked.
+test('the inbox: a sport player who wants minutes has played no game; nobody complains about shots', () => {
+  const bench = EVENTS.find(e => e.id === 'bench'),
+    shots = EVENTS.find(e => e.id === 'shots');
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid);
+    s.players.forEach(p => (p.morale = 60));
+    const idle = s.players.filter(p => !p.starter && !(p.games > 0));
+    assert.ok(
+      idle.length && s.players.every(p => p.minutes === 0),
+      `${sport}: the fixture has some who sat out`,
+    );
+    assert.equal(bench.when(s), true);
+    for (let h = 0; h < 40; h++) {
+      const who = s.players.find(p => p.id === bench.params(s, h).pid);
+      assert.ok(!who.starter && !(who.games > 0), `${sport}: ${who.name} has played ${who.games} games`);
+    }
+    idle.forEach(p => (p.games = 1));
+    assert.equal(bench.when(s), false, `${sport}: everybody has played`);
+    assert.equal(shots.when(s), false, `${sport}: no shots question`);
+  }
+  const s = structuredClone(hoops.mid);
+  assert.equal(shots.when(s), true, 'basketball’s, as it was');
+  s.players.forEach(p => (p.morale = 60));
+  assert.equal(
+    bench.when(s),
+    s.players.some(p => p.minutes === 0),
+  );
 });
