@@ -87,7 +87,12 @@ test('the kicks from the mark: each kick in the feed is written as the kicks, an
   assert.match(no, /class="no">soccer\.ui\.why\.no</);
   assert.doesNotMatch(no, /fbg-why-play/, 'no line: none written');
   assert.match(whyHtml(c, null), /soccer\.ui\.why\.none/);
-  assert.match(kicksHtml(c, kicksModel(m.events)), /scg-kick|kick/);
+  const board = kicksHtml(c, kicksModel(m.events));
+  assert.equal(
+    (board.match(/class="scg-kick scg-kick-(?!todo)/g) ?? []).length,
+    pks.length,
+    'a mark for every kick taken',
+  );
 });
 
 test('the bench late in a match: tired legs marked low, a caution shown, the out-of-position player said', () => {
@@ -105,9 +110,13 @@ test('the bench late in a match: tired legs marked low, a caution shown, the out
   clean(html);
   assert.match(html, /class="scg-energy low"/, 'a tired player’s energy is marked low');
   assert.match(html, /soccer\.ui\.squad\.booked/, 'the cautioned player carries his card');
-  if (squad.on.some(p => !p.fit))
-    assert.match(html, /class="scg-role out" title="soccer\.ui\.squad\.outOfPosition"/);
-  assert.ok(squad.on.some(p => !p.fit) || squad.on.every(p => p.fit));
+  const outOfPosition = squad.on.filter(p => !p.fit).length;
+  assert.ok(outOfPosition > 0, 'the new formation puts someone out of his position');
+  assert.equal(
+    (html.match(/class="scg-role out" title="soccer\.ui\.squad\.outOfPosition"/g) ?? []).length,
+    outOfPosition,
+    'each of them said',
+  );
 });
 
 test('a squad of eleven has nobody on the bench, and says so', () => {
@@ -133,7 +142,13 @@ test('the marks of a whole match: a player sent off carries his red card, a caut
     stats = statsHtml(ctx(m), box);
   // Assert
   clean(html + stats);
-  assert.match(html, /scg-card red/);
+  const lines = Object.values(SC.result(m).stats.players).filter(l => l.side === side);
+  assert.equal((html.match(/scg-card red/g) ?? []).length, lines.filter(l => l.red > 0).length);
+  assert.ok(
+    lines.some(l => l.yellow > 0),
+    'a caution in the same side’s match',
+  );
+  assert.equal((html.match(/scg-card yellow/g) ?? []).length, lines.filter(l => l.yellow > 0).length);
 });
 
 test('the results of a goalless draw: full time, a draw, no list of goals', () => {

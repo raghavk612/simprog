@@ -17,6 +17,7 @@ import { attrNow, keyAttrs, chart, awards, figures } from '../src/sports/footbal
 const data = JSON.parse(fs.readFileSync(new URL('./fixtures/football.json', import.meta.url), 'utf8'));
 const { RULES } = FB;
 const OVERTIME_SEED = 21; // these two teams go to overtime on this seed (tests/cov.football.ui.test.js)
+const SEASON_OVERTIME_SEED = 52; // the first season seed whose opening game goes to overtime
 const teams = (seed = 1) => ({
   home: FB.makeOpponent('Lake Washington', 70, seed * 2 + 1),
   away: FB.makeOpponent('Juanita', 70, seed * 2 + 2),
@@ -184,14 +185,13 @@ test('an unknown level is played as the Varsity: its roster and its tryouts', ()
 });
 
 test('a save kept in the middle of an overtime period loads; a damaged overtime is refused', () => {
-  // Arrange: a season game, with the match put in its first overtime period
-  const s = season();
+  // Arrange: a season game played to the start of its first overtime period (this seed's game goes there)
+  const s = season(SEASON_OVERTIME_SEED);
   F.match.start(s);
   const m = s.match.m;
-  FB.simTo(m, (_, e) => e.kind === 'period' && (e.period === 'final' || e.period === 'overtime'));
-  m.ot = m.ot ?? { n: 1, order: ['home', 'away'], turn: 0, line: 25, done: false };
-  m.over = false;
-  m.phase = 'scrimmage';
+  FB.simTo(m, (_, e) => e.kind === 'period' && e.period === 'overtime');
+  assert.equal(m.over, false, 'the game goes on');
+  assert.equal(m.ot?.n, 1, 'in its first overtime period');
   // Act + Assert
   assert.equal(F.validSave(roundTrip(s)), true, 'an overtime in progress');
   const damaged = [
@@ -330,7 +330,7 @@ test('a player who left the roster during the game is left out of the season’s
   assert.notEqual(s.results.at(-1).pog?.id, qb.id, 'he cannot be the player of the game');
 });
 
-test('the depth chart before one was ever drawn: every slot open, everyone among the rest', () => {
+test('the depth chart before one was ever drawn: every starting slot open, each player shown once behind them', () => {
   // Arrange
   const s = { ...season(), depth: undefined };
   // Act
@@ -338,7 +338,15 @@ test('the depth chart before one was ever drawn: every slot open, everyone among
   // Assert
   for (const group of drawn.groups)
     for (const row of group.rows) assert.equal(row.ids[0], null, `${group.id} ${row.pos}`);
-  assert.ok(drawn.groups.find(g => g.id === 'special').rows.every(r => r.ids[0] === null));
+  const shown = [
+    ...drawn.groups.flatMap(g => g.rows.flatMap(r => r.ids)).filter(id => id !== null),
+    ...drawn.rest,
+  ];
+  assert.deepEqual(
+    [...shown].sort((a, b) => a - b),
+    s.players.map(p => p.id).sort((a, b) => a - b),
+    'every player on a later string or among the rest, none twice',
+  );
 });
 
 test('the awards: a tie for the most players of the game goes to the lower id; nobody without a game is most valuable', () => {

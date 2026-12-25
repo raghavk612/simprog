@@ -195,18 +195,22 @@ test('“Set my best depth chart” with fewer than eleven able to play says the
   for (const p of s.players.slice(9)) p.injury = 3;
 
   // Act
-  const picked = pickBestChart(s);
+  const picked = pickBestChart(s),
+    again = pickBestChart(s);
 
   // Assert
-  assert.equal(picked.outcome, 'short');
-  assert.equal(typeof picked.changed, 'boolean');
+  assert.deepEqual(picked, { outcome: 'short', changed: true }, 'the chart from before is cleared');
+  assert.equal(s.depth, null);
+  assert.deepEqual(again, { outcome: 'short', changed: false }, 'nothing left to clear');
   assert.ok(E.shortRoster(s), 'the engine agrees the roster is short');
 });
 
 test('awardsOf: each sport names its own awards, basketball’s are the engine’s', () => {
-  // Arrange
+  // Arrange: a football season whose one game named a player of the game
   const hoops = basketball(),
-    foot = football();
+    foot = football(),
+    star = foot.players[2];
+  foot.results = [{ pog: { id: star.id } }];
 
   // Act
   const hoopsAwards = awardsOf(hoops),
@@ -214,8 +218,11 @@ test('awardsOf: each sport names its own awards, basketball’s are the engine�
 
   // Assert
   assert.deepEqual(hoopsAwards, E.awards(hoops));
-  assert.ok(Array.isArray(footAwards));
-  for (const a of footAwards) assert.equal(typeof a.key, 'string');
+  assert.deepEqual(
+    footAwards.find(a => a.key === 'pog'),
+    { key: 'pog', id: star.id, value: 1 },
+    'football counts its players of the game',
+  );
 });
 
 test('awardFigure: a whole number as a count, a fraction to one decimal, in the reader’s number format', async () => {

@@ -401,6 +401,7 @@ test('a paused play holds where it is, and runs on when unpaused', () => {
   assert.equal(after.playing, true);
   assert.equal(view.paused, false);
   assert.equal(view.isPlaying(), false);
+  view.destroy();
 });
 
 test('speed takes any positive number, anything else is 1; the three offered speeds are 1, 2 and 4', () => {

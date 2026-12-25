@@ -466,16 +466,15 @@ test('a goal is announced with the score; Next play pressed mid-play cuts the pl
 
     // Arrange: a fresh event on the way, with motion so it takes time
     page.settings = { reducedMotion: false, timingAssist: false, playbackSpeed: 1 };
-    if (!m.over) {
-      page.click('next');
-      page.field.run(0.05);
-      // Act: Next pressed while it is drawn
-      page.click('next');
-      // Assert: the first was told when it was cut, the second is on its way
-      assert.equal(page.game.live.said, m.events.length - 2);
-      page.settle();
-      assert.equal(page.game.live.said, m.events.length - 1);
-    }
+    assert.equal(m.over, false, 'the match goes on after the goal');
+    page.click('next');
+    page.field.run(0.05);
+    // Act: Next pressed while it is drawn
+    page.click('next');
+    // Assert: the first was told when it was cut, the second is on its way
+    assert.equal(page.game.live.said, m.events.length - 2);
+    page.settle();
+    assert.equal(page.game.live.said, m.events.length - 1);
   } finally {
     page.done();
   }
@@ -545,7 +544,8 @@ test('key moments and Next chance pass over the quiet events: the event drawn is
     page.click('chance');
     // Assert: the event being drawn is a shot at goal, and the ones before it are told at once
     const drawn = m.events.at(-1);
-    assert.ok(drawn.chance || m.over, 'the next chance is a shot (or the match ended)');
+    assert.equal(m.over, false);
+    assert.ok(drawn.chance, 'the next chance is a shot at goal');
     assert.equal(page.game.live.said, drawn.n - 1);
     page.settle();
 
@@ -774,7 +774,7 @@ test('the keys: Space, the coach’s own and N, the arrow, C and F; none while t
     // C goes to the next chance
     page.key('KeyC');
     page.settle();
-    assert.ok(m.events.at(-1).chance || m.over);
+    assert.ok(m.events.at(-1).chance, 'C lands on a shot at goal');
     // F asks, then sims to the final whistle
     page.key('KeyF');
     await flush();
@@ -1005,8 +1005,8 @@ test('one event from the end: Next chance finds none and lands on the whistle; T
 
   // Arrange: the same moment again
   const t2 = live(),
-    page2 = stage(t2);
-  oneLeft(t2.match.m);
+    page2 = stage(t2),
+    m2 = oneLeft(t2.match.m);
   try {
     page2.draw();
     // Act
@@ -1017,11 +1017,14 @@ test('one event from the end: Next chance finds none and lands on the whistle; T
       page2.said.some(x => x === 'soccer.ui.say.simmedOne' || x.startsWith('soccer.ui.say.simmedOne ')),
     );
     // Act: the buttons that play have nothing left to do once the match is over
-    const n = t2.match?.m?.events.length ?? null;
+    assert.equal(m2.over, true);
+    const n = m2.events.length,
+      shown = page2.calls.filter(c => c === 'dialog').length;
     page2.click('chance');
     page2.click('final');
     await flush();
-    assert.equal(t2.match?.m?.events.length ?? null, n);
+    assert.equal(m2.events.length, n, 'nothing more is played');
+    assert.equal(page2.calls.filter(c => c === 'dialog').length, shown, 'the result is not opened again');
   } finally {
     page2.done();
   }
@@ -1046,11 +1049,13 @@ test('a match that ended while the coach was away opens its result when its page
 
 test('To the final asked while the match ends on its own: nothing more is played after the answer', async () => {
   // Arrange: the question is answered after the match has already ended
-  const s = live();
-  let page = null;
-  page = stage(s, {
+  const s = live(),
+    m = s.match.m;
+  let ended = null;
+  const page = stage(s, {
     confirm: async () => {
-      SC.simToEnd(s.match.m);
+      SC.simToEnd(m);
+      ended = m.events.length;
       return true;
     },
   });
@@ -1061,6 +1066,8 @@ test('To the final asked while the match ends on its own: nothing more is played
     page.click('final');
     await flush();
     // Assert
+    assert.equal(m.over, true);
+    assert.equal(m.events.length, ended, 'no event after the match ended');
     assert.equal(page.said.slice(before).filter(x => x.startsWith('soccer.ui.say.simmed')).length, 0);
   } finally {
     page.done();
@@ -1144,7 +1151,7 @@ test('the kicks from the mark on the live page: the bug counts them, and no chan
     assert.equal(page.game.live.pick, null, 'no change is picked during the kicks');
     page.click('next');
     page.settle();
-    assert.ok(m.events.at(-1).kind === 'pk' || m.events.at(-1).kind === 'period');
+    assert.equal(m.events.at(-1).kind, 'pk', 'the next event is a kick');
   } finally {
     page.done();
   }

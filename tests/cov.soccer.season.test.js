@@ -92,7 +92,7 @@ test('the awards and leaders of a season before any match: nobody is named', () 
   assert.ok(led.every(l => l.id === null && l.value === 0));
 });
 
-test('the awards after some matches: the boot to the top scorer, the glove to the keeper, the most improved', () => {
+test('the awards after some matches: the boot to the top scorer, the most improved, no glove without a clean sheet', () => {
   // Arrange: a few matches played, one player grown
   const s = season(17);
   for (let i = 0; i < 3; i++) {
@@ -102,14 +102,19 @@ test('the awards after some matches: the boot to the top scorer, the glove to th
   }
   const grower = s.players[3];
   grower.skill = (grower.skill0 ?? grower.skill) + 4;
+  const most = key => Math.max(...s.players.map(p => p.stats?.[key] ?? 0)),
+    figureOf = (award, key) => s.players.find(p => p.id === award.id).stats[key];
   // Act
   const given = awards(s),
-    keys = given.map(a => a.key);
+    award = key => given.find(a => a.key === key);
   // Assert
-  assert.ok(keys.includes('improved'));
-  assert.equal(given.find(a => a.key === 'improved').id, grower.id);
-  if (s.players.some(p => (p.stats?.goals ?? 0) > 0)) assert.ok(keys.includes('boot'));
-  assert.ok(keys.includes('pog'), 'every match has its player of the match');
+  assert.equal(award('improved').id, grower.id);
+  assert.ok(most('goals') > 0, 'goals were scored');
+  assert.equal(award('boot').value, most('goals'));
+  assert.equal(figureOf(award('boot'), 'goals'), most('goals'), 'the boot to a top scorer');
+  assert.equal(most('cleanSheets'), 0, 'a goal let in every match');
+  assert.equal(award('glove'), undefined, 'no clean sheet: no glove');
+  assert.ok(award('pog'), 'every match has its player of the match');
 });
 
 test('an attribute now: practice moves it with the skill; a player with no attributes yet shows his skill', () => {

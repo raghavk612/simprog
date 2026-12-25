@@ -663,7 +663,9 @@ test('key moments watched on by the page’s clock stop for the coach’s next d
     page.tick(BETWEEN_MS + TICK_MS);
   }
   // Assert
-  assert.ok(page.game.live.decision || m.over, 'it stopped for the coach or the game ended');
+  assert.equal(m.over, false, 'the game is still on');
+  assert.ok(page.game.live.decision, 'it stopped for the coach');
+  assert.equal(page.game.live.watching, false, 'and stopped watching');
 });
 
 /* ---- the coach's decisions ---- */
@@ -729,8 +731,9 @@ test('a fourth-down call is played at once; an option on offer by number key, an
   const weighed = page.game.live.weighed.get(d.key);
   const refused = weighed.options.find(o => o.available === false);
   const n = m.events.length;
+  assert.ok(refused, 'an option this fourth down cannot take');
   // Act: a refused option does nothing; an unknown id does nothing
-  if (refused) page.click('choose', { id: refused.id });
+  page.click('choose', { id: refused.id });
   page.click('choose', { id: 'nonsense' });
   assert.equal(page.game.live.decision, d);
   // the first option by its number key
@@ -930,7 +933,7 @@ test('the shortcut keys: Space and the play key watch, N and the right arrow pla
   page.key('KeyP');
   assert.equal(page.game.live.watching, false);
   page.key('KeyD');
-  assert.ok(page.game.live.decision || m.over);
+  assert.ok(page.game.live.decision, 'the next decision is asked');
 });
 
 test('keys are left alone with a modifier, held down, while typing, on a button (Space), or with a dialog open', t => {
@@ -1194,7 +1197,7 @@ test('key moments while watching: the page’s clock draws the next highlight by
     page.field.run();
   }
   // Assert
-  assert.ok(m.events.length > before || page.game.live.decision, 'the clock moved the game on');
+  assert.ok(m.events.length > before, 'the clock moved the game on');
 });
 
 test('Sim to final pressed twice: the second answer finds the game already settled and does nothing more', async t => {

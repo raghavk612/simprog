@@ -15,6 +15,11 @@ const avatar = (p, px = 0) => `<i data-avatar="${p.id}" data-px="${px}"></i>`;
 const season = () => K.createGame(data, 'Coach', 'standard', 21);
 const buttonOf = (html, p) =>
   new RegExp(`<button class="pt-p[^"]*" data-action="player" data-id="${p.id}"[^>]*>`).exec(html)?.[0] ?? '';
+// A player's card on the board, from his button's opening tag to its end.
+const cardOf = (html, p) => {
+  const at = html.indexOf(`data-action="player" data-id="${p.id}"`);
+  return at < 0 ? '' : html.slice(at, html.indexOf('</button>', at));
+};
 const clean = html =>
   assert.doesNotMatch(html, /NaN|undefined|\[object/, 'no NaN, undefined or object in the markup');
 
@@ -46,8 +51,8 @@ test('the week’s trend: an arrow up for a player who has grown, down for one w
   const html = pitchBoardHtml(s, entry, { avatar });
   // Assert
   clean(html);
-  assert.match(html, /<em class="pt-trend up">/);
-  assert.match(html, /<em class="pt-trend down">/);
+  assert.match(cardOf(html, up), /<em class="pt-trend up">/);
+  assert.match(cardOf(html, down), /<em class="pt-trend down">/);
 });
 
 test('a walk-on with no soccer position yet is listed with a dash for his role and said to have no position', () => {

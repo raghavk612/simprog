@@ -431,8 +431,11 @@ test('a frame with no text scale draws at 1x; players the roster does not know a
     };
   // Act
   const known = draw(env.playerOf),
-    unknown = draw(() => null);
+    unknown = draw(() => null),
+    atOne = recorder();
+  football.draw(atOne, { ...frameAt(played, 3.5, { width: LAPTOP_PX }), scale: 1 });
   // Assert
+  assert.deepEqual(known, atOne.calls, 'no scale given: painted exactly as at 1x');
   const words = calls => calls.filter(x => x.op === 'fillText').map(x => x.text),
     namePlates = calls => calls.filter(x => x.op === 'fill' && Math.abs(x.globalAlpha - 0.88) < 1e-9);
   assert.equal(namePlates(known).length, 1, 'the receiver is named');
@@ -441,7 +444,7 @@ test('a frame with no text scale draws at 1x; players the roster does not know a
   assert.ok(words(known).includes(String(fixture.players[3].number)));
 });
 
-test('a play with a line of scrimmage and no path is drawn without a ball; a tall canvas pads its chart wider', () => {
+test('a play with a line of scrimmage and no path is drawn without a ball, even on a very wide canvas', () => {
   // Arrange
   const played = [{ n: 0, side: 'home', kind: 'run', yardLine: 40, gain: 3, down: 1, toGo: 10, path: [] }];
   // Act

@@ -51,23 +51,23 @@ test('a run with only its path: its start is the line and its end the spot the b
     next = nextSituation(run);
   // Assert
   assert.equal(endSpot(run), 36);
-  assert.equal(bar.gain, 0, 'no gain given, none counted');
   assert.deepEqual(
     bar.parts.map(p => [p.from, p.to]),
     [[30, 36]],
     'the bar runs to the end of the path',
   );
-  assert.deepEqual(counts, { plays: 1, yards: 0 });
+  assert.equal(counts.plays, 1);
   assert.equal(next.phase, 'scrimmage');
   assert.equal(next.side, 'home');
   assert.equal(next.down, 1, 'no down given: the next is counted from none');
 });
 
-// driveChart.js nextSituation reads a missing gain as 0 (line 264) while playBar and endSpot read the same event's
-// path to its end (lines 44, 119): the bar shows six yards gained and the next snap is put back on the line. The
-// engine always gives `gain`, so the game never shows it. Recorded in bugs-football.md.
+// driveChart.js nextSituation (line 264), playBar's `gain` (line 128) and playCounts (line 173) read a missing gain
+// as 0, while playBar's parts and endSpot read the same event's path to its end (lines 44, 119): the bar shows six
+// yards gained, the drive counts none and the next snap is put back on the line. The engine always gives `gain`, so
+// the game never shows it. Recorded in bugs-football.md.
 test(
-  'a run with only its path leaves the next snap where its path ends',
+  'a run with only its path is read one way: the yards the bar shows are counted and the next snap is where it ends',
   { todo: 'driveChart.js:264 reads a missing gain as 0, where playBar (line 119) reads the path’s end' },
   () => {
     // Arrange
@@ -80,10 +80,14 @@ test(
       path: [at(30, 0, 'snap'), at(36, 2, 'tackle')],
     };
     // Act
-    const next = nextSituation(run);
+    const next = nextSituation(run),
+      bar = playBar(run),
+      counts = playCounts(run);
     // Assert
     assert.equal(next.yardLine, endSpot(run));
     assert.equal(next.toGo, 4);
+    assert.equal(bar.gain, 6, 'the six yards the bar runs');
+    assert.equal(counts.yards, 6);
   },
 );
 
@@ -349,18 +353,36 @@ test('a tackle at the snap: the tackler is already there; a kick with nobody sto
   assert.ok(Math.abs(cover.x - 75) <= 1, 'the coverage meets the punt where it is caught');
 });
 
-test('a sack with no gain given and a kick with no yard line are measured from what the path says', () => {
+test('a kick with no yard line is measured from where its path starts', () => {
   // Arrange
-  const sack = { side: 'home', kind: 'sack', path: [at(30, 0, 'snap'), at(24, 2, 'sack')] },
-    kick = {
-      side: 'home',
-      kind: 'kickoff',
-      path: [at(40, 0, 'kick'), at(95, 4, 'field'), at(70, 7, 'tackle')],
-    };
+  const kick = {
+    side: 'home',
+    kind: 'kickoff',
+    path: [at(40, 0, 'kick'), at(95, 4, 'field'), at(70, 7, 'tackle')],
+  };
   // Act
-  const sacked = playResult(sack, playBar(sack)),
-    kicked = playResult(kick, playBar(kick));
+  const kicked = playResult(kick, playBar(kick));
   // Assert
-  assert.deepEqual(sacked.params, { n: 0 }, 'no gain given');
   assert.deepEqual(kicked.params, { n: 55 }, 'from the path’s first point');
 });
+
+// footballPlay.js playResult (line 206) writes a sack with no gain as "Sack, −0 yd" while its bar runs from the snap
+// to where the path ends, six yards back: the same missing-gain fallback as driveChart.js:264 above. Unreachable in
+// the game (the engine always gives `gain`).
+test(
+  'a sack with no gain given is measured from what its path says',
+  { todo: 'footballPlay.js:206 reads a missing gain as 0, where the sack’s bar runs to the path’s end' },
+  () => {
+    // Arrange
+    const sack = { side: 'home', kind: 'sack', path: [at(30, 0, 'snap'), at(24, 2, 'sack')] };
+    // Act
+    const bar = playBar(sack),
+      sacked = playResult(sack, bar);
+    // Assert
+    assert.deepEqual(
+      bar.parts.map(p => [p.from, p.to]),
+      [[30, 24]],
+    );
+    assert.deepEqual(sacked.params, { n: 6 }, 'the six yards the bar shows');
+  },
+);

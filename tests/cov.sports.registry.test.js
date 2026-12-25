@@ -150,7 +150,7 @@ test('readSave: an unknown sport, or one with no validator yet, reads nothing', 
 
 test('a season file that is not an object clashes with no sport, and is refused as a bad file', () => {
   // Arrange
-  const football = E.createGame(kangs, 'Clash test', 'standard', 3);
+  const basketball = E.createGame(kangs, 'Clash test', 'standard', 3);
 
   // Act / Assert
   for (const file of [null, undefined, 'season', 42])
@@ -161,9 +161,9 @@ test('a season file that is not an object clashes with no sport, and is refused 
     { bad: true },
     'an unknown sport is a bad file',
   );
-  assert.deepEqual(importRefusal(football, 'soccer'), { sport: 'basketball' });
+  assert.deepEqual(importRefusal(basketball, 'soccer'), { sport: 'basketball' });
   assert.deepEqual(importRefusal({ sport: 'hockey' }, 'hockey'), { bad: true }, 'nothing to check it with');
-  assert.equal(importRefusal(football, 'basketball'), null);
+  assert.equal(importRefusal(basketball, 'basketball'), null);
 });
 
 // ---- poll.js ----

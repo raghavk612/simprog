@@ -33,6 +33,11 @@ const count = (html, piece) => html.split(piece).length - 1;
 const clean = html =>
   assert.ok(!/NaN|undefined|\[object/.test(html), 'no NaN, undefined or object in the markup');
 const labelOf = (html, id) => html.match(new RegExp(`data-id="${id}"[^>]*aria-label="([^"]+)"`))?.[1] ?? '';
+// A player's first button on the chart, from its opening tag to its end.
+const buttonOf = (html, id) => {
+  const at = html.indexOf(`data-action="player" data-id="${id}"`);
+  return at < 0 ? '' : html.slice(at, html.indexOf('</button>', at));
+};
 const statsCtx = (extra = {}) => ({
   avatar,
   captain: id => (id === 0 ? '<b class="cap">C</b>' : ''),
@@ -161,7 +166,9 @@ test('a one-word name is all surname; a trend up or down is marked beside the ov
 
   // Assert
   assert.match(html, /<span class="dc-name"><b>Ronaldinho<\/b><\/span>/);
-  assert.ok(count(html, 'dc-trend up') + count(html, 'dc-trend down') >= 1, 'a week’s change is marked');
+  assert.match(buttonOf(html, rising.id), /<em class="dc-trend up">/, 'grown since last week');
+  assert.match(buttonOf(html, falling.id), /<em class="dc-trend down">/, 'slipped since last week');
+  assert.doesNotMatch(buttonOf(html, single.id), /dc-trend/, 'no history: no trend');
 });
 
 test('a player off the chart with a position the sport does not know is listed with a dash and “No position”', () => {
@@ -258,20 +265,23 @@ test('Full stats: a player who cannot play is marked and says why; a starter say
   assert.match(html, /<td>—<\/td>/);
 });
 
-test('a column where less is better has no best figure in bold', () => {
-  // Arrange
+test('a column where less is better has no best figure in bold; one where more is better has', () => {
+  // Arrange: interceptions thrown (less is better) and touchdown passes (more is better), each figure its own
   const s = newFootball(),
     key = football.stats.lower?.[0];
-  assert.ok(key, 'football has a column where less is better');
-  s.players[0].stats = { [key]: 3 };
-  s.players[1].stats = { [key]: 1 };
+  assert.equal(key, 'int', 'football’s column where less is better');
+  s.players[0].stats = { int: 7, passTd: 5 };
+  s.players[1].stats = { int: 2, passTd: 4 };
+  const bold = (html, v) => count(html, `<td class="ss-num"><b>${v}</b></td>`);
 
   // Act
   const html = statsTableHtml(s, football, statsCtx());
 
   // Assert
-  assert.ok(!/<td class="ss-num"><b>3<\/b><\/td>/.test(html));
-  assert.ok(!/<td class="ss-num"><b>1<\/b><\/td>/.test(html));
+  assert.equal(bold(html, 5), 1, 'the most touchdown passes in bold');
+  assert.equal(bold(html, 4), 0);
+  assert.equal(bold(html, 7), 0, 'the most interceptions thrown is no best');
+  assert.equal(bold(html, 2), 0, 'nor the fewest');
 });
 
 test('the leaders before any game: each card waits for its first figure; after a game, a figure nobody has is not yet earned', () => {
@@ -282,14 +292,26 @@ test('the leaders before any game: each card waits for its first figure; after a
   // Act
   const before = sportLeadersModel(s, soccer),
     after = sportLeadersModel(played, soccer),
+    waiting = sportLeadersHtml(before, { avatar, team: 'JV' }),
     html = sportLeadersHtml(after, { avatar, team: 'Kangs & Co' });
 
   // Assert
   assert.equal(before.played, false);
   assert.equal(after.played, true);
-  assert.ok(before.cards.every(c => (c.player === null && c.text === null) || c.player === null));
+  assert.ok(before.cards.length > 0);
+  assert.ok(
+    before.cards.every(c => c.player === null),
+    'nobody leads before a game',
+  );
+  assert.equal(count(waiting, 'ld-none'), before.cards.length);
+  assert.equal(count(waiting, 'appears after your first game'), before.cards.length, 'each card waits');
+  assert.doesNotMatch(waiting, /nobody yet/);
   assert.match(html, /Kangs &amp; Co/);
-  assert.equal(count(html, 'ld-none'), after.cards.filter(c => !c.player).length);
+  const unearned = after.cards.filter(c => !c.player).length;
+  assert.ok(unearned > 0, 'the played save has figures nobody has');
+  assert.equal(count(html, 'ld-none'), unearned);
+  assert.equal(count(html, 'nobody yet'), unearned, 'a figure nobody has is not yet earned');
+  assert.doesNotMatch(html, /appears after your first game/);
 });
 
 test('a leader whose figure the sport writes its own way shows that text', () => {

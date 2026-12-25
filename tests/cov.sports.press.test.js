@@ -217,6 +217,31 @@ test('the crowd question comes last when there is room, and the order of the res
   assert.equal(new Set(once).size, once.length, 'no question twice');
 });
 
+test('the season questions after the story are put in an order each season’s seed decides', () => {
+  // Arrange: a second straight win, a close one, so both the run and the next opponent are asked after the story
+  const room = pressRoom(standInBank()),
+    make = seed => {
+      const s = played(season(seed), [result(0, 14, 0), result(1, 10, 9)]);
+      s.seed = seed;
+      return s;
+    };
+
+  // Act
+  const orders = Array.from({ length: 20 }, (_, seed) =>
+    room
+      .start(make(seed + 1))
+      .questions.map(x => x.id)
+      .join(' '),
+  );
+
+  // Assert
+  assert.deepEqual(
+    [...new Set(orders)].sort(),
+    ['win star next run', 'win star run next'],
+    'the opening and the story first; the two season questions either way round, by the seed',
+  );
+});
+
 test('a bank whose opening it does not know skips it and still asks the rest', () => {
   // Arrange
   const bank = { ...standInBank(), opening: () => 'missing' },

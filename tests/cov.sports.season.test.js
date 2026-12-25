@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import * as S from '../src/sports/season.js';
-import { SPEC, createGame, validSave } from '../src/sports/football/season.js';
+import { SPEC, createGame, match, validSave } from '../src/sports/football/season.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('./fixtures/football.json', import.meta.url), 'utf8'));
 const season = (seed = 7) => createGame(data, 'Season edges', 'standard', seed);
@@ -267,11 +267,6 @@ test('each malformed field is refused on its own', () => {
     'a scouted prospect not marked true': s => (s.scoutedProspects = { 100: 1 }),
     'nine special jerseys': s => (s.unlockedKits = Array.from({ length: 9 }, (_, i) => `k${i}`)),
     'a morale mark over 100': s => (s.moraleHistory = [101]),
-    'a game on once the season is over': s => {
-      s.match = { game: s.week, m: {} };
-      s.finished = true;
-    },
-    'a game on for another week': s => (s.match = { game: s.week + 1, m: {} }),
     'a last game that is not an object': s => (s.lastGame = 'final'),
     // the schedule
     'a game with a date not m/d/yyyy': s => (s.schedule[0].date = '2026-09-04'),
@@ -319,6 +314,36 @@ test('each malformed field is refused on its own', () => {
   assert.deepEqual(taken, [], 'every one of these is refused');
 });
 
+test('a game on is refused once the season is over, or when it is another week’s', () => {
+  // Arrange: a season with its next game kicked off, valid as the season layer left it
+  const base = oneGameIn();
+  match.start(base);
+  const breaks = {
+    'the season over': s => (s.finished = true),
+    'another week': s => (s.match.game = s.week + 1),
+    'another opponent': s => (s.match.opp = 'Nobody HS'),
+  };
+  assert.ok(base.match, 'a game is on');
+  assert.equal(validSave(structuredClone(base)), true, 'the game as the season layer started it');
+  assert.equal(
+    validSave({ ...structuredClone(base), match: null, finished: true }),
+    true,
+    'a season over with no game on is taken',
+  );
+
+  // Act
+  const taken = Object.entries(breaks)
+    .filter(([, change]) => {
+      const s = structuredClone(base);
+      change(s);
+      return validSave(s);
+    })
+    .map(([name]) => name);
+
+  // Assert
+  assert.deepEqual(taken, [], 'every one of these is refused');
+});
+
 test('a forfeit result needs no sport line of its own', () => {
   // Arrange
   const s = season();
@@ -336,10 +361,12 @@ test('a forfeit result needs no sport line of its own', () => {
 test('the validator never throws: a sport check that fails, or a save that is not one, is simply invalid', () => {
   // Arrange
   const s = oneGameIn(),
-    throwing = { ...SPEC, validExtras: () => assert.fail('never asked') };
-  throwing.validExtras = () => {
-    throw Error('broken check');
-  };
+    throwing = {
+      ...SPEC,
+      validExtras: () => {
+        throw Error('broken check');
+      },
+    };
   const hostile = structuredClone(s);
   Object.defineProperty(hostile, 'pool', {
     get() {
