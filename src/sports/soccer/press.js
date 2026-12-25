@@ -69,6 +69,7 @@ function facts(s, r, last) {
     margin = r.home - r.away,
     won = !!r.won,
     xg = { us: round1(r.stats?.home?.xg), them: round1(r.stats?.away?.xg) },
+    moments = last?.final?.keyMoments ?? r.keyMoments ?? [],
     keeper = keeperOf(s, lines) ?? playerOf(s, s.players.find(p => p.pos === 'GK' && p.starter)?.id);
   return {
     close: !r.tied && !r.shootout && Math.abs(margin) === 1,
@@ -79,10 +80,11 @@ function facts(s, r, last) {
     provider: topOf(s, lines, 'assists'),
     xg,
     luck: r.shootout ? null : luckOf(won, xg), // a match settled on kicks has the shootout's questions
-    cleanSheet: r.away === 0,
+    // (a forfeit goes down as 1–0 whatever was scored before it)
+    cleanSheet: r.away === 0 && !moments.some(e => e.kind === 'goal' && e.side !== (r.kangs ?? 'home')),
     keeper,
     red: n(r.stats?.home?.red) > 0 ? sentOff(s, lines) : null,
-    late: lateWinner(s, r, last?.final?.keyMoments ?? r.keyMoments ?? []),
+    late: lateWinner(s, r, moments),
     shootout: r.shootout ? { us: r.shootout.us, them: r.shootout.them } : null,
   };
 }

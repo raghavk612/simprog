@@ -318,10 +318,10 @@ export const screens = {
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },
   /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`; how a
-     level playoff went on, under the score; the key moments, each with its minute and never without a goal. `kicks` is
+     level playoff went on, under the score; the key moments, each with its minute and never without a goal or the whistle that ended it early. `kicks` is
      the mark beside the score wherever a match is one line (a tile, the trail, the rail). */
   result: {
-    always: ['goal'],
+    always: ['goal', 'period'], // (the one whistle among them ends a match abandoned for a side under seven)
     never: ['pk'],
     minute: 'soccer.ui.minute',
     after: r => (r.shootout ? saidKicks(r.shootout) : r.overtime ? ['soccer.ui.res.overtime'] : null),

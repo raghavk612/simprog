@@ -93,6 +93,7 @@ test('Prep says what film does in soccer, which has no styles to learn, and its 
     logText({ ...film, p: { opp: 'Hazen' } }, soccer.mid),
     'Film study on Hazen: their strength is lower in the next match.',
   );
+  assert.doesNotMatch(logText(film, soccer.mid), /\{\{/, 'an older save’s line, which names nobody');
   for (const s of [football.mid, hoops.mid, null]) assert.match(logText(film, s), /preferred style/);
   assert.equal(t(entry.practice.next), 'Next session');
 });

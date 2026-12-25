@@ -230,6 +230,9 @@ test('soccer: xG for and against, the clean sheet, the red card, the late winner
     soccer({ home: 1, away: 0, stats: { home: scTeam({ red: 1 }), away: scTeam() } }, report(players)),
   );
   assert.equal(clean.cleanSheet, true);
+  // a forfeit goes down as 1–0 whatever was scored before it: a keeper who was beaten has no clean sheet
+  const beaten = { n: 9, minute: 20, side: 'away', kind: 'goal', text: { key: 'x', params: {} } };
+  assert.equal(P.context(soccer({ home: 1, away: 0, keyMoments: [beaten] })).cleanSheet, false);
   assert.deepEqual(clean.keeper, { id: 1, name: 'Ada Stone' });
   assert.deepEqual(clean.red, { id: 2, name: 'Bo Reyes' });
 

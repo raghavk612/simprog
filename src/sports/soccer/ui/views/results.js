@@ -104,11 +104,13 @@ export function shotMapHtml(c, report) {
             : `<path class="${cls}" d="${diamond(cx, cy, round(r * 1.15))}">`;
       return `${shape}<title>${esc(said(shot))}</title>${shot.side === report.side ? '</circle>' : '</path>'}`;
     },
-    tally = side =>
-      ui(c, 'res.tally', {
-        shots: counted(c, 'res.shotCount', report.shots.filter(shot => shot.side === side).length),
-        goals: counted(c, 'res.goalCount', report.score[side]),
-      }),
+    tally = side => {
+      const own = report.shots.filter(shot => shot.side === side);
+      return ui(c, 'res.tally', {
+        shots: counted(c, 'res.shotCount', own.length),
+        goals: counted(c, 'res.goalCount', own.filter(shot => shot.kind === 'goal').length),
+      });
+    },
     label = ui(c, 'res.shotsAria', {
       home: report.teams.home.name,
       hs: tally('home'),

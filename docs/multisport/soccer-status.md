@@ -3,11 +3,16 @@
 Branch `references/multi-sport-soccer`, built on `references/multi-sport` at 50ef9d0. Nothing is pushed and nothing is
 merged into `references/multi-sport` or `main`.
 
+**It holds four of the other session's branches too**, because both were fixing soccer at once: `multi-sport-fix-soccer`
+(7b1519e), `-fix-shared` (f7308cc), `-fix-i18n` (f04de6a) and `-fix-coverage` (9c51cb6). Every clash is settled, each
+merge commit says how, and all their tests run here. `-fix-football`, `-fix-basketball`, `-fix-perf` and `-demo-merge` are
+not in it. Merged in this order after the four, this branch brings nothing twice.
+
 ## What happened to the two phases
 
 `references/multi-sport` already held a whole soccer mode (engine, season, match page, coaching screens), so the second
 engine written for phase 1 was not used. This branch is a check of the shipped mode and the fixes that came out of it:
-every page used in Chrome, 2,000-match measurements, random seasons, damaged saves, seven languages proofread, and two
+every page used in Chrome, 2,000-match measurements, random seasons, damaged saves, seven languages proofread, and three
 independent reviews.
 
 ## Fixed, by what a player would notice
@@ -21,7 +26,10 @@ independent reviews.
 - A goalkeeper sent off was replaced by a striker while the reserve keeper sat on the bench.
 - One header in twelve was described as a shot. Centre-backs almost never scored from corners. Midfielders' marks
   averaged 7.8 and defenders' 6.7; every position now averages about 6.
-- Seven players and hard tackling could end in a match that threw an error. It plays on.
+- Seven players and hard tackling could end in a match that threw an error. A side that red cards leave unable to field
+  seven forfeits there, and the result says so.
+- The Varsity's own two Postseason matches could end in a draw. A keeper who played outfield got a clean sheet. The player
+  who set a goal up was never on the pitch. The three chances could add up to 101%.
 - Tactics: a fast tempo was simply best and a high press simply bad. No single setting is now worth more than about 3
   points of win rate either way (3-5-2: 5), and a high press pays for a team that is behind.
 
@@ -42,7 +50,9 @@ independent reviews.
 **The season**
 
 - The levels were out of order: a sensible coach won most titles on the JV. See the table below.
-- A damaged save could load and then break the game, or write into every object on the page. It is refused.
+- A damaged save could load and then break the game, or write into every object on the page. It is refused. 2,774 real
+  saves from four older versions, mid-match ones among them, all load and play on.
+- The other schools never drew with each other, so the table was wrong. They do now.
 - Film study cost more than it gave. It takes 2, 3 or 4 points off the opponent by level (football's stays 1).
 
 **The words**: about 350 corrections in seven languages, the press room's questions among them. The scorer's questions no
@@ -60,14 +70,14 @@ about three minutes. One test asks for that long run whenever a number of the en
 
 ## Measured on the final code
 
-2,000 matches between equal teams: 1.39 goals and 11.6 shots a team, 25.5% drawn, 9.6 fouls, 1.1 yellow cards. Ten
-rating points better wins 56.5%; fifteen below wins 12.2%. The contract asks for 1.1 to 1.9, 8 to 16, 18 to 32%, at least
+2,000 matches between equal teams: 1.39 goals and 11.6 shots a team, 25.0% drawn, 9.5 fouls, 1.1 yellow cards. Ten
+rating points better wins 57.0%; fifteen below wins 12.3%. The contract asks for 1.1 to 1.9, 8 to 16, 18 to 32%, at least
 55%, and 10 to 25%.
 
 | Coach (300 seasons a level)         | Titles, C Team / JV / Varsity | Playoffs     |
 | ----------------------------------- | ----------------------------- | ------------ |
-| practises sensibly                  | 37 / 26 / 15%                 | 95 / 67 / 44 |
-| also hires, buys, scouts and speaks | 60 / 51 / 46%                 | 99 / 91 / 76 |
+| practises sensibly                  | 37 / 27 / 16%                 | 95 / 67 / 49 |
+| also hires, buys, scouts and speaks | 59 / 51 / 49%                 | 99 / 91 / 79 |
 | does nothing                        | 3 / 0 / 0%                    | 59 / 1 / 0   |
 
 ## Decided by the owner
@@ -81,24 +91,23 @@ still loads and plays on.
 1. **Rule book.** The engine plays NFHS rules, as the contract asks. The same WIAA document names FIFA's Laws, with NFHS
    uniform rules and WIAA changes, as Washington's official rules. The Credits should not say "WIAA rules".
 2. **Native speakers.** Spanish mixes Spain and Latin America; the Hindi word for overtime and several short labels, two
-   Japanese setting names and "Mezzala" on every Italian midfielder's card need one.
+   Japanese setting names need one.
+3. **A yellow card with exactly seven players.** The cautioned player must go off, and nobody can come on for him. Here
+   the side plays on with six until its next stoppage, when he may come back; only red cards end the match. The rule
+   documents that could be read say he may return and the team may play short, not what happens at seven.
 
 ## Left, with the place to fix it
 
-- `src/title.js:21`, `src/ui/views/title.js:56`: the Continue line leaves out draws ("0–2" for 0–2–2) and says "vs" for
-  away games. Title-screen files were out of bounds for this branch.
-- `src/league.js`, `src/engine.js`: the other schools never draw with each other, and the table has no goal difference.
 - `src/engine.js` 437: a scouted prospect's hidden traits change after every match (they read `s.seed`). Basketball too.
-- `src/sports/season.js`: football's table has the damaged-save hole soccer's had (an unknown school throws).
-- Football has the blank panels and the basketball words soccer had. The registry keys in `screens.md` fix them.
-- A team cut below seven by red cards plays on; the rules would forfeit the match. WIAA also ends a match at an
-  eight-goal gap after 60 minutes; the engine does not.
+- `src/ui/screens/landing.js` `gameLine`: the title's Continue line says "vs" for away games. The table has no goal
+  difference (`src/ui/views/standings.js`).
+- WIAA ends a match at an eight-goal gap after 60 minutes; the engine does not.
 - Tactics have no counters: nothing beats a particular opposing choice by more than about 1.5 points. 4-4-2, the default,
   is the weakest shape by a little, and "Shoot on sight" never quite pays.
 
 ## Browsers
 
-15 match-page and 6 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155. The
+15 match-page and 7 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155. The
 same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on the pitch, a chosen
 chip without its gold bar) is fixed.
 

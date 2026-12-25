@@ -117,7 +117,7 @@ test('at a corner the centre-backs come up: a third of the goals from corners ar
   within(share(all, 'GK'), 0, 0.002, 'the keepers’');
 });
 
-test('a penalty in the match is never the keeper’s: 0 of some 780 in 2,000 matches (who takes one when nobody else is left: soccer.engine.test.js)', async () => {
+test('a penalty in the match is never the keeper’s: 0 of some 780 in 2,000 matches', async () => {
   const { penalties } = await equal();
   assert.ok(penalties.ST > 500, JSON.stringify(penalties));
   assert.equal(penalties.GK ?? 0, 0, JSON.stringify(penalties));

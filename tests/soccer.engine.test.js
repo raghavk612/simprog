@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from '../src/sports/soccer/engine.js';
 import { PHRASES } from '../src/sports/soccer/text.js';
-import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
+import { MOMENTUM, RATING, conceded } from '../src/sports/soccer/stats.js';
 import { DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
@@ -1469,7 +1469,7 @@ const squadOf = (team, size) => {
   return { ...team, players: [keeper, ...team.players.filter(p => p !== keeper).slice(0, size - 1)] };
 };
 const BEGIN_PLAY = [...PLAY, 'kickoff'];
-test('a team cut under seven (NFHS 3-1-1) loses there as a forfeit: no phase is played short of seven, nothing throws', () => {
+test('a team that can no longer field seven (NFHS 3-1-1) loses there as a forfeit, and nothing throws', () => {
   const hard = { tweaks: ['hardTackling'] },
     count = { abandoned: 0, led: 0 };
   for (const size of [7, 8])
@@ -1484,7 +1484,15 @@ test('a team cut under seven (NFHS 3-1-1) loses there as a forfeit: no phase is 
         const e = S.step(m);
         if (BEGIN_PLAY.includes(e.kind))
           for (const side of ['home', 'away'])
-            assert.ok(onPitch(m, side).length >= RULES.minPlayers, `${where} event ${e.n}: ${side} short`);
+            // (a cautioned man with nobody to come on for him is off until the next stoppage: a side of seven plays
+            // that minute with six)
+            assert.ok(
+              Math.min(
+                RULES.onField - m.reds[side],
+                m.teams[side].players.length - m.lineup[side].off.length,
+              ) >= RULES.minPlayers,
+              `${where} event ${e.n}: ${side} short`,
+            );
       }
       if (!m.abandoned) continue;
       count.abandoned++;
@@ -1501,26 +1509,66 @@ test('a team cut under seven (NFHS 3-1-1) loses there as a forfeit: no phase is 
       assert.ok(r.keyMoments.includes(last), `${where}: the abandonment is a key moment`);
       count.led += r[winner] > RULES.forfeitGoals;
     }
-  assert.ok(count.abandoned > 30, JSON.stringify(count));
+  assert.ok(count.abandoned >= 5, JSON.stringify(count));
 });
 
-test('a team that starts with seven and has a player cautioned, nobody to come on, loses 1–0 or by the score', () => {
-  for (const lead of [0, 2]) {
+test('a side of seven: a caution leaves it six until the next stoppage, a red card ends the match, 1–0 or by the score', () => {
+  const booked = (red, lead) => {
     const t = teams(3),
       m = S.createMatch({ home: squadOf(t.home, 7), away: t.away, seed: 3 });
     S.simTo(m, x => x.clock.sec > 300 && !m.booking && !m.forced);
     const index = onPitch(m, 'home')[4];
     m.score = { home: 0, away: lead };
-    m.booking = { side: 'home', index, red: false };
-    const card = S.step(m),
-      end = S.step(m),
-      r = S.result(m);
-    assert.deepEqual([card.kind, card.card], ['card', 'yellow']);
-    assert.equal(onPitch(m, 'home').length, 6, 'he left the field and nobody came on');
-    assert.deepEqual([end.kind, end.period, end.side, m.over], ['period', 'abandoned', 'home', true]);
-    assert.equal(S.step(m), null);
+    m.booking = { side: 'home', index, red };
+    return { m, index, card: S.step(m) };
+  };
+  const { m, index, card } = booked(false, 0);
+  assert.deepEqual([card.kind, card.card], ['card', 'yellow']);
+  assert.equal(onPitch(m, 'home').length, 6, 'he left the field and nobody came on');
+  const [back] = S.simTo(m, (_, e) => e.kind === 'sub' && e.side === 'home').slice(-1);
+  assert.equal(back.players[0], m.teams.home.players[index].id, 'he is the one who comes back');
+  assert.equal(onPitch(m, 'home').length, 7);
+  assert.ok(!m.abandoned && !m.over, 'and the match goes on');
+  for (const lead of [0, 2]) {
+    const x = booked(true, lead).m,
+      end = S.step(x),
+      r = S.result(x);
+    assert.deepEqual([end.kind, end.period, end.side, x.over], ['period', 'abandoned', 'home', true]);
+    assert.equal(S.step(x), null);
     assert.deepEqual([r.home, r.away, r.winner], [0, lead || RULES.forfeitGoals, 'away']);
-    assert.equal(S.outcome(m).away, 1);
+    assert.equal(S.outcome(x).away, 1);
+  }
+});
+
+test('a forfeit wipes the score, not the goal: a keeper who was beaten before it has no clean sheet', () => {
+  for (const beaten of [false, true]) {
+    const t = teams(3),
+      m = S.createMatch({ home: squadOf(t.home, 7), away: t.away, seed: 3 });
+    S.simTo(m, x => x.clock.period === 2 && x.clock.sec > 600 && !m.booking && !m.forced);
+    // the side of seven scored in the first half, or nobody did
+    m.events = m.events.filter(e => e.kind !== 'goal');
+    m.score = { home: beaten ? 1 : 0, away: 0 };
+    if (beaten) m.events.splice(5, 0, { ...m.events[4], kind: 'goal', side: 'home' });
+    m.booking = { side: 'home', index: onPitch(m, 'home')[4], red: true };
+    S.step(m);
+    S.step(m);
+    const r = S.result(m);
+    assert.deepEqual([r.home, r.away, r.abandoned], [0, 1, 'home']);
+    assert.equal(conceded(m, 'away'), beaten ? 1 : 0);
+  }
+});
+
+test('a match’s remembered ratings are its formation’s: changed mid-match, it goes on the same after a save', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const m = match(seed);
+    S.simTo(m, x => x.clock.sec > 900);
+    S.setTactic(m, 'home', 'formation.f352'); // the eleven's ratings were read for another shape until now
+    S.simTo(m, x => x.clock.period === 2 && x.clock.sec > 300);
+    S.setTactic(m, 'home', 'formation.f433');
+    const saved = JSON.parse(JSON.stringify(m));
+    S.simToEnd(m);
+    S.simToEnd(saved);
+    assert.deepEqual(saved.events, m.events, `seed ${seed}: the save plays the same match`);
   }
 });
 

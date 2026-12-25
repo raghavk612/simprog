@@ -52,10 +52,12 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 - **`result(m)`**: `{ home, away, winner, overtime, shootout?, abandoned?, stats: { team, players }, keyMoments }`. A
   league match can end with `winner: null`; a level playoff goes to two 5-minute golden-goal periods and then kicks,
   and `shootout` is `{ home, away }`.
-- **Fewer than seven** (NFHS 3-1-1): a side cut under seven on the pitch (a red card, or a caution with nobody to come
-  on) loses the match there as a forfeit. The last event is a `period` whistle with `period: 'abandoned'` and the
-  short side as its `side`; the score becomes 1–0 to the other team (`RULES.forfeitGoals`) unless it already led, and
-  `result(m).abandoned` names the short side.
+- **Fewer than seven** (NFHS 3-1-1): a side that can no longer field seven (red cards) loses the match there as a
+  forfeit. The last event is a `period` whistle with `period: 'abandoned'` and that side as its `side`; the score
+  becomes 1–0 to the other team (`RULES.forfeitGoals`) unless it already led, and `result(m).abandoned` names the side.
+  Goals scored before it stay in the events, the shots and the players' lines (`conceded(m, side)` counts them). A
+  cautioned player is off only until his team's next stoppage, so a side of seven with nobody to send on plays that
+  minute with six.
 - **Changes** are made only at a stoppage. A phase that ends with the ball dead carries `stoppage: { kind, side }`
   (`throwIn`, `goalKick`, `corner` or `goal`; `side` restarts play): at a throw-in or a corner only that side may
   change, and the other only once it has (NFHS 3-3-1); at a goal kick, after a goal, at a caution and between periods
@@ -65,9 +67,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   nobody on the bench the team plays short until its next stoppage, when he comes back on (`sub.back`). He may not
   come back at the stoppage he left at (`m.lineup[side].wait`). A team still short for one when overtime ends has
   him back (a `sub.back`) before the whistle that sends the match to kicks.
-- **The keeper.** Slot 0 is the goal. A penalty in the match is taken by the best outfield player from the mark (the
-  keeper only when nobody else is on); in kicks from the mark the keeper kicks after every outfield player at least
-  as good by his attributes. Sent off, he is replaced in goal by the best hands on the pitch, and the staff
+- **The keeper.** Slot 0 is the goal. A penalty in the match is taken by the best outfield player from the mark; in kicks
+  from the mark the keeper kicks last. Sent off, he is replaced in goal by the best hands on the pitch, and the staff
   (`subs: 'auto'`) send the reserve keeper on for an outfield player at that stoppage; a keeper the coach sends on
   goes in goal himself. A cautioned keeper is back in goal at a later stoppage. At a corner or a free kick swung in
   the centre-backs come up (`setpiece.js` `SET.target`).

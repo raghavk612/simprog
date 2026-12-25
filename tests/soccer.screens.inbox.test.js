@@ -118,3 +118,14 @@ test('basketball’s inbox is unchanged, byte for byte', () => {
     for (const [i, e] of V.EVENTS.entries()) Object.assign(e, kept[i]);
   }
 });
+
+test('soccer’s “wants minutes” names nobody who could not have played: hurt, or under the grade line', () => {
+  const s = structuredClone(soccer.mid),
+    bench = V.EVENTS.find(e => e.id === 'bench'),
+    out = s.players.filter(p => !p.starter).slice(0, 2);
+  s.players.forEach(p => Object.assign(p, { morale: 50, games: 1 }));
+  out.forEach((p, i) => Object.assign(p, { games: 0, ...(i ? { gpa: 1 } : { injury: 2 }) }));
+  assert.equal(bench.when(s), false);
+  Object.assign(out[0], { injury: 0 });
+  assert.equal(bench.params(s, 7).pid, out[0].id);
+});

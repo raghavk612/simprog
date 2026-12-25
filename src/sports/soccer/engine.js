@@ -43,6 +43,7 @@ import { substitute as coachSub, nextSub, makeSub, cautionChange, backForKicks, 
 import { aiPlan, aiChange } from './ai.js';
 import { say } from './text.js';
 import {
+  conceded,
   newStats,
   creditTeam,
   credit,
@@ -55,7 +56,7 @@ import {
   MOMENTUM,
 } from './stats.js';
 
-export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, outcome, momentum };
+export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, outcome, momentum, conceded };
 
 /* The numbers of the match that belong to no tactic and no single kind of play: the power of the two midfields'
    contest for the next attack (sectors.js `edge`), the seconds a set piece takes off the clock, how much quicker
@@ -377,11 +378,13 @@ function subEvent(m, sub) {
   );
 }
 
-/* NFHS 3-1-1: a match does not go on with fewer than seven a side. The team cut under (a red card, or a caution
-   with nobody to come on) loses it there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it stands when the
-   other team already leads. The whistle is the match's last event. */
-const shortSide = m =>
-  SIDES.find(side => m.lineup[side].slots.filter(i => i !== null).length < RULES.minPlayers) ?? null;
+/* NFHS 3-1-1: a match does not go on with a side that cannot field seven: eleven less the players sent off, or all
+   who are left if they are fewer. It loses the match there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it
+   stands when the other team already leads. The whistle is the match's last event. (A cautioned player is off only
+   until his team's next stoppage, so a side of seven with nobody to send on plays that minute with six.) */
+const fields = (m, side) =>
+  Math.min(RULES.onField - m.reds[side], m.teams[side].players.length - m.lineup[side].off.length);
+const shortSide = m => SIDES.find(side => fields(m, side) < RULES.minPlayers) ?? null;
 function abandon(m, side) {
   const winner = other(side);
   if (m.score[winner] <= m.score[side])

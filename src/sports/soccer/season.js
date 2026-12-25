@@ -230,7 +230,7 @@ const inGoalOf = (m, side, i, line) =>
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
-    shutOut = final[other(kangs)] === 0,
+    shutOut = SC.conceded(m, kangs) === 0,
     played = {};
   m.teams[kangs].players.forEach((p, i) => {
     const secs = m.secs[kangs][i],

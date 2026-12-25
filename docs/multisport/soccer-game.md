@@ -55,8 +55,8 @@ soccer does differently:
   with `won` and `shootout: { us, them }`; the score stays level. The real schedule's own `Postseason` matches (the
   Varsity's district games, before the generated rounds) are knockouts too (`season.js` `knockout`).
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
-  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
-  (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led
+  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team that red cards leave unable
+  to field seven loses the match there, 0–1 or the score if the other team led
   (`result(m).abandoned`; the engine's README).
 - **`s.lastGame`**: `{ week, opp, home, kangs, won, tied, score: { us, them }, shootout?, overtime, final, xg, shots,
 momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key

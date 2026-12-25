@@ -214,6 +214,10 @@ function keyMoments(m) {
   return [...picked].sort((a, b) => a.n - b.n);
 }
 
+/** The goals a side let in. The score says the same but for a match abandoned for a side under seven, which goes
+    down as 1–0 whatever was scored before it (engine.js abandon). */
+export const conceded = (m, side) =>
+  m.abandoned ? m.events.filter(e => e.kind === 'goal' && e.side !== side).length : m.score[other(side)];
 export function result(m) {
   const { home, away } = m.score,
     winner = winnerOf(m),
@@ -242,7 +246,7 @@ export function result(m) {
       };
       line.xg = Math.round(line.xg * 100) / 100;
       if (line.threat !== undefined) line.threat = Math.round(line.threat * 1000) / 1000 || 0;
-      line.rating = ratingOf(line, winner && winner === side, m.over && m.score[other(side)] === 0);
+      line.rating = ratingOf(line, winner && winner === side, m.over && conceded(m, side) === 0);
       players[p.id] = line;
     });
   }

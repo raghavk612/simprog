@@ -563,8 +563,16 @@ test('the eleven and the shot map draw the pitch’s markings from one place, in
 test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
   const { m, c } = finished(3),
     report = resultsReport(m, 'home'),
-    one = { ...report, score: { home: 1, away: 0 }, shots: [...report.shots.slice(0, 1), ...report.shots] };
-  one.shots[0] = { ...one.shots[0], side: 'away' };
+    first = report.shots.find(shot => shot.side === 'home' && shot.kind === 'goal'),
+    // the match's shots with one goal among them, the Kangs', and a shot of the other side first
+    one = {
+      ...report,
+      shots: [report.shots[0], ...report.shots].map((shot, i) => ({
+        ...shot,
+        ...(i === 0 && { side: 'away' }),
+        kind: i && shot === first ? 'goal' : 'save',
+      })),
+    };
   const shotsOf = side => one.shots.filter(shot => shot.side === side).length,
     label = markup => markup.match(/aria-label="([^"]+)"/)[1],
     english = label(shotMapHtml(base, one));
@@ -759,4 +767,8 @@ test('the results of a match abandoned with a side under seven say so, and why t
   assert.match(markup, /class="eyebrow">ABANDONED · LOSS</i);
   assert.match(markup, /class="fbr-sec scr-ended">[^<]*LW[^<]*0–1/, 'the rule and the score it gives');
   assert.doesNotMatch(markup, /Full time/i);
+  // the shot map counts the goals it draws, not the score a forfeit gives
+  const shots = [{ side: 'home', kind: 'goal', n: 1, minute: 9, x: 90, y: 50, xg: 0.3, name: 'A' }],
+    map = clean(shotMapHtml({ ...base, teams: report.teams, side: 'home' }, { ...report, shots }));
+  assert.match(map, /1 shot and 1 goal[^"]*0 shots and 0 goals/);
 });

@@ -66,6 +66,21 @@ test('a win on kicks from the mark says so beside its level score: the tile, the
   );
 });
 
+test('a match abandoned with a side under seven says so among its moments, however many came before', () => {
+  const s = soccer.mid,
+    r = structuredClone(s.results.at(-1)),
+    last = {
+      n: 999,
+      minute: 61,
+      side: 'home',
+      kind: 'period',
+      text: { key: 'soccer.pbp.period.abandoned.1', params: { team: 'LW', home: 0, away: 1 } },
+      score: { home: 0, away: 1 },
+    };
+  r.keyMoments = [...r.keyMoments, ...r.keyMoments, last].slice(-12);
+  assert.ok(text(dialog(r, entry, s)).includes(t(last.text.key, last.text.params)));
+});
+
 test('a past match lists every goal, each moment with its minute, and never more than fits but for goals', () => {
   let crowded = 0;
   for (const s of [soccer.mid, soccer.finished])
