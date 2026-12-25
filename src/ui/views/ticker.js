@@ -14,6 +14,7 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
+import { pointsTable } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -87,23 +88,27 @@ function liveItems(s, shown) {
 // ---- The season ----
 
 // "Won 53–45 at Bothell": the Kangs' score first, and where it was played by the schedule (a result's own `home` is
-// the Kangs' score).
+// the Kangs' score). Another sport's level game is a draw where its table counts points (soccer's), else a tie.
 function resultItem(s) {
   const r = rows(s.results).at(-1);
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
   const figures = { h: formatNumber(r.home), a: formatNumber(r.away) },
-    away = rows(s.schedule)[r.week]?.home === false;
+    away = rows(s.schedule)[r.week]?.home === false,
+    level = () => t(pointsTable(s) ? 'ticker.drew' : 'ticker.tied', figures);
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
-// "Won 3 in a row": how many of the latest results in a row ended the way the last one did.
+// A result's outcome: another sport's level game is neither a win nor a loss (basketball has none).
+const outcomeOf = r => (r?.tied ? 'tied' : r?.won ? 'won' : 'lost');
+// "Won 3 in a row": how many of the latest results in a row ended the way the last one did. A level game ends a run
+// of wins or losses, and starts none.
 function streakItem(s) {
   const results = rows(s.results),
     last = results.at(-1);
-  if (!last) return null;
-  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won);
+  if (!last || last.tied) return null;
+  const n = results.length - 1 - results.findLastIndex(r => outcomeOf(r) !== outcomeOf(last));
   if (n < STREAK_FROM) return null;
   const count = { n: formatNumber(n) };
   return item('streak', last.won ? t('ticker.winStreak', count) : t('ticker.lossStreak', count));

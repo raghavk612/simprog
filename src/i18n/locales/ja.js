@@ -2633,6 +2633,8 @@ export default {
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
     forfeit: '没収試合で敗戦 {{h}}–{{a}}',
+    tied: '引き分け {{h}}–{{a}}',
+    drew: '引き分け {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'ブロンズ',

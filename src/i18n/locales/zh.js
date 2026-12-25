@@ -2481,6 +2481,8 @@ export default {
     tokens: '上一场：+{{n}} 代币',
     topic: '主题：{{topic}}',
     forfeit: '弃权负 {{h}}–{{a}}',
+    tied: '平 {{h}}–{{a}}',
+    drew: '平 {{h}}–{{a}}',
   },
   cardTier: {
     bronze: '青铜',

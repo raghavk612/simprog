@@ -2715,6 +2715,8 @@ export default {
     tokens: 'Ultima partita: +{{n}} gettoni',
     topic: 'Tema: {{topic}}',
     forfeit: 'Sconfitta a tavolino {{h}}–{{a}}',
+    tied: 'Pareggiata {{h}}–{{a}}',
+    drew: 'Pareggiata {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronzo',

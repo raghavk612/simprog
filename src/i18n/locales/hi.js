@@ -2644,6 +2644,8 @@ export default {
     tokens: 'पिछला मैच: +{{n}} टोकन',
     topic: 'विषय: {{topic}}',
     forfeit: 'मैच छोड़ने से हार {{h}}–{{a}}',
+    tied: 'बराबरी {{h}}–{{a}}',
+    drew: 'ड्रॉ {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'कांस्य',

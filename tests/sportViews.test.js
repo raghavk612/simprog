@@ -466,3 +466,35 @@ test('a past game’s dialog: the score, the player of the game’s own line, fo
     /Final · Tie/i,
   );
 });
+
+// The ticker's season headlines in another sport: a level game is a draw (soccer) or a tie (football), never a loss,
+// and it ends a run of wins or losses (soccer-mid's D, L, D, L is no "Lost 4 in a row").
+const headlines = save =>
+  Object.fromEntries(
+    tickerModel(save)
+      .items.filter(x => !x.id.startsWith('fbla'))
+      .map(x => [x.id, x.text]),
+  );
+test('the ticker tells a draw or a tie as one, and a level game ends a run of wins or losses', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  const mid = headlines(soccer.mid);
+  assert.equal(
+    soccer.mid.results.map(r => (r.tied ? 'D' : r.won ? 'W' : 'L')).join(''),
+    'DLDL',
+    'the fixture’s run',
+  );
+  assert.match(mid.result, /^Lost 0–2 /);
+  assert.equal(mid.streak, undefined, 'one loss since the last draw is no run');
+  const drawn = { ...soccer.mid, results: soccer.mid.results.slice(0, 3) };
+  const level = headlines(drawn);
+  assert.match(level.result, /^Drew 3–3 vs Newport$/, level.result);
+  assert.equal(level.streak, undefined, 'a draw starts no losing run');
+  const lost = structuredClone(soccer.mid);
+  lost.results.forEach(r => Object.assign(r, { tied: false, won: false }));
+  assert.equal(headlines(lost).streak, 'Lost 4 in a row', 'four losses are still a run');
+  const tied = headlines(tie(football.mid));
+  assert.match(tied.result, /^Tied 21–21 /, tied.result);
+  assert.equal(tied.streak, undefined);
+  // basketball's, as it was
+  assert.match(headlines(hoops.mid).result, /^Won 62–34 at Bothell$/);
+});

@@ -2760,6 +2760,8 @@ export default {
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
     forfeit: 'Défaite par forfait {{h}}–{{a}}',
+    tied: 'Nul {{h}}–{{a}}',
+    drew: 'Nul {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronze',

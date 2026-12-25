@@ -2475,6 +2475,8 @@ export default {
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
     forfeit: 'Forfeit loss {{h}}–{{a}}',
+    tied: 'Tied {{h}}–{{a}}',
+    drew: 'Drew {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronze',
