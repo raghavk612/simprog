@@ -265,6 +265,7 @@ export const screens = {
     stands: chartStands,
     setBest: setBestChart,
     rating: chartRating,
+    adopt: SPEC.adopt,
   },
   /* `cardNames`: a player card's plate names his position in short words (<names>.posCard.<position>): "Central
      midfielder" and its like do not fit the small card */

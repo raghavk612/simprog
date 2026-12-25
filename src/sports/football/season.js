@@ -578,6 +578,7 @@ export const SPEC = {
   prospects,
   extras: () => ({ tactics: { ...STANDING_PLAN }, depth: null }),
   refresh,
+  adopt, // a player the shared layer added gets his position and attributes (the inbox, at once)
   validPlayer,
   validExtras,
   validMatch,

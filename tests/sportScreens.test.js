@@ -3,6 +3,7 @@
 // and the engine's guards for another sport's save leave a basketball save exactly as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { PREP } from '../src/prepPlan.js';
 import { sportById } from '../src/sports/index.js';
@@ -15,7 +16,7 @@ import {
   shownPages,
   hasLessons,
 } from '../src/sports/screens.js';
-import { practiceOf, awardsOf, CHART_WORDS } from '../src/sports/screens.js';
+import { practiceOf, awardsOf, CHART_WORDS, adoptNewcomers } from '../src/sports/screens.js';
 import * as S from '../src/sports/season.js';
 import * as F from '../src/sports/football/season.js';
 import { RULES } from '../src/sports/football/rules.js';
@@ -32,7 +33,7 @@ import { NAV } from '../src/ui/nav.js';
 import { LEADER_STATS } from '../src/ui/views/standings.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
-import { EVENTS } from '../src/events.js';
+import { EVENTS, resolveEvent } from '../src/events.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -406,5 +407,45 @@ test('the inbox: a sport player who wants minutes has played no game; nobody com
   assert.equal(
     bench.when(s),
     s.players.some(p => p.minutes === 0),
+  );
+});
+
+// The inbox's walk-on joins as the shared layer adds any player (engine.js addWalkOn: no sport position). Once the
+// coach has chosen, the sport gives him his position and attributes at once (its roster.adopt), so his profile and his
+// rating are the sport's from then on, not "No position yet" and basketball's OVR until the next kickoff.
+test('a walk-on signed from the inbox has the sport’s position and attributes at once', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid),
+      chart = JSON.stringify(s.depth),
+      starters = s.players.filter(p => p.starter).map(p => p.id);
+    s.tokens = 1000;
+    s.pendingEvent = { id: 'walkon', params: { name: 'Eli Navarro', cost: 120 } };
+    resolveEvent(s, 0);
+    const walkOn = s.players.find(p => p.name === 'Eli Navarro');
+    assert.ok(walkOn && !walkOn.pos, `${sport}: he joins as the shared layer adds him`);
+    adoptNewcomers(s);
+    assert.ok(sportById(sport).positions.includes(walkOn.pos), `${sport}: ${walkOn.pos}`);
+    assert.equal(walkOn.position, walkOn.pos);
+    assert.ok(Object.keys(walkOn.attrs).length > 0, `${sport}: his attributes`);
+    assert.equal(
+      JSON.stringify(s.depth),
+      chart,
+      `${sport}: the chart is left as it was (it is picked at kickoff)`,
+    );
+    assert.deepEqual(
+      s.players.filter(p => p.starter).map(p => p.id),
+      starters,
+    );
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))), `${sport}: still a valid save`);
+  }
+  const hoops2 = structuredClone(hoops.mid),
+    before = JSON.stringify(hoops2);
+  adoptNewcomers(hoops2);
+  assert.equal(JSON.stringify(hoops2), before, 'basketball’s players need nothing');
+  const postgame = fs.readFileSync(new URL('../src/ui/postgame.js', import.meta.url), 'utf8');
+  assert.match(
+    postgame,
+    /resolveEvent\(state, i\);\s*adoptNewcomers\(state\);[^\n]*\n\s*save\(\);/,
+    'the inbox adopts him as it closes',
   );
 });

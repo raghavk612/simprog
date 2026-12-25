@@ -258,6 +258,7 @@ export const screens = {
     stands: chartStands,
     setBest: setBestChart,
     rating: chartRating,
+    adopt: SPEC.adopt,
   },
   player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES },
   /* `lower`: the columns where less is better (interceptions thrown), never bold in Full stats for being the most */
