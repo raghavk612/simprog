@@ -2717,6 +2717,7 @@ export default {
     forfeit: 'Sconfitta a tavolino {{h}}–{{a}}',
     tied: 'Pareggiata {{h}}–{{a}}',
     drew: 'Pareggiata {{h}}–{{a}}',
+    leader: 'In testa · {{stat}}: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronzo',

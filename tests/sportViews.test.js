@@ -498,3 +498,23 @@ test('the ticker tells a draw or a tie as one, and a level game ends a run of wi
   // basketball's, as it was
   assert.match(headlines(hoops.mid).result, /^Won 62–34 at Bothell$/);
 });
+
+test('the ticker names another sport’s leader in its own stat, never basketball’s points per game', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const [save, stat] of [
+    [soccer.mid, 'Goals'],
+    [soccer.finished, 'Goals'],
+    [football.mid, 'Passing yards'],
+  ]) {
+    const all = tickerModel(save)
+      .items.map(x => x.text)
+      .join(' | ');
+    assert.doesNotMatch(all, /PPG|Top scorer/, all);
+    const lead = headlines(save).leader;
+    assert.match(lead ?? '', new RegExp(`^${stat} leader: [^,]+, [\\d,.]+$`), lead);
+    clean(lead);
+  }
+  const fresh = headlines(buildSportSaves(root, 'soccer').new);
+  assert.equal(fresh.leader, undefined, 'nobody leads before a game is played');
+  assert.match(headlines(hoops.mid).scorer, /^Top scorer: .+, 25\.0 PPG$/, 'basketball’s, as it was');
+});

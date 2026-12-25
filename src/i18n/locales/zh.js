@@ -2483,6 +2483,7 @@ export default {
     forfeit: '弃权负 {{h}}–{{a}}',
     tied: '平 {{h}}–{{a}}',
     drew: '平 {{h}}–{{a}}',
+    leader: '{{stat}}领先：{{name}}，{{value}}',
   },
   cardTier: {
     bronze: '青铜',

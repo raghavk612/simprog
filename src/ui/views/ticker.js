@@ -14,7 +14,7 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
-import { pointsTable } from '../../sports/screens.js';
+import { pointsTable, otherSport, nameKey } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -164,11 +164,28 @@ function injuryItems(s) {
     );
 }
 // "Top scorer: Mitchell Balser, 18.0 PPG": the Season page's leader, once someone has played (before that the page
-// shows estimates, which are not the save's own figures).
+// shows estimates, which are not the save's own figures). Another sport's is its own first leader (leaderItem).
 function scorerItem(s) {
   if (!rows(s.players).some(p => p?.games > 0)) return null;
+  const sport = otherSport(s);
+  if (sport) return leaderItem(s, sport);
   const top = E.leaders(s).ppg;
   return top ? item('scorer', t('ticker.scorer', { name: top.name, value: perGame(top.value) })) : null;
+}
+// "Goals leader: Paolo Aziz, 3": another sport's first leader on its Standings page (its stats.leaders: soccer's goals,
+// football's passing yards), a season total in its own stat and its own figure, never basketball's points per game.
+function leaderItem(s, sport) {
+  const top = sport.stats.leaders(s)[0],
+    player = top?.id == null ? null : rows(s.players).find(p => p?.id === top.id);
+  if (!player?.name) return null;
+  return item(
+    'leader',
+    t('ticker.leader', {
+      stat: t(nameKey(sport, 'leader', top.stat)),
+      name: player.name,
+      value: top.text ?? formatNumber(top.value),
+    }),
+  );
 }
 // "Last game: +162 tokens": the last game's budget line in the decision trail, which the recap reads too.
 function tokensItem(s) {
@@ -209,8 +226,8 @@ function mixed(game, fbla) {
 
 // The ticker's headlines read from the save: { mode: 'live' | 'season', items: [{ id, text }] }.
 // `text` is plain text (not markup, not escaped: the caller escapes it). `id` names the kind of headline: 'score' and
-// 'play' during a game; 'record', 'result', 'streak', 'table', 'next', 'injury', 'scorer', 'tokens', 'fbla-event',
-// 'fbla-topic' and 'fbla-independent' otherwise. Plays and injuries can come more than once.
+// 'play' during a game; 'record', 'result', 'streak', 'table', 'next', 'injury', 'scorer' (another sport's 'leader'),
+// 'tokens', 'fbla-event', 'fbla-topic' and 'fbla-independent' otherwise. Plays and injuries can come more than once.
 // `shown` is what only the screen knows while a possession is being drawn, so the ticker never says a basket before
 // the gym shows it: `home` and `away` (the score on the scoreboard), `possession` (the possession being drawn, whose
 // quarter and clock go with that score) and `held` (how many of the newest plays the feed is holding back). Without

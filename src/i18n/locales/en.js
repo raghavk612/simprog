@@ -2477,6 +2477,7 @@ export default {
     forfeit: 'Forfeit loss {{h}}–{{a}}',
     tied: 'Tied {{h}}–{{a}}',
     drew: 'Drew {{h}}–{{a}}',
+    leader: '{{stat}} leader: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronze',

@@ -2646,6 +2646,7 @@ export default {
     forfeit: 'मैच छोड़ने से हार {{h}}–{{a}}',
     tied: 'बराबरी {{h}}–{{a}}',
     drew: 'ड्रॉ {{h}}–{{a}}',
+    leader: '{{stat}} में सबसे आगे: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'कांस्य',

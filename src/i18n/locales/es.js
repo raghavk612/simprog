@@ -2698,6 +2698,7 @@ export default {
     forfeit: 'Derrota por incomparecencia {{h}}–{{a}}',
     tied: 'Empatado {{h}}–{{a}}',
     drew: 'Empatado {{h}}–{{a}}',
+    leader: 'Líder en {{stat}}: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronce',
