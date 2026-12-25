@@ -9,6 +9,12 @@
 dialog:has(.fbr) {
   width: min(900px, calc(100vw - 30px));
 }
+/* The dialog's tables run to its right edge, so its × stays at the top with the score and scrolls away with it (the
+   shared one is sticky and would sit on the right-hand column); Continue at the bottom and Escape close it too. */
+#modal:not(.sheet, .full):has(.fbr) > .close {
+  position: absolute;
+  margin: 0;
+}
 .fbr-score {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
