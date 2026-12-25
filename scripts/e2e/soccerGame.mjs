@@ -708,6 +708,52 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerGame: the focus on “Why that shot?” under the pitch stays on the page when the next event is told',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      // three times with the play-by-play open, then once with the stats (no "?" in the panel to go to)
+      for (const tab of ['feed', 'feed', 'feed', 'stats']) {
+        await page.click(`[data-sc="tab"][data-tab="${tab}"]`);
+        await page.keyboard.press('c');
+        await atRest(page);
+        const was = await page.evaluate(
+          () => document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+        );
+        if (!h.check(was !== null, `after C the line under the pitch has its "Why that shot?" (${tab})`))
+          return;
+        await page.focus('#scg-last [data-sc="why"]');
+        await page.keyboard.press('n');
+        await atRest(page);
+        const after = await page.evaluate(() => {
+          const a = document.activeElement;
+          return {
+            tag: a?.tagName,
+            id: a?.id || null,
+            sc: a?.dataset.sc ?? null,
+            n: a?.dataset.n ?? null,
+            part: a?.closest('#scg-last') ? 'last' : a?.closest('#scg-panel') ? 'panel' : null,
+            last: document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+          };
+        });
+        // the new line's own "Why that shot?", else that shot's "?" in the play-by-play, else the line itself
+        const kept =
+          after.sc === 'why' && after.part === 'last'
+            ? after.n === after.last && after.n !== was
+            : after.sc === 'why' && after.part === 'panel'
+              ? tab === 'feed' && after.n === was
+              : after.id === 'scg-last';
+        h.log(`${tab}: line ${was}'s "Why that shot?" → ${after.id || `${after.part} ${after.n}`}`);
+        h.check(
+          kept && after.tag !== 'BODY',
+          `N after focusing line ${was}'s "Why that shot?" keeps the focus by it (${tab}: ${JSON.stringify(after)})`,
+        );
+      }
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'soccerGame: on a phone nothing overflows and every control is a finger wide, before, during and after',
     viewport: PHONE,
     touch: true,

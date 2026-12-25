@@ -327,6 +327,8 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
     /A &lt;b&gt; shot.*data-sc="why" data-n="12"/,
   );
+  // the line can hold the focus its "Why that shot?" had when the next line has none, out of the Tab order
+  assert.match(lastHtml(c, null), /<div class="fbg-last scg-last" id="scg-last" tabindex="-1">/);
 });
 
 test('the panels: play-by-play with a Why on every shot, the chance’s parts, the stats, and the bench with its legs', () => {

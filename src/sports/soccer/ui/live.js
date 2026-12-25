@@ -211,23 +211,33 @@ export function createSoccerGame(host) {
           .map(a => `[data-${a}="${el.dataset[a]}"]`)
           .join('')}`
       : null;
+  // What had the focus, to find again after a repaint: a control by focusKey, or else a part or a panel by its id.
+  const heldKey = el => focusKey(el) ?? (el?.id ? `#${el.id}` : null);
   // Replaces one part of the page by its id, keeping the focus on the same control when it is still there (in that
-  // part: a control of the same kind elsewhere, as the last line's "?" is to the feed's, is not it). Returns whether
-  // the focus was in it and is now lost.
-  function repaint(id, markup) {
+  // part: a control of the same kind elsewhere, as the last line's "?" is to the feed's, is not it). When the focus
+  // was in the part and its control is gone, it goes to `instead(fresh, held)` (the new part, and the gone control's
+  // key), by default the part itself, rather than falling to the page.
+  function repaint(id, markup, instead = fresh => fresh) {
     const el = $(`#${id}`);
-    if (!el) return false;
-    const held = el.contains(doc.activeElement) ? focusKey(doc.activeElement) : null;
+    if (!el) return;
+    const had = el.contains(doc.activeElement),
+      held = had ? heldKey(doc.activeElement) : null;
     el.outerHTML = markup;
-    if (!held) return false;
-    const fresh = $(`#${id}`),
-      again = fresh?.matches(held) ? fresh : fresh?.querySelector(held);
-    again?.focus({ preventScroll: true });
-    return !again;
+    const fresh = had ? $(`#${id}`) : null;
+    if (!fresh) return;
+    const again = held && (fresh.matches(held) ? fresh : fresh.querySelector(held));
+    (again || instead(fresh, held))?.focus({ preventScroll: true });
   }
   const paintBug = () => repaint('scg-bug', bugPart());
   const paintMomentum = () => repaint('scg-momentum', momentumPart());
-  const paintLast = () => repaint('scg-last', lastPart());
+  // The line under the pitch moves on to the next event: a "Why that shot?" that had the focus hands it to the new
+  // line's, else to that shot's "?" in the play-by-play (when it is open), else to the line itself.
+  const paintLast = () =>
+    repaint(
+      'scg-last',
+      lastPart(),
+      (fresh, held) => fresh.querySelector('[data-sc="why"]') ?? (held && $(`#scg-panel ${held}`)) ?? fresh,
+    );
   const paintTransport = () => repaint('scg-transport', transportPart());
   const paintSideline = () => repaint('scg-sideline', sidelinePart());
   // The open panel's body is replaced inside it, and only when it changed: the panel keeps its scroll and the focus on
@@ -523,7 +533,7 @@ export function createSoccerGame(host) {
     live.whyN = n;
     if (tab !== 'squad') live.pick = null;
     // a "?" in the feed is gone once Why replaces the feed: the focus goes to the panel it opened, not to the page
-    if (repaint('scg-panels', panelsPart())) $('#scg-panel')?.focus({ preventScroll: true });
+    repaint('scg-panels', panelsPart(), fresh => fresh.querySelector('#scg-panel'));
   }
 
   /* ---- before and after ---- */
