@@ -60,6 +60,7 @@ import './ui/css/drills.css';
 import './a11y.css';
 import { watchLayoutMode } from './ui/layoutMode.js';
 import { watchTurnScroll } from './ui/turnScroll.js';
+import { watchContainerSizes } from './ui/containerSize.js';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
 import { t } from './i18n/index.js';
@@ -121,6 +122,7 @@ watchLayoutMode(); // before the first render: every stylesheet keys off data-mo
 watchTurnScroll(); // after it: a phone turned there and back returns to where its page was scrolled
 installGlyphFallback(); // before the first render: a token coin that fails to load shows its SVG instead
 installDrawings(); // before the first render: the drawings' loops and their still frame
+watchContainerSizes(); // before the first render: type sized by its card, panel or profile keeps it at Safari zoom
 applyArena();
 setInterval(fpHud, 150);
 // dev builds, or any build opened with ?perf (scripts/perf.mjs measures the built game): the gym for checking plays by

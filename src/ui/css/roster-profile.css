@@ -114,6 +114,9 @@
   background: var(--pc-face-3);
   clip-path: polygon(calc(100cqh * var(--slant)) 0, 100% 0, 100% 100%, 0 100%);
 }
+/* The giant number is sized by the hero's height, in px where ui/containerSize.js has measured it (--pf-hero-ch), else
+   100cqh, the same length: Safari at a page zoom other than 100% counts the zoom twice in type built from cq units. The
+   name's field (below) is sized from the stage's width the same way. */
 .pf-num {
   position: absolute;
   top: 50%;
@@ -121,8 +124,12 @@
   z-index: -1;
   color: color-mix(in srgb, var(--art-ink) 9%, transparent);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 104cqh, calc(720px * var(--ts, 1) * var(--ls, 1))) / 0.8
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--pf-hero-ch, 100cqh) / 100 * 104),
+      calc(720px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.8 var(--display);
   white-space: nowrap;
   transform: translate(-50%, -50%);
   -webkit-text-stroke: 2px color-mix(in srgb, var(--art-ink) 30%, transparent);
@@ -250,8 +257,12 @@
   background: none;
   color: var(--ink);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9.5cqi, calc(56px * var(--ts, 1) * var(--ls, 1))) / 1.05
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--pf-stage-cw, 100cqi) / 100 * 9.5),
+      calc(56px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.05 var(--display);
   text-overflow: ellipsis;
   text-transform: uppercase;
 }

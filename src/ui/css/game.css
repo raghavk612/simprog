@@ -127,6 +127,12 @@
   /* the slant on the plate's height (the content box and its 2px border on each side); only the layers inside can
      read the panel's size, so the panel itself never uses these two */
   --gp-s: calc((100cqh + 4px) * var(--slant));
+  /* The same for type: 1cqw, 1cqh and the slant in px, from the panel's size as ui/containerSize.js measures it
+     (--gp-cw, --gp-ch), the units themselves until the first measure. Safari at a page zoom other than 100% counts the
+     zoom twice in type built from cq units, never in px and never in any other property. */
+  --gp-qw: calc(var(--gp-cw, 100cqw) / 100);
+  --gp-qh: calc(var(--gp-ch, 100cqh) / 100);
+  --gp-st: calc((100 * var(--gp-qh) + 4px) * var(--slant));
   /* each side leans (1) or stands straight (0): a panel at the start or end of a strip stands straight against the
      strip's edge, so no page shows between them (shell-hubs.css); the slants between panels stay */
   --gp-kl: 1;
@@ -264,7 +270,12 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(calc((100cqw - 1.3 * var(--gp-s) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6)), 12cqh),
+      min(
+        calc(
+          (100 * var(--gp-qw) - 1.3 * var(--gp-st) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6)
+        ),
+        12 * var(--gp-qh)
+      ),
       calc(76px * var(--ts, 1) * var(--ls, 1))
     ) /
     0.88 var(--display);
@@ -290,8 +301,11 @@
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
       min(
-        9cqh,
-        calc((100cqw - 1.3 * var(--gp-s) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6) / 1.32)
+        9 * var(--gp-qh),
+        calc(
+          (100 * var(--gp-qw) - 1.3 * var(--gp-st) - 44px) / max(var(--gp-ww, 0) * var(--gp-face, 1), 3.6) /
+            1.32
+        )
       ),
       calc(16px * var(--ts, 1) * var(--ls, 1))
     ) /
@@ -312,7 +326,12 @@
   overflow: hidden;
   padding: 0.3em calc(var(--s) + 0.6em);
   color: var(--art-dark);
-  font: 800 clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 6cqh, calc(13px * var(--ts, 1) * var(--ls, 1))) /
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      6 * var(--gp-qh),
+      calc(13px * var(--ts, 1) * var(--ls, 1))
+    ) /
     1.1 var(--display);
   text-overflow: ellipsis;
   letter-spacing: 0.14em;
@@ -343,8 +362,12 @@
   background: var(--accent);
   color: var(--on-accent);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7cqh, calc(18px * var(--ts, 1) * var(--ls, 1))) / 1
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      7 * var(--gp-qh),
+      calc(18px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
   line-height: var(--h); /* the line fills the plate, so the words sit in its middle */
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -404,14 +427,14 @@
   .gp-line {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      13cqh,
+      13 * var(--gp-qh),
       calc(16px * var(--ts, 1) * var(--ls, 1))
     );
   }
   .gp-badge {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      9cqh,
+      9 * var(--gp-qh),
       calc(13px * var(--ts, 1) * var(--ls, 1))
     );
   }
@@ -425,7 +448,12 @@
   .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(30cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 4.6))),
+      min(
+        30 * var(--gp-qh),
+        calc(
+          (100 * var(--gp-qw) - 1.5 * var(--gp-st) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 4.6)
+        )
+      ),
       calc(50px * var(--ts, 1) * var(--ls, 1))
     );
     box-sizing: content-box;
@@ -447,14 +475,17 @@
   .gp-panel > .gp-way {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      12cqh,
+      12 * var(--gp-qh),
       calc(16px * var(--ts, 1) * var(--ls, 1))
     );
   }
   .gp-panel.gp-has-way .gp-title {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      min(24cqh, calc((100cqw - 1.5 * var(--gp-s) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 5))),
+      min(
+        24 * var(--gp-qh),
+        calc((100 * var(--gp-qw) - 1.5 * var(--gp-st) - 102px) / max(var(--gp-tw, 0) * var(--gp-face, 1), 5))
+      ),
       calc(42px * var(--ts, 1) * var(--ls, 1))
     );
   }

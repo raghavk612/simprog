@@ -13,11 +13,15 @@
    times --ts and --ls), so the words keep their room. A layout that narrows the card (a smaller --pc-w; keep the text
    size factor) shrinks its words with it: each size is capped at its share of the card (--pc-u is one pixel of the
    card at its 1× width), but never under the 12px floor, and the names and the archetype end in an ellipsis where the
-   room runs out. The card stays dark in light mode. Its own opacity never transitions: a card can be a flight's target,
-   which hides it with opacity until the copy lands. */
+   room runs out. Type takes that share from --pc-tu, the same length in px: the card's width as ui/containerSize.js
+   measures it (--pc-cw), 100cqw until the first measure. Safari at a page zoom other than 100% counts the zoom twice in
+   type built from cqw (at 85% the words came out 15% small), never in px and never in any other property, so the rest
+   of the card keeps --pc-u. Each card size sets the two together. The card stays dark in light mode. Its own opacity
+   never transitions: a card can be a flight's target, which hides it with opacity until the copy lands. */
 .pc {
   --pc-w: calc(196px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 196);
+  --pc-tu: calc(var(--pc-cw, 100cqw) / 196);
   --pc-rim: var(--frame-gold);
   --pc-k: calc(0.34 * var(--slant)); /* the lean: across per down */
   --pc-s: calc(100cqh * var(--pc-k));
@@ -38,10 +42,12 @@
 .pc-small {
   --pc-w: calc(143px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 143);
+  --pc-tu: calc(var(--pc-cw, 100cqw) / 143);
 }
 .pc-mini {
   --pc-w: calc(100px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 100);
+  --pc-tu: calc(var(--pc-cw, 100cqw) / 100);
   aspect-ratio: 25 / 27;
 }
 /* ---- The tiers: the frame's colour by the overall's band (playerCardHtml's pc-<tier>; Gold is the card's own) ----
@@ -144,8 +150,12 @@
   right: 0;
   color: color-mix(in srgb, var(--art-ink) 8%, transparent);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 62cqw, calc(122px * var(--ts, 1) * var(--ls, 1))) / 0.8
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--pc-cw, 100cqw) / 100 * 62),
+      calc(122px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.8 var(--display);
   text-align: center;
   -webkit-text-stroke: 0.4cqw color-mix(in srgb, var(--art-ink) 25%, transparent);
 }
@@ -187,7 +197,7 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(52 * var(--pc-u)),
+      calc(52 * var(--pc-tu)),
       calc(52px * var(--ts, 1) * var(--ls, 1))
     ) /
     0.85 var(--display);
@@ -199,7 +209,7 @@
   font: 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(13 * var(--pc-u)),
+      calc(13 * var(--pc-tu)),
       calc(13px * var(--ts, 1) * var(--ls, 1))
     ) /
     1.1 var(--display);
@@ -211,7 +221,7 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(16 * var(--pc-u)),
+      calc(16 * var(--pc-tu)),
       calc(16px * var(--ts, 1) * var(--ls, 1))
     ) /
     1 var(--display);
@@ -257,7 +267,7 @@
   font: 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(18 * var(--pc-u)),
+      calc(18 * var(--pc-tu)),
       calc(18px * var(--ts, 1) * var(--ls, 1))
     ) /
     1 var(--display);
@@ -394,7 +404,7 @@
   font: 600
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(14 * var(--pc-u)),
+      calc(14 * var(--pc-tu)),
       calc(14px * var(--ts, 1) * var(--ls, 1))
     ) /
     1.15 var(--body);
@@ -403,7 +413,7 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(26 * var(--pc-u)),
+      calc(26 * var(--pc-tu)),
       calc(26px * var(--ts, 1) * var(--ls, 1))
     ) /
     1 var(--display);
@@ -503,7 +513,7 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(20 * var(--pc-u)),
+      calc(20 * var(--pc-tu)),
       calc(20px * var(--ts, 1) * var(--ls, 1))
     ) /
     1 var(--display);
@@ -726,7 +736,7 @@
 .pc-small .pc-ovr b {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(38 * var(--pc-u)),
+    calc(38 * var(--pc-tu)),
     calc(38px * var(--ts, 1) * var(--ls, 1))
   );
 }
@@ -736,7 +746,7 @@
 .pc-small .pc-ovr i {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(13 * var(--pc-u)),
+    calc(13 * var(--pc-tu)),
     calc(13px * var(--ts, 1) * var(--ls, 1))
   );
 }
@@ -753,7 +763,7 @@
   );
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(14 * var(--pc-u)),
+    calc(14 * var(--pc-tu)),
     calc(14px * var(--ts, 1) * var(--ls, 1))
   );
 }
@@ -763,14 +773,14 @@
 .pc-small .pc-last {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(19 * var(--pc-u)),
+    calc(19 * var(--pc-tu)),
     calc(19px * var(--ts, 1) * var(--ls, 1))
   );
 }
 .pc-small .pc-stats b {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(15 * var(--pc-u)),
+    calc(15 * var(--pc-tu)),
     calc(15px * var(--ts, 1) * var(--ls, 1))
   );
 }
@@ -798,7 +808,7 @@
 .pc-mini .pc-ovr b {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(26 * var(--pc-u)),
+    calc(26 * var(--pc-tu)),
     calc(26px * var(--ts, 1) * var(--ls, 1))
   );
 }
@@ -828,7 +838,7 @@
 .pc-mini .pc-last {
   font-size: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    calc(14 * var(--pc-u)),
+    calc(14 * var(--pc-tu)),
     calc(14px * var(--ts, 1) * var(--ls, 1))
   );
 }

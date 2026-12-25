@@ -41,6 +41,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `renderKeep.js`        | what `render()` keeps from the DOM: open drawers, tables' side scroll              |
 | `layoutMode.js`        | the layout mode and the way up, on `<html>` as `data-mode` and `data-facing`       |
 | `turnScroll.js`        | a page's scroll per layout, put back when a phone is turned there and back         |
+| `containerSize.js`     | card, panel and profile sizes in px, so their type keeps its size at Safari zoom   |
 | `actions.js`           | what every `data-action` button and form field does                                |
 | `keyboard.js`          | shortcut keys                                                                      |
 | `hold.js`              | press-and-hold buttons (`data-hold`): the fill, its drain, the shake, the ask      |

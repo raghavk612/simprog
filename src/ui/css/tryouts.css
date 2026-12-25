@@ -233,7 +233,7 @@
   font: italic 800
     clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(19 * var(--pc-u)),
+      calc(19 * var(--pc-tu)),
       calc(19px * var(--ts, 1) * var(--ls, 1))
     ) /
     0.9 var(--display);

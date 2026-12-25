@@ -205,6 +205,7 @@
 .pog-pc .pc {
   --pc-w: calc(124px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 143);
+  --pc-tu: calc(var(--pc-cw, 100cqw) / 143);
 }
 /* The card in a dialog is still: a Legend's halo (card.css .pc-aura) plays on the pages only, so its layer is not
    drawn here at all. */
