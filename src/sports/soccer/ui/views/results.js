@@ -3,12 +3,12 @@
 // minute, the team comparison and the players' marks. It is drawn from a plain report (summary.js resultsReport:
 // JSON, small enough to keep in the save), so a finished match can be opened again without its match. No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, minuteText, otherSide, counted } from './words.js';
+import { ui, minuteText, counted } from './words.js';
 import { teamStatsHtml, ratingsHtml } from './panels.js';
 import { momentumHtml } from './momentum.js';
 import { kicksHtml } from './kicks.js';
 import { pitchMarks } from './pitch.js';
-import { RULES } from '../../rules.js';
+import { RULES, other } from '../../rules.js';
 
 export { resultsReport } from '../summary.js';
 
@@ -169,7 +169,7 @@ export function resultsHtml(base, report) {
         </div>
         ${goalsHtml(c, report, side)}
       </div>`,
-    them = otherSide(report.side);
+    them = other(report.side);
   return html`
     <div class="fbr scr ${tone}">
       <span class="eyebrow">${esc(c.up(verdict(c, report)))}</span>

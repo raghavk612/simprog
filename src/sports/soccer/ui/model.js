@@ -18,13 +18,11 @@ import { TACTICS } from '../tactics.js';
 import { FATIGUE, ratedNow } from '../players.js';
 import { onBench } from '../subs.js';
 import { isShot } from '../report.js';
+import { other, REGULATION_MIN, OVERTIME_MIN } from '../rules.js';
 
 const OVERTIME_FROM = RULES.periods + 1;
 const KICKS_PERIOD = RULES.periods + RULES.overtime.periods + 1;
-const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
-const OVERTIME_MIN = (RULES.overtime.periods * RULES.overtime.periodSec) / 60;
 const HALF_MIN = RULES.periodSec / 60;
-const other = side => (side === 'home' ? 'away' : 'home');
 const round = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
 
 /** A period's name as a key: the two halves, the two overtime periods, the kicks from the mark. */
