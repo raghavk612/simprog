@@ -310,9 +310,10 @@ export function createSoccerGame(host) {
   // used nowhere else on the page), and each is drawn in as it arrives. (document.fonts has an event for that,
   // `loadingdone`, which Safari's engine never sends.) One that never comes leaves the fallback font.
   function drawFonts(view) {
+    if (!doc.fonts) return;
     const css = getComputedStyle(doc.documentElement);
     for (const [weight, family] of PITCH_FONTS)
-      doc.fonts?.load(`${weight} 16px ${css.getPropertyValue(family)}`).then(
+      doc.fonts.load(`${weight} 16px ${css.getPropertyValue(family)}`).then(
         () => live?.view === view && view.relabel(),
         () => {},
       );
