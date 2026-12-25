@@ -15,7 +15,7 @@ import { FINAL_ROUND } from '../src/ui/views/climb.js';
 import { dataHtml } from '../src/ui/views/data.js';
 import { sportSettings } from '../src/settingsDialog.js';
 import { sportById } from '../src/sports/index.js';
-import { ACTIONS } from '../src/keys.js';
+import { ACTIONS, DEFAULT_KEYS, rebind } from '../src/keys.js';
 import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
 import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
@@ -255,5 +255,46 @@ test('Settings in a football season lists only the shortcuts football reads, and
     sportSettings(sportById('basketball')),
     { actions: ACTIONS, tips: true },
     'basketball’s as before',
+  );
+});
+
+test('Settings in a football season binds Timeout to Q: the basketball-only shortcut there moves, and is not named', () => {
+  // Arrange
+  const football = sportSettings(sportById('football')).actions,
+    basketball = sportSettings(sportById('basketball')).actions,
+    defaults = { ...DEFAULT_KEYS },
+    unique = keys => new Set(ACTIONS.map(a => keys[a])).size === ACTIONS.length,
+    dialog = fs.readFileSync(new URL('../src/settingsDialog.js', import.meta.url), 'utf8');
+  // Act
+  const q = rebind(DEFAULT_KEYS, 'timeout', 'KeyQ', football),
+    one = rebind(DEFAULT_KEYS, 'timeout', 'Digit1', football),
+    home = rebind({ ...DEFAULT_KEYS, skipQuarter: 'KeyZ' }, 'timeout', 'KeyZ', football);
+  // Assert
+  assert.deepEqual(
+    q,
+    { keys: { ...DEFAULT_KEYS, timeout: 'KeyQ', skipQuarter: 'KeyT' } },
+    'not refused: Skip quarter (basketball’s) takes the key Timeout left, as its own Q is Timeout’s now',
+  );
+  assert.deepEqual(
+    one,
+    { keys: { ...DEFAULT_KEYS, timeout: 'Digit1', camWide: 'KeyT' } },
+    'a camera key too',
+  );
+  assert.equal(home.keys.skipQuarter, 'KeyQ', 'a moved shortcut goes back to its default when that is free');
+  for (const { keys } of [q, one, home]) assert.ok(unique(keys), 'every action keeps a key of its own');
+  assert.deepEqual(DEFAULT_KEYS, defaults, 'the bindings given are not changed');
+  // what football lists is still refused by name, and a reserved key is still refused
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyW', football), { clash: 'playPause' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'Escape', football), { clash: 'reserved' });
+  // basketball as before: it lists every shortcut, so Q is refused as Skip quarter’s
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyQ', basketball), { clash: 'skipQuarter' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyQ'), { clash: 'skipQuarter' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyZ', basketball), {
+    keys: { ...DEFAULT_KEYS, timeout: 'KeyZ' },
+  });
+  assert.match(
+    dialog,
+    /rebind\(keys, action, e\.code, sportSettings\(\)\.actions\)/,
+    'the dialog binds with the sport’s own list',
   );
 });

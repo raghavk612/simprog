@@ -21,7 +21,7 @@ import {
   PLAYBACK_SPEEDS,
 } from './settings.js';
 import { SOUND_KEYS, preview } from './audio.js';
-import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
+import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, rebind } from './keys.js';
 import { announce } from './a11y.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 import { currentSport, sportById } from './sports/index.js';
@@ -361,7 +361,9 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
       render(`bind:${action}`);
       return;
     }
-    const clash = findConflict(keys, action, e.code);
+    // a key held by a shortcut this sport's Settings do not list is taken from it (keys.js rebind), not refused by a
+    // name the coach cannot find here
+    const { keys: next, clash } = rebind(keys, action, e.code, sportSettings().actions);
     if (clash === 'reserved') notify(t('settings.controls.reserved', { key: keyLabel(e.code) }));
     else if (clash)
       notify(
@@ -371,7 +373,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
         }),
       );
     else {
-      keys = { ...keys, [action]: e.code };
+      keys = next;
       saveKeys(keys);
       onKeysChange(keys);
       announce(
