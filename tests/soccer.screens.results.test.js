@@ -77,8 +77,19 @@ test('a match abandoned with a side under seven says so among its moments, howev
       text: { key: 'soccer.pbp.period.abandoned.1', params: { team: 'LW', home: 0, away: 1 } },
       score: { home: 0, away: 1 },
     };
-  r.keyMoments = [...r.keyMoments, ...r.keyMoments, last].slice(-12);
-  assert.ok(text(dialog(r, entry, s)).includes(t(last.text.key, last.text.params)));
+  // the sending-off that ended it comes after enough early chances to fill the list
+  const chance = r.keyMoments.find(e => e.kind !== 'goal'),
+    red = {
+      ...last,
+      n: 998,
+      kind: 'card',
+      text: { key: 'soccer.pbp.card.red.1', params: { name: 'Ada Stone', team: 'LW' } },
+      score: { home: 0, away: 0 },
+    };
+  assert.notEqual(t(red.text.key, red.text.params), red.text.key, 'a line of the game');
+  r.keyMoments = [...Array.from({ length: 10 }, (_, i) => ({ ...chance, n: i, minute: i + 1 })), red, last];
+  const said = text(dialog(r, entry, s));
+  for (const e of [red, last]) assert.ok(said.includes(t(e.text.key, e.text.params)), e.kind);
 });
 
 test('a past match lists every goal, each moment with its minute, and never more than fits but for goals', () => {

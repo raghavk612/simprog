@@ -381,7 +381,8 @@ function subEvent(m, sub) {
 /* NFHS 3-1-1: a match does not go on with a side that cannot field seven: eleven less the players sent off, or all
    who are left if they are fewer. It loses the match there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it
    stands when the other team already leads. The whistle is the match's last event. (A cautioned player is off only
-   until his team's next stoppage, so a side of seven with nobody to send on plays that minute with six.) */
+   until his team's next stoppage, so a side of seven with nobody to send on plays that minute with six. A red card
+   once time is up and nothing is left to play changes no result: `step` blows for full time.) */
 const fields = (m, side) =>
   Math.min(RULES.onField - m.reds[side], m.teams[side].players.length - m.lineup[side].off.length);
 const shortSide = m => SIDES.find(side => fields(m, side) < RULES.minPlayers) ?? null;
@@ -400,9 +401,10 @@ function abandon(m, side) {
   );
 }
 
+/* Whether the whistle that ends this period ends the match: the second half's or overtime's, unless a playoff is level. */
+const lastWhistle = m => m.clock.period >= RULES.periods && !(m.playoff && m.score.home === m.score.away);
 function endPeriod(m) {
   const { period } = m.clock,
-    level = m.score.home === m.score.away,
     whistle = kind =>
       push(m, null, 'period', `period.${kind}`, { home: m.score.home, away: m.score.away }, { period: kind }),
     restart = () => {
@@ -420,7 +422,7 @@ function endPeriod(m) {
       for (const p of m.teams[side].players) p.energy = Math.min(100, p.energy + FATIGUE.halftime);
     return e;
   }
-  if (!level || !m.playoff) {
+  if (lastWhistle(m)) {
     m.over = true;
     m.phase = 'over';
     return whistle('full');
@@ -557,10 +559,11 @@ export function step(m) {
     m.forced = null;
     return subEvent(m, sub); // the cautioned player's replacement, straight after his card
   }
-  const short = shortSide(m);
-  if (short) return abandon(m, short);
   // time is up: only a penalty already given is still taken (NFHS 7-1-3 extends a period for one)
-  if (m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty')) return endPeriod(m);
+  const timeUp = m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty'),
+    short = timeUp && lastWhistle(m) ? null : shortSide(m);
+  if (short) return abandon(m, short);
+  if (timeUp) return endPeriod(m);
   // the ball is dead before every kick-off too: changes between periods are made in the break (NFHS 3-3)
   if (m.dead) {
     const sub = nextSub(m);

@@ -233,6 +233,10 @@ test('soccer: xG for and against, the clean sheet, the red card, the late winner
   // a forfeit goes down as 1–0 whatever was scored before it: a keeper who was beaten has no clean sheet
   const beaten = { n: 9, minute: 20, side: 'away', kind: 'goal', text: { key: 'x', params: {} } };
   assert.equal(P.context(soccer({ home: 1, away: 0, keyMoments: [beaten] })).cleanSheet, false);
+  // nor was it a one-goal match to the end: the referee ended it, at any score
+  const whistle = { n: 10, minute: 8, side: 'away', kind: 'period', text: { key: 'x', params: {} } };
+  assert.equal(P.context(soccer({ home: 1, away: 0 })).close, true);
+  assert.equal(P.context(soccer({ home: 1, away: 0, keyMoments: [whistle] })).close, false);
   assert.deepEqual(clean.keeper, { id: 1, name: 'Ada Stone' });
   assert.deepEqual(clean.red, { id: 2, name: 'Bo Reyes' });
 

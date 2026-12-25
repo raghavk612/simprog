@@ -54,7 +54,8 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   and `shootout` is `{ home, away }`.
 - **Fewer than seven** (NFHS 3-1-1): a side that can no longer field seven (red cards) loses the match there as a
   forfeit. The last event is a `period` whistle with `period: 'abandoned'` and that side as its `side`; the score
-  becomes 1–0 to the other team (`RULES.forfeitGoals`) unless it already led, and `result(m).abandoned` names the side.
+  becomes 1–0 to the other team (`RULES.forfeitGoals`) unless it already led, and `result(m).abandoned` names the side. A red
+  card once time is up, with no period or penalty still to come, changes nothing: the final score stands.
   Goals scored before it stay in the events, the shots and the players' lines (`conceded(m, side)` counts them). A
   cautioned player is off only until his team's next stoppage, so a side of seven with nobody to send on plays that
   minute with six.

@@ -72,7 +72,8 @@ function facts(s, r, last) {
     moments = last?.final?.keyMoments ?? r.keyMoments ?? [],
     keeper = keeperOf(s, lines) ?? playerOf(s, s.players.find(p => p.pos === 'GK' && p.starter)?.id);
   return {
-    close: !r.tied && !r.shootout && Math.abs(margin) === 1,
+    // (a match the referee ended early was close to no end: its one whistle among the moments says so)
+    close: !r.tied && !r.shootout && Math.abs(margin) === 1 && !moments.some(e => e.kind === 'period'),
     rout: won && margin >= ROUT,
     routed: !won && !r.tied && -margin >= ROUT,
     scorer: topOf(s, lines, 'goals'),

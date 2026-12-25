@@ -1540,6 +1540,30 @@ test('a side of seven: a caution leaves it six until the next stoppage, a red ca
   }
 });
 
+test('a red card on the last foul leaves a finished match its score; one with play still to come is a forfeit', () => {
+  const lastFoul = ({ period = 2, playoff = false, home = 2, away = 1, next = null }) => {
+    const t = teams(3),
+      m = S.createMatch({ home: squadOf(t.home, 7), away: t.away, seed: 3, playoff });
+    S.simTo(m, x => x.clock.sec > 300 && !m.booking && !m.forced);
+    Object.assign(m.clock, { period, sec: RULES.periodSec });
+    Object.assign(m, {
+      score: { home, away },
+      next,
+      booking: { side: 'home', index: onPitch(m, 'home')[4], red: true },
+    });
+    S.step(m);
+    const end = S.step(m);
+    return [end.period, m.score.home, m.score.away];
+  };
+  assert.deepEqual(lastFoul({}), ['full', 2, 1], 'time was up: the win stands');
+  assert.deepEqual(lastFoul({ home: 1 }), ['full', 1, 1], 'and so does a draw');
+  assert.deepEqual(lastFoul({ playoff: true }), ['full', 2, 1]);
+  assert.deepEqual(lastFoul({ playoff: true, home: 1 }), ['abandoned', 0, 1], 'overtime needs seven');
+  assert.deepEqual(lastFoul({ period: 1 }), ['abandoned', 0, 1], 'and so does the second half');
+  const penalty = { kind: 'penalty', side: 'away' };
+  assert.deepEqual(lastFoul({ next: penalty }), ['abandoned', 0, 1], 'and the penalty still to be taken');
+});
+
 test('a forfeit wipes the score, not the goal: a keeper who was beaten before it has no clean sheet', () => {
   for (const beaten of [false, true]) {
     const t = teams(3),

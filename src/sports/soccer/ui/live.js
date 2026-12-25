@@ -259,7 +259,11 @@ export function createSoccerGame(host) {
   }
   const paintBug = () => repaint('scg-bug', bugPart());
   const paintMomentum = () => repaint('scg-momentum', momentumPart());
-  const paintLast = () => repaint('scg-last', lastPart());
+  // The last line's "?" goes with its event: the focus on it moves to the new line's or, where that has none, to Next.
+  function paintLast() {
+    if (repaint('scg-last', lastPart()))
+      ($('#scg-last [data-sc="why"]') ?? $('[data-sc="next"]'))?.focus({ preventScroll: true });
+  }
   const paintTransport = () => repaint('scg-transport', transportPart());
   const paintSideline = () => repaint('scg-sideline', sidelinePart());
   // The open panel's body is replaced inside it, and only when it changed: the panel keeps its scroll and the focus on

@@ -683,7 +683,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel, not to the page or the last line',
+    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel; the last line’s own keeps it by the match',
     viewport: LAPTOP,
     run: async (page, h) => {
       const errors = await openPreview(page, STRONG);
@@ -715,6 +715,23 @@ export const scenarios = [
           `Enter on line ${n}'s "?" opens Why and focuses its panel (${JSON.stringify(after)})`,
         );
       }
+      // the last line's own "?" goes with its event: the focus stays by the match, with the new line's or on Next
+      await page.click('[data-sc="tab"][data-tab="feed"]');
+      for (let i = 0; i < 40 && !(await page.$('#scg-last [data-sc="why"]')); i++) {
+        await page.keyboard.press('n');
+        await atRest(page);
+      }
+      await page.focus('#scg-last [data-sc="why"]');
+      await page.keyboard.press('n');
+      await atRest(page);
+      const kept = await page.evaluate(() => {
+        const el = document.activeElement;
+        return { sc: el?.dataset.sc ?? el?.tagName, last: !!el?.closest('#scg-last') };
+      });
+      h.check(
+        kept.sc === 'next' || (kept.sc === 'why' && kept.last),
+        `the last line's "?" is redrawn and the focus is not lost (${JSON.stringify(kept)})`,
+      );
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },

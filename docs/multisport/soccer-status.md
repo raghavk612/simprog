@@ -93,7 +93,8 @@ still loads and plays on.
 2. **Native speakers.** Spanish mixes Spain and Latin America; the Hindi word for overtime and several short labels, two
    Japanese setting names need one.
 3. **A yellow card with exactly seven players.** The cautioned player must go off, and nobody can come on for him. Here
-   the side plays on with six until its next stoppage, when he may come back; only red cards end the match. The rule
+   the side plays on with six until its next stoppage, when he may come back; only red cards end the match, and one shown on the last foul leaves the
+   final score as it is. The rule
    documents that could be read say he may return and the team may play short, not what happens at seven.
 
 ## Left, with the place to fix it

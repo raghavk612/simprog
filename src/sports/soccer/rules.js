@@ -24,8 +24,9 @@ export const RULES = {
   /* NFHS 3-1-1: a team may start and go on with fewer than eleven, but not fewer than seven (with fewer the match
      is forfeited: confirmed in the NFHS comparison guide). */
   minPlayers: 7,
-  /* A team that can no longer field seven (red cards) loses the match there as a forfeit, recorded 1–0, or as the score stands when the other team already leads (NFHS; from memory of the rule book, not
-     read in the current edition: check before relying on the number). The season's forfeitScore is the same. */
+  /* A team that can no longer field seven (red cards) loses the match there as a forfeit, recorded 1–0, or as the
+     score stands when the other team already leads (NFHS; from memory of the rule book, not read in the current
+     edition: check before relying on the number). The season's forfeitScore is the same. */
   forfeitGoals: 1,
   rosterMin: 14,
   rosterMax: 24,
