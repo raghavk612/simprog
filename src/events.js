@@ -25,6 +25,9 @@ const open = s => s.players.length < rosterMax(s);
 const freeNames = s => WALKON_NAMES.filter(n => !s.players.some(p => p.name === n));
 const name = (s, id) => s.players.find(p => p.id === id)?.name ?? '';
 
+// A player who has not played yet: basketball's by his minutes; another sport's (a save with its `sport`) keeps no
+// minutes there, so by the games he got on in.
+const unplayed = (s, p) => (s.sport && s.sport !== 'basketball' ? p.games === 0 : p.minutes === 0);
 /* Every event: when it can happen, what it needs to know (params, picked from the roster by hash), and its options. An option's effects say exactly what will change:
    team/player: per-player deltas (morale, energy, skill, gpa, injury); tokens, fans, chemistry; mods: next-game modifiers; roster: a new fictional player. */
 export const EVENTS = [
@@ -77,9 +80,9 @@ export const EVENTS = [
     id: 'bench',
     weight: 3,
     icon: 'staff',
-    when: s => s.players.some(p => p.minutes === 0 && p.morale < 70),
+    when: s => s.players.some(p => unplayed(s, p) && p.morale < 70),
     params: (s, h) => {
-      const c = s.players.filter(p => p.minutes === 0 && p.morale < 70);
+      const c = s.players.filter(p => unplayed(s, p) && p.morale < 70);
       const p = byHash(c, h);
       return { pid: p.id, name: p.name };
     },

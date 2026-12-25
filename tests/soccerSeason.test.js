@@ -341,6 +341,40 @@ test('a shootout lost in a real Postseason match the run outlives is asked about
   assert.ok(asked, 'a shootout lost and asked about within 60 seasons');
 });
 
+// Soccer keeps no basketball minutes (p.minutes stays 0): "a player wants minutes" is about one who has not played a
+// match, never one who has.
+test('the inbox’s “wants minutes” names only a player who has not played a match', () => {
+  const bench = V.EVENTS.find(e => e.id === 'bench'),
+    s = season('standard', 9);
+  K.match.start(s);
+  SC.simToEnd(s.match.m);
+  K.match.finish(s);
+  for (const p of s.players) p.morale = 50;
+  const played = s.players.filter(p => p.games > 0),
+    unplayed = s.players.filter(p => p.games === 0);
+  assert.ok(
+    played.length >= 11 && unplayed.length > 0,
+    `${played.length} played, ${unplayed.length} did not`,
+  );
+  assert.ok(
+    s.players.every(p => p.minutes === 0),
+    'no basketball minutes in a soccer save',
+  );
+  for (let h = 0; h < 200; h++) {
+    const { pid } = bench.params(s, h);
+    assert.ok(
+      unplayed.some(p => p.id === pid),
+      `hash ${h}: ${pid} has played`,
+    );
+  }
+  for (const p of unplayed) p.morale = 90;
+  assert.equal(bench.when(s), false, 'nobody who has not played is unhappy');
+  // basketball's reads its minutes, as before
+  const hoops = E.createGame(kangs, 'Bench test', 'standard', 9);
+  hoops.players.forEach((p, i) => Object.assign(p, { minutes: i ? 30 : 0, games: 1, morale: 50 }));
+  assert.equal(bench.params(hoops, 0).pid, hoops.players[0].id);
+});
+
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {
   const kept = [],
     let_in = [];
