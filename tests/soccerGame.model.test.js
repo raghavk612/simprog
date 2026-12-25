@@ -65,9 +65,11 @@ const shootout = () => played(shootoutSeed(), { playoff: true });
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
 test('the bug stays with the event being drawn: its minute, and the score and the chances from before it', () => {
-  const m = match(3),
-    side = 'home';
-  SC.simTo(m, (_, e) => e.kind === 'goal');
+  const side = 'home';
+  let m,
+    seed = 3;
+  do SC.simTo((m = match(seed++)), (_, e) => e.kind === 'goal');
+  while (m.over); // a match without a goal
   const goal = m.events.at(-1),
     before = { ...goal.score, [goal.side]: goal.score[goal.side] - 1 },
     odds = { before: { win: 0.4, draw: 0.3, loss: 0.3 }, now: oddsOf(m, side) },

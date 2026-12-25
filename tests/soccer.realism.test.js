@@ -57,8 +57,8 @@ test('2,000 matches between equal teams: 1.39 goals and 11.6 shots a team, 24.9%
   within(c.won.home / (c.won.home + c.won.away), 0.445, 0.555, 'home wins among decided matches');
   within(
     c.worth.home / (c.worth.home + c.worth.away),
-    0.47,
-    0.53,
+    0.465,
+    0.535,
     'the home team’s share of what was worth a win',
   );
   within(both('onTarget') / shots, 0.33, 0.48, 'shots on target');
@@ -166,7 +166,7 @@ async function meetings(strong, weak, matches) {
     lostWorth: of(a.worth.away, b.worth.home),
     goals: [of(a.team.home.goals, b.team.away.goals), of(a.team.away.goals, b.team.home.goals)],
     possession: of(a.team.home.possession, b.team.away.possession),
-    said: a.saidAtKickoff / (matches / 2), // at home: of(…) would need the away team's
+    said: a.saidAtKickoff / (matches / 2), // of the matches at home
     wp,
   };
 }

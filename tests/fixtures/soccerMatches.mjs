@@ -5,7 +5,7 @@
 // the fault by about four standard errors each way. What no affordable number of matches can tell apart (is a tactic
 // worth 0.05 goals a match too much?) only the long run checks, with the full samples and the narrow margins:
 //
-//   KANGS_LONG=1 node --test tests/soccer*.test.js     (about four minutes on two cores)
+//   KANGS_LONG=1 node --test tests/soccer*.test.js     (about three minutes on two cores)
 //
 // Run it after any change to the match engine's numbers: tactics.js, sectors.js, attack.js, shot.js, players.js.
 import * as S from '../../src/sports/soccer/engine.js';

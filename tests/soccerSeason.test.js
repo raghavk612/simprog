@@ -447,8 +447,8 @@ function leagueChances(difficulty, before) {
     while (!s.finished && s.week < cut) {
       before(s);
       K.match.start(s);
-      const { m, kangs } = s.match,
-        chance = SC.outcome(m)[kangs],
+      // (a squad with fewer than seven fit to dress forfeits: no chance)
+      const chance = s.match ? SC.outcome(s.match.m)[s.match.kangs] : 0,
         next = Array(wins.length + 1).fill(0);
       wins.forEach((p, n) => {
         next[n] += p * (1 - chance);
@@ -456,7 +456,8 @@ function leagueChances(difficulty, before) {
       });
       wins = next;
       sum.win += chance / cut / seasons;
-      SC.simToEnd(m);
+      if (!s.match) continue;
+      SC.simToEnd(s.match.m);
       K.match.finish(s);
     }
     sum.playoffs += wins.slice(need).reduce((a, b) => a + b, 0) / seasons;

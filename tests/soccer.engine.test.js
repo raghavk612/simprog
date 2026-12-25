@@ -1330,12 +1330,13 @@ test('the keeper sent off: the staff send the reserve keeper on for an outfield 
     // a bench with a keeper on it: he comes on, the team is ten, and the keeper sent off is not replaced in number
     const m = stoppedAt(seed, 20),
       keeper = m.lineup.home.slots[0],
+      men = onPitch(m, 'home').length,
       card = sendOff(m, 'home', keeper),
       P = m.teams.home.players,
       now = P[m.lineup.home.slots[0]],
       where = `seed ${seed}`;
     assert.equal(now.pos, 'GK', `${where}: ${now.pos} ${now.name} stands in goal with a keeper on the bench`);
-    assert.equal(onPitch(m, 'home').length, 10, where);
+    assert.equal(onPitch(m, 'home').length, men - 1, where);
     const change = m.events.find(e => e.n > card.n && e.kind === 'sub' && e.side === 'home');
     assert.deepEqual(change.players[0], now.id, `${where}: the change after the card brings the keeper on`);
     assert.notEqual(P.find(p => p.id === change.players[1]).pos, 'GK', where);
@@ -1347,13 +1348,14 @@ test('the keeper sent off: the staff send the reserve keeper on for an outfield 
     squads.home.players = squads.home.players.filter(p => !spare.includes(p));
     const m2 = S.createMatch({ ...squads, seed });
     S.simTo(m2, (x, e) => e.minute >= 20 && !x.dead && !x.booking && !x.forced);
+    const men2 = onPitch(m2, 'home').length;
     sendOff(m2, 'home', m2.lineup.home.slots[0]);
     const P2 = m2.teams.home.players,
       on = onPitch(m2, 'home').map(i => P2[i]),
       standIn = P2[m2.lineup.home.slots[0]],
       best = Math.max(...on.map(gkRating));
     assert.notEqual(m2.lineup.home.slots[0], null, where);
-    assert.equal(on.length, 10, where);
+    assert.equal(on.length, men2 - 1, where);
     assert.ok(
       gkRating(standIn) > best - 1e-9,
       `${where}: ${standIn.name} (${gkRating(standIn).toFixed(1)}) stands in, not the best hands (${best.toFixed(1)})`,
