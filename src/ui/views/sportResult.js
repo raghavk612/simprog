@@ -7,6 +7,7 @@ import { nameKey, tableKey } from '../../sports/screens.js';
 import { esc, html } from '../html.js';
 import { keysHtml } from './keys.js';
 import { playerCardHtml } from './playerCard.js';
+import { shootoutText } from './gameTile.js';
 
 const MOMENTS = 8; // the key moments listed, from the first
 const count = n => (Number.isFinite(n) ? { v: n, text: formatNumber(n), sub: '' } : null);
@@ -70,7 +71,7 @@ export function sportResultHtml(r, entry, ctx) {
   return html`
     <span class="eyebrow">${tu('result.kicker', { outcome })}</span>
     <h1>${formatNumber(r.home)}–${formatNumber(r.away)}</h1>
-    <h2>${t('game.vs', { opp: esc(r.opponent) })}</h2>
+    <h2>${t('game.vs', { opp: esc(r.opponent) })}${r.shootout ? ` · ${esc(shootoutText(r.shootout))}` : ''}</h2>
     <p>${esc(ctx.reason)}</p>
     ${boardHtml(r, entry, ctx)}
     ${momentsHtml(r)}

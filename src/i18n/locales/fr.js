@@ -1000,6 +1000,8 @@ export default {
     forfeitWhy:
       'Seuls {{n}} joueurs sur {{of}} pouvaient jouer. Il en faut {{need}} pour commencer : le match revient à {{opp}}.',
     forfeitFree: 'Personne n’a joué : ni feuille de match ni recette, et l’équipe s’est reposée.',
+    shootout: '{{score}} aux tirs au but',
+    pkShort: 'TAB {{score}}',
   },
   notify: {
     storage:

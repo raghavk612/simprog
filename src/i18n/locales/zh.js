@@ -933,6 +933,8 @@ export default {
     forfeit: '弃权',
     forfeitWhy: '{{of}} 名球员中只有 {{n}} 人可以上场。开赛需要 {{need}} 人，因此本场判给 {{opp}}。',
     forfeitFree: '无人上场：没有技术统计，也没有门票收入，球队得到了休息。',
+    shootout: '点球大战 {{score}}',
+    pkShort: '点球 {{score}}',
   },
   notify: {
     storage: '浏览器存储不可用。请导出你的赛季以保留进度。',

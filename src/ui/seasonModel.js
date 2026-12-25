@@ -69,6 +69,8 @@ export function gameTiles(s) {
       // a level game (only another sport's result is ever `tied`) is no loss: its letter and word, as locale keys
       // (the tile's state stays 'lost' for its shape; views/gameTile.js writes the draw)
       ...(r?.tied && { level: levelWords(sport) }),
+      // a level playoff match decided by kicks from the mark: the kicks, said beside the score (views/gameTile.js)
+      ...(r?.shootout && { shootout: r.shootout }),
     };
   });
   return { runAt: cut, tiles };
@@ -182,6 +184,7 @@ export function trailRows(s) {
       forfeit: tile.forfeit,
       ...(tile.replay === false && { replay: false }),
       ...(r && tile.level && { level: tile.level }),
+      ...(r && tile.shootout && { shootout: tile.shootout }),
       result: r ?? null,
       // a session another sport names in its own words carries that name's key (src/sports/screens.js sessionWords)
       sessions: countSessions(sessions).map(x => {
@@ -263,6 +266,7 @@ export function railModel(s, v) {
           ...(otherSport(s) && { replay: false }),
           // a level game (only another sport's result is ever `tied`): its letter and word, as a tile's
           ...(r.tied && { level: levelWords(otherSport(s)) }),
+          ...(r.shootout && { shootout: r.shootout }), // decided by kicks from the mark (views/gameTile.js)
         }
       : null;
   let top = null;

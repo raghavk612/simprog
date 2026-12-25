@@ -993,6 +993,8 @@ export default {
     forfeitWhy:
       'Solo {{n}} de {{of}} jugadores podían jugar. Un equipo necesita {{need}} para empezar, así que el partido fue para {{opp}}.',
     forfeitFree: 'Nadie jugó: no hay estadísticas ni taquilla, y el equipo descansó.',
+    shootout: '{{score}} en penales',
+    pkShort: 'Pen. {{score}}',
   },
   notify: {
     storage:

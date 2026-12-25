@@ -982,6 +982,8 @@ export default {
     forfeitWhy:
       'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
     forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
+    shootout: '{{score}} on penalty kicks',
+    pkShort: 'PKs {{score}}',
   },
   notify: {
     storage: 'Browser storage is unavailable. Export your season to keep progress.',

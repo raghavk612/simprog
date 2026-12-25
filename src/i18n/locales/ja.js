@@ -974,6 +974,8 @@ export default {
     forfeitWhy:
       '{{of}}人のうち出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要なため、{{opp}}の勝ちになりました。',
     forfeitFree: '誰も出場していません。ボックススコアも入場収入もなく、チームは休養しました。',
+    shootout: 'PK戦 {{score}}',
+    pkShort: 'PK {{score}}',
   },
   notify: {
     storage: 'ブラウザのストレージを利用できません。進行状況を残すにはシーズンをエクスポートしてください。',

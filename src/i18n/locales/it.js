@@ -998,6 +998,8 @@ export default {
     forfeitWhy:
       'Solo {{n}} giocatori su {{of}} potevano giocare. Ne servono {{need}} per iniziare: la partita va a {{opp}}.',
     forfeitFree: 'Nessuno ha giocato: niente tabellino né incasso, e la squadra ha riposato.',
+    shootout: '{{score}} ai rigori',
+    pkShort: 'Rig. {{score}}',
   },
   notify: {
     storage: 'L’archiviazione del browser non è disponibile. Esporta la stagione per conservare i progressi.',

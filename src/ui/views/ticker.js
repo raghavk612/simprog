@@ -14,6 +14,7 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
+import { shootoutText } from './gameTile.js';
 import { pointsTable, otherSport, nameKey } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
@@ -97,7 +98,7 @@ function resultItem(s) {
     level = () => t(pointsTable(s) ? 'ticker.drew' : 'ticker.tied', figures);
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}${r.shootout ? ` · ${shootoutText(r.shootout)}` : ''}`,
   );
 }
 // A result's outcome: another sport's level game is neither a win nor a loss (basketball has none).
