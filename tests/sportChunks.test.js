@@ -15,9 +15,10 @@ import {
   currentSport,
   readSave,
   rememberSport,
+  forgetSport,
   setCurrentSport,
 } from '../src/sports/index.js';
-import { SPORT_CHUNKS, loadSport, preloadSport, bootSport } from '../src/sports/load.js';
+import { SPORT_CHUNKS, loadSport, loadPick, preloadSport, bootSport } from '../src/sports/load.js';
 import { loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
 import { parseAst } from 'rollup/parseAst';
@@ -314,6 +315,86 @@ test('a chunk that loads but does not register its sport is an error, not a sile
   assert.equal(sportLoaded('soccer'), true);
 });
 
+// A pick's downloads (ui/sport.js pickSport): only a failed download of the sport's code needs a fresh page (the
+// browser may never fetch it again), so only that offers the reload into the sport. A data file that failed is fetched
+// again by the next press, and a reload into the sport would only fail at the start (scripts/e2e/sportLoad.mjs).
+test('a pick tells a failed download of the sport’s code from a failed data file', async () => {
+  const { register } = await import('../src/sports/index.js');
+  const before = sportById('soccer'),
+    loaded = { validSave: before.validSave, createGame: before.createGame },
+    data = { teams: [] },
+    served = () => Promise.resolve(data),
+    refused = () => Promise.reject(Error('Data unavailable')),
+    offline = { soccer: () => Promise.reject(Error('offline')) },
+    online = { soccer: () => Promise.resolve().then(() => register('soccer', loaded)) };
+  register('soccer', { validSave: undefined, createGame: undefined }); // its code not in yet, for this check alone
+  try {
+    assert.deepEqual(await loadPick('soccer', served, offline), { failed: 'code' });
+    assert.deepEqual(
+      await loadPick('soccer', refused, offline),
+      { failed: 'code' },
+      'both: the code decides',
+    );
+    let fail;
+    const pick = loadPick('soccer', refused, { soccer: () => new Promise((_, no) => (fail = no)) });
+    await new Promise(done => setImmediate(done));
+    fail(Error('offline'));
+    assert.deepEqual(
+      await pick,
+      { failed: 'code' },
+      'a file refused at once waits to know whether the code came',
+    );
+    assert.equal(sportLoaded('soccer'), false);
+    assert.deepEqual(
+      await loadPick('soccer', refused, online),
+      { failed: 'data' },
+      'the code came, the file did not',
+    );
+    assert.equal(sportLoaded('soccer'), true, 'the code that came stays in');
+    const thrown = () => {
+      throw Error('no file for it');
+    };
+    assert.deepEqual(
+      await loadPick('soccer', thrown, online),
+      { failed: 'data' },
+      'a fetch that throws: the same',
+    );
+    assert.deepEqual(
+      await loadPick('soccer', served, online),
+      { data },
+      'the next press fetches the file again',
+    );
+  } finally {
+    register('soccer', loaded);
+  }
+});
+
+// A start into a sport that cannot load (its data file missing or broken after a deploy, its code refused or throwing
+// as it runs) shows the error screen, whose only button reloads the page. Basketball is remembered first, so that
+// reload starts basketball rather than failing the same way every time (main.js boot).
+test('a start that fails forgets a sport other than basketball, so the next page starts basketball', async () => {
+  const st = memory({ [SPORT_KEY]: 'football' }),
+    refused = () => Promise.reject(Error('Data unavailable'));
+  await assert.rejects(bootSport(refused, st, {}), /Data unavailable/);
+  forgetSport(st);
+  assert.equal(st.getItem(SPORT_KEY), 'basketball');
+  const got = await bootSport(id => Promise.resolve({ id }), st, {
+    football: () => assert.fail('football asked'),
+  });
+  assert.deepEqual(got, { id: 'basketball', data: { id: 'basketball' } }, 'the next start is basketball’s');
+  const none = memory();
+  await assert.rejects(bootSport(refused, none, {}), /Data unavailable/);
+  forgetSport(none);
+  assert.equal(none.getItem(SPORT_KEY), null, 'a basketball start that fails writes nothing');
+  const main = read(new URL('main.js', SRC)),
+    boot = main.slice(main.indexOf('async function boot()'), main.indexOf('\nboot();'));
+  assert.match(
+    boot,
+    /\} catch \(error\) \{\n {4}forgetSport\(\);\n {4}app\.innerHTML = html`\n\s*<div class="error-screen">/,
+    'boot forgets the sport before it shows the error screen',
+  );
+});
+
 test('the app starts through bootSport and a pick waits for the sport’s code', () => {
   const main = read(new URL('main.js', SRC)),
     picker = read(new URL('ui/sport.js', SRC));
@@ -326,5 +407,5 @@ test('the app starts through bootSport and a pick waits for the sport’s code',
     'the offline worker is registered once the title is up (or the error screen), as when the start was awaited',
   );
   assert.match(main, /preloadSport\(/, 'a card hovered or focused starts the download');
-  assert.match(picker, /loadSport\(id\)/, 'a pick loads the sport before switching to it');
+  assert.match(picker, /loadPick\(id, loadSportData\)/, 'a pick loads the sport before switching to it');
 });

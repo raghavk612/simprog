@@ -1,7 +1,8 @@
 // Scenarios for football and soccer downloaded on demand (src/sports/load.js, src/sports/chunks): a basketball title
 // and Home fetch no module of theirs; a sport's card hovered or focused fetches that sport's chunk before it is
-// pressed; a pick that has to wait says so; and a reload with a sport remembered opens it straight away. The dev
-// server serves each module as its own file, so the requests the page makes say what was fetched.
+// pressed; a pick that has to wait says so; a reload with a sport remembered opens it straight away; and a sport that
+// cannot load never holds the page on the error screen. The dev server serves each module as its own file, so the
+// requests the page makes say what was fetched.
 const DESKTOP = [1366, 768];
 const SPORT_KEY = 'kangs-sport';
 // What only football or soccer run: their folders and chunks and their field views. (Their stylesheets load with the
@@ -39,6 +40,13 @@ const cardMiddle = (page, id) =>
     return [r.x + r.width / 2, r.y + r.height / 2];
   }, id);
 const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+// Basketball's season as saved, without what opening and saving it adds (its goals, the achievements announced).
+const season = page =>
+  page.evaluate(() => {
+    const { goals, seenAch, ...rest } =
+      JSON.parse(localStorage.getItem('kangs-three-season-v2') ?? 'null') ?? {};
+    return JSON.stringify(rest);
+  });
 const closed = page =>
   page
     .waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 15000 })
@@ -56,14 +64,7 @@ const refusedThenReload = refusals => async (page, h) => {
   await page.route(`**${CHUNK('football')}*`, route =>
     asked++ < refusals ? route.abort('failed') : route.continue(),
   );
-  // basketball's season without what opening and saving it adds (its goals, the achievements already announced)
-  const season = () =>
-    page.evaluate(() => {
-      const { goals, seenAch, ...rest } =
-        JSON.parse(localStorage.getItem('kangs-three-season-v2') ?? 'null') ?? {};
-      return JSON.stringify(rest);
-    });
-  const basketballSeason = await season();
+  const basketballSeason = await season(page);
   h.check(await openPicker(page), 'the dialog opens');
   await page.keyboard.press('ArrowRight'); // football's card focused: its quiet early download is refused
   h.check(
@@ -111,7 +112,7 @@ const refusedThenReload = refusals => async (page, h) => {
     'football is remembered',
   );
   h.check(
-    basketballSeason.length > 2 && (await season()) === basketballSeason,
+    basketballSeason.length > 2 && (await season(page)) === basketballSeason,
     'basketball’s season is kept as it was',
   );
   h.check(asked > refusals, `its chunk was downloaded on the fresh page (${asked} asks)`);
@@ -194,6 +195,71 @@ const givenUp = after => async (page, h) => {
     h.check(await h.open('hubTeam'), 'the Team hub opens');
     h.check(await h.open('roster'), 'and the Roster');
   } else h.check(/basketball/i.test(await tag(page)), `the title names basketball (${await tag(page)})`);
+};
+
+// Football's data file or its code refused every time (a file missing or broken after a deploy, a blocked path, a chunk
+// that throws as it runs). A pick that failed on the file alone offers no reload: the next press fetches it again. A
+// start into football that fails (a reload into it, or football remembered from before) shows the error screen once and
+// forgets football, so that screen's reload opens basketball's title, with basketball's season as it was.
+const remembered = page => page.evaluate(k => localStorage.getItem(k), SPORT_KEY);
+const startRecovers = async (page, h, basketballSeason) => {
+  h.check(
+    !!(await page.waitForSelector('#app .error-screen', { timeout: 30000 }).catch(() => null)),
+    'the start into football fails on the error screen',
+  );
+  h.check((await remembered(page)) === 'basketball', 'and football is forgotten');
+  // the gym's models still loading are left to arrive: WebKit reports a download a reload cuts off as a script error
+  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+  await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.click('#app .error-screen button')]);
+  const title = await page.waitForSelector('#app .landing', { timeout: 30000 }).catch(() => null);
+  h.check(!!title, 'the error screen’s reload reaches the title');
+  h.check(/basketball/i.test(await tag(page)), `which names basketball (${await tag(page)})`);
+  h.check(
+    basketballSeason.length > 2 && (await season(page)) === basketballSeason,
+    'basketball’s season is kept as it was',
+  );
+};
+const refusedForGood = what => async (page, h) => {
+  let asked = 0;
+  if (what === 'data')
+    await page.route('**/data/football.json*', route => (asked++, route.fulfill({ status: 503, body: '' })));
+  else await page.route(`**${CHUNK('football')}*`, route => (asked++, route.abort('failed')));
+  const basketballSeason = await season(page);
+  h.check(await openPicker(page), 'the dialog opens');
+  await page.keyboard.press('ArrowRight');
+  const press = async which => {
+    await page.evaluate(() => (document.querySelector('#modal .sp-note').textContent = ''));
+    await page.keyboard.press('Enter');
+    const note = await page
+      .waitForFunction(
+        () =>
+          /could not be loaded/i.test(document.querySelector('#modal .sp-note')?.textContent) &&
+          document.querySelector('#modal .sp-note').textContent,
+        null,
+        { timeout: 15000 },
+      )
+      .then(r => r.jsonValue())
+      .catch(() => '');
+    h.check(
+      /football could not be loaded/i.test(note),
+      `the ${which} press says football could not be loaded (${note})`,
+    );
+    return page.evaluate(() => document.querySelector('#modal .sp-retry button')?.dataset.sport ?? null);
+  };
+  if (what === 'data') {
+    h.check((await press('first')) === null, 'the file alone failed: no reload is offered');
+    const before = asked;
+    h.check((await press('second')) === null, 'nor on the next press');
+    h.check(asked > before, `which asks for the file again (${asked} asks)`);
+    h.check((await remembered(page)) !== 'football', 'football is not remembered');
+    // football remembered from an earlier visit, its file broken since
+    await page.evaluate(k => localStorage.setItem(k, 'football'), SPORT_KEY);
+    await page.reload();
+  } else {
+    h.check((await press('first')) === 'football', 'its code failed: a reload into football is offered');
+    await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.click('#modal .sp-retry button')]);
+  }
+  await startRecovers(page, h, basketballSeason);
 };
 
 export const scenarios = [
@@ -343,5 +409,27 @@ export const scenarios = [
     at: 'title',
     save: 'mid',
     run: givenUp('again'),
+  },
+  {
+    name: 'sportLoad: a football data file refused for good offers no reload; a start into football then fails once and its reload opens basketball',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: refusedForGood('data'),
+  },
+  {
+    name: 'sportLoad: a football chunk refused for good: the reload into football fails once and the error screen’s reload opens basketball',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: refusedForGood('code'),
+  },
+  {
+    name: 'sportLoad: in Safari’s engine a football chunk refused for good: the reload into football fails once and the error screen’s reload opens basketball',
+    viewport: DESKTOP,
+    browser: 'webkit',
+    at: 'title',
+    save: 'mid',
+    run: refusedForGood('code'),
   },
 ];

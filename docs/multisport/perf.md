@@ -62,17 +62,21 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   the remembered sport's chunk and its data file together, then restores its save (`store.js restoreSave`, which reads
   the save with that sport's validator). Basketball's start fetches what it always did (no chunk to load:
   `loadSport('basketball')` resolves at once). A chunk that cannot be downloaded shows the same error screen as a data
-  file that cannot.
+  file that cannot. A start that fails forgets a sport other than basketball first (`forgetSport`), so the error
+  screen's Reload starts basketball: a data file missing or broken after a deploy, or a chunk that cannot be downloaded
+  or throws as it runs, would otherwise fail every start the same way, with no way back to basketball.
 - **Picking.** A card under the pointer or the focus starts its sport's download (`preloadSport`, from `pointerover`
   and `focusin` on the dialog in `main.js`; nothing for basketball, a sport already in, or a sport held back). The pick
-  (`ui/sport.js pickSport`) awaits the data and the chunk together (a download under way is shared, not repeated);
-  the card is `aria-busy` meanwhile, and after 300 ms still waiting the status line says "Loading Football…". A failed
-  download says the existing "could not be loaded, you are still coaching …" and offers "Reload and open Football"
-  under it: the open season is saved, football is remembered (`rememberSport`, though its code is not in) and the page
-  starts again into it (bootSport). The loader asks again on the next press, but the page may not: Safari (WebKit)
-  keeps a module that failed to download for the page's life and never requests it again, and after a deploy the
-  server no longer has the old file (the worker serves its copy while it holds one: below), so only a fresh page can
-  load the sport. Chrome requests it again, so there the next press can work.
+  (`ui/sport.js pickSport`, through `load.js loadPick`) awaits the data and the chunk together, each to its end (a
+  download under way is shared, not repeated); the card is `aria-busy` meanwhile, and after 300 ms still waiting the
+  status line says "Loading Football…". A failed pick says the existing "could not be loaded, you are still coaching
+  …". When the chunk failed it also offers "Reload and open Football" under it: the open season is saved, football is
+  remembered (`rememberSport`, though its code is not in) and the page starts again into it (bootSport). The loader
+  asks again on the next press, but the page may not: Safari (WebKit) keeps a module that failed to download for the
+  page's life and never requests it again, and after a deploy the server no longer has the old file (the worker serves
+  its copy while it holds one: below), so only a fresh page can load the sport. Chrome requests it again, so there the
+  next press can work. When only the data file failed nothing is offered: the next press fetches it again, and a
+  reload into the sport would only fail as the page starts (Start, above).
   A press on any card while a pick loads is ignored. A pick given up while it loads (the dialog closed, or the title
   left for the season) ends quietly when the download arrives: switching then would change the sport under the page on
   screen. A press after that is a pick of its own.
@@ -125,7 +129,8 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   football save opens it once its chunk is in; no module the page loads awaits at its top level; a download shared while it runs; a failed one asked for again by the
   loader (the browser may not fetch it again: the pick then offers a reload); a sport remembered for the next page
   before its code is in; a preload quiet;
-  a chunk that does not register is an error).
+  a chunk that does not register is an error; a pick tells a failed chunk, which offers the reload, from a failed data
+  file, which does not; a start that fails forgets a sport other than basketball, and writes nothing for basketball).
 - `scripts/e2e/sportLoad.mjs`: in the browser, a basketball title, Home, Roster and Game day request no sport module;
   hovering football's card fetches its chunk before the press, the press switches at once and a reload opens football;
   soccer focused by the keyboard is fetched early, a pick that has to wait says it is loading, and one download serves
@@ -133,7 +138,10 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   Chrome twice) makes the pick say so and offer the reload, which opens football with basketball's season kept;
   football's pick given up while its download is held back (the dialog closed, then the season entered or the title
   kept) changes nothing when it arrives, and the Team hub and the Roster open; pressed again in the dialog opened
-  again, it switches.
+  again, it switches. Football's data file refused for good (503): the pick offers no reload and the next press asks
+  for the file again; football remembered then shows the error screen once, and its Reload opens basketball's title.
+  Football's chunk refused for good: the reload into football shows the error screen once, and its Reload opens
+  basketball's title, with basketball's season kept.
 - `tests/offlineCache.test.js`: a hashed file the server no longer has (a 404, or a page in its place) comes from the
   worker's copy, even one that varied by Origin; a file it never held, and a data file, get the server's answer; a page
   served in a file's place is not cached as the file.

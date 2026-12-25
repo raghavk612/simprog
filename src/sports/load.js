@@ -19,8 +19,8 @@ const loading = new Map(); // a download under way, by sport: every ask meanwhil
 
 /** Loads a sport's code once and resolves with its registry entry when it is registered. Basketball (built in) and a
  *  sport already in resolve at once. A failed download rejects, and the next ask imports again, though the browser may
- *  not fetch the file again (Safari keeps a failed module; a deploy removes the file): a failed pick therefore offers a
- *  reload (ui/sport.js). `chunks` is for node's tests. */
+ *  not fetch the file again (Safari keeps a failed module; a deploy removes the file): a pick whose code failed
+ *  therefore offers a reload (loadPick, ui/sport.js). `chunks` is for node's tests. */
 export function loadSport(id, chunks = SPORT_CHUNKS) {
   if (!sportById(id)) return Promise.reject(Error(`unknown sport: ${id}`));
   if (sportLoaded(id)) return Promise.resolve(sportById(id));
@@ -43,6 +43,18 @@ export function loadSport(id, chunks = SPORT_CHUNKS) {
 export function preloadSport(id, chunks = SPORT_CHUNKS) {
   if (id === DEFAULT_SPORT || !sportById(id)?.ready || sportLoaded(id)) return;
   loadSport(id, chunks).catch(() => {});
+}
+
+/** A pick's downloads (ui/sport.js pickSport): the sport's code and its data (`fetchData(id)`), together, each left to
+ *  finish. Resolves { data } once both are in; else { failed: 'code' } when the code did not come (with or without the
+ *  data: only a fresh page may fetch it again, so the pick offers a reload), or { failed: 'data' } when only the data
+ *  did not (the next press fetches it again; a reload would only fail as the page starts). Never rejects. */
+export async function loadPick(id, fetchData, chunks = SPORT_CHUNKS) {
+  const data = new Promise(done => done(fetchData(id))); // a fetch that throws fails like one that rejects
+  const [file, code] = await Promise.allSettled([data, loadSport(id, chunks)]);
+  if (code.status === 'rejected') return { failed: 'code' };
+  if (file.status === 'rejected') return { failed: 'data' };
+  return { data: file.value };
 }
 
 /** At start: the sport chosen last time (index.js chosenSport), its code and its data (`fetchData(id)`), together.

@@ -110,6 +110,12 @@ export function rememberSport(id, storage = browserStore()) {
   } catch {}
   return id;
 }
+/** Forgets the sport remembered: the next page starts basketball. For a start that failed (main.js boot), whose error
+ *  screen reloads the page: a sport whose data file or code cannot load would otherwise fail every start the same way.
+ *  Basketball remembered or none: nothing is written. */
+export function forgetSport(storage = browserStore()) {
+  if (chosenSport(storage) !== DEFAULT_SPORT) rememberSport(DEFAULT_SPORT, storage);
+}
 /** Remembers the sport to play now; a sport that is unknown, not ready yet or whose code is not in yet is refused
  *  (thrown). */
 export function setCurrentSport(id, storage = browserStore()) {

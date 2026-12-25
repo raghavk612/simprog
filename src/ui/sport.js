@@ -3,16 +3,17 @@
 // card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
 // season under its own sport's key, makes the new sport the current one (`kangs-sport`), loads its saved season
 // (store.js switchSport) and redraws the title, whose tag then names the sport. A sport not ready yet does nothing but
-// say why in the dialog's status line. A pick that fails says so and offers to reload into the sport: a page may never
-// ask for a failed download again (Safari keeps the failed module; a deploy replaces the file), and the next page
-// loads the remembered sport as it starts (main.js bootSport). A pick given up while it loads (the dialog closed, or
-// the title left) ends quietly.
+// say why in the dialog's status line. A pick that fails says so. When the sport's code did not come it also offers to
+// reload into the sport: a page may never ask for a failed download again (Safari keeps the failed module; a deploy
+// replaces the file), and the next page loads the remembered sport as it starts (main.js bootSport). When only its data
+// file did not, pressing the card again fetches it again (sports/load.js loadPick). A pick given up while it loads (the
+// dialog closed, or the title left) ends quietly.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { currentSport, allSports, sportById, rememberSport } from '../sports/index.js';
-import { loadSport } from '../sports/load.js';
+import { loadPick } from '../sports/load.js';
 import { state, view, save, setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
@@ -48,8 +49,8 @@ const say = (text, reloadInto = null) => {
   modal.querySelector('.sp-retry')?.replaceChildren();
   modal.querySelector('.sp-retry')?.insertAdjacentHTML('beforeend', sportReloadHtml(reloadInto));
 };
-/** "Reload and open Football" (offered after a failed pick): the open season is saved under its own key, the sport is
- *  remembered though its code is not in, and the page starts again into it. */
+/** "Reload and open Football" (offered after a pick whose code did not come): the open season is saved under its own
+ *  key, the sport is remembered though its code is not in, and the page starts again into it. */
 export function reloadIntoSport(id) {
   if (state) save();
   rememberSport(id);
@@ -75,23 +76,26 @@ export async function pickSport(el) {
   picking = el;
   el.setAttribute('aria-busy', 'true');
   const slow = setTimeout(() => say(t('sport.loading', { sport: sportName(id) })), SLOW_PICK_MS);
-  let fresh;
+  let got;
   try {
-    [fresh] = await Promise.all([loadSportData(id), loadSport(id)]);
-  } catch {
-    if (givenUp(el)) return;
-    play('error');
-    say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), id);
-    return;
+    got = await loadPick(id, loadSportData);
   } finally {
     clearTimeout(slow);
     if (picking === el) picking = null;
     el.removeAttribute('aria-busy');
   }
   if (givenUp(el)) return;
+  if (got.failed) {
+    play('error');
+    say(
+      t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }),
+      got.failed === 'code' ? id : null,
+    );
+    return;
+  }
   play('confirm');
   switchSport(id);
-  setData(fresh);
+  setData(got.data);
   clearPreviews();
   modal.close();
   render();
