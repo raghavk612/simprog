@@ -3421,6 +3421,11 @@ export default {
           half: 'हाफ़ ख़त्म',
           end: 'मैच ख़त्म',
         },
+        short: {
+          yards: 'गज़',
+          time: 'समय',
+          score: 'स्कोर',
+        },
       },
       pre: {
         versus: 'बनाम',

@@ -168,6 +168,10 @@ dialog:has(.fbr) {
   color: var(--ink-2);
   font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
 }
+/* a number column's short name is the phone's (footballgame.compact.css) */
+.fbr-drives .fbr-short {
+  display: none;
+}
 .fbr-drives tbody tr {
   border-top: 1px solid var(--line);
 }

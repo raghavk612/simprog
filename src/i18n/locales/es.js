@@ -3475,6 +3475,11 @@ export default {
           half: 'Fin de la mitad',
           end: 'Fin del partido',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Dur.',
+          score: 'Marc.',
+        },
       },
       pre: {
         versus: 'vs.',

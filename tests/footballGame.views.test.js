@@ -24,9 +24,15 @@ import { liveHtml, transportHtml, lastHtml } from '../src/sports/football/ui/vie
 import { pageKeys, keyAction } from '../src/sports/football/ui/shortcuts.js';
 import { DEFAULT_KEYS } from '../src/keys.js';
 import { pregameHtml, PLAN_GROUPS } from '../src/sports/football/ui/views/pregame.js';
-import { resultsHtml, resultsReport, wpGraphHtml } from '../src/sports/football/ui/views/results.js';
+import {
+  drivesHtml,
+  resultsHtml,
+  resultsReport,
+  wpGraphHtml,
+} from '../src/sports/football/ui/views/results.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+const SHORT_COLS = ['yards', 'time', 'score']; // the drive summary's number columns, headed by short names on a phone
 function flatten(value, prefix = '', out = {}) {
   if (typeof value === 'string') out[prefix] = value;
   else for (const [k, v] of Object.entries(value)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
@@ -125,6 +131,7 @@ test('every key built at run time resolves', () => {
   for (const k of TEAM_ROWS) need.push(`football.ui.team.${k}`);
   for (const k of ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'])
     need.push(`football.ui.drv.${k}`);
+  for (const k of SHORT_COLS) need.push(`football.ui.drv.short.${k}`);
   for (const k of ['td', 'fg', 'missedFg', 'punt', 'turnover', 'downs', 'safety', 'returnTd', 'half', 'end'])
     need.push(`football.ui.drv.r.${k}`);
   for (const k of Object.keys(PLAN_GROUPS)) need.push(`football.ui.pre.${k}`);
@@ -206,6 +213,34 @@ test('the drive summary gives an overtime drive no time: overtime is untimed', (
     if (d.period > F.RULES.periods) assert.equal(time, '–', `overtime drive ${i}`);
     else assert.match(time, /^\d+:\d\d$/, `drive ${i}`);
   });
+});
+test('on a phone the drive summary heads its number columns by short names; a screen reader still hears the full ones', () => {
+  // Arrange
+  const { m } = match(5);
+  F.simToEnd(m);
+  const report = resultsReport(m, 'home');
+  // Act
+  const head = clean(drivesHtml({ ...base, teams: report.teams, side: report.side }, report)).match(
+      /<thead>([\s\S]*?)<\/thead>/,
+    )[1],
+    cells = Object.fromEntries(
+      [...head.matchAll(/<th scope="col" class="fbr-c-(\w+)[^"]*">([\s\S]*?)<\/th>/g)].map(x => [x[1], x[2]]),
+    );
+  // Assert
+  for (const k of SHORT_COLS)
+    assert.equal(
+      cells[k],
+      `<span class="fbr-long">${t(`football.ui.drv.${k}`)}</span><span class="fbr-short" aria-hidden="true">${t(`football.ui.drv.short.${k}`)}</span>`,
+      k,
+    );
+  for (const k of ['team', 'start', 'from', 'plays', 'result'])
+    assert.equal(cells[k], t(`football.ui.drv.${k}`), `${k} has its one name`);
+  for (const [code, words] of Object.entries(strings))
+    for (const k of SHORT_COLS)
+      assert.ok(
+        words[`football.ui.drv.short.${k}`].length <= words[`football.ui.drv.${k}`].length,
+        `${code} ${k}: the short name is no longer than the full one`,
+      );
 });
 test('each Why button in the play-by-play is named for its play, not all alike', () => {
   const { m, c } = match(3);

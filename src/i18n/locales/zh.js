@@ -3251,6 +3251,11 @@ export default {
           half: '半场结束',
           end: '比赛结束',
         },
+        short: {
+          yards: '码数',
+          time: '用时',
+          score: '比分',
+        },
       },
       pre: {
         versus: '对',

@@ -2,8 +2,10 @@
 // a stub season. A coach kicks off, watches at 4x, makes a fourth-down call and a two-point call and sees each played
 // as called, opens Why, sims to the final and reads the results dialog, with nothing in the console; the field view
 // survives a redraw of the page; key moments pass over quiet plays; the keys work; and on a phone a decision is in
-// view with every choice big enough for a finger.
+// view with every choice big enough for a finger, and the results' drive summary fits its width in every language.
 // The harness opens the title screen first; each scenario then goes to the preview page.
+
+import { LANGUAGES } from '../../src/i18n/index.js';
 
 const LAPTOP = [1366, 768],
   PHONE = [390, 844];
@@ -560,4 +562,43 @@ export const scenarios = [
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },
+  // A long name over a narrow number column ('Marcador', 'Punteggio' over 7–0) once pushed the score off a phone's
+  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader.
+  ...LANGUAGES.map(({ code }) => ({
+    name: `footballGame: on a phone the drive summary fits its width with no sideways scroll (${code})`,
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      const errors = await openPreview(page, `${STRONG}&lang=${code}`);
+      await page.tap('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      await page.tap('[data-fb="final"]');
+      await page.tap('.confirm-dlg [data-yes]');
+      await page.waitForSelector('#modal[open] .fbr-drives tbody tr');
+      await page.evaluate(() => document.fonts.ready.then(() => null));
+      const drives = await page.evaluate(() => {
+        const wrap = document.querySelector('.fbr-drives-wrap');
+        return {
+          frame: wrap.clientWidth,
+          table: wrap.scrollWidth,
+          heads: [...wrap.querySelectorAll('thead th')]
+            .filter(th => getComputedStyle(th).display !== 'none')
+            .map(th => th.innerText.trim()),
+          read: [...wrap.querySelectorAll('thead .fbr-long')].map(s => ({
+            text: s.textContent,
+            w: s.getBoundingClientRect().width,
+          })),
+        };
+      });
+      h.check(
+        drives.table <= drives.frame,
+        `the table is ${drives.table} px in its ${drives.frame} px frame (${drives.heads.join(' · ')})`,
+      );
+      h.check(
+        drives.read.length === 3 && drives.read.every(r => r.text && r.w <= 1),
+        `the number columns' full names are read, not drawn (${JSON.stringify(drives.read)})`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  })),
 ];

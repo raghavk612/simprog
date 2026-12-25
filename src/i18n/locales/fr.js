@@ -3539,6 +3539,11 @@ export default {
           half: 'Fin de mi-temps',
           end: 'Fin du match',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Durée',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'contre',

@@ -3409,6 +3409,11 @@ export default {
           half: '前半終了',
           end: '試合終了',
         },
+        short: {
+          yards: 'ヤード',
+          time: '時間',
+          score: 'スコア',
+        },
       },
       pre: {
         versus: '対',

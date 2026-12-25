@@ -3495,6 +3495,11 @@ export default {
           half: 'Fine primo tempo',
           end: 'Fine partita',
         },
+        short: {
+          yards: 'Yd',
+          time: 'Tempo',
+          score: 'Ris.',
+        },
       },
       pre: {
         versus: 'contro',

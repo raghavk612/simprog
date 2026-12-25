@@ -3254,6 +3254,11 @@ export default {
           half: 'End of half',
           end: 'End of game',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Time',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'v.',

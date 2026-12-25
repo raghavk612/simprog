@@ -91,11 +91,20 @@ function driveRow(c, report, d) {
 // The drive table's columns; a phone shows all but From and Plays (footballgame.compact.css), so a row fits its width.
 const DRIVE_COLS = ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'];
 const NUM_COLS = ['plays', 'yards', 'time', 'score'];
+// The number columns a phone shows, whose figures are narrower than their names in some languages ('Marcador' over
+// 7–0): a phone heads them by a short name (drv.short.*), and a screen reader still hears the full one.
+const SHORT_COLS = ['yards', 'time', 'score'];
+const driveHead = (c, k) => {
+  const name = esc(ui(c, `drv.${k}`));
+  return SHORT_COLS.includes(k)
+    ? `<span class="fbr-long">${name}</span><span class="fbr-short" aria-hidden="true">${esc(ui(c, `drv.short.${k}`))}</span>`
+    : name;
+};
 export function drivesHtml(c, report) {
   return html`
     <div class="fbr-drives-wrap" tabindex="0" role="group" aria-label="${esc(ui(c, 'res.drives'))}">
       <table class="fbr-drives">
-        <thead><tr>${DRIVE_COLS.map(k => `<th scope="col" class="fbr-c-${k}${NUM_COLS.includes(k) ? ' num' : ''}">${esc(ui(c, `drv.${k}`))}</th>`).join('')}</tr></thead>
+        <thead><tr>${DRIVE_COLS.map(k => `<th scope="col" class="fbr-c-${k}${NUM_COLS.includes(k) ? ' num' : ''}">${driveHead(c, k)}</th>`).join('')}</tr></thead>
         <tbody>${report.drives.map(d => driveRow(c, report, d)).join('')}</tbody>
       </table>
     </div>`;
