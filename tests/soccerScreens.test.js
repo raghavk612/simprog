@@ -38,6 +38,7 @@ import {
 } from '../src/sports/soccer/screens.js';
 import { setPlanOf } from '../src/sports/soccer/ui/adapters.js';
 import { NAV } from '../src/ui/nav.js';
+import { tickerModel } from '../src/ui/views/ticker.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
 import { setLanguage } from '../src/i18n/index.js';
@@ -519,4 +520,18 @@ test('an award’s figure on the report card is in the reader’s number format,
   );
   assert.equal(screen.match(/t\('report\.scoring', scoringParams\(R\)\)/g)?.length, 2, 'both scoring lines');
   assert.ok(!screen.includes("t('report.scoring', { f: R.ppg"), 'no scoring line left unformatted');
+});
+
+test('the headlines read a draw as a draw, and a draw ends a run of wins or losses', () => {
+  const s = soccer.mid,
+    r = { ...s.results.at(-1), opponent: 'Interlake', won: false, home: 1, away: 1, tied: true },
+    win = { ...r, tied: undefined, won: true, home: 2, away: 0 },
+    loss = { ...r, tied: undefined, home: 0, away: 1 },
+    text = (results, id) => tickerModel({ ...s, results }).items.find(x => x.id === id)?.text;
+  assert.match(text([win, r], 'result'), /^Drew 1–1 (vs|at) Interlake$/);
+  assert.equal(text([win, win, r], 'streak'), undefined, 'a draw is no win, so no "Won 3 in a row"');
+  assert.equal(text([loss, r, r], 'streak'), undefined, 'two draws are no losing run');
+  assert.equal(text([win, r, win, win], 'streak'), 'Won 2 in a row', 'the draw ends the older run');
+  assert.equal(text([loss, r, loss, loss], 'streak'), 'Lost 2 in a row');
+  assert.equal(text([r, win, win, win], 'streak'), 'Won 3 in a row');
 });

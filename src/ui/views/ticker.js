@@ -87,7 +87,7 @@ function liveItems(s, shown) {
 // ---- The season ----
 
 // "Won 53–45 at Bothell": the Kangs' score first, and where it was played by the schedule (a result's own `home` is
-// the Kangs' score).
+// the Kangs' score). A sport with draws (soccer: `tied` on the result) has "Drew 1–1".
 function resultItem(s) {
   const r = rows(s.results).at(-1);
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
@@ -95,15 +95,16 @@ function resultItem(s) {
     away = rows(s.schedule)[r.week]?.home === false;
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? t('ticker.drew', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
-// "Won 3 in a row": how many of the latest results in a row ended the way the last one did.
+// "Won 3 in a row": how many of the latest results in a row ended the way the last one did. A draw is neither, so it
+// has no streak and ends one.
 function streakItem(s) {
   const results = rows(s.results),
     last = results.at(-1);
-  if (!last) return null;
-  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won);
+  if (!last || last.tied) return null;
+  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won || !!r?.tied);
   if (n < STREAK_FROM) return null;
   const count = { n: formatNumber(n) };
   return item('streak', last.won ? t('ticker.winStreak', count) : t('ticker.lossStreak', count));

@@ -2696,6 +2696,7 @@ export default {
     tokens: 'Último partido: +{{n}} fichas',
     topic: 'Tema: {{topic}}',
     forfeit: 'Derrota por incomparecencia {{h}}–{{a}}',
+    drew: 'Empatado {{h}}–{{a}}',
   },
   cardTier: {
     bronze: 'Bronce',
