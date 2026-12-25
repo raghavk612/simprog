@@ -569,7 +569,13 @@ test('a football or soccer season unlocks no jerseys, so its Journal never annou
       `${save.sport}: no jersey unlocked`,
     );
     assert.deepEqual(save.unlockedKits ?? [], []);
-    assert.ok(save.results.every(r => !r.kits), 'no result announces one');
+    assert.ok(
+      save.results.every(r => !r.kits),
+      'no result announces one',
+    );
   }
-  assert.ok(hoops.finished.log.some(l => l.k === 'kitUnlocked'), 'basketball’s still do');
+  assert.ok(
+    hoops.finished.log.some(l => l.k === 'kitUnlocked'),
+    'basketball’s still do',
+  );
 });
