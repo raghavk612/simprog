@@ -339,7 +339,7 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   );
   assert.ok(shouted.includes(flat['soccer.tactic.tweaks.wings.hint']));
   assert.match(clean(sidelineHtml(c, { tactics: m.tactics.home })), /Shout as many as you like/);
-  assert.match(clean(lastHtml(c, null)), /The kick-off is next/);
+  assert.match(clean(lastHtml(c, null)), /The kickoff is next/);
   assert.match(
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
     /A &lt;b&gt; shot.*data-sc="why" data-n="12"/,
@@ -361,7 +361,7 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
     count(feed, 'class="scg-who opp"><i></i>O&lt;D<'),
     sided.filter(e => e.side === 'away').length,
   );
-  assert.match(clean(feedHtml(c, [])), /The kick-off is next/);
+  assert.match(clean(feedHtml(c, [])), /The kickoff is next/);
   const shot = m.events.findLast(e => e.chance && e.chance.factors.length >= 3),
     why = clean(whyHtml(c, whyModel(shot), 'The line')),
     shownPct = [...why.matchAll(/<b>([+−]?[\d.]+)(?:%| pp)<\/b>/g)].map(x =>
