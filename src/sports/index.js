@@ -98,17 +98,23 @@ export function currentSport(storage = browserStore()) {
   const id = chosenSport(storage);
   return sportLoaded(id) ? id : DEFAULT_SPORT;
 }
-/** Remembers the sport; a sport that is unknown, not ready yet or whose code is not in yet is refused (thrown). */
-export function setCurrentSport(id, storage = browserStore()) {
+/** Remembers a sport offered on the picker whether or not its code is in: the one the next page loads as it starts
+ *  (chosenSport; ui/sport.js, after a download this page cannot retry). Unknown or not ready: refused (thrown). */
+export function rememberSport(id, storage = browserStore()) {
   const s = sportById(id);
   if (!s) throw Error(`unknown sport: ${id}`);
   if (!s.ready) throw Error(`sport not ready: ${id}`);
-  if (!sportLoaded(id)) throw Error(`sport not loaded: ${id}`);
   chosen = id;
   try {
     storage?.setItem(SPORT_KEY, id);
   } catch {}
   return id;
+}
+/** Remembers the sport to play now; a sport that is unknown, not ready yet or whose code is not in yet is refused
+ *  (thrown). */
+export function setCurrentSport(id, storage = browserStore()) {
+  if (sportById(id)?.ready && !sportLoaded(id)) throw Error(`sport not loaded: ${id}`);
+  return rememberSport(id, storage);
 }
 /** A save's sport: one without the field is basketball (every save before the other sports). */
 export const sportOf = s => s?.sport ?? DEFAULT_SPORT;

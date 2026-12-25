@@ -14,6 +14,8 @@ import {
   chosenSport,
   currentSport,
   readSave,
+  rememberSport,
+  setCurrentSport,
 } from '../src/sports/index.js';
 import { SPORT_CHUNKS, loadSport, preloadSport, bootSport } from '../src/sports/load.js';
 import { loadSeason } from '../src/sports/saves.js';
@@ -166,6 +168,29 @@ test('the sports the build ships are offered before their code is downloaded, bu
   assert.equal(chosenSport(memory()), 'basketball');
 });
 
+// A download that failed may never be asked for again in that page (Safari keeps the failed module; a deploy removes
+// the file), so a failed pick offers a reload into the sport (ui/sport.js): the sport is remembered before its code is
+// in, and the next page loads it as it starts (bootSport).
+test('a sport offered but not downloaded can be remembered for the next page, which loads it', async () => {
+  const st = memory();
+  assert.throws(() => setCurrentSport('soccer', st), /not loaded/, 'not played before its code is in');
+  assert.equal(rememberSport('soccer', st), 'soccer');
+  assert.equal(st.getItem(SPORT_KEY), 'soccer');
+  assert.equal(chosenSport(st), 'soccer', 'the next page loads soccer');
+  assert.equal(currentSport(st), 'basketball', 'and this one plays basketball until it is in');
+  assert.throws(() => rememberSport('hockey', st), /unknown sport/);
+  const { register } = await import('../src/sports/index.js');
+  const before = sportById('soccer');
+  register('soccer', { ready: false });
+  try {
+    assert.throws(() => rememberSport('soccer', memory()), /not ready/, 'a sport held back is refused');
+  } finally {
+    register('soccer', { ready: before.ready });
+  }
+  assert.equal(rememberSport('basketball', st), 'basketball');
+  assert.equal(chosenSport(st), 'basketball');
+});
+
 test('a basketball start downloads nothing: its data only', async () => {
   const fetched = [],
     chunks = {
@@ -199,7 +224,9 @@ test('a reload into a football save: the chunk and the data load together, then 
   assert.equal(imports, 1);
 });
 
-test('a download is shared while it runs; a failed one rejects and the next ask tries again', async () => {
+// The loader asks again after a failure; whether the browser fetches the file again is its own (Safari does not, and a
+// deploy removes it), so a failed pick also offers a reload (ui/sport.js; scripts/e2e/sportLoad.mjs).
+test('a download is shared while it runs; a failed one rejects and the loader asks again next time', async () => {
   let tries = 0,
     release;
   const gate = new Promise(r => (release = r));

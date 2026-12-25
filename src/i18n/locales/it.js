@@ -2974,6 +2974,7 @@ export default {
     switched: 'Ora alleni a {{sport}}.',
     dataFailed: 'Impossibile caricare {{sport}}. Stai ancora allenando a {{current}}.',
     loading: 'Caricamento di {{sport}}…',
+    reload: 'Ricarica e apri {{sport}}',
   },
   football: {
     pbp: {

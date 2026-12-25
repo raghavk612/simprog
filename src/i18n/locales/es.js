@@ -2955,6 +2955,7 @@ export default {
     switched: 'Ahora entrenas {{sport}}.',
     dataFailed: 'No se pudo cargar {{sport}}. Sigues entrenando {{current}}.',
     loading: 'Cargando {{sport}}…',
+    reload: 'Recargar y abrir {{sport}}',
   },
   football: {
     pbp: {

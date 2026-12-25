@@ -18,8 +18,9 @@ for (const id of Object.keys(SPORT_CHUNKS)) register(id, { ready: true });
 const loading = new Map(); // a download under way, by sport: every ask meanwhile shares it
 
 /** Loads a sport's code once and resolves with its registry entry when it is registered. Basketball (built in) and a
- *  sport already in resolve at once. A failed download rejects, and the next ask downloads again. `chunks` is for
- *  node's tests. */
+ *  sport already in resolve at once. A failed download rejects, and the next ask imports again, though the browser may
+ *  not fetch the file again (Safari keeps a failed module; a deploy removes the file): a failed pick therefore offers a
+ *  reload (ui/sport.js). `chunks` is for node's tests. */
 export function loadSport(id, chunks = SPORT_CHUNKS) {
   if (!sportById(id)) return Promise.reject(Error(`unknown sport: ${id}`));
   if (sportLoaded(id)) return Promise.resolve(sportById(id));

@@ -2903,6 +2903,7 @@ export default {
     switched: 'अब आप {{sport}} की कोचिंग कर रहे हैं।',
     dataFailed: '{{sport}} लोड नहीं हो सका। आप अभी भी {{current}} की कोचिंग कर रहे हैं।',
     loading: '{{sport}} लोड हो रहा है…',
+    reload: 'फिर से लोड करें और {{sport}} खोलें',
   },
   football: {
     pbp: {

@@ -3019,6 +3019,7 @@ export default {
     switched: 'Tu entraînes maintenant en {{sport}}.',
     dataFailed: 'Impossible de charger {{sport}}. Tu entraînes toujours en {{current}}.',
     loading: 'Chargement de {{sport}}…',
+    reload: 'Recharger et ouvrir {{sport}}',
   },
   football: {
     pbp: {

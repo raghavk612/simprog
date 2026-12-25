@@ -3,20 +3,22 @@
 // card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
 // season under its own sport's key, makes the new sport the current one (`kangs-sport`), loads its saved season
 // (store.js switchSport) and redraws the title, whose tag then names the sport. A sport not ready yet does nothing but
-// say why in the dialog's status line.
+// say why in the dialog's status line. A pick that fails says so and offers to reload into the sport: a page may never
+// ask for a failed download again (Safari keeps the failed module; a deploy replaces the file), and the next page
+// loads the remembered sport as it starts (main.js bootSport).
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
-import { currentSport, allSports, sportById } from '../sports/index.js';
+import { currentSport, allSports, sportById, rememberSport } from '../sports/index.js';
 import { loadSport } from '../sports/load.js';
-import { setData, switchSport } from './store.js';
+import { state, save, setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
 import { render } from './shell.js';
 import { notify } from './toast.js';
 import { clearPreviews } from './screens/landing.js';
-import { sportPickerHtml } from './views/sportPicker.js';
+import { sportPickerHtml, sportReloadHtml } from './views/sportPicker.js';
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
@@ -36,13 +38,22 @@ export function openSportPicker() {
   modal.querySelector('.sp-card[aria-current="true"]')?.focus();
 }
 // The status line (a live region, which speaks only a change): emptied first and filled on the next frame, so the same
-// card pressed again says why again.
-const say = text => {
+// card pressed again says why again. Under it, the reload into `reloadInto` (a sport whose pick failed), or nothing.
+const say = (text, reloadInto = null) => {
   const note = modal.querySelector('.sp-note');
   if (!note) return;
   note.textContent = '';
   requestAnimationFrame(() => (note.textContent = text));
+  modal.querySelector('.sp-retry')?.replaceChildren();
+  modal.querySelector('.sp-retry')?.insertAdjacentHTML('beforeend', sportReloadHtml(reloadInto));
 };
+/** "Reload and open Football" (offered after a failed pick): the open season is saved under its own key, the sport is
+ *  remembered though its code is not in, and the page starts again into it. */
+export function reloadIntoSport(id) {
+  if (state) save();
+  rememberSport(id);
+  location.reload();
+}
 /** A card was pressed (a click, Enter, Space or its number key). */
 export async function pickSport(el) {
   const id = el.dataset.sport,
@@ -65,7 +76,7 @@ export async function pickSport(el) {
     [fresh] = await Promise.all([loadSportData(id), loadSport(id)]);
   } catch {
     play('error');
-    say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }));
+    say(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), id);
     return;
   } finally {
     clearTimeout(slow);

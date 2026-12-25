@@ -2735,6 +2735,7 @@ export default {
     switched: '你现在执教{{sport}}。',
     dataFailed: '无法加载{{sport}}。你仍在执教{{current}}。',
     loading: '正在加载{{sport}}…',
+    reload: '重新加载并打开{{sport}}',
   },
   football: {
     pbp: {

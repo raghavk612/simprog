@@ -2734,6 +2734,7 @@ export default {
     switched: 'You are coaching {{sport}} now.',
     dataFailed: '{{sport}} could not be loaded. You are still coaching {{current}}.',
     loading: 'Loading {{sport}}…',
+    reload: 'Reload and open {{sport}}',
   },
   football: {
     pbp: {

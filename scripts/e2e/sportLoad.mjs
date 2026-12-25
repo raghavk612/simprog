@@ -47,6 +47,76 @@ const closed = page =>
       () => false,
     );
 
+// Football's chunk refused (a network blip while its card is focused), then served: the failed pick says so and offers
+// a reload into football, which keeps the open season, remembers football and opens it on the fresh page. Safari keeps
+// a module that failed to download for the page's life and never asks for it again, so one refusal (the quiet early
+// download) fails every press in that page; Chrome asks again on the press, so it is refused twice.
+const refusedThenReload = refusals => async (page, h) => {
+  let asked = 0;
+  await page.route(`**${CHUNK('football')}*`, route =>
+    asked++ < refusals ? route.abort('failed') : route.continue(),
+  );
+  // basketball's season without what opening and saving it adds (its goals, the achievements already announced)
+  const season = () =>
+    page.evaluate(() => {
+      const { goals, seenAch, ...rest } =
+        JSON.parse(localStorage.getItem('kangs-three-season-v2') ?? 'null') ?? {};
+      return JSON.stringify(rest);
+    });
+  const basketballSeason = await season();
+  h.check(await openPicker(page), 'the dialog opens');
+  await page.keyboard.press('ArrowRight'); // football's card focused: its quiet early download is refused
+  h.check(
+    await page.evaluate(() => document.activeElement?.dataset.sport === 'football'),
+    'the arrow focuses football’s card',
+  );
+  for (const until = Date.now() + 15000; !asked && Date.now() < until;) await page.waitForTimeout(100);
+  await page.waitForTimeout(300); // the refusal reaches the loader
+  const failed = async press => {
+    await page.evaluate(() => (document.querySelector('#modal .sp-note').textContent = ''));
+    await page.keyboard.press('Enter');
+    const note = await page
+      .waitForFunction(
+        () => {
+          const text = document.querySelector('#modal .sp-note')?.textContent ?? '';
+          return /could not be loaded/i.test(text) && text;
+        },
+        null,
+        { timeout: 15000 },
+      )
+      .then(r => r.jsonValue())
+      .catch(() => '');
+    h.check(/football could not be loaded/i.test(note), `the ${press} press says so (${note})`);
+    const offer = await page.evaluate(() => {
+      const b = document.querySelector('#modal .sp-retry button');
+      return b?.checkVisibility() ? { text: b.textContent.trim(), sport: b.dataset.sport } : null;
+    });
+    h.check(
+      offer?.sport === 'football' && /reload/i.test(offer.text) && /football/i.test(offer.text),
+      `and offers a reload into football (${JSON.stringify(offer)})`,
+    );
+  };
+  await failed('first');
+  if (refusals === 1) await failed('second'); // Safari: the file is served now, and the page still cannot use it
+  h.log(`football’s chunk asked for ${asked} time(s) before the reload`);
+  h.check(
+    (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) !== 'football',
+    'nothing is switched before the reload',
+  );
+  await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.click('#modal .sp-retry button')]);
+  await page.waitForSelector('#app .landing', { timeout: 30000 });
+  h.check(/football/i.test(await tag(page)), `the reload opens football (${await tag(page)})`);
+  h.check(
+    (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) === 'football',
+    'football is remembered',
+  );
+  h.check(
+    basketballSeason.length > 2 && (await season()) === basketballSeason,
+    'basketball’s season is kept as it was',
+  );
+  h.check(asked > refusals, `its chunk was downloaded on the fresh page (${asked} asks)`);
+};
+
 export const scenarios = [
   {
     name: 'sportLoad: a basketball title, Home, the Roster and Game day fetch nothing of football’s or soccer’s',
@@ -158,5 +228,20 @@ export const scenarios = [
       await page.waitForSelector('#app .landing', { timeout: 30000 });
       h.check(/soccer/i.test(await tag(page)), `a reload opens soccer (${await tag(page)})`);
     },
+  },
+  {
+    name: 'sportLoad: in Safari’s engine a football download refused once fails every press there; the pick offers a reload into football',
+    viewport: DESKTOP,
+    browser: 'webkit',
+    at: 'title',
+    save: 'mid',
+    run: refusedThenReload(1),
+  },
+  {
+    name: 'sportLoad: in Chrome a football pick whose download is refused offers a reload into football',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: refusedThenReload(2),
   },
 ];
