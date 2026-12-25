@@ -27,7 +27,7 @@ export const SOCCER_LABELS = Object.freeze({
   sub: 'Substitution',
   subBack: 'Back on',
   tactic: 'Change of plan',
-  half: 'Half-time',
+  half: 'Halftime',
   full: 'Full time',
   overtime: 'Overtime',
   overtimeBreak: 'Overtime: the second period',
