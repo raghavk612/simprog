@@ -14,7 +14,8 @@
 // those snaps leave (once settled: see settle). The "go boost" is going for it minus the better kick, in percentage
 // points. A try takes no time and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed),
 // with the kicker's own chance (kicks.js fgChance) and the two-point play's (the average chance the engine rolls
-// against); a try that is the game's last play is worth its result (afterTry).
+// against); a try that is the game's last play is worth its result, and one in the first overtime series what the
+// other team's series makes of it (afterTry).
 import {
   step,
   winProb,
@@ -31,6 +32,7 @@ import { scramble } from '../seed.js';
 
 export const SAMPLES = 200; // snaps played per fourth-down choice
 export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a run or a pass, to one of five men)
+export const SERIES_SAMPLES = 100; // the other team's overtime series, played out after a first-series try
 export const STAFF = 'staff'; // "let the staff decide": the team's own policy
 export const FG_RANGE = 0.05; // a field goal made less often than this, by an average kicker or this one, is not offered
 export const TOSS_UP = 0.01; // going for it (or for two) within a point of win probability of the kick is a toss-up
@@ -193,14 +195,33 @@ function twoPointChance(m, side) {
 }
 
 // The win probability after a try worth `pts`. No snap follows the try in the second overtime series or at the end of
-// regulation, so there it decides the game: won, lost, or level and on to another overtime period.
+// regulation, so there it decides the game: won, lost, or level and on to another overtime period. After the first
+// overtime series the other team's series is still to come, which the engine's win probability does not count: the
+// period is played out (afterFirstSeries).
 function afterTry(m, side, pts) {
   const score = { ...m.score, [side]: m.score[side] + pts },
     lead = score[side] - score[other(side)],
     last = m.ot ? m.ot.turn === 1 : m.clock.period >= RULES.periods && m.clock.sec <= 0;
+  if (m.ot && !last) return afterFirstSeries(m, side, score);
   if (last && lead !== 0) return lead > 0 ? 1 : 0;
   const next = last ? { ot: { ...m.ot, turn: 0, done: false } } : {}; // a new overtime period, from its first series
   return forSide(winProb({ ...m, phase: 'kickoff', score, ...next }), side);
+}
+// The try that ends the first overtime series, with `score` after it: the try is played on a seeded copy (the series
+// ends and the other team's starts whatever it gives), the score is set to `score`, and the period is played to its
+// end. The same seeds for every score, so two of them differ by the score alone.
+function afterFirstSeries(m, side, score) {
+  const base = withoutEvents(m);
+  let wp = 0;
+  for (let i = 0; i < SERIES_SAMPLES; i++) {
+    const c = structuredClone(base);
+    c.seed = seedOf(m, i);
+    step(c);
+    c.score = { ...score };
+    settle(c, true);
+    wp += forSide(winProb(c), side);
+  }
+  return wp / SERIES_SAMPLES;
 }
 
 /** The try after `side`'s touchdown: { now, options: [{ id, available, wp, p, points }], goBoost, recommend, tossUp }.

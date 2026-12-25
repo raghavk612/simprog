@@ -14,6 +14,7 @@ import {
   forSide,
   STAFF,
   FG_RANGE,
+  TOSS_UP,
 } from '../src/sports/football/ui/decisions.js';
 import { fgChance } from '../src/sports/football/kicks.js';
 
@@ -306,6 +307,28 @@ test('the try that decides the game is weighed by the result: a win, a loss or a
     Math.abs(kick.wp - kick.p * nextOvertime(r, 'home')) < 1e-9,
     `kick at the final whistle (${kick.wp})`,
   );
+});
+
+test('a try in the first overtime series counts the other team’s series still to come', () => {
+  const m = match(4);
+  m.clock = { period: F.RULES.periods, sec: 0, running: false };
+  F.simTo(m, (_, e) => e.kind === 'period');
+  assert.ok(m.ot && m.ot.turn === 0, 'tied after four quarters, the first series');
+  const side = m.ot.order[0],
+    them = side === 'home' ? 'away' : 'home';
+  m.score = { [side]: 30, [them]: 24 };
+  m.phase = 'try';
+  m.ball = { side, yardLine: F.RULES.tryLine, down: 0, toGo: 3, y: 26 };
+  const t = tryOptions(m, side),
+    kick = byId(t.options, 'kick'),
+    two = byId(t.options, 'two');
+  assert.ok(
+    kick.wp < 0.9 && two.wp < 0.9,
+    `the other team still has its series (kick ${kick.wp}, two ${two.wp})`,
+  );
+  assert.ok(kick.wp - two.wp > TOSS_UP, `seven ahead beats eight or six (kick ${kick.wp}, two ${two.wp})`);
+  assert.deepEqual([t.recommend, t.tossUp], ['kick', false]);
+  assert.deepEqual(tryOptions(m, side), t, 'the same each time it is asked');
 });
 
 test('the try: kick and two are weighed by what each score is worth, with the engine’s own chances', () => {
