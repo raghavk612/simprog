@@ -4026,6 +4026,7 @@ export default {
     totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie des titulaires : de {{from}} à {{to}}. {{changes}}',
     openResult: 'Résultat',
     leaderNoneYet: 'personne pour l’instant',
+    noPlayerAt: 'Personne au poste de {{slot}}',
   },
   soccer: {
     pbp: {

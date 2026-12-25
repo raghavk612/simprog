@@ -146,9 +146,9 @@ function playerHtml(p, { s, entry, avatar }, { role, where, away = null }) {
       </span>
     </button>`;
 }
-/* A place nobody stands in: its role in a dashed ring, and that nobody is there in words. */
-const emptyHtml = role =>
-  `<span class="pt-none"><b aria-hidden="true">${esc(role)}</b><span class="sr-only">${t('sportScreens.noPlayer')}</span></span>`;
+/* A place nobody stands in: its role in a dashed ring, and in words that nobody is at that place. */
+const emptyHtml = (role, entry) =>
+  `<span class="pt-none"><b aria-hidden="true">${esc(role)}</b><span class="sr-only">${esc(t('sportScreens.noPlayerAt', { slot: entry.positions.includes(role) ? posName(entry, role) : role }))}</span></span>`;
 
 /* The pitch: a list a line, from the goalkeeper forward, each place at its own --x and --y (the pitch on its side) and
    in its row and columns (--r, --c0, --c1: the pitch standing up). */
@@ -158,7 +158,7 @@ function pitchHtml(model, ctx) {
       const p = slot.id === null ? null : byId.get(slot.id);
       return html`
         <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y};--r:${slot.row};--c0:${slot.c0};--c1:${slot.c1}">
-          ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos)}
+          ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos, ctx.entry)}
         </li>`;
     };
   return html`

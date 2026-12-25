@@ -3740,6 +3740,7 @@ export default {
     totalsAria: '{{n}} of {{cap}} days planned. Starters’ energy {{from}} to {{to}}. {{changes}}',
     openResult: 'Result',
     leaderNoneYet: 'nobody yet',
+    noPlayerAt: 'No player at {{slot}}',
   },
   soccer: {
     pbp: {

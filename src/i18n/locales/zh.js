@@ -3732,6 +3732,7 @@ export default {
     totalsAria: '已计划 {{n}} / {{cap}} 天。首发体能从 {{from}} 到 {{to}}。{{changes}}',
     openResult: '结果',
     leaderNoneYet: '暂无',
+    noPlayerAt: '{{slot}}位置无人',
   },
   soccer: {
     pbp: {
