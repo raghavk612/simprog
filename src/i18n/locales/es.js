@@ -4580,15 +4580,15 @@ export default {
         },
       },
       hattrick: {
-        q: '¡Triplete de {{name}}: {{n}} goles! ¿Es el hombre del partido?',
+        q: '¡{{n}} goles de {{name}}! ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           service: 'Mérito de los pases que recibió',
-          fans: 'Ese es para la afición',
+          fans: 'Es para la afición',
         },
       },
       brace: {
-        q: '{{name}} marcó dos goles. ¿Es el hombre del partido?',
+        q: '{{name}} marcó dos goles. ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           service: 'Mérito de los pases que recibió',
@@ -4596,7 +4596,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} marcó el gol. ¿Es el hombre del partido?',
+        q: '{{name}} marcó el gol del equipo. ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           team: 'Es un esfuerzo de equipo',
@@ -4612,7 +4612,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión?',
+        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión de juego?',
         a: {
           praise: 'Elogiarlo',
           vision: 'Es el pase que entrenamos toda la semana',
@@ -4628,7 +4628,7 @@ export default {
         },
       },
       lucky: {
-        q: 'Ellos generaron más (goles esperados {{us}} a {{them}}) y aun así ganaron. ¿Tuvieron suerte?',
+        q: 'Ellos generaron más (goles esperados {{us}} a {{them}}) y aun así ganaron ustedes. ¿Tuvieron suerte?',
         a: {
           honest: 'Tuvimos suerte',
           earned: 'Nos lo ganamos a pulso',
@@ -4636,7 +4636,7 @@ export default {
         },
       },
       unlucky: {
-        q: 'Generaron más (goles esperados {{us}} a {{them}}) y aun así no ganaron. ¿Mala suerte?',
+        q: 'Ustedes generaron más (goles esperados {{us}} a {{them}}) y aun así no ganaron. ¿Mala suerte?',
         a: {
           keepgoing: 'Si seguimos así, los goles llegarán',
           finishing: 'Tenemos que definir nuestras ocasiones',
@@ -4644,7 +4644,7 @@ export default {
         },
       },
       cleansheet: {
-        q: 'Portería a cero para {{name}}. ¿Qué tal fue la defensa?',
+        q: 'Portería a cero para {{name}}. ¿Qué tal estuvo la defensa?',
         a: {
           praise: 'Elogiar al portero',
           backline: 'Mérito de la línea defensiva',
@@ -4668,7 +4668,7 @@ export default {
         },
       },
       shootoutwon: {
-        q: 'Pasan en los penaltis, {{us}} a {{them}}. ¿Cómo mantuvieron los nervios los lanzadores?',
+        q: 'Pasan en los penaltis, {{us}} a {{them}}. ¿Cómo controlaron los nervios los lanzadores?',
         a: {
           nerve: 'Mérito de su temple',
           practice: 'Los practicamos cada semana',
@@ -4688,19 +4688,19 @@ export default {
         a: {
           hungry: 'Seguimos con hambre',
           bench: 'Elogiar al banquillo',
-          confident: 'Somos el mejor equipo aquí',
+          confident: 'Somos el mejor equipo',
         },
       },
       routed: {
         q: 'Derrota por {{n}} goles. ¿Cómo se levantan?',
         a: {
-          reset: 'Reiniciar y seguir',
+          reset: 'Pasar página y seguir',
           shape: 'Tenemos que defender como bloque',
           deflect: 'Sin comentarios',
         },
       },
       tight: {
-        q: 'Un partido de un gol hasta el final. ¿Cómo respondió el equipo?',
+        q: 'Un solo gol de diferencia hasta el final. ¿Cómo respondió el equipo?',
         a: {
           composure: 'Elogiar su temple',
           details: 'Señalar los detalles',
@@ -4740,7 +4740,7 @@ export default {
         },
       },
       crowd: {
-        q: 'La afición sonó fuerte hoy. ¿Importa?',
+        q: 'La afición se hizo oír hoy. ¿Importa?',
         a: {
           fans: 'Nos da energía',
           earn: 'Nos lo ganamos nosotros',

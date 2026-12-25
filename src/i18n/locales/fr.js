@@ -4643,15 +4643,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'Triplé pour {{name}} : {{n}} buts ! Est-il l’homme du match ?',
+        q: '{{n}} buts pour {{name}} ! Est-il votre homme clé ?',
         a: {
           praise: 'Le féliciter',
           service: 'Saluer les ballons qu’il a reçus',
-          fans: 'Celui-là est pour les supporters',
+          fans: 'C’est pour les supporters',
         },
       },
       brace: {
-        q: '{{name}} a marqué deux fois. Est-il l’homme du match ?',
+        q: '{{name}} a marqué deux fois. Est-il votre homme clé ?',
         a: {
           praise: 'Le féliciter',
           service: 'Saluer les ballons qu’il a reçus',
@@ -4659,7 +4659,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} a marqué le but. Est-il l’homme du match ?',
+        q: '{{name}} a marqué votre but. Est-il votre homme clé ?',
         a: {
           praise: 'Le féliciter',
           team: 'C’est un effort collectif',
@@ -4694,20 +4694,20 @@ export default {
         q: 'Ils ont créé plus (buts attendus {{us}} contre {{them}}) et vous avez gagné quand même. De la chance ?',
         a: {
           honest: 'La chance était avec nous',
-          earned: 'On a mérité chaque minute',
+          earned: 'On ne l’a pas volée',
           deflect: 'Sans commentaire',
         },
       },
       unlucky: {
         q: 'Vous avez créé plus (buts attendus {{us}} contre {{them}}) sans gagner. Pas de chance ?',
         a: {
-          keepgoing: 'En jouant comme ça, les buts viendront',
+          keepgoing: 'Si on joue comme ça, les buts viendront',
           finishing: 'Il faut conclure nos occasions',
           deflect: 'Sans commentaire',
         },
       },
       cleansheet: {
-        q: 'Aucun but encaissé pour {{name}}. La défense était-elle si solide ?',
+        q: 'Cage inviolée pour {{name}}. Comment jugez-vous la défense ?',
         a: {
           praise: 'Féliciter le gardien',
           backline: 'Saluer la ligne défensive',
@@ -4723,15 +4723,15 @@ export default {
         },
       },
       latewinner: {
-        q: '{{name}} l’a emporté à la minute {{min}}. Vous y avez cru jusqu’au bout ?',
+        q: '{{name}} a marqué le but de la victoire à la {{min}}e minute. Vous y avez cru jusqu’au bout ?',
         a: {
           belief: 'On n’a jamais cessé d’y croire',
           fitness: 'Nos jambes ont tenu plus longtemps que les leurs',
-          fans: 'Le public a poussé ce but',
+          fans: 'Le public nous a portés',
         },
       },
       shootoutwon: {
-        q: 'Qualifiés aux tirs au but, {{us}} à {{them}}. Comment les tireurs ont-ils gardé leurs nerfs ?',
+        q: 'Qualifiés aux tirs au but, {{us}} à {{them}}. Comment les tireurs ont-ils gardé leur calme ?',
         a: {
           nerve: 'Saluer leur sang-froid',
           practice: 'On les travaille chaque semaine',
@@ -4751,7 +4751,7 @@ export default {
         a: {
           hungry: 'On reste affamés',
           bench: 'Saluer le banc',
-          confident: 'Nous sommes la meilleure équipe ici',
+          confident: 'Nous sommes la meilleure équipe',
         },
       },
       routed: {
@@ -4795,7 +4795,7 @@ export default {
         },
       },
       finalrun: {
-        q: 'C’est gagner ou rentrer chez soi maintenant. Comment vous préparez-vous ?',
+        q: 'Maintenant, c’est gagner ou rentrer. Comment vous préparez-vous ?',
         a: {
           focus: 'Tout miser sur la défense',
           loose: 'Les garder détendus',

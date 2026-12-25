@@ -4597,15 +4597,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'Tripletta per {{name}}: {{n}} gol! È lui l’uomo partita?',
+        q: '{{n}} gol per {{name}}! È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           service: 'Merito dei palloni che ha ricevuto',
-          fans: 'Questa è per i tifosi',
+          fans: 'È per i tifosi',
         },
       },
       brace: {
-        q: '{{name}} ha segnato due volte. È lui l’uomo partita?',
+        q: '{{name}} ha segnato due volte. È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           service: 'Merito dei palloni che ha ricevuto',
@@ -4613,7 +4613,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} ha segnato il gol. È lui l’uomo partita?',
+        q: '{{name}} ha segnato il vostro gol. È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           team: 'È uno sforzo di squadra',
@@ -4661,7 +4661,7 @@ export default {
         },
       },
       cleansheet: {
-        q: 'Porta inviolata per {{name}}. Quanto è stata buona la difesa?',
+        q: 'Porta inviolata per {{name}}. Come giudica la prova della difesa?',
         a: {
           praise: 'Lodare il portiere',
           backline: 'Merito della linea difensiva',
@@ -4681,11 +4681,11 @@ export default {
         a: {
           belief: 'Non abbiamo mai smesso di crederci',
           fitness: 'Le nostre gambe hanno retto più delle loro',
-          fans: 'Il pubblico ha spinto quel gol',
+          fans: 'Il pubblico ci ha trascinato',
         },
       },
       shootoutwon: {
-        q: 'Passati ai rigori, {{us}} a {{them}}. Come hanno fatto i rigoristi a mantenere i nervi saldi?',
+        q: 'Qualificati ai rigori, {{us}} a {{them}}. Come hanno fatto i rigoristi a mantenere i nervi saldi?',
         a: {
           nerve: 'Merito dei loro nervi saldi',
           practice: 'Li proviamo ogni settimana',
@@ -4705,22 +4705,22 @@ export default {
         a: {
           hungry: 'Restiamo affamati',
           bench: 'Lodare la panchina',
-          confident: 'Siamo la squadra migliore qui',
+          confident: 'Siamo la squadra migliore',
         },
       },
       routed: {
         q: 'Una sconfitta con {{n}} gol di scarto. Come vi rialzate?',
         a: {
           reset: 'Ripartire da zero',
-          shape: 'Dobbiamo difendere come un blocco',
+          shape: 'Dobbiamo difendere da squadra',
           deflect: 'Nessun commento',
         },
       },
       tight: {
-        q: 'Una partita decisa da un gol fino alla fine. Come ha retto la squadra?',
+        q: 'Un solo gol di scarto fino alla fine. Come ha retto la squadra?',
         a: {
           composure: 'Lodare la loro calma',
-          details: 'Puntare sui dettagli',
+          details: 'Insistere sui dettagli',
           deflect: 'Nessun commento',
         },
       },
@@ -4749,7 +4749,7 @@ export default {
         },
       },
       finalrun: {
-        q: 'Ora è vincere o tornare a casa. Come vi preparate?',
+        q: 'Ora si vince o si torna a casa. Come vi preparate?',
         a: {
           focus: 'Concentrarsi sulla difesa',
           loose: 'Tenerli rilassati',

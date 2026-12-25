@@ -4344,7 +4344,7 @@ export default {
         },
       },
       hattrick: {
-        q: '{{name}} 上演帽子戏法：{{n}} 球！他是比赛的决定者吗？',
+        q: '{{name}} 打进 {{n}} 球！他是你们的关键先生吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4352,7 +4352,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}} 梅开二度。他是比赛的决定者吗？',
+        q: '{{name}} 梅开二度。他是你们的关键先生吗？',
         a: {
           praise: '表扬他',
           service: '归功于他得到的传球',
@@ -4360,7 +4360,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} 打进了这粒进球。他是比赛的决定者吗？',
+        q: '{{name}} 打进了这粒进球。他是你们的关键先生吗？',
         a: {
           praise: '表扬他',
           team: '这是全队的努力',
@@ -4376,7 +4376,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} 今天为进球做嫁衣（助攻：{{n}}）。他的视野有多重要？',
+        q: '{{name}} 今天化身助攻手（助攻：{{n}}）。他的视野有多重要？',
         a: {
           praise: '表扬他',
           vision: '这就是我们整周练习的传球',
@@ -4408,7 +4408,7 @@ export default {
         },
       },
       cleansheet: {
-        q: '{{name}} 零封对手。防守有多好？',
+        q: '{{name}} 零封对手。防守表现如何？',
         a: {
           praise: '表扬门将',
           backline: '归功于后防线',
@@ -4424,7 +4424,7 @@ export default {
         },
       },
       latewinner: {
-        q: '{{name}} 在第 {{min}} 分钟锁定胜局。你们一直相信到最后吗？',
+        q: '{{name}} 在第 {{min}} 分钟打入制胜球。你们一直相信到最后吗？',
         a: {
           belief: '我们从未放弃信念',
           fitness: '我们的体能比他们撑得更久',
@@ -4442,7 +4442,7 @@ export default {
       shootoutlost: {
         q: '点球大战 {{us}} 比 {{them}} 出局。你怎么看？',
         a: {
-          lottery: '点球就是抽签',
+          lottery: '点球大战就是碰运气',
           practice: '我们会多练点球',
           deflect: '无可奉告',
         },
@@ -4451,7 +4451,7 @@ export default {
         q: '净胜 {{n}} 球。担心球队会松懈吗？',
         a: {
           hungry: '我们保持饥饿感',
-          bench: '表扬替补席',
+          bench: '表扬替补',
           confident: '我们是这里最强的队',
         },
       },
@@ -4464,7 +4464,7 @@ export default {
         },
       },
       tight: {
-        q: '一场一球定胜负、打到最后的比赛。球队表现如何？',
+        q: '比赛到最后都只有一球之差。球队表现如何？',
         a: {
           composure: '称赞他们的冷静',
           details: '强调细节',
@@ -4504,10 +4504,10 @@ export default {
         },
       },
       crowd: {
-        q: '今天观众很热烈。这重要吗？',
+        q: '今天观众的助威声很大。这有影响吗？',
         a: {
-          fans: '它给我们能量',
-          earn: '我们靠自己赢得',
+          fans: '观众给了我们力量',
+          earn: '靠我们自己争取',
           deflect: '无可奉告',
         },
       },

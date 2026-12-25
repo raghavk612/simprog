@@ -4354,15 +4354,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'A hat trick for {{name}}: {{n}} goals! Is he your match-winner?',
+        q: '{{n}} goals for {{name}}! Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
-          fans: 'That one’s for the fans',
+          fans: 'That’s for the fans',
         },
       },
       brace: {
-        q: '{{name}} scored twice. Is he your match-winner?',
+        q: '{{name}} scored twice. Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4370,7 +4370,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} got the goal. Is he your match-winner?',
+        q: '{{name}} scored your goal. Is he your key man?',
         a: {
           praise: 'Praise him',
           team: 'It’s a team effort',
@@ -4386,7 +4386,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} turned provider today (assists: {{n}}). How important is his vision?',
+        q: '{{name}} was the playmaker today (assists: {{n}}). How important is his vision?',
         a: {
           praise: 'Praise him',
           vision: 'That’s the pass we drill all week',
@@ -4404,7 +4404,7 @@ export default {
       lucky: {
         q: 'They created more (expected goals {{us}} to {{them}}) and you still won. Were you lucky?',
         a: {
-          honest: 'We rode our luck',
+          honest: 'We got lucky',
           earned: 'We earned every bit of it',
           deflect: 'No comment',
         },
@@ -4434,15 +4434,15 @@ export default {
         },
       },
       latewinner: {
-        q: '{{name}} won it in minute {{min}}. Did you believe until the end?',
+        q: '{{name}} won it {{min}} minutes in. Did you believe until the end?',
         a: {
           belief: 'We never stopped believing',
           fitness: 'Our legs lasted longer than theirs',
-          fans: 'The crowd pulled it in',
+          fans: 'The crowd carried us',
         },
       },
       shootoutwon: {
-        q: 'Through on penalties, {{us}} to {{them}}. How did the kickers keep their nerve?',
+        q: 'You advance on penalties, {{us}} to {{them}}. How did your kickers keep their nerve?',
         a: {
           nerve: 'Credit their nerve',
           practice: 'We practice them every week',
@@ -4498,7 +4498,7 @@ export default {
         },
       },
       streakl: {
-        q: '{{n}} losses in a row. Is the dressing room okay?',
+        q: '{{n}} losses in a row. Is the locker room okay?',
         a: {
           rally: 'Rally the group',
           honest: 'Be honest about the problems',
