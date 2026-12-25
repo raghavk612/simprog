@@ -256,12 +256,28 @@ export const scenarios = [
       await page.evaluate(() => document.activeElement?.blur());
       await page.keyboard.press('Space');
       h.check((await page.textContent('[data-fb="watch"]')).trim() === 'Pause', 'Space starts the watch');
-      // through the first half, answering whatever is asked with the staff's call
+      // through the first half, answering whatever is asked with the staff's call; while a highlight is drawn, the
+      // last play's line under the field is the play-by-play's newest (not a play from before the quiet stretch)
+      const lines = { seen: 0, lagged: [] };
       for (let i = 0; i < MAX_DECISIONS; i++) {
         const state = await page.evaluate(() => {
-          const l = window.__football.game.live;
-          return { asked: !!l.decision, period: l.m.clock.period };
+          const l = window.__football.game.live,
+            newest = l.m.events[l.said],
+            quarter = newest?.kind === 'period' && newest.period === 'quarter',
+            text = sel => document.querySelector(sel)?.textContent.trim() ?? null;
+          return {
+            asked: !!l.decision,
+            period: l.m.clock.period,
+            drawn:
+              l.view.isPlaying() && newest && !quarter
+                ? { last: text('#fbg-last p'), feed: text('.fbg-feed .fbg-what') }
+                : null,
+          };
         });
+        if (state.drawn) {
+          lines.seen++;
+          if (state.drawn.last !== state.drawn.feed) lines.lagged.push(state.drawn);
+        }
         if (state.period > 2) break;
         if (state.asked) await page.click(STAFF_CALL);
         else await page.waitForTimeout(150);
@@ -277,6 +293,10 @@ export const scenarios = [
         `quiet plays were passed over (${seen.drawn} of ${seen.events} drawn)`,
       );
       h.check(seen.drawn >= 4, 'and the scores and turnovers were drawn');
+      h.check(
+        lines.seen > 0 && !lines.lagged.length,
+        `while a highlight is drawn the last play's line is the play-by-play's newest (${lines.lagged.length} of ${lines.seen} behind: ${JSON.stringify(lines.lagged[0] ?? null)})`,
+      );
       // Space pauses (a play being drawn is held where it is); N plays exactly one snap
       if (await kindAsked(page)) await page.click(STAFF_CALL);
       await page.evaluate(() => document.activeElement?.blur());

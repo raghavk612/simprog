@@ -432,6 +432,7 @@ export function createFootballGame(host) {
     live.said = event.n - 1;
     host.save();
     paintPanels();
+    paintLast(); // the last play's line catches up with the quiet stretch, as the play-by-play does
     draw(event);
   }
   function nextDecision() {
