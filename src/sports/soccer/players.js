@@ -109,7 +109,11 @@ export function levels(player, role, skill) {
 
 /** Every player's rating in every role (with fit): what picking an eleven compares. */
 export const ratingTable = players =>
-  players.map(p => Object.fromEntries(POSITIONS.map(role => [role, rated(p, role)])));
+  players.map(p => {
+    const row = {};
+    for (const role of POSITIONS) row[role] = rated(p, role);
+    return row;
+  });
 
 /* The same table for the squad of a match, remembered: a match reads a rating about 9,000 times, and nearly every
    time only the player's energy has changed. That is safe for a match and only for one. createMatch copies every
@@ -136,7 +140,11 @@ export function assign(players, formation, pool, table = ratingTable(players)) {
   const { slots } = TACTICS.formation[formation],
     used = Math.min(slots.length, pool.length),
     out = slots.map(() => null),
-    taken = pool.map(() => false);
+    taken = pool.map(() => false),
+    // the scores the rounds below compare, read from the table once: for each slot, the list of the pool's ratings
+    // in its role (two slots with the same role share one list)
+    byRole = {},
+    scores = slots.map(({ role }) => (byRole[role] ??= pool.map(i => table[i][role])));
   // the goal first: whoever of them keeps goal best. With a keeper among them that is what the pairing below
   // comes to anyway; without one (he was sent off) it is the best pair of hands, not whoever is left over
   if (used > 0 && slots[0].role === 'GK') {
@@ -151,10 +159,13 @@ export function assign(players, formation, pool, table = ratingTable(players)) {
       pick = -1;
     for (let s = 0; s < used; s++) {
       if (out[s] !== null) continue;
-      const { role } = slots[s];
+      const list = scores[s];
       for (let k = 0; k < pool.length; k++) {
-        const score = table[pool[k]][role];
-        if (!taken[k] && score > best) [best, slot, pick] = [score, s, k];
+        if (!taken[k] && list[k] > best) {
+          best = list[k];
+          slot = s;
+          pick = k;
+        }
       }
     }
     out[slot] = pool[pick];
