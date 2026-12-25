@@ -557,3 +557,19 @@ test('the Journal’s rows do not repeat a sport game’s kick-off or its draw i
     'the saves log them',
   );
 });
+
+// The jersey wall (the locker) is basketball's: football and soccer hide the page, so their seasons unlock no jersey
+// and their Journal never says one was.
+test('a football or soccer season unlocks no jerseys, so its Journal never announces one', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.finished, soccer.finished]) {
+    assert.deepEqual(
+      save.log.filter(l => l.k === 'kitUnlocked').map(l => l.text),
+      [],
+      `${save.sport}: no jersey unlocked`,
+    );
+    assert.deepEqual(save.unlockedKits ?? [], []);
+    assert.ok(save.results.every(r => !r.kits), 'no result announces one');
+  }
+  assert.ok(hoops.finished.log.some(l => l.k === 'kitUnlocked'), 'basketball’s still do');
+});

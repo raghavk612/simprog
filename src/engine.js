@@ -677,6 +677,7 @@ export const kitUnlocked = (s, k) =>
   CORE_KITS.includes(k) || (SPECIAL_KITS.includes(k) && !!s.unlockedKits?.includes(k));
 /* Adds newly earned kits to s.unlockedKits and returns just the new ones. */
 export function updateKits(s) {
+  if (otherSport(s)) return []; // the jersey wall is basketball's: another sport hides it, so unlocks none (src/sports)
   const fresh = earnedKits(s).filter(k => !s.unlockedKits?.includes(k));
   if (fresh.length) {
     s.unlockedKits = [...(s.unlockedKits || []), ...fresh];
