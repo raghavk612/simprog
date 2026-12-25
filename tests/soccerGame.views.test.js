@@ -179,6 +179,9 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
       assert.ok(markup.includes(`data-sc="plan" data-group="${group}" data-key="${key}"`), `${group}.${key}`);
   assert.equal(count(markup, 'aria-pressed="true"'), 5, 'one choice a group is on');
   assert.equal(count(markup, '<li class="scp-spot'), 11);
+  // each place is said once, by its hidden line: the number and the surname drawn on the pitch are not read
+  assert.equal(count(markup, '<span class="scp-name" aria-hidden="true">'), 11);
+  assert.equal(count(markup, '<span class="scp-num" aria-hidden="true">'), 11);
   assert.match(markup, /4-4-2 · \d+ on the bench/);
   assert.match(markup, /A league match that ends level is a draw/);
   assert.ok(!markup.includes('data-fb='), 'none of football’s buttons');

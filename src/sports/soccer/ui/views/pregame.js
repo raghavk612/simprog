@@ -54,7 +54,7 @@ function elevenHtml(c, eleven) {
             p => html`
               <li class="scp-spot${p.fit ? '' : ' out'}" style="left:${p.x}%;top:${p.y}%">
                 <span class="scp-num" aria-hidden="true">${esc(p.number)}</span>
-                <span class="scp-name">${esc(lastName(p.name))}</span>
+                <span class="scp-name" aria-hidden="true">${esc(lastName(p.name))}</span>
                 <span class="fbg-sr">${esc(`${p.number} ${p.name}, ${posName(c, p.role)}`)}</span>
               </li>`,
           )
