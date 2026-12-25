@@ -36,6 +36,9 @@ import en from '../src/i18n/locales/en.js';
 import { EVENTS, resolveEvent } from '../src/events.js';
 import { logText } from '../src/narrative.js';
 import { gearBody, gearCard } from '../src/gearView.js';
+import { createSettingsDialog } from '../src/settingsDialog.js';
+import { openSport } from '../src/sports/saves.js';
+import { glyphImage } from '../src/ui/art.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -514,4 +517,46 @@ test('another sport’s Gear page and log name no basketball shoes or shooter’
   assert.match(read('../src/ui/toast.js'), /logText\(state\.log\[0\], state\)/);
   assert.doesNotMatch(read('../src/ui/views/journal.js'), /logText\([^,)]*\)/);
   assert.match(read('../src/ui/screens/season.js'), /trailHtml\(rows, state\)/);
+});
+
+// Settings > Sound in another sport lists only the sounds its pages can make: the basket, the three, the rim, the block,
+// the steal, the crowd's cheer and groan at a play and the timeout huddle's bells are basketball's game alone.
+test('Settings > Sound lists no basketball-only sounds in another sport', () => {
+  globalThis.CSS ??= { escape: String };
+  globalThis.document ??= { activeElement: null };
+  const page = sport => {
+    let shown = '';
+    openSport(sport);
+    const modal = { open: true, addEventListener() {}, querySelector: () => null, contains: () => true };
+    createSettingsDialog({ modal, show: h => (shown = h), notify() {}, onKeysChange() {} }).open('sound');
+    return shown;
+  };
+  const COURT = ['swish', 'three', 'rim', 'block', 'steal', 'cheer', 'groan', 'timeout'];
+  try {
+    for (const sport of ['football', 'soccer']) {
+      const html = page(sport);
+      for (const k of COURT) assert.ok(!html.includes(`"sound.${k}"`), `${sport}: ${k}`);
+      for (const k of ['whistle', 'victory', 'crowd', 'uiClick'])
+        assert.ok(html.includes(`"sound.${k}"`), `${sport}: ${k}`);
+    }
+    const html = page('basketball');
+    for (const k of COURT) assert.ok(html.includes(`"sound.${k}"`), `basketball: ${k}`);
+  } finally {
+    openSport('basketball');
+  }
+});
+
+// The tokens tile's coin is a rendered basketball: another sport shows the coin's plain SVG (as when the render fails).
+test('the tokens coin is a plain coin in another sport', () => {
+  assert.match(glyphImage('coin', '<circle/>', 'gb-coin'), /<picture/);
+  const plain = glyphImage('coin', '<circle/>', 'gb-coin', true);
+  assert.doesNotMatch(plain, /<picture/);
+  assert.match(plain, /class="art-glyph no-img"/);
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const f of ['../src/ui/shell.js', '../src/ui/screens/hub.js'])
+    assert.match(
+      read(f),
+      /glyphImage\('coin', NAV_GLYPHS\.coin, '\w+-coin', pageSport\(\) !== DEFAULT_SPORT\)/,
+      f,
+    );
 });

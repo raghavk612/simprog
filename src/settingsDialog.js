@@ -20,7 +20,8 @@ import {
   FONT_FAMILIES,
   PLAYBACK_SPEEDS,
 } from './settings.js';
-import { SOUND_KEYS, preview } from './audio.js';
+import { soundKeysFor, preview } from './audio.js';
+import { pageSport } from './sports/saves.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
 import { announce } from './a11y.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
@@ -82,15 +83,17 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   function soundPanel() {
     const s = getSound(),
       pct = v => `${Math.round(v * 100)}%`;
-    const items = SOUND_KEYS.map(k =>
-      toggleRow(
-        `sound.${k}`,
-        t(`settings.sound.items.${k}.name`),
-        t(`settings.sound.items.${k}.desc`),
-        s.toggles[k],
-        s.muted,
-      ),
-    ).join('');
+    const items = soundKeysFor(pageSport())
+      .map(k =>
+        toggleRow(
+          `sound.${k}`,
+          t(`settings.sound.items.${k}.name`),
+          t(`settings.sound.items.${k}.desc`),
+          s.toggles[k],
+          s.muted,
+        ),
+      )
+      .join('');
     return (
       section(
         t('settings.sound.title'),

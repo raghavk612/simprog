@@ -23,7 +23,7 @@ import {
 } from './markup.js';
 import { glyphImage, isLiveMatch } from './art.js';
 import { stageOf } from './stage.js';
-import { sportById } from '../sports/index.js';
+import { DEFAULT_SPORT, sportById } from '../sports/index.js';
 import { pageSport } from '../sports/saves.js';
 import { syncDrawings } from './drawings/index.js';
 import { state, view, setView, ui } from './store.js';
@@ -185,7 +185,7 @@ function bar(live) {
             <div class="gb-tiles">
               <dl class="gb-tile gb-tokens">
                 <dt>${t('scorebug.tokens')}</dt>
-                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin')}${formatNumber(d.tokens)}</dd>
+                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin', pageSport() !== DEFAULT_SPORT)}${formatNumber(d.tokens)}</dd>
               </dl>
               ${game ? nextGameTileHtml(game) : ''}
             </div>`
