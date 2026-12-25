@@ -256,16 +256,21 @@ function spend(m, teams, seconds, side) {
   for (const s of SIDES) {
     const { players } = m.teams[s],
       { slots, off } = m.lineup[s],
-      drain = teams[s].fx.drain * used;
-    players.forEach((p, i) => {
-      const slot = slots.indexOf(i);
+      drain = teams[s].fx.drain * used,
+      secs = m.secs[s],
+      // the slot each player stands in (-1: not on the pitch), listed once instead of searched for player by player
+      slotOf = players.map(() => -1);
+    for (let slot = slots.length - 1; slot >= 0; slot--) if (slots[slot] !== null) slotOf[slots[slot]] = slot;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i],
+        slot = slotOf[i];
       if (slot < 0) {
         if (!off.includes(i)) p.energy = Math.min(100, p.energy + FATIGUE.bench * used);
-        return;
+        continue;
       }
       p.energy = Math.max(0, p.energy - drainOf(p) * drain * (slot === 0 ? FATIGUE.keeper : 1));
-      m.secs[s][i] += used;
-    });
+      secs[i] += used;
+    }
   }
 }
 
