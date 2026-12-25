@@ -439,6 +439,28 @@ test('kicks from the mark are taken by the players on the pitch when overtime en
   assert.ok(count.shootouts >= 40 && count.short >= 3, JSON.stringify(count));
 });
 
+test('the keeper kicks last from the mark and takes no penalty in the match while outfield players are on', () => {
+  const count = { orders: 0, penalties: 0 },
+    keeperOf = (m, side) => m.teams[side].players[m.lineup[side].slots[0]];
+  for (let seed = 1; seed <= 600 && (count.orders < 60 || count.penalties < 60); seed++) {
+    const m = match(seed, { playoff: true });
+    while (!m.over) {
+      const e = S.step(m);
+      if (e.from !== 'penalty' || !SHOTS.includes(e.kind)) continue;
+      count.penalties++;
+      assert.notEqual(e.players[0], keeperOf(m, e.side).id, `seed ${seed} event ${e.n}: the keeper took it`);
+    }
+    if (!m.shootout) continue;
+    for (const side of ['home', 'away']) {
+      const { order } = m.shootout,
+        keeper = m.lineup[side].slots[0];
+      count.orders++;
+      assert.equal(order[side].at(-1), keeper, `seed ${seed}: the ${side} keeper kicks last`);
+    }
+  }
+  assert.ok(count.orders >= 60 && count.penalties >= 60, JSON.stringify(count));
+});
+
 test('set pieces follow from what gave them: the corner, the free kick, the penalty and the card', () => {
   const seen = { corner: 0, freekick: 0, penalty: 0, card: 0, second: 0, direct: 0, counter: 0 };
   for (let seed = 1; seed <= 120; seed++) {
