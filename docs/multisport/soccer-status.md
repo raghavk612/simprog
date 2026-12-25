@@ -66,7 +66,7 @@ longer call him the match-winner after a loss, or four goals a hat trick.
 cores in the cloud (213 before). The brief asks for under about 20; the runs reported before this one were far over it, and
 the report did not say so. Every run holds the contract's own limits: 2,000 equal matches, 55% for ten better, 10 to 25%
 for fifteen worse. `KANGS_LONG=1` adds the wide samples (each tactic's worth, seasons in bulk, every field of a save) in
-about three minutes. One test asks for that long run whenever a number of the engine changes, and says how.
+two to three minutes. One test asks for that long run whenever a number of the engine changes, and says how.
 
 ## Measured on the final code
 
@@ -107,9 +107,9 @@ still loads and plays on.
 
 ## Browsers
 
-15 match-page and 7 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155. The
-same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on the pitch, a chosen
-chip without its gold bar) is fixed.
+16 match-page and 7 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155 on
+the final code. The same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on
+the pitch, a chosen chip without its gold bar) is fixed.
 
 ## Not checked
 
