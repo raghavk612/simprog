@@ -33,7 +33,7 @@
   font-size: 16px;
 }
 :where(#modal.full > .modal-content) > * {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 #modal.full > .close {
   top: 8px;

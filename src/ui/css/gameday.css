@@ -33,7 +33,7 @@
   font-size: 16px;
 }
 :where(.gd-mu) > * {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .gd-mu::before {
   background: var(--art-plate);

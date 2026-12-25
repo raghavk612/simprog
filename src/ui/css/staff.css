@@ -228,7 +228,7 @@ body[data-view='staff'] .office-budget p {
   transition: transform var(--t-hover) var(--ease-game);
 }
 .sf-card > .sf-in {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .sf-card::before {
   content: '';

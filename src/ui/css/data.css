@@ -98,7 +98,7 @@
   font-size: 16px; /* a query box (live.css .post-board says why): its 620px breakpoint is 38.75em at any zoom */
 }
 :where(.dk-hero, .dk-season) > * {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .dk-match {
   display: grid;

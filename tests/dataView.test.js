@@ -474,10 +474,11 @@ test('the page’s stylesheet takes its colours from tokens and its sizes from t
   const css = read('../src/ui/css/data.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.deepEqual(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], [], 'no hex colours');
   // The hero and the season are query boxes: 16px of their own at any text size, which sets no text (what is in them
-  // takes back the page's size), so their em breakpoints keep their px at any text size and Safari zoom (live.css).
+  // takes back the page's size), so their em breakpoints keep their px at any text size and Safari zoom (live.css;
+  // tests/zoomSafe.test.js keeps every query box so).
   const QUERY_BOXES = /\.dk-(?:hero|season) \{\s*container-type: inline-size;\s*font-size: 16px;\s*\}/g;
   assert.equal(
-    count(css, ':where(.dk-hero, .dk-season) > * {\n  font-size: 1rem;'),
+    count(css, ':where(.dk-hero, .dk-season) > * {\n  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));'),
     1,
     'their contents take it back',
   );

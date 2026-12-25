@@ -422,6 +422,83 @@ test('the query checks read names, range syntax and the box’s own size', () =>
   );
 });
 
+// ---- Query boxes ----
+
+// A box asked its width in em where the page's breakpoints were px has type of its own at 16px, at any text size, so
+// each em breakpoint is its px one (540px is 33.75em) at any text size and at any Safari zoom (live.css .post-board
+// says why). These are the one font size in src/ui/css written in px without the text size (CLAUDE.md asks for
+// calc(Npx * var(--ts, 1) * var(--ls, 1))), on purpose: they set no words, as what is in each box takes back the page's
+// size, and in the text size's form they would move every breakpoint with the text size at 100% too. Each box, its
+// file and the rule that gives its contents back the page's size:
+const QUERY_BOXES = [
+  ['../src/ui/css/live.css', '.post-board', '.post-in'],
+  ['../src/ui/css/live.css', '.keys', '.keys-table'],
+  [
+    '../src/ui/css/roster-profile.css',
+    '#modal.full > .modal-content',
+    ':where(#modal.full > .modal-content) > *',
+  ],
+  ['../src/ui/css/gameday.css', '.gd-mu', ':where(.gd-mu) > *'],
+  ['../src/ui/css/data.css', '.dk-hero', ':where(.dk-hero, .dk-season) > *'],
+  ['../src/ui/css/data.css', '.dk-season', ':where(.dk-hero, .dk-season) > *'],
+  ['../src/ui/css/roster.css', '.ct-court', ':where(.ct-court) > *'],
+  ['../src/ui/css/staff.css', '.sf-card', '.sf-card > .sf-in'],
+];
+const fontSizesOf = (file, sel) =>
+  rules(read(file))
+    .filter(([s]) => s === sel)
+    .flatMap(([, body]) => declarations(body, 'font-size').map(d => d[1]));
+// A font size given as a bare px length (in the shorthand, its size, before the line height).
+const barePx = (prop, v) => splitOutside(sizePart(prop, v), /\s/).some(x => /^\d+(?:\.\d+)?px$/.test(x));
+
+test('a query box keeps 16px type at any text size, so its em breakpoints are its px ones, and gives what is in it the page’s size', () => {
+  const [pageSize] = fontSizesOf('../src/style.css', ':root');
+  assert.equal(pageSize, 'calc(15px * var(--ts, 1) * var(--ls, 1))');
+  for (const [file, box, contents] of QUERY_BOXES) {
+    assert.deepEqual(
+      fontSizesOf(file, box),
+      ['16px'],
+      `${file} ${box}: 16px at any text size, or its em breakpoints move with the text size`,
+    );
+    assert.deepEqual(
+      fontSizesOf(file, contents),
+      [pageSize],
+      `${file} ${contents}: the page's size, as on :root`,
+    );
+    assert.ok(
+      ALL_QUERIES.some(
+        q =>
+          q.units.includes('em') && answering(q, ALL_CONTAINERS).some(c => c.file === file && c.sel === box),
+      ),
+      `${file} ${box} is asked in em`,
+    );
+  }
+  const bare = UI_CSS.flatMap(f =>
+    rules(read(f)).flatMap(([sel, body]) =>
+      declarations(body, 'font|font-size')
+        .filter(([p, v]) => barePx(p, v))
+        .map(([, v]) => `${f} ${sel}: ${v}`),
+    ),
+  );
+  assert.deepEqual(
+    bare.toSorted(),
+    QUERY_BOXES.map(([f, box]) => `${f} ${box}: 16px`).toSorted(),
+    'no other type is in px without the text size',
+  );
+});
+test('the bare px check reads the shorthand’s size and leaves the text size’s form', () => {
+  assert.equal(barePx('font-size', '16px'), true);
+  assert.equal(barePx('font', '700 14px / 1 var(--display)'), true);
+  assert.equal(barePx('font', '700 14px var(--display)'), true);
+  assert.equal(barePx('font-size', 'calc(16px * var(--ts, 1) * var(--ls, 1))'), false);
+  assert.equal(barePx('font', '800 calc(12px * var(--ls, 1)) / 1 var(--display)'), false);
+  assert.equal(
+    barePx('font', 'italic 800 1rem / 20px var(--display)'),
+    false,
+    'a line height in px is not type',
+  );
+});
+
 // ---- The measured sizes ----
 
 test('each card size sets its type unit with its unit: the same share of the card, measured in px', () => {

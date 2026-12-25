@@ -224,7 +224,7 @@
   font-size: 16px;
 }
 :where(.ct-court) > * {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 /* The slant's run at each end: slight on the narrow court, whose cards reach its edges, and the approved 40px on the
    wide one (it still sets how far in the court's words stand). It is set on the court's parts, since a container's own

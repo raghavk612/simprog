@@ -138,14 +138,17 @@
    is written in em (540px is 33.75em): Safari at a page zoom other than 100% (⌘− / ⌘+) compares a px threshold with
    a box sized by its layout at the box's zoomed width (at 85% the board needed 636px for 540), but an em one right.
    16px keeps the px breakpoint exactly, at every text size, and its contents (.post-in) take back the page's type
-   size. Keys to the game (.keys) is another. */
+   size, calc(15px * var(--ts, 1) * var(--ls, 1)) as on :root (style.css). Keys to the game (.keys) is another.
+   These boxes' 16px is the one font size in src/ui/css written in px without the text size, on purpose: it sets no
+   words, and in the text size's form it would move every breakpoint with the text size at 100% too.
+   tests/zoomSafe.test.js (QUERY_BOXES) lists every such box and keeps each at 16px and its contents at the page's size. */
 .post-board {
   container: post-board / inline-size;
   margin: 14px 0;
   font-size: 16px;
 }
 .post-in {
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .post-in > .pog-card,
 .post-in > .keys {
@@ -274,7 +277,7 @@
   --k-label: calc(104px * var(--ts, 1) * var(--ls, 1));
   display: grid;
   gap: 7px;
-  font-size: 1rem;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .keys-head {
   display: flex;
