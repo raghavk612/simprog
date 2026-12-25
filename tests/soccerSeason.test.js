@@ -646,12 +646,37 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => delete x.match.m.threat,
     x => (x.match.m.teams[x.match.kangs].players[0].id = 999),
     x => (x.lastGame = { week: 0, opp: 'X', won: true }),
+    x => delete x.match.m.stats.team.home.shots, // step() would add to it and write NaN into the save
+    x => (x.match.m.stats.team.away.xg = null),
   ];
   for (const [i, damage] of broken.entries()) {
     const copy = roundTrip(good);
     damage(copy);
     assert.doesNotThrow(() => K.validSave(copy), `damage ${i}`);
     assert.equal(K.validSave(copy), false, `damage ${i} is refused`);
+  }
+  // a finished game's record, as the Journal and the results dialog read it
+  const after = season('standard', 5);
+  playGame(after);
+  const done = roundTrip(after);
+  assert.ok(K.validSave(done) && done.results[0].keyMoments.length > 0);
+  const moment = x => x.results[0].keyMoments[0];
+  const damaged = [
+    x => (moment(x).text = { key: 5, params: {} }), // the Journal splits the key: it would throw
+    x => (moment(x).text = { key: 'soccer.pbp.kickoff.1', params: 'none' }),
+    x => delete moment(x).minute,
+    x => (moment(x).n = -1),
+    x => (moment(x).side = 'north'),
+    x => (moment(x).kind = 7),
+    x => (moment(x).score = 'one-nil'),
+    x => delete x.results[0].stats.home.shots,
+    x => delete x.lastGame.final.stats.team.away.possession,
+  ];
+  for (const [i, damage] of damaged.entries()) {
+    const copy = roundTrip(done);
+    damage(copy);
+    assert.doesNotThrow(() => K.validSave(copy), `result damage ${i}`);
+    assert.equal(K.validSave(copy), false, `result damage ${i} is refused`);
   }
   for (const junk of [null, undefined, 7, 'soccer', [], {}]) assert.equal(K.validSave(junk), false);
 });

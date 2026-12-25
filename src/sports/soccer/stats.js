@@ -4,10 +4,13 @@ import { RULES, SIDES, other } from './rules.js';
 import { kicksOdds } from './kicks.js';
 import { strengthNow } from './subs.js';
 
-const teamLine = () => ({
-  ...{ shots: 0, onTarget: 0, xg: 0, corners: 0, fouls: 0, yellow: 0, red: 0, offsides: 0 },
-  ...{ passes: 0, passesMade: 0, tackles: 0, interceptions: 0, saves: 0, possession: 0 },
-});
+/* A team's line in the box score: every key is there from the kick-off (creditTeam adds to it; the save's check asks
+   for each). */
+export const TEAM_KEYS = Object.freeze([
+  ...['shots', 'onTarget', 'xg', 'corners', 'fouls', 'yellow', 'red', 'offsides'],
+  ...['passes', 'passesMade', 'tackles', 'interceptions', 'saves', 'possession'],
+]);
+const teamLine = () => Object.fromEntries(TEAM_KEYS.map(key => [key, 0]));
 export const newStats = () => ({ team: { home: teamLine(), away: teamLine() }, players: {} });
 
 /** Adds to a player's line (created the first time he does something), e.g. credit(m, 'home', p, { shots: 1 }). */

@@ -14,7 +14,7 @@ import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.js';
 import { shotsOf, xgTimeline } from './report.js';
-import { validMatch, validLast, attrsOk, planOk, obj, int, num } from './saveCheck.js';
+import { validMatch, validLast, attrsOk, planOk, teamLineOk, keyMomentOk, obj, int } from './saveCheck.js';
 
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
    opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
@@ -356,8 +356,6 @@ const depthOk = depth =>
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
 const validExtras = s => planOk(s.tactics) && depthOk(s.depth);
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -365,7 +363,7 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(obj);
+  r.keyMoments.every(keyMomentOk);
 
 /* ---- what the shared layer and the registry take ---- */
 

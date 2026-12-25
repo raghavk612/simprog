@@ -6,6 +6,7 @@ import { SPORT, RULES, SIDES } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS } from './players.js';
 import { GRID } from './grid.js';
+import { TEAM_KEYS } from './stats.js';
 
 export const num = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 export const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -70,8 +71,12 @@ function lineupOk(lineup, size) {
     int(lineup.auto, 0, MOST_EVENTS)
   );
 }
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+/** A team's line of a box score: every key the engine keeps (stats.js TEAM_KEYS) and nothing but numbers. */
+export const teamLineOk = line =>
+  obj(line) &&
+  Object.keys(line).length <= 40 &&
+  Object.values(line).every(n => num(n, 0, 100000)) &&
+  TEAM_KEYS.every(key => Object.hasOwn(line, key));
 const playerLineOk = line =>
   obj(line) &&
   Object.keys(line).length <= 40 &&
@@ -110,6 +115,17 @@ function shootoutOk(s, m) {
     )
   );
 }
+const textOk = t => obj(t) && typeof t.key === 'string' && obj(t.params);
+const scoreOk = score => obj(score) && both(name => int(score[name], 0, MOST_GOALS));
+/** A key moment as a result keeps it (season.js finish): the Journal reads each of these. */
+export const keyMomentOk = e =>
+  obj(e) &&
+  int(e.n, 0, MOST_EVENTS) &&
+  int(e.minute, 1, MOST_MINUTES) &&
+  (e.side === null || side(e.side)) &&
+  typeof e.kind === 'string' &&
+  textOk(e.text) &&
+  (e.score === undefined || scoreOk(e.score));
 const eventOk = e =>
   obj(e) &&
   int(e.n, 0, MOST_EVENTS) &&
@@ -118,9 +134,7 @@ const eventOk = e =>
   int(e.minute, 1, MOST_MINUTES) &&
   (e.side === null || side(e.side)) &&
   typeof e.kind === 'string' &&
-  obj(e.text) &&
-  typeof e.text.key === 'string' &&
-  obj(e.text.params) &&
+  textOk(e.text) &&
   Array.isArray(e.players) &&
   obj(e.score) &&
   num(e.wp, 0, 1) &&
