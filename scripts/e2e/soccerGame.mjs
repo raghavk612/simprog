@@ -816,7 +816,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'soccerGame: in Spanish the comparison stays inside its panel and its dialog, and the verdict bar covers what scrolls under the ×',
+    name: 'soccerGame: in Spanish the comparison stays inside its panel and its dialog, and nothing scrolls under the ×',
     viewport: LAPTOP,
     run: async (page, h) => {
       const inside = selector =>
@@ -849,15 +849,16 @@ export const scenarios = [
           /0[.,]25/.test(await page.textContent('#modal .scr-xg-note')),
           `${width} px: xG is said in plain words under its chart`,
         );
-        // scrolled to the players' marks, what is beside the × is the verdict's bar, not a column of marks
-        const under = await page.evaluate(() => {
+        // scrolled to the players' marks, the × has gone with the top of the dialog and Continue is still in view
+        const end = await page.evaluate(() => {
           const d = document.querySelector('#modal');
-          d.scrollTop = d.scrollHeight;
-          const x = d.querySelector('.close').getBoundingClientRect(),
-            at = document.elementFromPoint(x.left - 12, x.top + x.height / 2);
-          return { bar: !!at?.closest('.scr > .eyebrow'), what: at?.className ?? '' };
+          d.scrollTop = d.scrollHeight / 2;
+          const box = d.getBoundingClientRect(),
+            x = d.querySelector('.close').getBoundingClientRect(),
+            go = d.querySelector('[data-sc="results-close"]').getBoundingClientRect();
+          return { x: x.bottom <= box.top + 1, go: go.top >= box.top && go.bottom <= box.bottom + 1 };
         });
-        h.check(under.bar, `${width} px: the verdict stays across the top of the dialog (${under.what})`);
+        h.check(end.x && end.go, `${width} px: the × scrolls away, Continue stays (${JSON.stringify(end)})`);
         h.check(errors.length === 0, `${width} px: no script errors (${errors.join(' | ')})`);
       }
     },

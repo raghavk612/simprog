@@ -4,19 +4,6 @@
    (footballresult.css, footballgame.css: .fbr-*, .fbg-compare), which also give .fbr the two teams' colours; the
    momentum chart and the marks' table are soccergame.css's. Theme tokens only; a phone's layout is in
    soccergame.compact.css. */
-/* How it ended stays at the top of the dialog while the rest is read, on the dialog's own plate and as wide as the
-   dialog (the shadow paints past the content's padding, whatever it is, and the clip keeps it to the bar's height):
-   what scrolls goes under the whole bar, never half under the × that floats in the corner, where it hid a column of
-   the players' marks. */
-.scr > .eyebrow {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  padding: 14px 44px 12px 0;
-  background: var(--plate);
-  box-shadow: 0 0 0 100vmax var(--plate);
-  clip-path: inset(0 -100vmax);
-}
 .scr-side {
   display: grid;
   align-content: start;
