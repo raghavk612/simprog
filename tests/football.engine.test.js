@@ -290,6 +290,27 @@ test('a kickoff follows every score, from the 40 (from the 20 after a safety)', 
   assert.ok(scores > GAMES * 4);
 });
 
+test('a kickoff returned for a touchdown is a possession of its own: its try shares its number, and no other does', () => {
+  let returns = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const events = played(seed).events;
+    for (const e of events) {
+      if (e.kind !== 'kickoff' || !e.scored || !e.next) continue; // (no try once regulation's clock is out)
+      returns++;
+      const rest = events.slice(e.n + 1).filter(x => x.drive),
+        [tried, ...after] = rest,
+        at = `seed ${seed}: kickoff ${e.n}, drive ${e.drive}`;
+      assert.ok(['pat', 'two'].includes(tried.kind) && tried.side === e.scored.side, at);
+      assert.equal(tried.drive, e.drive, `${at}: the try is the return's`);
+      assert.ok(
+        after.every(x => x.drive > e.drive),
+        `${at}: then ${after.slice(0, 3).map(x => `${x.kind}:${x.drive}`)}`,
+      );
+    }
+  }
+  assert.ok(returns >= 3, `${returns} kickoffs returned for a touchdown`);
+});
+
 test('a punt angled out or downed inside the 10 is dead there: never returned', () => {
   let punts = 0,
     downed = 0,
