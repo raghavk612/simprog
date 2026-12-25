@@ -19,8 +19,8 @@ export const PLAY = {
   /* Sectors against each other (sectors.js `edge`: between −1 and 1, 0.2 for 80 against 70): what a whole edge
      adds to the chance a move arrives, before and inside the last third. `final` was 0.125 while a ball won low
      was anybody's at a random place: now the winner plays on from where he won it, the weaker team from deep in
-     its own half, so a better team's edge is felt phase after phase; at 0.06 ten points better wins 59.0% of
-     2,000 matches (57.8% before) and fifteen worse 12.2% (11.6%); left at 0.125 fifteen worse won 9.5%. */
+     its own half, so a better team's edge is felt phase after phase; left at 0.125 fifteen points worse won 9.5%
+     of 2,000 matches, at 0.06 about 12% (README.md, Measured). */
   edge: { mid: 0.08, final: 0.06 },
   finalFrom: 8, // the first column of the last third
   /* Where an attack starts when the ball was won in midfield: a column of the team's own half. */
@@ -346,8 +346,9 @@ function lost(m, c, a, type, to, dest, onside = false) {
  * Plays an attack from `zone` to its end and returns the outcome, with `moves`: how many of its moves arrived (the
  * longer a team keeps the ball, the longer the phase lasts: engine.js). `counter` says the ball was just won high
  * up the pitch (the attack is more direct, and a shot at its end finds the defence out of shape). `put` says the ball
- * was dead and how it is put into play ('throwIn', 'goalKick' or 'freeKick'): nobody can foul its taker before he has
- * played it, and nobody is offside from a throw-in or a goal kick (Law 11).
+ * was dead and how it is put into play ('kickOff', 'throwIn', 'goalKick' or 'freeKick'): nobody can foul its taker
+ * before he has played it, and nobody is offside from it but from a free kick (Law 11; at a kick-off everybody is in
+ * his own half).
  */
 export function openPlay(m, c, { zone, counter = false, put = null }) {
   const { att, def } = c,

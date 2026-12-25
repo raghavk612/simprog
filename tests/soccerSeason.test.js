@@ -485,7 +485,8 @@ test('the levels are a ladder: each is harder than the one below it, and coachin
   for (const level of [c, jv, varsity]) assert.ok(level.titles > 0 && level.titles < 60, told);
   assert.ok(varsity.playoffs >= 15, told);
   for (const [i, level] of [c, jv, varsity].entries()) {
-    const idle = rates(DIFFICULTIES[i], 12, () => {});
+    // (the C Team starts over its opponents, so doing nothing still reaches 61 % of the playoffs: read over more)
+    const idle = rates(DIFFICULTIES[i], i ? 12 : 40, () => {});
     assert.ok(
       idle.titles <= level.titles - 5,
       `${DIFFICULTIES[i]}: ${idle.titles} % titles for doing nothing`,

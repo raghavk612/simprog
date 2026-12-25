@@ -109,6 +109,39 @@ test('a live match whose record of play is damaged is refused: it would fail at 
   }
 });
 
+test('how the ball comes back into play is saved with the match: every way the engine knows plays on, any other is refused', () => {
+  const ways = new Set(),
+    s = season('standard', 3);
+  K.match.start(s);
+  while (!SC.isOver(s.match.m)) {
+    SC.step(s.match.m);
+    const next = s.match.m.next;
+    if (!next || ways.has(`${next.kind} ${next.put}`)) continue;
+    ways.add(`${next.kind} ${next.put}`);
+    assert.ok(K.validSave(roundTrip(s)), JSON.stringify(next));
+    for (const [key, value] of [
+      ['kind', 'nothing'],
+      ['put', 'by hand'],
+      ['put', null],
+      ['zone', 96],
+      [next.kind === 'loose' ? 'by' : 'side', 'referee'],
+    ]) {
+      const hurt = roundTrip(s);
+      hurt.match.m.next[key] = value;
+      assert.equal(K.validSave(hurt), false, `${next.kind}: ${key} ${value}`);
+    }
+  }
+  for (const way of [
+    'restart kickOff',
+    'restart throwIn',
+    'restart goalKick',
+    'restart undefined',
+    'won undefined',
+  ])
+    assert.ok(ways.has(way), `${way} (${[...ways].join(', ')})`);
+  assert.ok(ways.has('loose undefined') && ways.has('counter undefined') && ways.has('corner undefined'));
+});
+
 test('a kick from the mark without its count, a result without its figures, and a season past its end are refused', () => {
   const kicks = roundTrip(kicksSave());
   kicks.match.m.shootout.goals = { home: 1, away: 1 };

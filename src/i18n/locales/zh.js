@@ -4060,7 +4060,7 @@ export default {
         },
         wide: {
           name: '拉开',
-          hint: '走边路传中；后防中路变薄。',
+          hint: '走边路；后防中路变薄。',
         },
       },
       tweaks: {

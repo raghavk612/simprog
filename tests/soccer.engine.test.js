@@ -2269,10 +2269,10 @@ test('momentum: one number a minute for each team, 0–1, highest around its cha
   assert.deepEqual(part.home.slice(0, 9), mo.home.slice(0, 9), 'what is drawn does not change afterwards');
 });
 
-test('a ball put back into play: its taker is not fouled before he plays it, nor is anybody offside from a throw-in or a goal kick', () => {
-  const count = { freekick: 0, throwIn: 0, goalKick: 0 };
+test('a ball put back into play: its taker is not fouled before he plays it, nor is anybody offside from a throw-in, a goal kick or a kick-off', () => {
+  const count = { freekick: 0, throwIn: 0, goalKick: 0, goal: 0, kickoff: 0 };
   for (let seed = 1; seed <= 300; seed++) {
-    const phases = played(seed).events.filter(e => PLAY.includes(e.kind));
+    const phases = played(seed).events.filter(e => PLAY.includes(e.kind) || e.kind === 'kickoff');
     phases.forEach((e, i) => {
       const last = phases[i - 1];
       if (!last || last.clock.period !== e.clock.period) return;
@@ -2280,8 +2280,8 @@ test('a ball put back into play: its taker is not fouled before he plays it, nor
       // a phase of one point ended where it began: the player fouled had not played the ball
       if (e.from === 'freekick' && e.kind === 'foul') assert.ok(e.path.length > 1, where);
       if (e.from === 'freekick') count.freekick++;
-      const put = last.stoppage?.kind;
-      if (put !== 'throwIn' && put !== 'goalKick') return;
+      const put = last.kind === 'kickoff' ? 'kickoff' : last.stoppage?.kind; // after a goal there is a kick-off too
+      if (!(put in count)) return;
       count[put]++;
       if (e.kind === 'foul') assert.ok(e.path.length > 1, where);
       // two points: the first ball of the phase, straight from the throw or the kick
@@ -2289,6 +2289,7 @@ test('a ball put back into play: its taker is not fouled before he plays it, nor
     });
   }
   assert.ok(count.freekick > 2000 && count.throwIn > 2000 && count.goalKick > 2000, JSON.stringify(count));
+  assert.ok(count.goal > 600 && count.kickoff >= 600, JSON.stringify(count));
 });
 
 test('simTo stops when asked', () => {

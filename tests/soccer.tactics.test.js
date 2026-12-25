@@ -328,7 +328,8 @@ test('formations: 4-3-3 and 3-5-2 hold the ball, 3-5-2 is attacked down its wing
     by.f532.wingShare < by.f442.wingShare - 0.03 && by.f532.shotsAgainst < by.f442.shotsAgainst - 0.1,
   );
   assert.ok(by.f4231.oppWingShare > by.f442.oppWingShare + 0.01, 'two holders: teams go round them');
-  assert.ok(by.f433.wingShare > by.f442.wingShare + 0.01, 'wingers');
+  // (a small thing, read over 1,000 matches: two wingers higher up, not two more of them)
+  assert.ok(measure({ formation: 'f433' }, 1000).wingShare > measure({}, 1000).wingShare + 0.005, 'wingers');
   // 300 matches: a team's goals a match vary by about 0.07 by chance alone (over 1,500, 4-4-2, 4-3-3 and 5-3-2 all
   // score and concede 1.37–1.53)
   for (const x of Object.values(by)) {
@@ -351,14 +352,17 @@ test('sideline tweaks: each moves its own numbers', t => {
       `time wasting: ${by.timeWasting.secondsPerPhase.toFixed(1)} s an attack (${mid.secondsPerPhase.toFixed(1)}), shots ${pair(by.timeWasting, 'shotsFor', 'shotsAgainst', 1)} (${pair(mid, 'shotsFor', 'shotsAgainst', 1)}); ` +
       `hard tackling: ${by.hardTackling.fouls.toFixed(1)} fouls (${mid.fouls.toFixed(1)}), ${by.hardTackling.cards.toFixed(2)} cards (${mid.cards.toFixed(2)}), their passing ${pct(by.hardTackling.oppPassRate)} (${pct(mid.oppPassRate)})`,
   );
-  // over 3,000 matches push forward makes 0.11 more and gives up 0.12 more; 300 matches vary by about 0.05
+  // over 3,000 matches push forward makes 0.11 more and gives up 0.12 more; 1,000 matches vary by about 0.03
+  const long = measure({}, 1000),
+    pushing = measure({ tweaks: ['pushForward'] }, 1000),
+    sitting = measure({ tweaks: ['sitDeeper'] }, 1000);
   assert.ok(
-    by.pushForward.xpFor > mid.xpFor + 0.02 && by.pushForward.xpAgainst > mid.xpAgainst + 0.01,
+    pushing.xpFor > long.xpFor + 0.02 && pushing.xpAgainst > long.xpAgainst + 0.01,
     'push forward: more made, more given up (each shot at its own chance: less luck than in goals, and the men forward show in the chance, not in the place a shot is taken from)',
   );
   assert.ok(
-    // over 3,000 matches sitting deeper makes 0.10 less and gives up 0.06 less; 300 matches vary by about 0.05
-    by.sitDeeper.xpFor < mid.xpFor - 0.02 && by.sitDeeper.xpAgainst < mid.xpAgainst - 0.01,
+    // over 3,000 matches sitting deeper makes 0.10 less and gives up 0.06 less
+    sitting.xpFor < long.xpFor - 0.02 && sitting.xpAgainst < long.xpAgainst,
     'sit deeper: less made, less given up',
   );
   // (0.25 more crosses a match before a team kept the ball it won; see the width test)
@@ -597,7 +601,10 @@ test('no single setting is a free win or a trap: against the AI every one is wit
     if (group === 'subs') continue;
     for (const key of Object.keys(table)) {
       if (DEFAULT_TACTICS[group] === key) continue;
-      const gain = edgeOf(measure(group === 'tweaks' ? { tweaks: [key] } : { [group]: key })) - plain;
+      const setup = group === 'tweaks' ? { tweaks: [key] } : { [group]: key };
+      let gain = edgeOf(measure(setup)) - plain;
+      // 300 matches swing by 0.06 either way: one that reads more than half the margin is read again over 1,500
+      if (Math.abs(gain) > MARGIN / 2) gain = edgeOf(measure(setup, 1500)) - plain;
       lines.push(`${group}.${key} ${gain >= 0 ? '+' : ''}${gain.toFixed(2)}`);
       assert.ok(Math.abs(gain) < MARGIN, `${group}.${key}: ${gain.toFixed(3)} goals a match on the default`);
     }

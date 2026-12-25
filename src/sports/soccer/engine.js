@@ -278,7 +278,7 @@ function kickoff(m) {
   const side = m.clock.period % 2 ? m.firstKick : other(m.firstKick);
   m.phase = 'play';
   inPlay(m);
-  m.next = { side, kind: 'restart', zone: CENTRE };
+  m.next = { side, kind: 'restart', put: 'kickOff', zone: CENTRE };
   return push(
     m,
     side,

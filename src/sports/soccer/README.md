@@ -40,7 +40,7 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   corner's), the factors are `soccer.why.finishing | pressure | tactics | fit | fatigue | morale | limit`, and
   they sum to `p` exactly.
 - **Whose ball next.** A phase leaves `m.next`: a restart or a set piece for a team (`put` says how a dead ball is put
-  into play: nobody fouls its taker, and nobody is offside from a throw-in or a goal kick); the keeper's team after a
+  into play: nobody fouls its taker, and nobody is offside from a kick-off, a throw-in or a goal kick); the keeper's team after a
   save he holds or a claim; `counter` for a ball won high; `won` for one won in the winner's own half (his team
   keeps it `MATCH.keep` of the time, else it is lost straight back there); `loose` for a clearance upfield or a
   blocked shot (the path's last point, `loose`), which the midfields contest where it dropped. An event's `from`

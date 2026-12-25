@@ -166,7 +166,7 @@ test('Full stats: soccer’s columns under their groups, a new season all dashes
 
 test('the profile and the card: soccer’s position, ten attributes and counted figures', () => {
   const s = soccer.mid,
-    keeper = s.players.find(p => p.id === s.depth.slots[0]),
+    keeper = s.players.find(p => p.pos === 'GK' && p.games > 0),
     profile = profileHtml(keeper, { state: s, avatar }, { index: 0, total: s.players.length });
   clean(profile);
   assert.match(profile, /Goalkeeper/);

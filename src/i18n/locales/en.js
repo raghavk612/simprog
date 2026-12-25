@@ -4068,7 +4068,7 @@ export default {
         },
         wide: {
           name: 'Wide',
-          hint: 'Attacks down the wings and crosses; the middle is thinner at the back.',
+          hint: 'Attacks down the wings; the middle is thinner at the back.',
         },
       },
       tweaks: {

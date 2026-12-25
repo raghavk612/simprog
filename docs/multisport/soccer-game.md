@@ -47,8 +47,8 @@ soccer does differently:
   lost match before kick-off.
 - **Film study** takes 2, 3 or 4 rating points off the week's opponent (C Team, JV, Varsity: `LEVEL.film`), and Prep's
   card says so. A day of practice is worth more the further a squad has to go, so film is too: it pays for a stronger
-  opponent and the playoffs, and every week it comes out near what practising instead does (ahead at the C Team, whose
-  squad has little left to learn).
+  opponent and the playoffs at every level. Every week it pays on the C Team, whose squad has little left to learn, is
+  even on the JV, and costs a Varsity squad more practice than it is worth.
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.

@@ -15,7 +15,7 @@ const list = (a, max, each) => Array.isArray(a) && a.length <= max && a.every(ea
 const UINT32 = 4294967295;
 const PHASES = ['kickoff', 'play', 'shootout', 'over'];
 const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty', 'won'];
-const PUT = [undefined, 'throwIn', 'goalKick', 'freeKick']; // how a dead ball is put into play (attack.js openPlay)
+const PUT = [undefined, 'kickOff', 'throwIn', 'goalKick', 'freeKick']; // how a dead ball is put into play (attack.js openPlay)
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
 const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
@@ -103,7 +103,7 @@ const zoneOk = z => int(z, 0, GRID.cols * GRID.rows - 1);
    ball it is; every other kind is a team's (`side`), and a ball just won (`won`) is where it was won. */
 const nextOk = next =>
   next === null ||
-  (obj(next) && next.kind === 'loose' && side(next.by) && zoneOk(next.zone)) ||
+  (obj(next) && next.kind === 'loose' && side(next.by) && zoneOk(next.zone) && next.put === undefined) ||
   (obj(next) &&
     side(next.side) &&
     NEXT_KINDS.includes(next.kind) &&

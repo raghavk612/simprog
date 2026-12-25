@@ -221,7 +221,7 @@ export function shoot(m, c, a) {
     stop: how === 'goal' ? 'goal' : corner ? 'corner' : how === 'miss' ? 'goalKick' : undefined,
     next:
       how === 'goal'
-        ? { side: def.side, kind: 'restart', zone: 5 * 8 + 4 }
+        ? { side: def.side, kind: 'restart', put: 'kickOff', zone: 5 * 8 + 4 }
         : corner
           ? { side: att.side, kind: 'corner' }
           : how === 'miss'

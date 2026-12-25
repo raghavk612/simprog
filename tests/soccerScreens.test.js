@@ -248,7 +248,7 @@ test('season figures are counted totals by position: nothing before a match, an 
   for (const p of soccer.new.players)
     for (const f of figures(p)) assert.deepEqual([f.value, f.text], [0, null], `${p.pos} ${f.key}`);
   const s = soccer.mid,
-    keeper = s.players.find(p => p.id === s.depth.slots[0]),
+    keeper = s.players.find(p => p.pos === 'GK' && p.games > 0),
     line = Object.fromEntries(figures(keeper).map(f => [f.key, f]));
   assert.deepEqual(Object.keys(line).slice(0, 3), ['saves', 'cleanSheets', 'avg'], 'a keeper’s card');
   assert.equal(line.saves.value, keeper.stats.saves);

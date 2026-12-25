@@ -4291,7 +4291,7 @@ export default {
         },
         wide: {
           name: 'Abierta',
-          hint: 'Ataca por las bandas y centra; el centro de la defensa queda más débil.',
+          hint: 'Ataca por las bandas; el centro de la defensa queda más débil.',
         },
       },
       tweaks: {

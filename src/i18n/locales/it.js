@@ -4310,7 +4310,7 @@ export default {
         },
         wide: {
           name: 'Larga',
-          hint: 'Attacca sulle fasce e crossa; il centro della difesa è più scoperto.',
+          hint: 'Attacca sulle fasce; il centro della difesa è più scoperto.',
         },
       },
       tweaks: {

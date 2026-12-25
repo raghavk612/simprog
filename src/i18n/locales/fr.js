@@ -4354,7 +4354,7 @@ export default {
         },
         wide: {
           name: 'Large',
-          hint: 'Attaque par les ailes et centre ; l’axe est plus fragile derrière.',
+          hint: 'Attaque par les ailes ; l’axe est plus fragile derrière.',
         },
       },
       tweaks: {
