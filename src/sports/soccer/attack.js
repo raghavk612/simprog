@@ -390,7 +390,12 @@ export function openPlay(m, c, { zone, counter = false, put = null }) {
     forward = att.fx.forward + (counter ? PLAY.counterForward : 0),
     spot = within(m, zone),
     a = { zone, spot, lane, t: 0, gained: 0, peak: XT[zone], prev: -1, via: null, counter },
-    touch = (x, y, skip) => pickSomeone(m, att, x, y, WEIGHTS.touch, false, skip);
+    touch = (x, y, skip) => pickSomeone(m, att, x, y, WEIGHTS.touch, false, skip),
+    // the outcome with the number of moves that arrived (written into it: an outcome is a new object every time)
+    after = (outcome, moves) => {
+      outcome.moves = moves;
+      return outcome;
+    };
   a.holder = touch(spot.x, spot.y, -1);
   a.path = [point(spot.x, spot.y, 0, 'pass')];
   for (let move = 0; move < PLAY.maxMoves; move++) {
@@ -399,17 +404,17 @@ export function openPlay(m, c, { zone, counter = false, put = null }) {
       sight = !box && chance >= 0.015 ? att.fx.shoot : 0;
     if (random(m) < shootShare(chance) + sight) {
       const header = a.via === 'cross' && random(m) < PLAY.crossHeader;
-      return { ...shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' }), moves: move };
+      return after(shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' }), move);
     }
     const taking = put && move === 0;
     if (random(m) < PLAY.foul.perMove * def.fx.foul * (box ? PLAY.foul.box : 1) && !taking)
-      return { ...fouled(m, c, a), moves: move };
+      return after(fouled(m, c, a), move);
     const to = pickTarget(m, a.zone, lane, forward),
       type = classify(m, a.zone, to),
       dest = within(m, to);
     creditTeam(m, att.side, { passes: 1 });
     if (random(m) >= arrive(c, a.zone, to))
-      return { ...lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), moves: move };
+      return after(lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), move);
     const gain = XT[to] - XT[a.zone],
       mover = playerAt(att, a.holder);
     creditTeam(m, att.side, { passesMade: 1 });
@@ -417,15 +422,17 @@ export function openPlay(m, c, { zone, counter = false, put = null }) {
     a.path.at(-1).a = type;
     a.t += PLAY.pace.base + PLAY.pace.perZone * moveLength(a.zone, to);
     a.path.push(point(dest.x, dest.y, a.t, 'pass'));
-    if (type !== 'carry') [a.prev, a.holder] = [a.holder, touch(dest.x, dest.y, a.holder)];
-    Object.assign(a, {
-      zone: to,
-      spot: dest,
-      via: type,
-      gained: a.gained + gain,
-      peak: Math.max(a.peak, XT[to]),
-    });
+    if (type !== 'carry') {
+      const receiver = touch(dest.x, dest.y, a.holder);
+      a.prev = a.holder;
+      a.holder = receiver;
+    }
+    a.zone = to;
+    a.spot = dest;
+    a.via = type;
+    a.gained += gain;
+    a.peak = Math.max(a.peak, XT[to]);
   }
   // nothing came of it: the move breaks down where it stands
-  return { ...lost(m, c, a, 'carry', a.zone, a.spot), moves: PLAY.maxMoves };
+  return after(lost(m, c, a, 'carry', a.zone, a.spot), PLAY.maxMoves);
 }
