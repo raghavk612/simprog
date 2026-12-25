@@ -130,6 +130,22 @@ test('before kickoff: a short roster’s warning leaves Kick off on (it forfeits
   assert.doesNotMatch(pregameHtml(base, { game, plan: planOf(s) }), /fbp-last|role="status"/);
 });
 
+test('the page before kickoff names the home team first, as the live game does: away, the opponent leads', () => {
+  const s = season(),
+    game = home => ({
+      kangs: { name: 'Lake Washington', short: 'LW', record: '0–1' },
+      opp: { name: 'Wenatchee', short: 'WEN', record: '1–0' },
+      home,
+      when: 'Sep 5',
+      venue: '',
+      type: '',
+    }),
+    title = home =>
+      pregameHtml(base, { game: game(home), plan: planOf(s) }).match(/<h1[^>]*>([^<]*)<\/h1>/)[1];
+  assert.equal(title(true), 'Lake Washington v. Wenatchee');
+  assert.equal(title(false), 'Wenatchee v. Lake Washington');
+});
+
 test('the season’s end: the record, the last game and one purple way to the Journal', () => {
   const page = pregameHtml(base, {
     game: null,

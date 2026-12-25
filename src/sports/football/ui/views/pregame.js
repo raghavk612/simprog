@@ -73,12 +73,14 @@ export function pregameHtml(c, { game, plan, blocked = '', notice = '', last = n
         <p class="fbg-empty">${esc(ui(c, 'pre.none'))}</p>
       </section>`;
   const where = side => c.t(side ? 'game.homeGame' : 'game.awayGame'),
-    meta = [game.when, game.venue, game.type].filter(Boolean).join(' · ');
+    meta = [game.when, game.venue, game.type].filter(Boolean).join(' · '),
+    // the home team first, as the live game's title has it
+    [home, away] = game.home ? [game.kangs, game.opp] : [game.opp, game.kangs];
   return html`
     <section class="fbg fbp" data-fbg="pregame">
       <header class="fbp-head">
         <span class="fbg-eyebrow">${esc(c.up(c.t('nav.game')))}</span>
-        <h1 tabindex="-1">${esc(ui(c, 'live.title', { home: game.kangs.name, away: game.opp.name }))}</h1>
+        <h1 tabindex="-1">${esc(ui(c, 'live.title', { home: home.name, away: away.name }))}</h1>
         <p class="fbp-meta">${esc(meta)}</p>
       </header>
       <div class="fbp-matchup">
