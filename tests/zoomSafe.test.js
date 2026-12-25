@@ -499,6 +499,69 @@ test('the bare px check reads the shorthand’s size and leaves the text size’
   );
 });
 
+// Every breakpoint a query box was asked on main (b7e6bac), in px. At the box's 16px each em breakpoint must be its px
+// one exactly, so nothing moves at 100%: 33.75em is 540px, and 36em would still be in em but ask 576px.
+const QUERY_BOX_PX = [
+  '../src/ui/css/live.css @container post-board (min-width: 540px)',
+  '../src/ui/css/live.css @container post-board (max-width: 539.98px)',
+  '../src/ui/css/live.css @container keys (max-width: 379.98px)',
+  '../src/ui/css/roster-profile.css @container pf (min-width: 700px)',
+  '../src/ui/css/roster-profile.css @container pf (min-width: 960px)',
+  '../src/ui/css/roster-profile.css @container pf (min-width: 1200px)',
+  '../src/ui/css/gameday.css @container gd-mu (min-width: 720px)',
+  '../src/ui/css/data.css @container (nearest) (max-width: 620px)', // the hero (.dk-hero)
+  '../src/ui/css/data.css @container (nearest) (max-width: 470px)', // the season (.dk-season)
+  '../src/ui/css/roster.css @container ct-court (min-width: 1120px)',
+  '../src/ui/css/roster.css @container ct-court (min-width: 1120px)',
+  '../src/ui/css/staff.css @container sf-card (min-width: 300px)',
+];
+// Queries with no name in a query box's page that a nearer container of its own answers, each with the reason.
+const NOT_QUERY_BOX = [
+  // The Data page's roster table (.dk-roster): asked in its own type, so it narrows with large text, as on main.
+  '../src/ui/css/data.css @container (nearest) (max-width: 34em)',
+];
+// Each feature a query asks, with its axis (as queries() reads it), written `file @container name (feature: value)`.
+const asked = (file, css) =>
+  [...uncomment(css).matchAll(/@container\s+([\w-]*)\s*([^{]*)\{/g)].flatMap(([, name, cond]) =>
+    [...cond.matchAll(/\(([^()]*)\)/g)].map(([, f]) => ({
+      file,
+      name,
+      axis: /\b(height|block-size)\b/.test(f) ? 'h' : 'w',
+      feature: tidy(f),
+    })),
+  );
+const askedText = ({ file, name, feature }) => `${file} @container ${name || '(nearest)'} (${feature})`;
+// An em threshold at a query box's 16px, in px; anything else is left as it is written, marked.
+const atBoxPx = feature => {
+  const m = /^([\w-]+): (\d+(?:\.\d+)?)em$/.exec(feature);
+  return m ? `${m[1]}: ${+(m[2] * 16).toFixed(4)}px` : `${feature} (not in em)`;
+};
+
+test('each query box’s em breakpoints, at its 16px, are the px ones it had before', () => {
+  const boxes = QUERY_BOXES.map(([file, box]) => ALL_CONTAINERS.find(c => c.file === file && c.sel === box));
+  assert.ok(boxes.every(Boolean), 'every query box is a container');
+  const found = CSS_FILES.flatMap(f => asked(f, read(f)))
+    .filter(q => answering(q, boxes).length && !NOT_QUERY_BOX.includes(askedText(q)))
+    .map(q => askedText({ ...q, feature: atBoxPx(q.feature) }));
+  assert.deepEqual(found.toSorted(), QUERY_BOX_PX.toSorted());
+  assert.deepEqual(
+    NOT_QUERY_BOX.filter(n => !CSS_FILES.some(f => asked(f, read(f)).some(q => askedText(q) === n))),
+    [],
+    'a query that is gone comes off the list',
+  );
+});
+test('the breakpoint check turns em at 16px into px and marks any other unit', () => {
+  assert.equal(atBoxPx('min-width: 33.75em'), 'min-width: 540px');
+  assert.equal(atBoxPx('max-width: 33.74875em'), 'max-width: 539.98px');
+  assert.equal(atBoxPx('max-width: 23.74875em'), 'max-width: 379.98px');
+  assert.equal(atBoxPx('min-width: 36em'), 'min-width: 576px');
+  assert.equal(atBoxPx('min-width: 540px'), 'min-width: 540px (not in em)');
+  assert.deepEqual(
+    asked('a.css', '@container keys (max-width: 1em) and (min-height: 2em) {}').map(askedText),
+    ['a.css @container keys (max-width: 1em)', 'a.css @container keys (min-height: 2em)'],
+  );
+});
+
 // ---- The measured sizes ----
 
 test('each card size sets its type unit with its unit: the same share of the card, measured in px', () => {
