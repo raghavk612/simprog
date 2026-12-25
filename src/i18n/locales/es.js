@@ -777,9 +777,9 @@ export default {
     latest: 'Último partido',
     tie: 'Empate',
     tieShort: 'E',
-    fictional: 'Los jugadores son ficticios; no se usa ninguna plantilla de KingCo.',
     sportIntro:
       'Calendarios publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación. Los jugadores son ficticios.',
+    noRoster: 'No se publican nombres de jugadores de este equipo, así que el juego inventa sus jugadores.',
   },
   flow: {
     doneBadge: 'Hecho',
@@ -3343,7 +3343,6 @@ export default {
       live: {
         title: '{{home}} vs. {{away}}',
         lastNone: 'A continuación, la patada de salida.',
-        keys: 'Espacio: ver o pausar · N o →: siguiente jugada · D: siguiente decisión · K: momentos clave · F: al final · 1–5: tu decisión',
         panels: 'Detalles del partido',
       },
       watch: '▶ Ver',
@@ -3430,6 +3429,7 @@ export default {
           kick: 'Probabilidad de que la patada fuera buena',
           two: 'Probabilidad de que la conversión de dos puntos anotara',
         },
+        titleAt: '¿Por qué esa jugada? {{when}}',
       },
       box: {
         passing: 'Pase',
@@ -3491,6 +3491,11 @@ export default {
           half: 'Fin de la mitad',
           end: 'Fin del partido',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Dur.',
+          score: 'Marc.',
+        },
       },
       pre: {
         versus: 'vs.',
@@ -3516,6 +3521,17 @@ export default {
         box: 'Estadísticas',
       },
       timeoutDecision: 'Primero toma tu decisión.',
+      hint: {
+        space: 'Espacio',
+        watch: '{{keys}}: ver o pausar',
+        next: '{{keys}}: siguiente jugada',
+        decision: '{{keys}}: siguiente decisión',
+        key: '{{keys}}: momentos clave',
+        final: '{{keys}}: al final',
+        timeout: '{{keys}}: tiempo muerto',
+        speed: '{{keys}}: velocidad',
+        call: '1–5: tu decisión',
+      },
     },
     group: {
       offense: 'Ataque',

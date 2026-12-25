@@ -2,8 +2,10 @@
 // a stub season. A coach kicks off, watches at 4x, makes a fourth-down call and a two-point call and sees each played
 // as called, opens Why, sims to the final and reads the results dialog, with nothing in the console; the field view
 // survives a redraw of the page; key moments pass over quiet plays; the keys work; and on a phone a decision is in
-// view with every choice big enough for a finger.
+// view with every choice big enough for a finger, and the results' drive summary fits its width in every language.
 // The harness opens the title screen first; each scenario then goes to the preview page.
+
+import { LANGUAGES } from '../../src/i18n/index.js';
 
 const LAPTOP = [1366, 768],
   PHONE = [390, 844];
@@ -256,12 +258,28 @@ export const scenarios = [
       await page.evaluate(() => document.activeElement?.blur());
       await page.keyboard.press('Space');
       h.check((await page.textContent('[data-fb="watch"]')).trim() === 'Pause', 'Space starts the watch');
-      // through the first half, answering whatever is asked with the staff's call
+      // through the first half, answering whatever is asked with the staff's call; while a highlight is drawn, the
+      // last play's line under the field is the play-by-play's newest (not a play from before the quiet stretch)
+      const lines = { seen: 0, lagged: [] };
       for (let i = 0; i < MAX_DECISIONS; i++) {
         const state = await page.evaluate(() => {
-          const l = window.__football.game.live;
-          return { asked: !!l.decision, period: l.m.clock.period };
+          const l = window.__football.game.live,
+            newest = l.m.events[l.said],
+            quarter = newest?.kind === 'period' && newest.period === 'quarter',
+            text = sel => document.querySelector(sel)?.textContent.trim() ?? null;
+          return {
+            asked: !!l.decision,
+            period: l.m.clock.period,
+            drawn:
+              l.view.isPlaying() && newest && !quarter
+                ? { last: text('#fbg-last p'), feed: text('.fbg-feed .fbg-what') }
+                : null,
+          };
         });
+        if (state.drawn) {
+          lines.seen++;
+          if (state.drawn.last !== state.drawn.feed) lines.lagged.push(state.drawn);
+        }
         if (state.period > 2) break;
         if (state.asked) await page.click(STAFF_CALL);
         else await page.waitForTimeout(150);
@@ -277,6 +295,10 @@ export const scenarios = [
         `quiet plays were passed over (${seen.drawn} of ${seen.events} drawn)`,
       );
       h.check(seen.drawn >= 4, 'and the scores and turnovers were drawn');
+      h.check(
+        lines.seen > 0 && !lines.lagged.length,
+        `while a highlight is drawn the last play's line is the play-by-play's newest (${lines.lagged.length} of ${lines.seen} behind: ${JSON.stringify(lines.lagged[0] ?? null)})`,
+      );
       // Space pauses (a play being drawn is held where it is); N plays exactly one snap
       if (await kindAsked(page)) await page.click(STAFF_CALL);
       await page.evaluate(() => document.activeElement?.blur());
@@ -493,6 +515,22 @@ export const scenarios = [
         (await h.targets('.fbg-live')).length === 0,
         `the live game: ${(await h.targets('.fbg-live')).join(', ')}`,
       );
+      // the bug shows the crests only, yet still names each team to a screen reader
+      const names = await page.evaluate(() =>
+        [...document.querySelectorAll('.fbg-bug .fbg-tname b')].map(b => {
+          const css = getComputedStyle(b),
+            box = b.getBoundingClientRect();
+          return {
+            text: b.textContent,
+            shown: css.display !== 'none' && css.visibility !== 'hidden',
+            w: box.width,
+          };
+        }),
+      );
+      h.check(
+        names.length === 2 && names.every(n => n.text && n.shown && n.w <= 1),
+        `each team's name is read, not drawn (${JSON.stringify(names)})`,
+      );
       h.check(await reach(page, 'fourth'), 'a fourth down is asked for');
       const seen = await page.evaluate(() => {
         const d = document.querySelector('.fbg-decision').getBoundingClientRect(),
@@ -524,4 +562,43 @@ export const scenarios = [
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },
+  // A long name over a narrow number column ('Marcador', 'Punteggio' over 7–0) once pushed the score off a phone's
+  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader.
+  ...LANGUAGES.map(({ code }) => ({
+    name: `footballGame: on a phone the drive summary fits its width with no sideways scroll (${code})`,
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      const errors = await openPreview(page, `${STRONG}&lang=${code}`);
+      await page.tap('[data-fb="kickoff"]');
+      await page.waitForSelector('#fbg-field .f2d-canvas');
+      await page.tap('[data-fb="final"]');
+      await page.tap('.confirm-dlg [data-yes]');
+      await page.waitForSelector('#modal[open] .fbr-drives tbody tr');
+      await page.evaluate(() => document.fonts.ready.then(() => null));
+      const drives = await page.evaluate(() => {
+        const wrap = document.querySelector('.fbr-drives-wrap');
+        return {
+          frame: wrap.clientWidth,
+          table: wrap.scrollWidth,
+          heads: [...wrap.querySelectorAll('thead th')]
+            .filter(th => getComputedStyle(th).display !== 'none')
+            .map(th => th.innerText.trim()),
+          read: [...wrap.querySelectorAll('thead .fbr-long')].map(s => ({
+            text: s.textContent,
+            w: s.getBoundingClientRect().width,
+          })),
+        };
+      });
+      h.check(
+        drives.table <= drives.frame,
+        `the table is ${drives.table} px in its ${drives.frame} px frame (${drives.heads.join(' · ')})`,
+      );
+      h.check(
+        drives.read.length === 3 && drives.read.every(r => r.text && r.w <= 1),
+        `the number columns' full names are read, not drawn (${JSON.stringify(drives.read)})`,
+      );
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  })),
 ];

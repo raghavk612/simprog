@@ -723,9 +723,9 @@ export default {
     latest: '最近一场比赛',
     tie: '平局',
     tieShort: '平',
-    fictional: '这里的球员是虚构的，未使用 KingCo 名单。',
     sportIntro:
       '已发布的 {{season}} 赛季 Varsity、Junior Varsity 和 C 队赛程，与你的模拟分开显示。球员是虚构的。',
+    noRoster: '该队没有公布球员姓名，因此游戏会自行生成球员。',
   },
   flow: {
     doneBadge: '完成',
@@ -3123,7 +3123,6 @@ export default {
       live: {
         title: '{{home}} 对 {{away}}',
         lastNone: '接下来是开场开球。',
-        keys: '空格：观看或暂停 · N 或 →：下一档 · D：下一个决定 · K：关键时刻 · F：直接到终场 · 1–5：你的决定',
         panels: '比赛详情',
       },
       watch: '▶ 观看',
@@ -3207,6 +3206,7 @@ export default {
           kick: '踢球命中的概率',
           two: '两分转换成功的概率',
         },
+        titleAt: '为什么是这个结果？{{when}}',
       },
       box: {
         passing: '传球',
@@ -3267,6 +3267,11 @@ export default {
           half: '半场结束',
           end: '比赛结束',
         },
+        short: {
+          yards: '码数',
+          time: '用时',
+          score: '比分',
+        },
       },
       pre: {
         versus: '对',
@@ -3292,6 +3297,17 @@ export default {
         box: '数据统计',
       },
       timeoutDecision: '请先做出决定。',
+      hint: {
+        space: '空格',
+        watch: '{{keys}}：观看或暂停',
+        next: '{{keys}}：下一档',
+        decision: '{{keys}}：下一个决定',
+        key: '{{keys}}：关键时刻',
+        final: '{{keys}}：直接到终场',
+        timeout: '{{keys}}：暂停',
+        speed: '{{keys}}：速度',
+        call: '1–5：你的决定',
+      },
     },
     group: {
       offense: '进攻组',

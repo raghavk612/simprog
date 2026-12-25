@@ -15,20 +15,22 @@ const SIDES = ['home', 'away'];
 const LEADER_GROUPS = ['passing', 'rushing', 'receiving', 'defense'];
 const BAR_FLOOR_PP = 8; // the widest bar stands for at least this many points, so a small factor looks small
 
-/** The play-by-play: model.js feedLines, newest first. A line with a chance opens its Why. */
+/** The play-by-play: model.js feedLines, newest first. A line with a chance opens its Why: the button is named for its
+ *  play's time and described by its line, so a screen reader tells one from the next. */
 export function feedHtml(c, lines) {
   if (!lines.length) return `<p class="fbg-empty">${esc(ui(c, 'live.lastNone'))}</p>`;
   return html`
     <ol class="fbg-feed">
       ${lines
-        .map(
-          line => html`
+        .map(line => {
+          const when = `${period(c, periodName(line.period))}${line.clock ? ` ${line.clock}` : ''}`;
+          return html`
             <li class="fbg-line ${line.tone}${line.side ? ` ${line.side}` : ''}">
-              <span class="fbg-when">${esc(period(c, periodName(line.period)))}${line.clock ? ` ${line.clock}` : ''}</span>
-              <span class="fbg-what">${esc(c.t(line.text.key, line.text.params))}</span>
-              ${line.why ? `<button type="button" class="fbg-whybtn" data-fb="why" data-n="${line.n}" aria-label="${esc(ui(c, 'why.title'))}">?</button>` : ''}
-            </li>`,
-        )
+              <span class="fbg-when">${esc(when)}</span>
+              <span class="fbg-what" id="fbg-what-${line.n}">${esc(c.t(line.text.key, line.text.params))}</span>
+              ${line.why ? `<button type="button" class="fbg-whybtn" data-fb="why" data-n="${line.n}" aria-label="${esc(ui(c, 'why.titleAt', { when }))}" aria-describedby="fbg-what-${line.n}">?</button>` : ''}
+            </li>`;
+        })
         .join('')}
     </ol>`;
 }

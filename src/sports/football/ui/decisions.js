@@ -14,7 +14,8 @@
 // those snaps leave (once settled: see settle). The "go boost" is going for it minus the better kick, in percentage
 // points. A try takes no time and has two outcomes, so it is weighed exactly: p x WP(made) + (1 - p) x WP(missed),
 // with the kicker's own chance (kicks.js fgChance) and the two-point play's (the average chance the engine rolls
-// against); a try that is the game's last play is worth its result (afterTry).
+// against); a try that is the game's last play is worth its result, and one in the first overtime series what the
+// other team's series makes of it (afterTry).
 import {
   step,
   winProb,
@@ -31,6 +32,7 @@ import { scramble } from '../seed.js';
 
 export const SAMPLES = 200; // snaps played per fourth-down choice
 export const TRY_SAMPLES = 48; // two-point plays looked at for their chance (a run or a pass, to one of five men)
+export const SERIES_SAMPLES = 100; // the other team's overtime series, played out after a first-series try
 export const STAFF = 'staff'; // "let the staff decide": the team's own policy
 export const FG_RANGE = 0.05; // a field goal made less often than this, by an average kicker or this one, is not offered
 export const TOSS_UP = 0.01; // going for it (or for two) within a point of win probability of the kick is a toss-up
@@ -63,6 +65,10 @@ export function decisionAt(m, side) {
   if (m.phase === 'try')
     return m.ball.side === side ? { kind: 'try', key: `try:${m.drive}:${m.events.length}` } : null;
   if (m.phase !== 'scrimmage' || noSnapLeft(m)) return null;
+  const d = scrimmageDecision(m, side);
+  return d && !runsOut(m) ? d : null;
+}
+function scrimmageDecision(m, side) {
   if (m.ball.side === side)
     return m.ball.down === RULES.downs
       ? { kind: 'fourth', key: `fourth:${m.drive}:${m.stats.team[side].plays}` }
@@ -78,6 +84,16 @@ const withoutEvents = m => ({ ...m, events: [], lastKey: '' });
 // The end of a quarter is a break, and the same drive snaps after it; the end of the half, of regulation or of the
 // game means the snap never comes.
 const ends = event => event.kind === 'period' && event.period !== 'quarter';
+// The most seconds the run-off before a snap takes (the slowest tempo's).
+const MOST_RUNOFF = Math.max(...Object.values(TACTICS.tempo).map(t => t.runoff?.[1] ?? 0));
+// The clock runs and the run-off before the snap ends the half or regulation, so a call made now would never be
+// played. The next event is the engine's own: it is stepped on a copy (the same seed draws the same run-off, and a
+// timeout either side's staff would call first is in it), only when a run-off could reach 0:00.
+function runsOut(m) {
+  const { period, sec, running } = m.clock;
+  if (m.ot || !running || sec > MOST_RUNOFF || (period !== HALF && period < RULES.periods)) return false;
+  return ends(step(structuredClone(withoutEvents(m))));
+}
 const snapped = event => event.down > 0 || event.kind === 'pat' || event.kind === 'two';
 function playAhead(base, seed, prepare) {
   const c = structuredClone(base);
@@ -94,12 +110,18 @@ const seedOf = (m, i) => scramble((m.seed + (i + 1) * SEED_STEP) >>> 0);
 // After the snap, the match is brought to a state its win probability can be read at. The whistles that follow with no
 // snap between are blown (the end of the half or of regulation: the ball's place is then worth nothing, and a game
 // decided is 1 or 0). An overtime period is played out to its end: there the engine's win probability does not read
-// the ball's place (stats.js fieldValue), and the second series ends the game.
+// the ball's place (stats.js fieldValue), and the second series ends the game. So are the last PLAY_OUT seconds of
+// the half or of regulation, when the decision is asked in them: the engine values the ball's place as a whole
+// possession, and a team pinned deep with twenty seconds left has no possession to make of it.
 const MAX_SETTLE = 200; // an overtime period is two series of a few dozen events at most
-function settle(c) {
+export const PLAY_OUT = 120;
+const late = m =>
+  !m.ot && (m.clock.period === HALF || m.clock.period === RULES.periods) && m.clock.sec <= PLAY_OUT;
+function settle(c, toWhistle = false) {
   const period = c.clock.period;
+  toWhistle ||= !!c.ot;
   for (let i = 0; i < MAX_SETTLE && !c.over; i++) {
-    const more = c.ot ? c.clock.period === period : noSnapLeft(c) && c.phase !== 'try';
+    const more = toWhistle ? c.clock.period === period : noSnapLeft(c) && c.phase !== 'try';
     if (!more) return;
     step(c);
   }
@@ -107,12 +129,13 @@ function settle(c) {
 
 // One fourth-down choice played SAMPLES times: the average win probability it leaves, and how often it worked.
 function weighFourth(m, side, id) {
-  const base = withoutEvents(m);
+  const base = withoutEvents(m),
+    toWhistle = late(m);
   let wp = 0,
     worked = 0;
   for (let i = 0; i < SAMPLES; i++) {
     const { after, event } = playAhead(base, seedOf(m, i), c => decideFourth(c, side, id));
-    if (event && snapped(event)) settle(after);
+    if (event && snapped(event)) settle(after, toWhistle);
     wp += forSide(winProb(after), side);
     if (event?.down === RULES.downs && event.firstDown) worked++; // the line to gain, or the goal line
   }
@@ -172,14 +195,33 @@ function twoPointChance(m, side) {
 }
 
 // The win probability after a try worth `pts`. No snap follows the try in the second overtime series or at the end of
-// regulation, so there it decides the game: won, lost, or level and on to another overtime period.
+// regulation, so there it decides the game: won, lost, or level and on to another overtime period. After the first
+// overtime series the other team's series is still to come, which the engine's win probability does not count: the
+// period is played out (afterFirstSeries).
 function afterTry(m, side, pts) {
   const score = { ...m.score, [side]: m.score[side] + pts },
     lead = score[side] - score[other(side)],
     last = m.ot ? m.ot.turn === 1 : m.clock.period >= RULES.periods && m.clock.sec <= 0;
+  if (m.ot && !last) return afterFirstSeries(m, side, score);
   if (last && lead !== 0) return lead > 0 ? 1 : 0;
   const next = last ? { ot: { ...m.ot, turn: 0, done: false } } : {}; // a new overtime period, from its first series
   return forSide(winProb({ ...m, phase: 'kickoff', score, ...next }), side);
+}
+// The try that ends the first overtime series, with `score` after it: the try is played on a seeded copy (the series
+// ends and the other team's starts whatever it gives), the score is set to `score`, and the period is played to its
+// end. The same seeds for every score, so two of them differ by the score alone.
+function afterFirstSeries(m, side, score) {
+  const base = withoutEvents(m);
+  let wp = 0;
+  for (let i = 0; i < SERIES_SAMPLES; i++) {
+    const c = structuredClone(base);
+    c.seed = seedOf(m, i);
+    step(c);
+    c.score = { ...score };
+    settle(c, true);
+    wp += forSide(winProb(c), side);
+  }
+  return wp / SERIES_SAMPLES;
 }
 
 /** The try after `side`'s touchdown: { now, options: [{ id, available, wp, p, points }], goBoost, recommend, tossUp }.

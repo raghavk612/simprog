@@ -1,11 +1,12 @@
 /* Football game day on a laptop (footballgame.css has what both layouts share): the field beside a rail of the
    coach's calls, the transport and the panels. The rail is as tall as the field's column and its open panel scrolls
    inside it, so the page itself does not grow with the play-by-play. */
-/* The field's column is as wide as lets the bug, the field with its drive chart and the last play's line fit the
-   window's height under the bar (the field is about 0.55 as tall as it is wide; the rest takes about 290px), and never
-   narrower than 560px; the rail takes the room that leaves. */
+/* The field's column is as wide as lets the bug, the field with its drive chart, the last play's line and the keys'
+   line under them fit the window's height under the bar (the field is about 0.55 as tall as it is wide; the rest,
+   with the page's bottom padding, takes about 312px), and never narrower than 560px; the rail takes the room that
+   leaves. */
 :root[data-mode='full'] .fbg-grid {
-  grid-template-columns: minmax(0, max(560px, calc((100dvh - 290px) * 1.8))) minmax(348px, 1fr);
+  grid-template-columns: minmax(0, max(560px, calc((100dvh - 312px) * 1.8))) minmax(348px, 1fr);
   align-items: stretch;
 }
 :root[data-mode='full'] .fbg-panels {

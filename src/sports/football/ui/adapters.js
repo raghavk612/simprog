@@ -1,6 +1,7 @@
 // What the football game-day page reads from a football save before the kickoff, by the shapes of
 // docs/multisport/season-api.md: the next game on the schedule and the coach's standing game plan. Pure: game.js
 // (the app) and football-preview.html (the dev page) both hand these to the page as its host.
+import { ROUND_IDS } from '../../season.js';
 import { TACTICS, DEFAULT_TACTICS } from '../tactics.js';
 import { PLAN_GROUPS } from './views/pregame.js';
 import { resultsReport } from './views/results.js';
@@ -14,6 +15,9 @@ export function shortName(name) {
     .slice(0, SHORT_MAX);
 }
 const record = line => (line ? `${line.w}–${line.l}` : '');
+/** The locale key of a playoff round's name (../../season.js ROUND_IDS) as the Bracket names it, bracket.round.0 to .3
+ *  from Round 1 to the Final (src/ui/views/climb.js), so Game day and the Bracket call one game by one name. */
+export const roundKey = id => `bracket.round.${ROUND_IDS.indexOf(id)}`; // a save's round is one of them (validSave)
 
 /**
  * The next game for the page before kickoff, or null when none is left. `kangs` is the coach's team ({ name, short },

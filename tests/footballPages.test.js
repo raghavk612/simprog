@@ -9,7 +9,13 @@ import en from '../src/i18n/locales/en.js';
 import * as FB from '../src/sports/football/engine.js';
 import * as F from '../src/sports/football/season.js';
 import '../src/sports/register.js';
-import { finishWithReport, planOf } from '../src/sports/football/ui/adapters.js';
+import * as E from '../src/engine.js';
+import { finishWithReport, planOf, nextGameOf, roundKey } from '../src/sports/football/ui/adapters.js';
+import { FINAL_ROUND } from '../src/ui/views/climb.js';
+import { dataHtml } from '../src/ui/views/data.js';
+import { sportSettings } from '../src/settingsDialog.js';
+import { sportById } from '../src/sports/index.js';
+import { ACTIONS, DEFAULT_KEYS, rebind } from '../src/keys.js';
 import { pregameHtml } from '../src/sports/football/ui/views/pregame.js';
 import { resultsHtml, resultsReport } from '../src/sports/football/ui/views/results.js';
 import { forfeitRecapHtml } from '../src/ui/views/gradeWatch.js';
@@ -130,6 +136,38 @@ test('before kickoff: a short roster’s warning leaves Kick off on (it forfeits
   assert.doesNotMatch(pregameHtml(base, { game, plan: planOf(s) }), /fbp-last|role="status"/);
 });
 
+test('the page before kickoff names the home team first, as the live game does: away, the opponent leads', () => {
+  const s = season(),
+    game = home => ({
+      kangs: { name: 'Lake Washington', short: 'LW', record: '0–1' },
+      opp: { name: 'Wenatchee', short: 'WEN', record: '1–0' },
+      home,
+      when: 'Sep 5',
+      venue: '',
+      type: '',
+    }),
+    title = home =>
+      pregameHtml(base, { game: game(home), plan: planOf(s) }).match(/<h1[^>]*>([^<]*)<\/h1>/)[1];
+  assert.equal(title(true), 'Lake Washington v. Wenatchee');
+  assert.equal(title(false), 'Wenatchee v. Lake Washington');
+});
+
+test('Game day names a playoff round as the Bracket does: Round 1, Quarterfinal, Semifinal, Final', () => {
+  const s = season(),
+    { cut, rounds } = E.runBracket(s),
+    n = rounds.length,
+    words = { round: id => t(roundKey(id)) };
+  const named = rounds.map((r, i) => {
+    assert.equal(
+      roundKey(s.schedule[cut + i].round),
+      `bracket.round.${FINAL_ROUND - (n - 1 - i)}`,
+      'the Bracket’s key',
+    );
+    return nextGameOf({ ...s, week: cut + i }, { name: 'Lake Washington' }, words).type;
+  });
+  assert.deepEqual(named, ['Round 1', 'Quarterfinal', 'Semifinal', 'Final']);
+});
+
 test('the season’s end: the record, the last game and one purple way to the Journal', () => {
   const page = pregameHtml(base, {
     game: null,
@@ -151,5 +189,112 @@ test('the forfeit’s recap says the sport’s minimum when the record carries o
   assert.match(
     forfeitRecapHtml({ ...r, forfeit: { ...r.forfeit, need: 11 } }),
     /Only 9 of 12 players could play\. A team needs 11 to start/,
+  );
+});
+
+test('the Journal’s past game counts total yards as the results dialog does: net of sacks', async () => {
+  const { screens } = await import('../src/sports/football/screens.js'),
+    { boxScore } = await import('../src/sports/football/ui/summary.js'),
+    total = screens.result.rows.find(row => row.key === 'totalYards');
+  let sacked = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = FB.createMatch({
+      home: FB.makeOpponent('Lake Washington', 70, seed * 2 + 1),
+      away: FB.makeOpponent('Wenatchee', 70, seed * 2 + 2),
+      seed,
+    });
+    FB.simToEnd(m);
+    const { stats } = FB.result(m),
+      box = boxScore(stats);
+    for (const side of ['home', 'away']) {
+      sacked += stats.team[side].sackYds > 0;
+      assert.equal(total.of(stats.team[side]), box[side].team.totalYards, `seed ${seed} ${side}`);
+    }
+  }
+  assert.ok(sacked > 5, `${sacked} sides were sacked`);
+});
+
+test('the Data page with football’s snapshot: no empty roster table and no drawer of rosters that list nobody', () => {
+  const snap = read('../public/data/football.json'),
+    kangs = read('../public/data/kangs.json'),
+    page = (data, pick) =>
+      dataHtml({ data, today: new Date(2026, 8, 1), pick, coached: pick, kangsLogo: '/k.png', sport: null });
+  for (const pick of Object.keys(snap.levels)) {
+    assert.equal(snap.levels[pick].players.length, 0, `${pick}: football publishes no names`);
+    const html = page(snap, pick),
+      roster = html.match(/<section class="card dk-roster"[\s\S]*?<\/section>/)[0];
+    assert.doesNotMatch(roster, /<table/, `${pick}: no table with no rows`);
+    assert.ok(roster.includes(en.data.noRoster), `${pick}: it says why`);
+    assert.ok(!roster.includes('KingCo roster ('), `${pick}: and claims no published roster`);
+    assert.match(roster, /data-action|href=/, `${pick}: the KingCo page stays a link`);
+    assert.doesNotMatch(html, /dk-opps|dk-opp-team/, `${pick}: no opponents drawer without a name in it`);
+  }
+  // basketball's snapshot, with names: its table and its drawer as before
+  const hoops = page(kangs, 'jv');
+  assert.match(hoops, /<section class="card dk-roster"[\s\S]*?<table/);
+  assert.ok(!hoops.includes(en.data.noRoster ?? '\u0000'));
+  assert.match(hoops, /class="card dk-opps"/);
+});
+
+test('Settings in a football season lists only the shortcuts football reads, and no assistant-coach tips', () => {
+  const football = sportSettings(sportById('football')),
+    live = fs.readFileSync(new URL('../src/sports/football/ui/shortcuts.js', import.meta.url), 'utf8');
+  assert.deepEqual(football.actions, [
+    'playPause',
+    'nextPlay',
+    'timeout',
+    'speed',
+    'sound',
+    'settings',
+    'rules',
+  ]);
+  for (const a of ['playPause', 'nextPlay', 'timeout', 'speed'])
+    assert.match(live, new RegExp(`keys\\.${a}\\b`), `football's page reads ${a}`);
+  assert.equal(football.tips, false, 'the lessons and tips are basketball’s');
+  assert.deepEqual(
+    sportSettings(sportById('basketball')),
+    { actions: ACTIONS, tips: true },
+    'basketball’s as before',
+  );
+});
+
+test('Settings in a football season binds Timeout to Q: the basketball-only shortcut there moves, and is not named', () => {
+  // Arrange
+  const football = sportSettings(sportById('football')).actions,
+    basketball = sportSettings(sportById('basketball')).actions,
+    defaults = { ...DEFAULT_KEYS },
+    unique = keys => new Set(ACTIONS.map(a => keys[a])).size === ACTIONS.length,
+    dialog = fs.readFileSync(new URL('../src/settingsDialog.js', import.meta.url), 'utf8');
+  // Act
+  const q = rebind(DEFAULT_KEYS, 'timeout', 'KeyQ', football),
+    one = rebind(DEFAULT_KEYS, 'timeout', 'Digit1', football),
+    home = rebind({ ...DEFAULT_KEYS, skipQuarter: 'KeyZ' }, 'timeout', 'KeyZ', football);
+  // Assert
+  assert.deepEqual(
+    q,
+    { keys: { ...DEFAULT_KEYS, timeout: 'KeyQ', skipQuarter: 'KeyT' } },
+    'not refused: Skip quarter (basketball’s) takes the key Timeout left, as its own Q is Timeout’s now',
+  );
+  assert.deepEqual(
+    one,
+    { keys: { ...DEFAULT_KEYS, timeout: 'Digit1', camWide: 'KeyT' } },
+    'a camera key too',
+  );
+  assert.equal(home.keys.skipQuarter, 'KeyQ', 'a moved shortcut goes back to its default when that is free');
+  for (const { keys } of [q, one, home]) assert.ok(unique(keys), 'every action keeps a key of its own');
+  assert.deepEqual(DEFAULT_KEYS, defaults, 'the bindings given are not changed');
+  // what football lists is still refused by name, and a reserved key is still refused
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyW', football), { clash: 'playPause' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'Escape', football), { clash: 'reserved' });
+  // basketball as before: it lists every shortcut, so Q is refused as Skip quarter’s
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyQ', basketball), { clash: 'skipQuarter' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyQ'), { clash: 'skipQuarter' });
+  assert.deepEqual(rebind(DEFAULT_KEYS, 'timeout', 'KeyZ', basketball), {
+    keys: { ...DEFAULT_KEYS, timeout: 'KeyZ' },
+  });
+  assert.match(
+    dialog,
+    /rebind\(keys, action, e\.code, sportSettings\(\)\.actions\)/,
+    'the dialog binds with the sport’s own list',
   );
 });

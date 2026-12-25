@@ -207,16 +207,24 @@ export function wantsTimeout(m) {
   return null;
 }
 
+/* The offence took a knee on its last snap of this period (a timeout between kneel-downs does not count). */
+function kneeling(m, s) {
+  const last = m.events.findLast(e => e.kind !== 'timeout');
+  return last?.kind === 'kneel' && last.side === s.off && last.clock.period === s.period;
+}
 /** Ahead late in the game, or level or ahead deep in the own end as the first half ends, with fewer seconds left
-    than kneel-downs can burn (the other team cannot get the ball back): take a knee. */
+    than kneel-downs can burn (the other team cannot get the ball back): take a knee. Each run-off between kneels
+    is budgeted at the least a kneeling offence lets run (the milk tempo's), and every timeout the defence holds
+    stops one. Once a team has knelt it keeps kneeling: the plan was made with all of that counted. */
 export function wantsKneel(m) {
   const s = situation(m),
     kneels = RULES.downs - s.down,
     game = s.period === 4 && s.lead > 0,
     half = s.period === 2 && s.lead >= 0 && s.yardLine <= CLOCK.kneelHalf;
   if (s.ot || !(game || half) || kneels <= 0) return false;
+  if (kneeling(m, s)) return true;
   const runoffs = Math.max(0, kneels - m.timeouts[s.def]);
-  return s.sec <= kneels * CLOCK.kneel + runoffs * (RULES.playClock - CLOCK.kneel);
+  return s.sec <= kneels * CLOCK.kneel + runoffs * TACTICS.tempo.milk.runoff[0];
 }
 
 /** Behind late in the fourth quarter: kick it short and try to get it back, when a deep kick would let the

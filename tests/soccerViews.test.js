@@ -467,7 +467,8 @@ test('the Data page writes soccer’s real records W–D–L and a level game as
 });
 
 // Football's and soccer's snapshots list no players (their players are fictional): the Data page has no empty roster
-// table or opponent-roster drawer there, one plain line in their place, and the page's intro promises no rosters.
+// table or opponent-roster drawer there, one plain line in their place (with the team's KingCo page, data.js
+// rosterHtml), and the page's intro promises no rosters.
 test('the Data page of a sport with fictional players shows no empty roster table or opponent rosters', () => {
   const page = (file, sport, pick = 'varsity') =>
     dataHtml({
@@ -487,10 +488,7 @@ test('the Data page of a sport with fictional players shows no empty roster tabl
       clean(html);
       assert.ok(!html.includes('<table'), `${file} ${pick}: no roster table`);
       assert.ok(!html.includes('dk-opps'), `${file} ${pick}: no opponent rosters`);
-      assert.ok(
-        html.includes('The players here are fictional; no KingCo roster is used.'),
-        `${file} ${pick}`,
-      );
+      assert.ok(html.includes(t('data.noRoster')), `${file} ${pick}`);
       assert.equal((html.match(/class="primary/g) || []).length, 0, 'no purple button of its own');
     }
   const hoopsPage = page('kangs', null);
@@ -498,7 +496,7 @@ test('the Data page of a sport with fictional players shows no empty roster tabl
     hoopsPage.includes('<table') && hoopsPage.includes('dk-opps'),
     'basketball’s rosters are still shown',
   );
-  assert.ok(!hoopsPage.includes('fictional; no KingCo roster'));
+  assert.ok(!hoopsPage.includes(t('data.noRoster')));
   const screen = fs.readFileSync(new URL('../src/ui/screens/season.js', import.meta.url), 'utf8');
   assert.match(screen, /t\(otherSport\(state\) \? 'data\.sportIntro' : 'data\.intro'/);
 });
