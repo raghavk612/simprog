@@ -21,19 +21,3 @@ export const squads = (seed, home = 70, away = 70) => ({
   home: S.makeOpponent('Lake Washington', home, seed * 2 + 1),
   away: S.makeOpponent('Juanita', away, seed * 2 + 2),
 });
-
-/** Plays a season's match just kicked off (`s.match`, src/sports/soccer/season.js) to the end, with other luck again and
-    again until it ends the way a test is about: `want(result, us)`, `us` being the Kangs' side. A win, a draw or a
-    shootout is a few tries away, where a search for a season that has one plays dozens. */
-export function playUntil(s, want = () => true) {
-  const kickoff = JSON.stringify(s.match.m);
-  for (let luck = 0; luck < 1000; luck++) {
-    const m = luck ? JSON.parse(kickoff) : s.match.m;
-    m.seed = (m.seed ^ Math.imul(luck, 0x9e3779b1)) >>> 0;
-    S.simToEnd(m);
-    if (!want(S.result(m), s.match.kangs)) continue;
-    s.match.m = m;
-    return m;
-  }
-  throw Error('no such match in 1,000');
-}

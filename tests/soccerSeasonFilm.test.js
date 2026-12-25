@@ -12,11 +12,11 @@ import '../src/sports/register.js';
 import { opponentRating } from '../src/sports/screens.js';
 import { boardHtml } from '../src/ui/views/prepBoard.js';
 import { fillPlan, suggestedPlan } from '../src/prepPlan.js';
+import { LONG_ONLY } from './fixtures/soccerMatches.mjs';
+import { data as SOCCER, DIFFICULTIES, season, prepare } from './fixtures/soccerSeasons.mjs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
-const FOOTBALL = read('./fixtures/football.json'),
-  SOCCER = read('./fixtures/soccer.json');
-const DIFFICULTIES = ['rookie', 'standard', 'elite'];
+const FOOTBALL = read('./fixtures/football.json');
 const round1 = n => Math.round(n * 10) / 10;
 
 /* Every week of a season, as the week before its game, filmed and not, with and without a press answer's edge. */
@@ -79,43 +79,52 @@ test('Prep promises exactly what film study takes off in soccer', () => {
   }
 });
 
-test('Prep’s suggested plan, which has film in it every week, costs a Varsity coach no wins', () => {
-  // The level where a day of practice is worth most. With film at one point a match, as it was, the suggested plan won
-  // 37 % of the league matches there and a coach who only practises 44 %; now 45 % (300 seasons). Over 40 the
-  // difference swings by about 3.
-  const run = {
-    suggested(s) {
-      for (const key of fillPlan(s, [], suggestedPlan(s))) key === 'film' ? E.scout(s) : E.train(s, key);
-    },
-    practice(s) {
-      if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
-      if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
-      while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
-    },
-  };
-  const wins = prepare => {
-    let won = 0,
-      played = 0,
-      films = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const s = K.createGame(SOCCER, 'Film', 'elite', seed),
-        { cut } = E.seasonPlan(s);
-      while (!s.finished && s.week < cut) {
-        prepare(s);
-        films += s.scouted;
-        K.match.start(s);
-        if (!s.match) continue;
-        SC.simToEnd(s.match.m);
-        K.match.finish(s);
-      }
-      won += s.wins;
-      played += s.results.length;
+/* The two coaches: one who follows Prep's suggested plan, which has film in it every week, and one who only practises. */
+const COACHES = {
+  suggested(s) {
+    for (const key of fillPlan(s, [], suggestedPlan(s))) key === 'film' ? E.scout(s) : E.train(s, key);
+  },
+  practice: prepare,
+};
+/* What a Varsity league is for a coach over `seasons`: the share of its matches won, the win chance the engine gives at
+   each kick-off (as a share too), and how often the week had film in it. */
+function varsity(coach, seasons) {
+  let won = 0,
+    chance = 0,
+    played = 0,
+    films = 0;
+  for (let seed = 1; seed <= seasons; seed++) {
+    const s = season('elite', seed),
+      { cut } = E.seasonPlan(s);
+    while (!s.finished && s.week < cut) {
+      COACHES[coach](s);
+      films += s.scouted;
+      K.match.start(s);
+      if (!s.match) continue;
+      chance += SC.outcome(s.match.m)[s.match.kangs];
+      SC.simToEnd(s.match.m);
+      K.match.finish(s);
     }
-    return { won: (100 * won) / played, films: films / played };
-  };
-  const suggested = wins(run.suggested),
-    practice = wins(run.practice);
+    won += s.wins;
+    played += s.results.length;
+  }
+  return { won: (100 * won) / played, chance: (100 * chance) / played, films: films / played };
+}
+test('Prep’s suggested plan costs a Varsity coach no wins: its chance at the kick-off is 45 % on average, and 42 % on practice alone', t => {
+  // The level where a day of practice is worth most: with film at one point a match, as it was, the suggested plan's
+  // chances were the worse. A season's average varies by 0.8 points from seed to seed (over 14), so three tell.
+  const [suggested, practice] = [varsity('suggested', 3), varsity('practice', 3)];
+  t.diagnostic(`suggested ${suggested.chance.toFixed(1)} %, practice ${practice.chance.toFixed(1)} %`);
   assert.ok(suggested.films > 0.9 && practice.films === 0, 'film nearly every week');
+  assert.ok(
+    suggested.chance >= practice.chance,
+    `${suggested.chance.toFixed(1)} % on the suggested plan, ${practice.chance.toFixed(1)} % on practice alone`,
+  );
+});
+test('Prep’s suggested plan costs a Varsity coach no wins, by the results of 80 seasons', LONG_ONLY, () => {
+  // With film at one point a match, as it was, the suggested plan won 37 % of the league matches there and a coach who
+  // only practises 44 %; now 45 % (300 seasons). Over 40 the difference swings by about 3.
+  const [suggested, practice] = [varsity('suggested', 40), varsity('practice', 40)];
   assert.ok(
     suggested.won >= practice.won - 3,
     `${suggested.won.toFixed(1)} % won on the suggested plan, ${practice.won.toFixed(1)} % on practice alone`,

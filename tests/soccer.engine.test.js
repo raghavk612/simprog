@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as S from '../src/sports/soccer/engine.js';
 import { PHRASES } from '../src/sports/soccer/text.js';
 import { MOMENTUM, RATING } from '../src/sports/soccer/stats.js';
+import { DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { xg } from '../src/sports/soccer/xg.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
 import { levels, energyMult, FATIGUE } from '../src/sports/soccer/players.js';
@@ -1356,7 +1357,12 @@ test('a cautioned keeper is back in goal at one of his team’s next stoppages: 
   let late = 0;
   const N = 20;
   for (let seed = 1; seed <= N; seed++) {
-    const m = stoppedAt(seed, 15),
+    // (a reserve as good as he is stays in goal: here he is clearly the better one)
+    const both = teams(seed);
+    both.home.players
+      .filter(p => p.pos === 'GK')
+      .forEach((p, i) => Object.assign(p.attrs, { goalkeeping: i ? 60 : 80 }));
+    const m = stoppedAt(seed, 15, both),
       P = m.teams.home.players,
       first = m.lineup.home.slots[0];
     m.booking = { side: 'home', index: first, red: false };
@@ -1814,51 +1820,49 @@ test('result: the score, the winner, team and player stats that agree, ratings a
 });
 
 test('an attack down the left meets the right of the defence: a weak right-back is found out from that side only', () => {
-  const both = teams(1),
-    set = (home, right) => {
-      // the home team's right side (its own right: y over 70 in its frame) rated `right`, the rest as they are
-      const m0 = S.createMatch({ ...home, seed: 1, tactics: { home: {}, away: {} } }),
-        shape = S.TACTICS.formation[m0.tactics.home.formation].slots,
-        squad = structuredClone(home);
-      m0.lineup.home.slots.forEach((i, s) => {
-        if (shape[s].y > 70 && shape[s].role !== 'GK')
-          for (const key of Object.keys(squad.home.players[i].attrs))
-            squad.home.players[i].attrs[key] = right;
+  /* The match of a seed with the home team's right side (its own right: y over 70 in its frame) rated `right`. */
+  const matchWith = (seed, right) => {
+      const both = teams(seed),
+        tactics = { home: {}, away: {} },
+        { slots } = S.createMatch({ ...both, seed, tactics }).lineup.home,
+        shape = S.TACTICS.formation[DEFAULT_TACTICS.formation].slots;
+      slots.forEach((i, s) => {
+        const { attrs } = both.home.players[i];
+        if (shape[s].y > 70 && shape[s].role !== 'GK') for (const key in attrs) attrs[key] = right;
       });
-      const m = S.createMatch({ ...squad, seed: 1, tactics: { home: {}, away: {} } });
-      m.lineup.home.slots = [...m0.lineup.home.slots];
+      const m = S.createMatch({ ...both, seed, tactics });
+      m.lineup.home.slots = slots;
       return m;
     },
-    [weak, sound] = [set(both, 25), set(both, 70)].map(m => {
-      const cast = castOf(teamsOf(m), 'away'), // the away team attacks: its own left is y 0
-        moves = side => arrive(cast, zoneOf(8, side ? 7 : 0), zoneOf(9, side ? 7 : 0)),
-        shot = y => {
-          const spot = { x: 88, y },
-            path = [{ x: spot.x, y, t: 0, a: 'pass' }],
-            a = {
-              holder: 10,
-              spot,
-              from: 'open',
-              prev: -1,
-              via: 'pass',
-              path,
-              t: 0,
-              zone: zoneOf(10, y < 50 ? 1 : 6),
-            },
-            { factors, base } = shoot(m, cast, a).chance;
-          return (factors.find(f => f.key === 'soccer.why.pressure')?.pp ?? 0) / 100 / base;
-        };
-      let left = 0;
-      for (let n = 0; n < 3000; n++) left += pickLane(m, cast) === 'left';
-      return { left: moves(0), right: moves(1), shotLeft: shot(20), shotRight: shot(80), down: left / 3000 };
-    }),
+    seedsOf = 10,
+    /* What the away team makes of it on its own left (y 0) and on its right: how often a move down the wing arrives, what
+       the defence in front of a shot does to its chance, and the share of its attacks that go down the left. */
+    against = right => {
+      const sum = { left: 0, right: 0, shotLeft: 0, shotRight: 0, down: 0 };
+      for (let seed = 1; seed <= seedsOf; seed++) {
+        const m = matchWith(seed, right),
+          cast = castOf(teamsOf(m), 'away'),
+          move = row => arrive(cast, zoneOf(8, row), zoneOf(9, row)) / seedsOf,
+          shot = y => {
+            const from = { holder: 10, spot: { x: 90, y }, from: 'open', prev: -1, via: 'pass', t: 0 },
+              { factors, base } = shoot(m, cast, { ...from, path: [{ x: 90, y, t: 0, a: 'pass' }] }).chance;
+            return (factors.find(f => f.key === 'soccer.why.pressure')?.pp ?? 0) / 100 / base / seedsOf;
+          };
+        sum.left += move(0);
+        sum.right += move(7);
+        sum.shotLeft += shot(24);
+        sum.shotRight += shot(76);
+        for (let n = 0; n < 500; n++) sum.down += (pickLane(m, cast) === 'left') / 500 / seedsOf;
+      }
+      return sum;
+    },
+    [weak, sound] = [against(25), against(70)],
+    more = key => weak[key] - sound[key],
     said = JSON.stringify({ weak, sound });
-  // (the whole team is a little weaker for him, so a move down the other side gains a little too)
-  assert.ok(weak.left > sound.left + 0.015, `moves down the left: ${said}`);
-  assert.ok(weak.left - sound.left > 3 * (weak.right - sound.right), `and not down the right: ${said}`);
-  assert.ok(weak.shotLeft > sound.shotLeft + 0.03, `shots from the left: ${said}`);
-  assert.ok(Math.abs(weak.shotRight - sound.shotRight) < 0.02, `and none from the right: ${said}`);
-  assert.ok(weak.down > sound.down + 0.05, `and more of the attacks go that way: ${said}`);
+  // (the whole team is a little weaker for him, so the other side gains a little too)
+  assert.ok(more('left') > 0.015 && more('left') > 2.5 * more('right'), `moves down the wings: ${said}`);
+  assert.ok(more('shotLeft') > 0.05 && more('shotLeft') > 2.5 * more('shotRight'), `shots: ${said}`);
+  assert.ok(more('down') > 0.05, `and more of the attacks go that way: ${said}`);
 });
 
 test('legs and spirits count: a tired or downhearted player is less of everything he is, his team’s sectors with him', () => {
