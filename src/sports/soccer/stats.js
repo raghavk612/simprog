@@ -25,8 +25,8 @@ export function creditTeam(m, side, changes) {
   for (const key in changes) line[key] += changes[key];
 }
 
-/** The minute of the match a clock shows, from 1: 1–40, 41–80, then overtime's 81–100 (kicks from the mark, which
-    no clock times, stay at 100). */
+/** The minute of the match a clock shows, from 1: 1–40, 41–80, then overtime's 81–90 (kicks from the mark, which
+    no clock times, stay at 90). */
 export function minuteOf(clock) {
   const { periods, periodSec, overtime } = RULES,
     regulation = periods * periodSec;
@@ -46,7 +46,8 @@ export function minuteOf(clock) {
    and spirits included, so fresh legs off the bench count), and so does a team with more men (`red`: the same per
    player sent off). A level playoff match goes to golden-goal overtime and kicks from the mark: the better team
    wins a little more than half of those, a logistic in the difference of the elevens (`extra` per point, fitted to
-   5,600 overtimes: 4 points apart the better team won 54% of them, 8 points 59%, 14 points 66%);
+   6,600 overtimes of two five-minute periods, 70% of which went to kicks: 4 points apart the better team won 54% of
+   them, 8 points 57%, 14 points 65%);
    once the kicks begin, their chance is worked out from each kicker against the keeper
    he faces (kicks.js). The numbers are fitted to this engine's own matches so that the number is honest
    (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
@@ -54,7 +55,7 @@ export const WP = {
   goals: 1.45,
   perPoint: 0.062,
   red: 0.47,
-  extra: 0.046,
+  extra: 0.039,
   most: 12,
 };
 function poisson(mean) {

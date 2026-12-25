@@ -574,7 +574,7 @@ test('a penalty given as time runs out is still taken, and then the whistle goes
 });
 
 test('a level playoff: golden-goal overtime, then kicks from the mark; every one has a winner', () => {
-  const N = 300,
+  const N = 450,
     count = { overtime: 0, golden: 0, shootout: 0, sudden: 0 };
   for (let seed = 1; seed <= N; seed++) {
     const m = played(seed, { playoff: true }),
@@ -1369,7 +1369,7 @@ test('a team short for a caution when overtime ends has its player back for the 
     const squads = teams(seed);
     squads.home.players = squads.home.players.slice(0, 11);
     const m = S.createMatch({ ...squads, seed, playoff: true });
-    S.simTo(m, x => x.clock.period === 4 && x.clock.sec > 300);
+    S.simTo(m, x => x.clock.period === 4 && x.clock.sec > RULES.overtime.periodSec / 2);
     if (m.over || m.booking || m.forced || m.dead || m.reds.home || onPitch(m, 'home').length < 11) continue;
     // a caution now: he is off the field as the last period runs out
     const index = m.lineup.home.slots[6],

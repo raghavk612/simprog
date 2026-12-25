@@ -565,7 +565,7 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     clean(xgChartHtml(c, report)),
     /aria-label="Expected goals through the match: Lake Washington \d\.\d\d, O’Dea &lt;b&gt; \d\.\d\d\."/,
   );
-  // a playoff decided on kicks: said in the eyebrow, shown kick by kick, and the chart runs to 100 minutes
+  // a playoff decided on kicks: said in the eyebrow, shown kick by kick, and the chart runs to 90 minutes
   const cup = shootout(),
     decided = resultsReport(cup.m, 'home'),
     kicks = clean(resultsHtml(base, decided)),
@@ -576,8 +576,8 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     ),
   );
   assert.equal(count(kicks, 'class="scg-kickrow'), 2);
-  assert.equal(count(kicks, 'class="scg-mom-col'), 100);
-  assert.match(kicks, />100’</);
+  assert.equal(count(kicks, 'class="scg-mom-col'), 90);
+  assert.match(kicks, />90’</);
   // a league draw is neither
   for (let seed = 1; seed < 60; seed++) {
     const drawn = finished(seed);

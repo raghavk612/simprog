@@ -144,10 +144,10 @@ test('the periods: two halves, golden-goal overtime, then the kicks, each with i
   assert.equal(kicks.kicks.filter(k => k.made && k.side === 'home').length, kicks.home);
   for (const k of kicks.kicks)
     assert.ok(['goal', 'save', 'miss'].includes(k.how) && (k.how === 'goal') === k.made);
-  // overtime before them was golden: the bug says so, and the chart is 100 minutes wide
+  // overtime before them was golden: the bug says so, and the chart is 90 minutes wide
   const overtime = m.events.find(e => e.clock.period === 3 && e.kind !== 'period');
   assert.equal(bugModel({ m, side: 'home', told: overtime.n, odds }).golden, true);
-  assert.equal(momentumModel(m, 'home').minutes, 100);
+  assert.equal(momentumModel(m, 'home').minutes, 90);
   assert.equal(bugModel({ m, side: 'home', odds }).over, true);
 });
 
@@ -491,7 +491,7 @@ test('the box score and the report: the engine’s own figures, the players by t
   // a playoff decided on kicks: the kicks in order, each with its kicker
   const kicks = shootout(),
     decided = resultsReport(kicks, 'home');
-  assert.deepEqual([decided.overtime, decided.minutes, decided.playoff], [2, 100, true]);
+  assert.deepEqual([decided.overtime, decided.minutes, decided.playoff], [2, 90, true]);
   assert.equal(decided.score.home, decided.score.away);
   assert.notEqual(decided.shootout.home, decided.shootout.away);
   assert.equal(decided.winner, decided.shootout.home > decided.shootout.away ? 'home' : 'away');

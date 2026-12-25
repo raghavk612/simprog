@@ -4229,7 +4229,7 @@ export default {
         },
         overtimeBreak: {
           1: 'Fin de la première période de la prolongation. Toujours {{home}}–{{away}}.',
-          2: 'Pas encore de but en or. Encore dix minutes.',
+          2: 'Pas encore de but en or. Encore cinq minutes.',
         },
         shootout: {
           1: 'Toujours à égalité après la prolongation : place aux tirs au but.',

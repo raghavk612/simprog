@@ -538,7 +538,7 @@ export const scenarios = [
       const reopened = await page.evaluate(async () => {
         const { SC, state, render } = window.__soccer,
           m = state().match.m;
-        SC.simTo(m, x => x.clock.period === 4 && x.clock.sec >= 480);
+        SC.simTo(m, x => x.clock.period === 4 && x.clock.sec >= SC.RULES.overtime.periodSec * 0.7);
         state().match = JSON.parse(JSON.stringify(state().match));
         render();
         await new Promise(r => setTimeout(r, 50));
@@ -557,8 +557,8 @@ export const scenarios = [
       h.check(reopened.level && reopened.period === 4, 'still level late in the second overtime period');
       h.check(reopened.golden === 'GOLDEN GOAL', `the bug says overtime is golden: ${reopened.golden}`);
       h.check(
-        reopened.columns.trim() === '100',
-        `the momentum chart runs to 100 minutes (${reopened.columns})`,
+        reopened.columns.trim() === '90',
+        `the momentum chart runs to 90 minutes (${reopened.columns})`,
       );
       h.check(reopened.canvas, 'a save opened mid-match has its pitch');
       h.check(reopened.speed === 4, `and plays on at the speed chosen (${reopened.speed}x)`);

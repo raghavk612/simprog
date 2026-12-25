@@ -50,7 +50,8 @@ soccer does differently:
   opponent and the playoffs at every level. Every week it pays on the C Team, whose squad has little left to learn, is
   even on the JV, and costs a Varsity squad more practice than it is worth.
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
-  every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
+  every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two
+  five-minute golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
   (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play.

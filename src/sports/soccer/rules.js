@@ -5,8 +5,8 @@
 //     than seven players is a forfeit; the clock stops for a goal, a penalty kick and a yellow or red card; a
 //     cautioned player must leave and may be replaced, and a second caution ejects him; substitutions at the end of
 //     a period, after a goal, at a goal kick and after a caution;
-//   - the WIAA 2026 spring soccer postseason procedures: two 40-minute halves; two golden-goal overtime periods
-//     (of five minutes: see `overtime`); five kickers from the mark, and only players on the field when overtime ends.
+//   - the WIAA 2026 spring soccer postseason procedures: two 40-minute halves; two five-minute golden-goal
+//     overtime periods; five kickers from the mark, and only players on the field when overtime ends.
 // Everything else is from memory of the NFHS Soccer Rules Book, not re-read in the current edition, and so is every
 // rule NUMBER beside a line (3-1-1, 7-4, 12-8, 1-1 ...) and the dimensions of the field and the goal: check before
 // relying on one. The WIAA's postseason procedures name FIFA's Laws of the Game, with NFHS uniform rules and WIAA
@@ -39,11 +39,9 @@ export const RULES = {
      disqualification (red). A disqualified player may not be replaced: his team plays short (playing short
      after a second caution is from memory, not re-read: the guide's table could not be read there). */
   cards: { yellowsForRed: 2 },
-  /* A level playoff match (NFHS 7-3 leaves the procedure to the state association): the contract this engine is
-     built to (docs/multisport/engine-contract.md) plays two 10-minute golden-goal periods, the first goal ending
-     the match, then kicks from the mark. (WIAA's 2026 spring postseason procedures give two five-minute
-     golden-goal periods; the contract's ten is one number, periodSec.) */
-  overtime: { periods: 2, periodSec: 10 * 60, golden: true },
+  /* A level playoff match (NFHS 7-3 leaves the procedure to the state association): two five-minute golden-goal
+     periods, the first goal ending the match, then kicks from the mark (WIAA 2026 spring postseason procedures). */
+  overtime: { periods: 2, periodSec: 5 * 60, golden: true },
   /* Kicks from the penalty mark: five each, taken in turn; still level, one each until one scores and the other
      does not. Only the players on the field at the end of the second overtime may kick, and a team with more of
      them than its opponent leaves out as many as it must to have the same number (the tie-breaker procedure,

@@ -247,7 +247,8 @@ function push(m, side, kind, stem, params, extra = {}) {
 
 /* Time goes by: the clock, the legs of everyone on the pitch, the rest of everyone off it. */
 function spend(m, teams, seconds, side) {
-  const used = Math.min(seconds, periodLength(m) - m.clock.sec);
+  // (never less than none: a match saved past the end of a period that was longer then)
+  const used = Math.max(0, Math.min(seconds, periodLength(m) - m.clock.sec));
   m.clock.sec += used;
   m.stats.team[side].possession += used;
   for (const s of SIDES) {

@@ -28,7 +28,11 @@ test('rules: the NFHS / WIAA numbers a high-school match is played by', () => {
   assert.equal(RULES.onField, 11);
   assert.equal(RULES.minPlayers, 7);
   assert.deepEqual(RULES.positions, ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST']);
-  assert.deepEqual(RULES.overtime, { periods: 2, periodSec: 10 * 60, golden: true });
+  assert.deepEqual(
+    RULES.overtime,
+    { periods: 2, periodSec: 5 * 60, golden: true },
+    'WIAA postseason: two five-minute golden-goal periods',
+  );
   assert.equal(RULES.shootout.kicks, 5);
   assert.equal(RULES.cards.yellowsForRed, 2);
   assert.ok(RULES.rosterMin >= RULES.onField && RULES.rosterMax === 24);

@@ -4166,7 +4166,7 @@ export default {
         },
         overtimeBreak: {
           1: 'Fin del primer tiempo de la prórroga. Sigue el {{home}}–{{away}}.',
-          2: 'Aún no hay gol de oro. Diez minutos más.',
+          2: 'Aún no hay gol de oro. Cinco minutos más.',
         },
         shootout: {
           1: 'Sigue el empate tras la prórroga: habrá tanda de penaltis.',

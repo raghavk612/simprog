@@ -3943,7 +3943,7 @@ export default {
         },
         overtimeBreak: {
           1: 'End of the first overtime period. Still {{home}}–{{away}}.',
-          2: 'No golden goal yet. Ten more minutes.',
+          2: 'No golden goal yet. Five more minutes.',
         },
         shootout: {
           1: 'Still level after overtime: it goes to kicks from the penalty mark.',

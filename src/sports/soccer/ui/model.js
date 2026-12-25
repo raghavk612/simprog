@@ -171,7 +171,7 @@ export function whyModel(event) {
  * half, regulation }. One pair of bars a minute played (0–1 each: engine.js momentum, the most dangerous thing each
  * team did in the minute and the three before it), as far as the events told: `told` is the index of the last event
  * the page has told of, and `series` the momentum as it stood then (figuresOf; the match's own by default), so the
- * chart never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 100 once the match is in overtime.
+ * chart never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 90 once the match is in overtime.
  */
 export function momentumModel(m, side, { told = m.events.length - 1, series = momentum(m) } = {}) {
   const events = m.events.slice(0, told + 1),
@@ -186,7 +186,8 @@ export function momentumModel(m, side, { told = m.events.length - 1, series = mo
       theirs: series[them][i] ?? 0,
     })),
     goals: events.filter(e => e.kind === 'goal').map(e => ({ minute: e.minute, mine: e.side === side })),
-    minutes: REGULATION_MIN + (overtime ? OVERTIME_MIN : 0),
+    // (the last minute told, in a match saved when overtime was longer)
+    minutes: Math.max(REGULATION_MIN + (overtime ? OVERTIME_MIN : 0), overtime ? played : 0),
     half: HALF_MIN,
     regulation: REGULATION_MIN,
   };

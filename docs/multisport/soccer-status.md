@@ -55,13 +55,17 @@ rating points better wins 56.5%; fifteen below wins 12.2%. The contract asks for
 | also hires, buys, scouts and speaks | 57 / 51 / 46%                 | 99 / 90 / 75 |
 | does nothing                        | 2 / 0 / 0%                    | 61 / 0 / 0   |
 
+## Decided by the owner
+
+**Overtime** is two five-minute golden-goal periods, as in WIAA's 2026 postseason (2026-12-25; the contract had ten).
+Seven overtimes in ten now go to kicks from the mark; it was about half. A match saved in one of the longer overtimes
+still loads and plays on.
+
 ## For the owner to decide
 
-1. **Overtime length.** The contract fixes two ten-minute golden-goal periods. WIAA's 2026 spring postseason document
-   gives two of five minutes. It is one number, `RULES.overtime.periodSec` in `src/sports/soccer/rules.js`.
-2. **Rule book.** The engine plays NFHS rules, as the contract asks. The same WIAA document names FIFA's Laws, with NFHS
+1. **Rule book.** The engine plays NFHS rules, as the contract asks. The same WIAA document names FIFA's Laws, with NFHS
    uniform rules and WIAA changes, as Washington's official rules. The Credits should not say "WIAA rules".
-3. **Native speakers.** Spanish mixes Spain and Latin America; the Hindi word for overtime and several short labels, two
+2. **Native speakers.** Spanish mixes Spain and Latin America; the Hindi word for overtime and several short labels, two
    Japanese setting names and "Mezzala" on every Italian midfielder's card need one.
 
 ## Left, with the place to fix it

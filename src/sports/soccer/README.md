@@ -50,7 +50,7 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
   exactly from each kicker's chance against the keeper he faces (`m.shootout.chance`, `kicks.js`).
 - **`momentum(m)`**: `{ home: [...], away: [...] }`, one number from 0 to 1 for each minute played.
 - **`result(m)`**: `{ home, away, winner, overtime, shootout?, stats: { team, players }, keyMoments }`. A league match
-  can end with `winner: null`; a level playoff goes to two 10-minute golden-goal periods and then kicks, and
+  can end with `winner: null`; a level playoff goes to two 5-minute golden-goal periods and then kicks, and
   `shootout` is `{ home, away }`.
 - **Changes** are made only at a stoppage. A phase that ends with the ball dead carries `stoppage: { kind, side }`
   (`throwIn`, `goalKick`, `corner` or `goal`; `side` restarts play): at a throw-in or a corner only that side may
@@ -85,8 +85,8 @@ Equal teams: 1.39 goals and 11.6 shots a team (4.7 on target, 0.125 xG a shot), 
 1.1 cautions and 0.05 players sent off a team, 0.40 penalties a match (76% scored), possession 4.4 points from 50%
 on average. Ten rating points better wins 56.5% and has 61% of the ball; fifteen below wins 12.2%. About 157 events
 a match. A kick from the mark is worth 55% to 88%: 73% of them go in, and the better of two teams twenty points apart
-wins the kicks two times in three. Level after 80 minutes of a playoff, the better team goes through 54%, 59% and 66%
-of the time at 4, 8 and 14 points better.
+wins the kicks two times in three. Level after 80 minutes of a playoff, 70% go on to kicks, and the better team goes
+through 54%, 57% and 65% of the time at 4, 8 and 14 points better.
 
 Tactics (tests/soccer.tactics.test.js): against the AI every single setting is within about 3 points of win rate of
 the default, 3-5-2 excepted (+4.9 ± 1.7), and the best stacks a search of all 25,920 found gain about 2. A high press

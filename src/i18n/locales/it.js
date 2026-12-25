@@ -4185,7 +4185,7 @@ export default {
         },
         overtimeBreak: {
           1: 'Fine del primo tempo supplementare. Ancora {{home}}–{{away}}.',
-          2: 'Ancora nessun golden goal. Altri dieci minuti.',
+          2: 'Ancora nessun golden goal. Altri cinque minuti.',
         },
         shootout: {
           1: 'Ancora parità dopo i supplementari: si va ai calci di rigore.',

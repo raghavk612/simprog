@@ -109,6 +109,56 @@ test('a live match whose record of play is damaged is refused: it would fail at 
   }
 });
 
+test('a playoff saved when overtime was ten minutes a period loads, plays on by the five-minute rule and is settled', () => {
+  const now = SC.RULES.overtime.periodSec,
+    seen = { first: 0, second: 0, past: 0, kicks: 0, over: 0 };
+  for (let seed = 1; seed <= 60 && Object.values(seen).some(n => n < 5); seed++) {
+    const s = season('rookie', seed),
+      saves = [];
+    for (const p of s.players) p.skill = 92; // good enough for the playoffs
+    // the season as the old rule wrote it, saved at every third event from the first whistle of an overtime on
+    SC.RULES.overtime.periodSec = 10 * 60;
+    try {
+      while (!s.finished) {
+        K.match.start(s);
+        if (!s.match) continue;
+        const { m } = s.match;
+        while (!SC.isOver(m)) {
+          SC.step(m);
+          if (m.clock.period > SC.RULES.periods && (m.over || m.events.length % 3 === 0))
+            saves.push(roundTrip(s));
+        }
+        K.match.finish(s);
+      }
+    } finally {
+      SC.RULES.overtime.periodSec = now;
+    }
+    for (const old of saves) {
+      const { m } = old.match,
+        { period, sec } = m.clock,
+        at = `seed ${seed}, period ${period}, ${sec} s`;
+      seen[m.over ? 'over' : period === 3 ? 'first' : period === 4 ? 'second' : 'kicks']++;
+      if (!m.over && period < 5 && sec > now) seen.past++;
+      assert.ok(K.validSave(old), `${at}: not refused`);
+      SC.simToEnd(m);
+      assert.ok(SC.result(m).winner, `${at}: somebody goes through`);
+      for (const side of ['home', 'away'])
+        assert.ok(
+          m.secs[side].every(played => played >= 0),
+          `${at}: nobody played less than nothing`,
+        );
+      assert.ok(K.validSave(roundTrip(old)), `${at}: and saves again`);
+      const last = K.match.finish(old);
+      assert.ok(last.won || last.score.us <= last.score.them, at);
+      assert.ok(K.validSave(roundTrip(old)), `${at}: after the final whistle too`);
+    }
+  }
+  assert.ok(
+    Object.values(seen).every(n => n >= 5),
+    JSON.stringify(seen),
+  );
+});
+
 test('how the ball comes back into play is saved with the match: every way the engine knows plays on, any other is refused', () => {
   const ways = new Set(),
     s = season('standard', 3);

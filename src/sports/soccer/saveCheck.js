@@ -19,7 +19,10 @@ const PUT = [undefined, 'kickOff', 'throwIn', 'goalKick', 'freeKick']; // how a 
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
 const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
-const MOST_SECONDS = RULES.periods * RULES.periodSec + RULES.overtime.periods * RULES.overtime.periodSec;
+/* The longest a player can have been on: every period to its end. Overtime was ten minutes a period until 2026-12-25,
+   and a playoff match saved in one of those still loads. */
+const OVERTIME_SAVED = Math.max(RULES.overtime.periodSec, 10 * 60);
+const MOST_SECONDS = RULES.periods * RULES.periodSec + RULES.overtime.periods * OVERTIME_SAVED;
 const MOST_MINUTES = MOST_SECONDS / 60;
 const MOST_EVENTS = 1200;
 const MOST_KICKS = 400;

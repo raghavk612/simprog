@@ -225,7 +225,7 @@ test('ratings anywhere on the scale give the same game: 45 v 45 and 90 v 90 both
   }
 });
 
-test('playoffs between teams 8 points apart: 24% go to overtime and 11% to kicks; the better team wins the kicks more often than not', t => {
+test('playoffs between teams 8 points apart: 24% go to overtime and 17% to kicks; the better team wins the kicks more often than not', t => {
   const N = 600;
   let overtime = 0,
     shootouts = 0,
@@ -247,8 +247,9 @@ test('playoffs between teams 8 points apart: 24% go to overtime and 11% to kicks
       `${pct(scored / kicks)} of ${kicks} kicks scored`,
   );
   within(overtime / N, 0.15, 0.32, 'ties level after 80 minutes');
-  within(shootouts / overtime, 0.3, 0.7, 'overtimes that need kicks');
-  // lower than penalties in the match (about 75%): the eleven on the pitch after 100 minutes kick, tired, and
+  // two five-minute periods: 70% of 6,600 overtimes had no golden goal
+  within(shootouts / overtime, 0.55, 0.84, 'overtimes that need kicks');
+  // lower than penalties in the match (about 75%): the eleven on the pitch after 90 minutes kick, tired, and
   // defenders and the keeper among them
   within(scored / kicks, 0.6, 0.84, 'kicks from the mark scored');
   // about 80 shootouts: 62% over 682 of them (6,000 seeds), so the bounds allow for the small sample
