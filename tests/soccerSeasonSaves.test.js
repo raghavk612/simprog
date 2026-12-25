@@ -13,7 +13,7 @@ import { SPORT_IDS, importRefusal, readSave, sportById } from '../src/sports/ind
 import { loadSeason, saveKeyOf } from '../src/sports/saves.js';
 import '../src/sports/register.js';
 import { sized } from './fixtures/soccerMatches.mjs';
-import { season, roundTrip, playUntil, atThePlayoffs } from './fixtures/soccerSeasons.mjs';
+import { season, roundTrip, playGame, playUntil, theyWin, atThePlayoffs } from './fixtures/soccerSeasons.mjs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 
@@ -212,12 +212,9 @@ test('a kick from the mark without its count, a result without its figures, and 
     damage(s);
     assert.equal(K.validSave(s), false, String(damage));
   }
-  const played = season('elite', 3);
-  while (!played.finished) {
-    K.match.start(played);
-    if (played.match) finishMatch(played);
-  }
-  const good = roundTrip(played);
+  const good = atThePlayoffs('rookie');
+  playGame(good, (m, us) => !theyWin(m, us));
+  assert.ok(good.finished, 'beaten in the first round');
   assert.ok(K.validSave(good));
   for (const damage of [
     s => (s.results[0].stats.home = {}),

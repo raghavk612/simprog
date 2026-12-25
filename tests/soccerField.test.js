@@ -67,6 +67,11 @@ const frameOf = (env, events, i, patch = {}) => {
   };
 };
 const find = (events, want) => events.findIndex(want);
+// The first match from `seed` on that has an event to show.
+function playedWith(want, seed) {
+  while (find(played(seed).events, want) < 0) seed++;
+  return played(seed);
+}
 
 // A 2D context that keeps what was painted: { op, fillStyle, strokeStyle, globalAlpha, text?, at? }.
 function recorder() {
@@ -180,7 +185,7 @@ test('every result and every banner is a word the renderer has, in English here 
 });
 
 test('a shot’s ring appears when it is struck, its area the chance’s xG, and turns to a goal’s only when decided', () => {
-  const { m, events } = played(3),
+  const { m, events } = playedWith(e => e.kind === 'goal', 3),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     goal = events[i],
@@ -207,9 +212,10 @@ test('a shot’s ring appears when it is struck, its area the chance’s xG, and
 });
 
 test('the two elevens follow the ball, and a named player leaves his place for it as it reaches him', () => {
-  const { m, events } = played(5),
+  const longSave = e => e.kind === 'save' && cleanPath(e.path).length >= 4,
+    { m, events } = playedWith(longSave, 5),
     env = envOf(m),
-    i = find(events, e => e.kind === 'save' && cleanPath(e.path).length >= 4),
+    i = find(events, longSave),
     event = events[i],
     path = cleanPath(event.path),
     scene = time => soccerScene(frameOf(env, events, i, { pathTime: time, resolved: time >= path.at(-1).t }));
@@ -384,7 +390,7 @@ test('a kick of the shootout shows the kicker and the keeper alone, and is no sh
 });
 
 test('painting: the pitch, both shapes of dot, a gold ring and the word for a goal, on a laptop and on a phone', () => {
-  const { m, events } = played(3),
+  const { m, events } = playedWith(e => e.kind === 'goal', 3),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     scorer = env.playerOf(events[i].players[0]);

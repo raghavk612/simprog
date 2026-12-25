@@ -11,11 +11,11 @@ import { hashStr } from '../src/engine.js';
 import * as S from '../src/sports/soccer/engine.js';
 import { AI_PLAN, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { teamsOf, castOf, tacticFx } from '../src/sports/soccer/cast.js';
-import { arrive, openPlay } from '../src/sports/soccer/attack.js';
+import { PLAY, arrive, openPlay } from '../src/sports/soccer/attack.js';
 import { zoneOf } from '../src/sports/soccer/grid.js';
 import { aiPlan } from '../src/sports/soccer/ai.js';
-import { FATIGUE } from '../src/sports/soccer/players.js';
-import { SECTOR, SHAPE, PAR } from '../src/sports/soccer/sectors.js';
+import { FATIGUE, CONDITION } from '../src/sports/soccer/players.js';
+import { SECTOR, SHAPE, PAR, EDGE_POWER } from '../src/sports/soccer/sectors.js';
 import { SHOT } from '../src/sports/soccer/shot.js';
 import { LONG_ONLY, sized, squads as teams } from './fixtures/soccerMatches.mjs';
 
@@ -316,21 +316,26 @@ test('sideline tweaks: each moves its own numbers, and stacked they all show: 53
   near(stacked.fx.lanes.left, tweaks.wings.lanes.left, 'wings');
   assert.equal(stacked.fx.seconds, tweaks.timeWasting.seconds);
   assert.equal(castWith({ tweaks: ['shootOnSight'] }).att.fx.shoot, tweaks.shootOnSight.shoot);
-  // shoot on sight: 4,000 attacks that start 22 metres out in front of goal: more of them are a shot there and then
+  // shoot on sight: 6,000 attacks that start 22 metres out in front of goal: more of them are a shot there and then
   const m = S.createMatch({ ...teams(1), seed: 1, tactics: { home: {}, away: {} } }),
-    atOnce = tactics => {
-      const cast = castWith(tactics);
-      let shots = 0;
-      for (let i = 0; i < 4000; i++) {
-        const o = openPlay(m, cast, { zone: zoneOf(9, 3) });
-        shots += !!o.chance && o.moves === 0;
-      }
-      return shots / 4000;
+    share = (cast, zone, want) => {
+      let n = 0;
+      for (let i = 0; i < 6000; i++) n += !!want(openPlay(m, cast, { zone }));
+      return n / 6000;
     },
+    atOnce = tactics => share(castWith(tactics), zoneOf(9, 3), o => o.chance && o.moves === 0),
     [seen, waited] = [atOnce({ tweaks: ['shootOnSight'] }), atOnce({})];
   assert.ok(
     seen > waited + tweaks.shootOnSight.shoot / 2,
     `${pct(seen)} shoot at once, ${pct(waited)} without`,
+  );
+  // hard tackling: 6,000 fouls (a defence that fouls at once), and the share of them that bring a card
+  const booked = ({ att, def }) =>
+      share({ att, def: { ...def, fx: { ...def.fx, foul: 99 } } }, zoneOf(5, 3), o => o.booking),
+    [rough, fair] = [hard, plain].map(booked);
+  assert.ok(
+    rough > fair * (1 + tweaks.hardTackling.card) * 0.5,
+    `${pct(rough)} bring a card, ${pct(fair)} without`,
   );
 });
 
@@ -417,7 +422,16 @@ test('the AI sets up to suit its squad, and changes with the score and the clock
     widths.add(tactics.width);
     assert.equal(slots.filter(i => i !== null).length, 11);
   }
-  assert.ok(formations.size >= 3 && widths.size >= 2, `${[...formations]} ${[...widths]}`);
+  assert.ok(formations.size >= 2 && widths.size >= 2, `${[...formations]} ${[...widths]}`);
+  // (most squads are a 4-3-3 or a 4-4-2; one with a good eleven for any other shape plays it)
+  for (const [formation, { slots }] of Object.entries(TACTICS.formation)) {
+    const made = S.makeOpponent('Made', 50, 3).players.map((p, i) => ({
+      ...p,
+      pos: slots[i]?.role ?? p.pos,
+      attrs: Object.fromEntries(Object.keys(p.attrs).map(key => [key, i < slots.length ? 85 : 40])),
+    }));
+    assert.equal(aiPlan(made).tactics.formation, formation);
+  }
   // a wing-heavy squad plays wide
   const squad = S.makeOpponent('Wide', 70, 3).players.map(p =>
     p.pos === 'W' ? { ...p, attrs: { ...p.attrs, pace: 99, dribbling: 99, passing: 95 } } : p,
@@ -562,16 +576,18 @@ test('every choice has its price: what each does for the team that makes it, and
   assert.ok(TACTICS.tweaks.shootOnSight.shoot > 0 && TACTICS.tweaks.timeWasting.seconds > 1);
 });
 
-/* How much each choice is worth is in the size of these numbers, and only thousands of matches show it: the tests of the
-   long run below. This is the table they last passed with. */
-const BALANCED = 'b5a7ve';
+/* How much each choice is worth, and how often a weaker team wins, is in the size of the numbers a match is played by,
+   and only thousands of matches show it: the long run. These are the numbers it last passed with. */
+const BALANCED = 'b33tjk';
 test('the balance was measured with these very numbers: one changed, the long run says whether it still holds', () => {
-  const now = hashStr(JSON.stringify([TACTICS, SECTOR, SHAPE])).toString(36);
+  const numbers = [TACTICS, SECTOR, SHAPE, EDGE_POWER, S.MATCH, PLAY, SHOT, FATIGUE, CONDITION],
+    now = hashStr(JSON.stringify(numbers)).toString(36);
   assert.equal(
     now,
     BALANCED,
-    `the numbers of the tactics (tactics.js) or of the sectors (sectors.js) have changed. Run ` +
-      `KANGS_LONG=1 node --test tests/soccer.tactics.test.js, and once it passes write BALANCED = '${now}' here`,
+    `a number the match is played by has changed (tactics.js, sectors.js, engine.js MATCH, attack.js PLAY, shot.js SHOT, ` +
+      `players.js FATIGUE and CONDITION). Run KANGS_LONG=1 node --test tests/soccer.tactics.test.js ` +
+      `tests/soccer.realism.test.js, and once they pass write BALANCED = '${now}' here`,
   );
 });
 

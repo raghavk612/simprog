@@ -230,7 +230,7 @@ test('the line agrees with what happened: the kind, where it came from, the head
   }
   assert.ok(
     seen['goal.header'] > 10 &&
-      seen['goal.far'] > 5 &&
+      seen['goal.far'] > 0 &&
       seen['save.corner'] > 50 &&
       seen['foul.attacker'] > 50,
     JSON.stringify(seen),

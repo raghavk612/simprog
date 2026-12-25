@@ -529,8 +529,11 @@ test('a save written in the middle of a game resumes exactly', () => {
   K.match.start(s);
   SC.simTo(s.match.m, m => m.events.length >= 70);
   SC.setTactic(s.match.m, s.match.kangs, 'tweaks.pushForward.on');
-  const bench = s.depth.bench[0];
-  SC.substitute(s.match.m, s.match.kangs, s.depth.slots.at(-1), bench);
+  // the change: the last man on the pitch for somebody on the bench who has not been on
+  const { m, kangs: us } = s.match,
+    { players } = m.teams[us],
+    fresh = players.findIndex((p, i) => !m.secs[us][i] && !m.lineup[us].slots.includes(i));
+  SC.substitute(m, us, players[m.lineup[us].slots.findLast(i => i !== null)].id, players[fresh].id);
   const stored = roundTrip(s);
   assert.ok(K.validSave(stored), 'a save with a game half played, a tweak on and a change waiting is valid');
   assert.deepEqual(stored, s);

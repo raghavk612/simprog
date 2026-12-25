@@ -199,7 +199,7 @@ test('a play-by-play line carries the team of the player it belongs to, the one 
 test('Why that shot: the base is the xG of the place, and the base and the factors sum to the chance used', () => {
   let shots = 0;
   const about = new Set();
-  for (let seed = 1; seed <= 12; seed++)
+  for (let seed = 1; seed <= 24; seed++)
     for (const e of [...played(seed).events, ...(seed === 1 ? shootout().events : [])]) {
       const why = whyModel(e);
       if (!e.chance) {
@@ -216,7 +216,7 @@ test('Why that shot: the base is the xG of the place, and the base and the facto
       if (e.kind === 'pk' || e.from === 'penalty') assert.equal(why.about, 'penalty');
       else if (e.header) assert.equal(why.about, 'header');
     }
-  assert.ok(shots > 180);
+  assert.ok(shots > 400);
   assert.deepEqual([...about].sort(), ['freekick', 'header', 'penalty', 'shot']);
 });
 
