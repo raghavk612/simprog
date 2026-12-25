@@ -13,7 +13,17 @@ export const KICK = {
   par: 70,
   kickoff: { dist: 42, perPoint: 0.7, spread: 9, min: 22, max: 65, retMin: 4, ret: 9 },
   onside: { recover: 0.15, travel: [10, 14] },
-  punt: { dist: 33, perPoint: 0.4, spread: 7, min: 12, max: 58, returned: 0.45, ret: 6, pin: 0.6 },
+  punt: {
+    dist: 33,
+    perPoint: 0.4,
+    spread: 7,
+    min: 12,
+    max: 58,
+    returned: 0.45,
+    ret: 6,
+    pin: 0.6,
+    pinAt: [90, 98],
+  },
   fg: { perPoint: 0.005, lo: 0.01, hi: 0.97 },
   returner: 0.004, // the share of extra return yards per point the returner is better than the kicking team
   broken: { chance: 0.025, min: 20, mean: 25 }, // now and then a returner breaks clear
@@ -103,9 +113,12 @@ export function punt(m, c) {
   o.path = [point(c.yl, c.y, 0, 'snap'), point(c.yl - 12, c.y, 1.5, 'kick')];
   creditTeam(m, c.off, { punts: 1 });
   // a punt headed for the end zone is often angled out of bounds or downed by the kicking team inside the 10: the
-  // ball is dead where it went out or was downed, so it cannot be returned
-  const pinned = c.yl + yards >= 100 && random(m) < KICK.punt.pin,
-    land = pinned ? whole(m, 90, 98) : c.yl + yards;
+  // ball is dead where it went out or was downed, so it cannot be returned. It is pinned past the line of
+  // scrimmage; from closer than that to the goal there is no room to pin it, and it is a touchback
+  const [pinLo, pinHi] = KICK.punt.pinAt,
+    pinFrom = Math.max(pinLo, c.yl + 1),
+    pinned = c.yl + yards >= 100 && pinFrom <= pinHi && random(m) < KICK.punt.pin,
+    land = pinned ? whole(m, pinFrom, pinHi) : c.yl + yards;
   credit(m, c.off, punter, { punts: 1, puntYds: Math.min(land, 100) - c.yl });
   if (land >= 100) {
     o.path.push(point(100, y, 5, 'touchback'));

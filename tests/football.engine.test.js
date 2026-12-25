@@ -314,6 +314,23 @@ test('a punt angled out or downed inside the 10 is dead there: never returned', 
   assert.ok(returned < punts * 0.08, `${returned} of ${punts} punts from the 25 returned`);
 });
 
+test('a punt from inside the 10 is never downed behind its line: it is pinned short of the goal or a touchback', () => {
+  for (const yardLine of [90, 92, 95, 97, 98, 99])
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = match(seed);
+      F.placeBall(m, { side: 'home', yardLine, down: 4, toGo: 3, period: 1, sec: 600 });
+      F.decideFourth(m, 'home', 'punt');
+      const e = F.step(m),
+        at = `seed ${seed} from the ${yardLine}: ${e.text.key} to ${e.endLine}`;
+      assert.equal(e.kind, 'punt', at);
+      assert.ok(e.endLine > e.yardLine || e.endLine <= 0, at);
+      assert.ok(e.gain > 0 || e.endLine <= 0, at);
+      if (e.text.key.startsWith('football.pbp.punt.downed.')) assert.ok(e.endLine <= 98, at);
+      const line = m.stats.players[e.players[0]];
+      assert.ok(line.puntYds > 0, `${at}: ${line.puntYds} punt yards`);
+    }
+});
+
 test('overtime resolves every tie: series from the 25, the 25, then the 10, with no kicks-off or punts', () => {
   let deepest = 0;
   for (let seed = 1; seed <= 150; seed++) {
