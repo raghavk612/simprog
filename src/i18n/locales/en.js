@@ -3432,7 +3432,7 @@ export default {
       stands: 'Already your best depth chart',
       stale:
         'The depth chart is out of date: a starter cannot play, or a better player is waiting. Set it now, or it is set again at kickoff.',
-      note: '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is drawn again at kickoff and after every game.',
+      note: '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is set again at kickoff and after every game.',
       back: 'Back to depth chart',
       string: {
         0: '1st string',
@@ -3446,7 +3446,7 @@ export default {
       noSkills:
         'The skill tree’s moves are basketball’s, so football has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
-        'The jersey wall is basketball’s, so football has no kit shop in this build. The captain is named from a player’s profile.',
+        'The jersey wall is basketball’s, so football has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
       note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
