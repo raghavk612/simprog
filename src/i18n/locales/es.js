@@ -3228,11 +3228,11 @@ export default {
       },
       tempo: {
         auto: {
-          name: 'Decide el cuerpo técnico',
+          name: 'Decide el técnico',
           hint: 'Acelera si va perdiendo al final; frena con ventaja.',
         },
         hurry: {
-          name: 'Sin reunión',
+          name: 'Acelerado',
           hint: 'Saca rápido y lanza más; cansa a los jugadores.',
         },
         normal: {
@@ -3246,7 +3246,7 @@ export default {
       },
       try: {
         auto: {
-          name: 'Decide el cuerpo técnico',
+          name: 'Decide el técnico',
           hint: 'Patea, salvo que el marcador pida ir por dos.',
         },
         kick: {
@@ -3260,7 +3260,7 @@ export default {
       },
       timeouts: {
         auto: {
-          name: 'Decide el cuerpo técnico',
+          name: 'Decide el técnico',
           hint: 'El cuerpo técnico para el reloj al final si va perdiendo.',
         },
         manual: {
@@ -3340,14 +3340,14 @@ export default {
       toFinal: 'Al final',
       finalAsk: '¿Simular hasta el pitido final? Desde aquí decide todo el cuerpo técnico.',
       finalYes: 'Simular hasta el final',
-      timeout: 'Tiempo muerto · {{n}}',
+      timeout: 'Tiempo muerto · quedan {{n}}',
       timeoutNone: 'No quedan tiempos muertos.',
       timeoutStopped: 'El reloj está parado.',
       calls: {
         title: 'Decisiones del entrenador',
         offense: 'Ataque',
         nextPlay: 'Siguiente jugada',
-        staff: 'Decide el cuerpo técnico',
+        staff: 'Decide el técnico',
         staffHint: 'El coordinador elige según el plan.',
         tempo: 'Ritmo',
         defense: 'Defensa',
@@ -3410,8 +3410,8 @@ export default {
           run: 'Probabilidad de que la carrera rompiera la línea',
           pass: 'Probabilidad de que el pase se completara',
           protect: 'Probabilidad de que la línea frenara la presión',
-          kick: 'Probabilidad de que la patada fuera buena',
-          two: 'Probabilidad de que la conversión de dos puntos anotara',
+          kick: 'Probabilidad de acertar la patada',
+          two: 'Probabilidad de convertir los dos puntos',
         },
       },
       box: {
@@ -3424,7 +3424,7 @@ export default {
           passing: '{{cmp}}/{{att}} · {{yds}} yd · {{td}} TD · {{int}} INT',
           rushing: 'Acarreos {{att}} · {{yds}} yd · {{td}} TD',
           receiving: 'Recepciones {{rec}} · {{yds}} yd · {{td}} TD',
-          defense: 'Tacleadas {{tackles}} · Capturas {{sacks}} · Robos {{takeaways}}',
+          defense: 'Tacleadas {{tackles}} · Capturas {{sacks}} · Recuperaciones {{takeaways}}',
         },
       },
       team: {
@@ -3485,8 +3485,8 @@ export default {
         note: 'Todas las decisiones se pueden cambiar durante el partido.',
         none: 'No hay ningún partido programado.',
         results: 'Ver el resultado',
-        skips: 'Si sacas ahora te saltas {{list}}.',
-        kickAnyway: 'Sacar de todos modos',
+        skips: 'Si pateas la salida ahora, te saltas {{list}}.',
+        kickAnyway: 'Patear de todos modos',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -3524,31 +3524,31 @@ export default {
       awareness: 'Lectura de juego',
     },
     stat: {
-      gp: 'GP',
+      gp: 'PJ',
       pts: 'PTS',
-      cmp: 'CMP/ATT',
-      passYds: 'PASS YDS',
-      passTd: 'PASS TD',
+      cmp: 'C/I',
+      passYds: 'YDS PASE',
+      passTd: 'TD PASE',
       int: 'INT',
       rushAtt: 'CAR',
-      rushYds: 'RUSH YDS',
-      rushTd: 'RUSH TD',
+      rushYds: 'YDS CAR',
+      rushTd: 'TD CAR',
       rec: 'REC',
-      recYds: 'REC YDS',
-      recTd: 'REC TD',
-      tackles: 'TKL',
-      sacks: 'SACK',
-      defInt: 'DEF INT',
-      fumRec: 'FR',
-      fg: 'FG',
-      pat: 'XP',
-      punts: 'PUNTS',
-      puntAvg: 'PUNT AVG',
+      recYds: 'YDS REC',
+      recTd: 'TD REC',
+      tackles: 'TAC',
+      sacks: 'CAP',
+      defInt: 'INT DEF',
+      fumRec: 'BSR',
+      fg: 'GC',
+      pat: 'PE',
+      punts: 'DESP',
+      puntAvg: 'PROM DESP',
     },
     col: {
-      gp: 'GP',
+      gp: 'PJ',
       pts: 'PTS',
-      cmp: 'C/A',
+      cmp: 'C/I',
       passYds: 'YDS',
       passTd: 'TD',
       int: 'INT',
@@ -3558,14 +3558,14 @@ export default {
       rec: 'REC',
       recYds: 'YDS',
       recTd: 'TD',
-      tackles: 'TKL',
-      sacks: 'SACK',
+      tackles: 'TAC',
+      sacks: 'CAP',
       defInt: 'INT',
-      fumRec: 'FR',
-      fg: 'FG',
-      pat: 'XP',
-      punts: 'PUNTS',
-      puntAvg: 'AVG',
+      fumRec: 'BSR',
+      fg: 'GC',
+      pat: 'PE',
+      punts: 'DESP',
+      puntAvg: 'PROM',
     },
     statFull: {
       gp: 'Partidos jugados',
@@ -3611,7 +3611,7 @@ export default {
       },
       defense: {
         name: 'Ajustes defensivos',
-        desc: 'Cerrad todos los huecos juntos. Sube la habilidad y la química del equipo.',
+        desc: 'Cierra todos los huecos juntos. Sube la habilidad y la química del equipo.',
       },
       note: 'Los ejercicios de fútbol americano no están en esta versión: una sesión planificada se realiza tal cual, con los efectos que se muestran.',
     },
@@ -3639,8 +3639,8 @@ export default {
       set: 'Alineación actualizada',
       stands: 'Ya es tu mejor alineación',
       stale:
-        'La alineación está desactualizada: un titular no puede jugar o hay un jugador mejor esperando. Actualízala ahora, o se rehará en el saque inicial.',
-      note: '{{n}} son titulares a cada lado del balón. La alineación reúne a los mejores disponibles en cada posición; se rehace en el saque inicial y después de cada partido.',
+        'La alineación está desactualizada: un titular no puede jugar o hay un jugador mejor esperando. Actualízala ahora, o se rehará en la patada de salida.',
+      note: '{{n}} son titulares a cada lado del balón. La alineación reúne a los mejores disponibles en cada posición; se rehace en la patada de salida y después de cada partido.',
       back: 'Volver a la alineación',
       string: {
         0: 'Titulares',
@@ -3680,7 +3680,7 @@ export default {
         q: 'Un empate. ¿Partido salvado o partido que se escapó?',
         a: {
           fight: 'Lucharon hasta el final',
-          finish: 'Tenemos que cerrar los avances',
+          finish: 'Tenemos que concretar nuestras series',
           deflect: 'Sin comentarios',
         },
       },
@@ -3741,7 +3741,7 @@ export default {
         },
       },
       defender: {
-        q: '{{name}} lideró la defensa (placajes {{tackles}}, capturas {{sacks}}, recuperaciones {{takeaways}}). ¿Es su corazón?',
+        q: '{{name}} lideró la defensa (tacleadas {{tackles}}, capturas {{sacks}}, recuperaciones {{takeaways}}). ¿Es su corazón?',
         a: {
           praise: 'Elogiarlo',
           team: 'La defensa es cosa de los once',
@@ -3872,7 +3872,7 @@ export default {
       kick: 'Patada',
       turnover: 'Pérdida de balón',
       score: 'Anotación',
-      penalty: 'Castigo',
+      penalty: 'Penalización',
     },
     result: {
       gain: '+{{n}} yd',
@@ -3953,7 +3953,7 @@ export default {
     reportRecord: 'Balance {{w}}–{{l}}–{{t}}',
     reportPractice: '{{n}} sesiones de entrenamiento realizadas',
     railRating: 'Valoración',
-    gameEnergy: 'Energía en el saque inicial',
+    gameEnergy: 'Energía al comenzar',
     keyMoments: 'Momentos clave',
     nowShort: 'Consigue {{need}} jugadores listos para jugar.',
     watchWhy:
@@ -4292,7 +4292,7 @@ export default {
           hint: 'La mayoría de los ataques van por fuera y acaban en centro.',
         },
         shootOnSight: {
-          name: 'Tirar en cuanto se pueda',
+          name: 'Tirar sin esperar',
           hint: 'Más tiros desde fuera del área, cada uno con menos opciones.',
         },
         timeWasting: {
@@ -4306,7 +4306,7 @@ export default {
       },
       subs: {
         auto: {
-          name: 'Decide el cuerpo técnico',
+          name: 'Decide el técnico',
           hint: 'El cuerpo técnico refresca al equipo en las pausas.',
         },
         manual: {
@@ -4500,7 +4500,7 @@ export default {
       },
       field: {
         goal: 'Gol',
-        saved: 'Parada',
+        saved: 'Parado',
         wide: 'Fuera',
         blocked: 'Bloqueado',
         offside: 'Fuera de juego',
@@ -4593,7 +4593,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión?',
+        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué importancia tiene su visión?',
         a: {
           praise: 'Elogiarlo',
           vision: 'Es el pase que entrenamos toda la semana',
@@ -4833,7 +4833,7 @@ export default {
       },
       defense: {
         name: 'Bloque defensivo',
-        desc: 'Mantened la línea y presionad juntos. Mejora la habilidad y la química del equipo.',
+        desc: 'Mantén la línea y presiona en bloque. Mejora la habilidad y la química del equipo.',
       },
     },
     award: {
@@ -4855,7 +4855,7 @@ export default {
       shots: 'Tiros',
       onTarget: 'Tiros a puerta',
       xg: 'Goles esperados',
-      corners: 'Saques de esquina',
+      corners: 'Córners',
       fouls: 'Faltas',
     },
     hidden: {
