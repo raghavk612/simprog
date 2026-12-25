@@ -93,6 +93,29 @@ export const rated = (player, role) => roleRating(player, role) * fit(player.pos
 export const ratedNow = (player, role) =>
   rated(player, role) * energyMult(player.energy) * moraleMult(player.morale);
 
+/* The same two numbers for a player of a match, remembered: a match asks for them about 9,000 times, and nearly
+   every time only the energy has changed. What is kept is the rating in each role from the attributes alone, under
+   the player's `attrs` object. That is safe for a match and only for one: createMatch copies every player and his
+   attributes (engine.js copyTeam), a loaded save gets new objects from JSON, and the engine never writes to a
+   copy's attributes, only to its energy. So the numbers kept can never be out of date, and they go when the match
+   does (a WeakMap holds nothing alive). Players of a save are trained in place: for them use `rated` and
+   `ratedNow` above, which always work from the attributes as they are. */
+const ROLE_RATINGS = new WeakMap();
+function roleRatings(player) {
+  let ratings = ROLE_RATINGS.get(player.attrs);
+  if (!ratings) {
+    ratings = {};
+    for (const role of POSITIONS) ratings[role] = roleRating(player, role);
+    ROLE_RATINGS.set(player.attrs, ratings);
+  }
+  return ratings;
+}
+/** `rated` for a player of a match (the engine's own copy). */
+export const ratedInMatch = (player, role) => roleRatings(player)[role] * fit(player.pos, role);
+/** `ratedNow` for a player of a match. */
+export const ratedNowInMatch = (player, role) =>
+  ratedInMatch(player, role) * energyMult(player.energy) * moraleMult(player.morale);
+
 /**
  * A rating at four levels that build on each other: [attributes only, with fit, with energy, with morale]. The
  * "Why" factors are the steps between them. `role` is the slot the player stands in (his fit); `skill` names the

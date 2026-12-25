@@ -1,7 +1,7 @@
 // Substitutions: the coach's (made at the next stoppage, NFHS 3-3), the one a caution forces, and the staff's own,
 // fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
-import { FATIGUE, ratedNow, rated } from './players.js';
+import { FATIGUE, ratedNowInMatch, ratedInMatch } from './players.js';
 import { RULES, SIDES, other } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
@@ -22,7 +22,7 @@ function bestFor(m, side, slot) {
     role = roleAt(m, side, slot),
     free = players.map((_, i) => i).filter(i => onBench(m, side, i)),
     unpinned = free.filter(i => !m.lineup[side].pinned.includes(i)),
-    rating = i => ratedNow(players[i], role);
+    rating = i => ratedNowInMatch(players[i], role);
   return (unpinned.length ? unpinned : free).reduce(
     (best, i) => (best < 0 || rating(i) > rating(best) ? i : best),
     -1,
@@ -30,8 +30,8 @@ function bestFor(m, side, slot) {
 }
 
 /** The average rating of the eleven as it stands (an empty slot counts for nothing less: the men short are
-    counted apart, stats.js), from attributes and fit; `rate` = players.js ratedNow counts tired legs and spirits. */
-export function strengthOf(m, side, rate = rated) {
+    counted apart, stats.js), from attributes and fit; `rate` = players.js ratedNowInMatch counts tired legs and spirits. */
+export function strengthOf(m, side, rate = ratedInMatch) {
   const { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots;
   let sum = 0,
@@ -44,7 +44,7 @@ export function strengthOf(m, side, rate = rated) {
   return count ? sum / count : 0;
 }
 /** The same as the eleven plays now: with its energy and its morale (what win probability reads). */
-export const strengthNow = (m, side) => strengthOf(m, side, ratedNow);
+export const strengthNow = (m, side) => strengthOf(m, side, ratedNowInMatch);
 
 /**
  * The coach's change. A player on the pitch for one on the bench: made at the next stoppage (a 'sub' event). Two
@@ -91,13 +91,13 @@ function keeperOn(m, side) {
     out = -1;
   players.forEach((p, i) => {
     if (p.pos !== 'GK' || !onBench(m, side, i) || lineup.pinned.includes(i)) return;
-    if (into < 0 || ratedNow(p, 'GK') > ratedNow(players[into], 'GK')) into = i;
+    if (into < 0 || ratedNowInMatch(p, 'GK') > ratedNowInMatch(players[into], 'GK')) into = i;
   });
   if (into < 0) return null;
   if (players[inGoal].pos === 'GK') {
     const better =
-      rated(players[into], 'GK') > rated(players[inGoal], 'GK') &&
-      ratedNow(players[into], 'GK') > ratedNow(players[inGoal], 'GK') * FATIGUE.fresher;
+      ratedInMatch(players[into], 'GK') > ratedInMatch(players[inGoal], 'GK') &&
+      ratedNowInMatch(players[into], 'GK') > ratedNowInMatch(players[inGoal], 'GK') * FATIGUE.fresher;
     return better && !lineup.pinned.includes(inGoal) ? { side, out: inGoal, into, auto: true } : null;
   }
   for (let s = 1; s < lineup.slots.length; s++) {
@@ -105,7 +105,8 @@ function keeperOn(m, side) {
     if (i === null || lineup.pinned.includes(i)) continue;
     if (
       out < 0 ||
-      ratedNow(players[i], shape[s].role) < ratedNow(players[out], shape[lineup.slots.indexOf(out)].role)
+      ratedNowInMatch(players[i], shape[s].role) <
+        ratedNowInMatch(players[out], shape[lineup.slots.indexOf(out)].role)
     )
       out = i;
   }
@@ -127,10 +128,10 @@ function autoSub(m, side) {
   for (let s = 1; s < lineup.slots.length; s++) {
     const out = lineup.slots[s];
     if (out === null || players[out].energy >= FATIGUE.tired || lineup.pinned.includes(out)) continue;
-    const now = ratedNow(players[out], shape[s].role) * FATIGUE.fresher;
+    const now = ratedNowInMatch(players[out], shape[s].role) * FATIGUE.fresher;
     for (let i = 0; i < players.length; i++) {
       if (!onBench(m, side, i) || lineup.pinned.includes(i)) continue;
-      const better = ratedNow(players[i], shape[s].role) - now;
+      const better = ratedNowInMatch(players[i], shape[s].role) - now;
       if (better > gain) [best, gain] = [{ side, out, into: i, auto: true }, better];
     }
   }

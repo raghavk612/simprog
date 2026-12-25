@@ -83,12 +83,13 @@ export function sectorFx(tactics) {
 
 /**
  * A team's sectors now: { mid, att: [left, centre, right], def: [left, centre, right] } in rating points, left and
- * right being the team's own. `slots` are the eleven as indexes into `players` (null: nobody there).
+ * right being the team's own. `slots` are the eleven as indexes into `players` (null: nobody there). `rate` is
+ * how a player is rated in a role: the engine passes players.js `ratedNowInMatch` for a match's own players.
  */
-export function sectorsOf(players, slots, tactics) {
+export function sectorsOf(players, slots, tactics, rate = ratedNow) {
   const roles = TACTICS.formation[tactics.formation].slots,
     shape = SHAPES[tactics.formation],
-    now = roles.map((slot, s) => (slots[s] === null ? 0 : ratedNow(players[slots[s]], slot.role))),
+    now = roles.map((slot, s) => (slots[s] === null ? 0 : rate(players[slots[s]], slot.role))),
     raw = sums(shape, now),
     outfield = now.reduce((sum, rating, s) => sum + (shape[s].keeper ? 0 : rating), 0),
     team = outfield / OUTFIELD,
