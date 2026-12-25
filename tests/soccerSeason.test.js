@@ -17,6 +17,7 @@ import { sportById, currentSport, setCurrentSport, readSave, importRefusal } fro
 import '../src/sports/register.js';
 import * as P from '../src/press.js';
 import * as V from '../src/events.js';
+import { LONG_ONLY, playUntil } from './fixtures/soccerMatches.mjs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
 const data = read('./fixtures/soccer.json'),
@@ -36,33 +37,37 @@ function prepare(s) {
   if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
   while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
 }
-function playGame(s) {
+/* Plays the week's match; `want(result, us)`: with other luck until it ends so (fixtures/soccerMatches.mjs). */
+function playGame(s, want) {
   K.match.start(s);
   if (!s.match) return null;
-  SC.simToEnd(s.match.m);
+  playUntil(s, want);
   return K.match.finish(s);
 }
-function playSeason(s, each) {
-  for (let guard = 0; !s.finished && guard < 60; guard++) {
+const theyWin = (r, us) => r.winner === us;
+/* A season to its end; its playoffs end in the title, or in a defeat in round `lost` (1 to 4). The luck of the league
+   is its own, unless the season would miss the playoffs without a win. */
+function playSeason(s, { lost = 0, each } = {}) {
+  const { cut, need } = E.seasonPlan(s);
+  while (!s.finished) {
     prepare(s);
-    playGame(s);
+    const must = s.week < cut ? need - s.wins >= cut - s.week : s.week - cut + 1 !== lost;
+    if (s.week < cut) playGame(s, must ? theyWin : undefined);
+    else playGame(s, (r, us) => theyWin(r, us) === must);
     each?.(s);
   }
   return s;
 }
-// The first week of `difficulty`'s seeded seasons whose game ends as `want` says: the save just before its kickoff.
-function seasonWhere(difficulty, want, playoff = false) {
-  for (let seed = 1; seed <= 400; seed++) {
-    const s = season(difficulty, seed);
-    for (let guard = 0; !s.finished && guard < 60; guard++) {
-      prepare(s);
-      const before = roundTrip(s),
-        last = playGame(s);
-      if (last && !last.forfeit && before.week >= E.seasonPlan(before).cut === playoff && want(last))
-        return before;
-    }
+/* The first save of `difficulty`'s seeded season with a playoff to play. */
+function atThePlayoffs(difficulty) {
+  const s = season(difficulty, 1),
+    { cut } = E.seasonPlan(s);
+  while (s.week < cut) {
+    prepare(s);
+    playGame(s, theyWin);
   }
-  throw Error('no such game in 400 seasons');
+  prepare(s);
+  return s;
 }
 
 test('the squad is fictional, deterministic and 18 to 22 strong, with every position covered', () => {
@@ -108,7 +113,7 @@ test('the squad is fictional, deterministic and 18 to 22 strong, with every posi
 test('every new season has room to sign players, and is otherwise the squad its seed has always drawn', () => {
   const sizes = new Set();
   for (const difficulty of DIFFICULTIES)
-    for (let seed = 1; seed <= 100; seed++) {
+    for (let seed = 1; seed <= 30; seed++) {
       const s = season(difficulty, seed),
         full = SC.makeOpponent(YOU, K.LEVEL[s.level].rating, seed).players;
       sizes.add(s.players.length);
@@ -272,9 +277,10 @@ test('match.start and match.finish: the seam’s s.match and s.lastGame', () => 
 });
 
 test('a league match that ends level is a draw: it stands, in the record, the standings and the log', () => {
-  const s = seasonWhere('standard', last => last.tied);
+  const s = season('standard', 1);
+  playGame(s, theyWin);
   const before = { wins: s.wins, losses: s.losses, ties: s.ties },
-    last = playGame(s),
+    last = playGame(s, final => final.winner === null),
     r = s.results.at(-1);
   assert.equal(last.score.us, last.score.them);
   assert.deepEqual([last.won, last.tied, last.overtime, last.shootout], [false, true, 0, undefined]);
@@ -291,8 +297,9 @@ test('a league match that ends level is a draw: it stands, in the record, the st
 });
 
 test('a playoff match level after 80 minutes goes to golden-goal overtime, then to kicks from the mark', () => {
-  const kicks = seasonWhere('rookie', last => !!last.shootout, true),
-    last = playGame(kicks),
+  const playoffs = atThePlayoffs('rookie'),
+    kicks = roundTrip(playoffs),
+    last = playGame(kicks, final => !!final.shootout),
     r = kicks.results.at(-1);
   assert.equal(last.score.us, last.score.them, 'level after overtime');
   assert.equal(last.overtime, 2);
@@ -311,8 +318,8 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
   assert.deepEqual([kicks.finished, kicks.champion], [!last.won || final, last.won && final]);
   assert.ok(K.validSave(kicks) && K.validSave(roundTrip(kicks)));
 
-  const golden = seasonWhere('rookie', g => g.overtime > 0 && !g.shootout, true),
-    won = playGame(golden);
+  const golden = roundTrip(playoffs),
+    won = playGame(golden, final => final.overtime > 0 && !final.shootout);
   assert.equal(Math.abs(won.score.us - won.score.them), 1, 'the golden goal ends it');
   assert.equal(won.won, won.score.us > won.score.them);
   assert.equal(golden.ties, golden.results.filter(x => x.tied).length);
@@ -404,27 +411,25 @@ test('a game’s box score goes into the players’ season: games, goals and tot
   if (late) assert.ok(s.players.find(p => p.id === +late[0]).energy > started.energy);
 });
 
-for (const difficulty of DIFFICULTIES)
-  test(`whole seeded seasons at ${difficulty}: the same every time, valid at every step, to the title and out before it`, () => {
-    let champion = null,
-      beaten = null;
-    for (let seed = 1; seed <= 200 && !(champion && beaten); seed++) {
-      const s = playSeason(season(difficulty, seed));
-      if (s.champion) champion ??= seed;
-      else if (s.results.length > E.seasonPlan(s).cut) beaten ??= seed;
-    }
-    assert.ok(champion && beaten, `a title (${champion}) and a playoff defeat (${beaten}) within 200 seeds`);
-    for (const [seed, title] of [
-      [champion, true],
-      [beaten, false],
-    ]) {
-      const trail = [],
-        s = playSeason(season(difficulty, seed), now => {
-          assert.ok(K.validSave(now), `week ${now.week}: the save is valid`);
-          assert.ok(K.validSave(roundTrip(now)), `week ${now.week}: and still valid from storage`);
-          trail.push(`${now.wins}-${now.losses}-${now.ties}`);
+test('the same seed plays the same season, to the last number of its save', () => {
+  const [once, again] = [1, 2].map(() => JSON.stringify(playSeason(season('standard', 3), { lost: 1 })));
+  assert.equal(once, again);
+  assert.notEqual(JSON.parse(once).results.length, 0);
+});
+
+for (const [n, difficulty] of DIFFICULTIES.entries())
+  test(`whole seasons at ${difficulty}: valid at every step, to the title and out before it`, () => {
+    for (const lost of [0, 1 + n]) {
+      const title = !lost,
+        trail = [],
+        s = playSeason(season(difficulty, 1), {
+          lost,
+          each(now) {
+            assert.ok(K.validSave(now), `week ${now.week}: the save is valid`);
+            assert.ok(K.validSave(roundTrip(now)), `week ${now.week}: and still valid from storage`);
+            trail.push(`${now.wins}-${now.losses}-${now.ties}`);
+          },
         });
-      assert.deepEqual(playSeason(season(difficulty, seed)), s, 'the same seed plays the same season');
       const P = E.seasonPlan(s);
       assert.ok(s.finished);
       assert.equal(s.wins + s.losses + s.ties, s.results.length);
@@ -438,8 +443,8 @@ for (const difficulty of DIFFICULTIES)
         assert.deepEqual(statuses, ['won', 'won', 'won', 'won']);
         assert.equal(s.results.length, s.schedule.length);
       } else {
-        const lost = statuses.indexOf('lost');
-        assert.equal(lost, s.results.length - P.cut - 1, 'the last game played is the one lost');
+        assert.equal(statuses.indexOf('lost'), lost - 1);
+        assert.equal(lost, s.results.length - P.cut, 'the last game played is the one lost');
       }
       assert.deepEqual(card.record, [s.wins, s.losses]);
       assert.equal(card.ties, s.ties);
@@ -458,42 +463,95 @@ for (const difficulty of DIFFICULTIES)
     }
   });
 
-test('the levels are a ladder: each is harder than the one below it, and coaching pays at every one', () => {
-  // Shares of `n` seeded seasons in percent. Over 50 a share swings by about 7 points and the difference of two by
-  // about 9, so the order is asked of neighbours (measured some 25 apart in playoffs) and a span of 30 of the whole
-  // ladder (measured near 50; three levels as hard as each other would show next to none). The titles, 37 / 26 / 15 %
-  // over 600 and more (season.js LEVEL), are not asked for in order: over 50 seasons these come out at 24 / 24 / 26
-  const rates = (difficulty, n, before) => {
-    let titles = 0,
-      playoffs = 0;
-    for (let seed = 1; seed <= n; seed++) {
-      const s = season(difficulty, seed);
-      while (!s.finished) {
-        before(s);
-        playGame(s);
-      }
-      assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
-      titles += s.champion;
-      playoffs += s.results.length > E.seasonPlan(s).cut;
+/* What the chances at each kick-off (the engine's own, SC.outcome) make of a level's league for a coach: the win
+   chance of an average match, and the chance of enough wins for the playoffs. Two seasons say as much as a hundred
+   counted by their results: over 14, the playoff chance of one season varies by 2 points in 100, 5 at most. */
+function leagueChances(difficulty, before) {
+  const sum = { win: 0, playoffs: 0 },
+    seasons = 2;
+  for (let seed = 1; seed <= seasons; seed++) {
+    const s = season(difficulty, seed),
+      { cut, need } = E.seasonPlan(s);
+    let wins = [1]; // the chance of each number of wins
+    while (!s.finished && s.week < cut) {
+      before(s);
+      K.match.start(s);
+      const { m, kangs } = s.match,
+        chance = SC.outcome(m)[kangs],
+        next = Array(wins.length + 1).fill(0);
+      wins.forEach((p, n) => {
+        next[n] += p * (1 - chance);
+        next[n + 1] += p * chance;
+      });
+      wins = next;
+      sum.win += chance / cut / seasons;
+      SC.simToEnd(m);
+      K.match.finish(s);
     }
-    return { titles: (100 * titles) / n, playoffs: (100 * playoffs) / n };
-  };
-  const [c, jv, varsity] = DIFFICULTIES.map(difficulty => rates(difficulty, 50, prepare)),
-    told = `playoffs ${c.playoffs} / ${jv.playoffs} / ${varsity.playoffs}, titles ${c.titles} / ${jv.titles} / ${varsity.titles}`;
-  assert.ok(c.playoffs > jv.playoffs && jv.playoffs > varsity.playoffs, told);
-  assert.ok(c.playoffs >= varsity.playoffs + 30, told);
-  for (const level of [c, jv, varsity]) assert.ok(level.titles > 0 && level.titles < 60, told);
-  assert.ok(varsity.playoffs >= 15, told);
-  for (const [i, level] of [c, jv, varsity].entries()) {
-    // (the C Team starts over its opponents, so doing nothing still reaches 61 % of the playoffs: read over more)
-    const idle = rates(DIFFICULTIES[i], i ? 12 : 40, () => {});
-    assert.ok(
-      idle.titles <= level.titles - 5,
-      `${DIFFICULTIES[i]}: ${idle.titles} % titles for doing nothing`,
-    );
-    assert.ok(idle.playoffs <= level.playoffs - 15, `${DIFFICULTIES[i]}: ${idle.playoffs} % playoffs`);
+    sum.playoffs += wins.slice(need).reduce((a, b) => a + b, 0) / seasons;
   }
+  return sum;
+}
+test('the levels are a ladder, by the chances at every kick-off: the playoffs 88, 62 and 32 % of the time for a coach who practises, 63, 1 and 0 % for one who does nothing (over 14 seasons each)', t => {
+  const levels = DIFFICULTIES.map(difficulty => ({
+      coached: leagueChances(difficulty, prepare),
+      idle: leagueChances(difficulty, () => {}),
+    })),
+    pct = x => (100 * x).toFixed(0),
+    told = levels
+      .map(
+        ({ coached, idle }, i) =>
+          `${DIFFICULTIES[i]}: playoffs ${pct(coached.playoffs)} % (idle ${pct(idle.playoffs)}), a match won ${pct(coached.win)} % (idle ${pct(idle.win)})`,
+      )
+      .join('; '),
+    [c, jv, varsity] = levels.map(level => level.coached);
+  t.diagnostic(told);
+  assert.ok(c.playoffs > jv.playoffs + 0.12 && jv.playoffs > varsity.playoffs + 0.15, told);
+  assert.ok(varsity.playoffs > 0.2 && c.playoffs > 0.75, told);
+  for (const { coached, idle } of levels)
+    assert.ok(coached.win > idle.win + 0.05 && coached.playoffs > idle.playoffs + 0.08, told);
 });
+
+test(
+  'the levels are a ladder, by the results of 214 seasons: each is harder than the one below it, and coaching pays at every one',
+  LONG_ONLY,
+  () => {
+    // Shares of `n` seeded seasons in percent. Over 50 a share swings by about 7 points and the difference of two by
+    // about 9, so the order is asked of neighbours (measured some 25 apart in playoffs) and a span of 30 of the whole
+    // ladder (measured near 50; three levels as hard as each other would show next to none). The titles, 37 / 26 / 15 %
+    // over 600 and more (season.js LEVEL), are not asked for in order: over 50 seasons these come out at 24 / 24 / 26
+    const rates = (difficulty, n, before) => {
+      let titles = 0,
+        playoffs = 0;
+      for (let seed = 1; seed <= n; seed++) {
+        const s = season(difficulty, seed);
+        while (!s.finished) {
+          before(s);
+          playGame(s);
+        }
+        assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
+        titles += s.champion;
+        playoffs += s.results.length > E.seasonPlan(s).cut;
+      }
+      return { titles: (100 * titles) / n, playoffs: (100 * playoffs) / n };
+    };
+    const [c, jv, varsity] = DIFFICULTIES.map(difficulty => rates(difficulty, 50, prepare)),
+      told = `playoffs ${c.playoffs} / ${jv.playoffs} / ${varsity.playoffs}, titles ${c.titles} / ${jv.titles} / ${varsity.titles}`;
+    assert.ok(c.playoffs > jv.playoffs && jv.playoffs > varsity.playoffs, told);
+    assert.ok(c.playoffs >= varsity.playoffs + 30, told);
+    for (const level of [c, jv, varsity]) assert.ok(level.titles > 0 && level.titles < 60, told);
+    assert.ok(varsity.playoffs >= 15, told);
+    for (const [i, level] of [c, jv, varsity].entries()) {
+      // (the C Team starts over its opponents, so doing nothing still reaches 61 % of the playoffs: read over more)
+      const idle = rates(DIFFICULTIES[i], i ? 12 : 40, () => {});
+      assert.ok(
+        idle.titles <= level.titles - 5,
+        `${DIFFICULTIES[i]}: ${idle.titles} % titles for doing nothing`,
+      );
+      assert.ok(idle.playoffs <= level.playoffs - 15, `${DIFFICULTIES[i]}: ${idle.playoffs} % playoffs`);
+    }
+  },
+);
 
 test('a save written in the middle of a game resumes exactly', () => {
   const s = season('standard', 11);

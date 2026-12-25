@@ -359,33 +359,34 @@ test('stamina: two teams press high at a fast tempo; the one that makes no chang
   const sum = wearing(sized(16, 1000));
   t.diagnostic(`energy at the end ${sum.spent.toFixed(0)} without changes, ${sum.fresh.toFixed(0)} with`);
   assert.ok(sum.spent < 35 && sum.fresh > sum.spent + 11);
-  // one match, by hand: stamina decides who fades, the keeper hardly runs, half-time and the bench give some back
-  const m = S.createMatch({
-      ...teams(5),
-      seed: 5,
-      tactics: { home: { subs: 'manual' }, away: { subs: 'manual' } },
-    }),
+  // one match, by hand and without a card: stamina decides who fades, the keeper hardly runs, half-time and the bench
+  // give some back, and nobody comes on for a coach who asks for nobody
+  const both = teams(5),
+    m = S.createMatch({ ...both, seed: 5, tactics: { home: { subs: 'manual' }, away: { subs: 'manual' } } }),
     { players } = m.teams.home,
-    start = players.map(p => p.energy);
-  S.simTo(m, (x, e) => e.kind === 'period');
-  const atHalf = players.map(p => p.energy),
-    eleven = m.lineup.home.slots,
-    lost = i => start[i] + FATIGUE.halftime - atHalf[i],
-    outfield = eleven.slice(1).sort((a, b) => players[a].attrs.stamina - players[b].attrs.stamina);
-  assert.ok(lost(outfield[0]) > lost(outfield.at(-1)) * 1.15, 'the least fit player fades fastest');
-  assert.ok(lost(eleven[0]) < lost(outfield.at(-1)) * 0.5, 'the keeper hardly runs');
-  players.forEach((p, i) => {
-    if (!eleven.includes(i)) assert.ok(p.energy >= start[i], 'the bench rests');
-  });
-  S.simToEnd(m);
-  // (whoever played all of it: a cautioned player sits out until his team's next stoppage, and rests)
-  for (const i of outfield.filter(k => m.secs.home[k] >= S.RULES.periods * S.RULES.periodSec))
-    assert.ok(players[i].energy < 60, `${players[i].name} ends on ${players[i].energy.toFixed(0)}`);
-  assert.equal(
-    m.events.filter(e => e.kind === 'sub' && !e.forced).length,
-    0,
-    'none but those a caution forces',
+    [keeper, unfit, fit] = m.lineup.home.slots,
+    until = stop =>
+      S.simTo(m, (x, e) => {
+        x.booking = null;
+        return stop(e);
+      });
+  players[unfit].attrs.stamina = 20;
+  players[fit].attrs.stamina = 95;
+  for (const p of players) p.energy = 90;
+  until(e => e.kind === 'period');
+  const lost = i => 90 + FATIGUE.halftime - players[i].energy;
+  assert.ok(
+    lost(unfit) > lost(fit) * 1.4,
+    `the least fit player fades fastest: ${lost(unfit)}, ${lost(fit)}`,
   );
+  assert.ok(lost(keeper) < lost(fit) * 0.5, 'the keeper hardly runs');
+  players.forEach((p, i) => {
+    if (!m.lineup.home.slots.includes(i)) assert.ok(p.energy > 90, 'the bench rests');
+  });
+  until(() => false);
+  for (const i of m.lineup.home.slots)
+    assert.equal(m.secs.home[i], S.RULES.periods * S.RULES.periodSec, 'the same eleven to the end');
+  assert.ok(players[unfit].energy < players[fit].energy - 15 && legs(m, 'home') < 60, 'spent at the end');
 });
 
 test('stamina decides what a press costs: a squad 20 points of stamina fitter than another ends a match of it with 14 more energy', t => {
