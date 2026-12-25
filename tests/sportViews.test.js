@@ -539,3 +539,21 @@ test('Game day after the season: the last game and the season over, for football
   assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
   assert.equal(lastGame(soccer.new), null, 'no last game before the first');
 });
+
+// A Journal row already says its game: the kick-off and a draw's result are not repeated among its other entries, as
+// basketball's tip-off and result are not.
+test('the Journal’s rows do not repeat a sport game’s kick-off or its draw in their other entries', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.mid, soccer.mid, soccer.finished]) {
+    const repeated = trailRows(save).flatMap(r => r.more.filter(l => ['kickoff', 'resultTie'].includes(l.k)));
+    assert.deepEqual(
+      repeated.map(l => l.text),
+      [],
+      'no row lists them again',
+    );
+  }
+  assert.ok(
+    soccer.mid.log.some(l => l.k === 'kickoff') && soccer.mid.log.some(l => l.k === 'resultTie'),
+    'the saves log them',
+  );
+});
