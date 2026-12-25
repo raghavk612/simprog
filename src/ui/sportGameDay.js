@@ -4,6 +4,7 @@
 import { YOU } from '../league.js';
 import { t } from '../i18n/index.js';
 import { nextStepLabel } from './nav.js';
+import { recordParams } from './record.js';
 
 /** The last game: { label, text, results } (`results`: its report was kept, so its results dialog can open again), or
     null before the first. */
@@ -15,12 +16,14 @@ export function lastGame(s) {
     : t('sportSeason.game.final', { team: YOU, us: g.score.us, opp: g.opp, them: g.score.them });
   return { label: t('sportSeason.game.last'), text, results: !g.forfeit && !!g.report };
 }
-/** The season is over: { title, record, next } (next: the way on's label), else null. */
-export const seasonOver = s =>
-  s.finished
-    ? {
-        title: t('sportSeason.game.over'),
-        record: t('sportSeason.game.record', { wins: s.wins, losses: s.losses }),
-        next: nextStepLabel(s),
-      }
-    : null;
+/** The season is over: { title, record, next } (next: the way on's label), else null. The record counts the ties or
+    draws as every other record line does ("Record 5–4–0", "Record 12–4–4": record.js recordParams). */
+export function seasonOver(s) {
+  if (!s.finished) return null;
+  const { w, l } = recordParams(s);
+  return {
+    title: t('sportSeason.game.over'),
+    record: t('sportSeason.game.record', { wins: w, losses: l }),
+    next: nextStepLabel(s),
+  };
+}

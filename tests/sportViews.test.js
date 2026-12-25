@@ -530,10 +530,12 @@ test('Game day after the season: the last game and the season over, for football
       g = save.lastGame;
     assert.equal(over.title, 'The season is over.');
     assert.equal(over.next, 'Open the season journal');
-    assert.match(over.record, /^Record \d+–\d+/);
+    assert.equal(over.record, `Record ${recordText(save)}`, 'its ties or draws counted');
     assert.equal(last.label, 'Last game');
     assert.equal(last.text, `Final: Lake Washington ${g.score.us}, ${g.opp} ${g.score.them}`);
   }
+  assert.equal(seasonOver(soccer.finished).record, 'Record 12–4–4');
+  assert.equal(seasonOver(football.finished).record, 'Record 5–4–0');
   assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
   assert.equal(lastGame(soccer.new), null, 'no last game before the first');
 });
