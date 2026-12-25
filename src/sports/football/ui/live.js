@@ -580,14 +580,19 @@ export function createFootballGame(host) {
     host.save();
     paintAll();
     host.dialog.el.addEventListener('close', () => leave(s), { once: true });
-    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+    showResults(report);
     host.announce(scoreLine(report.score));
   }
   // The last game's results dialog again, from the report kept with it (before the next kickoff).
   function reopen() {
     const report = host.state()?.lastGame?.report;
     if (!report || live) return;
+    showResults(report);
+  }
+  // The results open at their top, the final score, whatever the page's one dialog was last scrolled to.
+  function showResults(report) {
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+    host.dialog.el.scrollTop = 0;
   }
   // The results dialog closed: `s` is the save whose game it settled.
   function leave(s) {

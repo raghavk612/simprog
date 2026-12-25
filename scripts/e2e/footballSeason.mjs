@@ -391,6 +391,17 @@ export const scenarios = [
         !!(await page.waitForSelector('#modal[open] .fbr-graph', { timeout: 3000 }).catch(() => null)),
         'its result opens again',
       );
+      // read to its end and closed, it opens again at its top: the dialog keeps no old scroll
+      await page.evaluate(() => {
+        const modal = document.querySelector('#modal');
+        modal.scrollTop = modal.scrollHeight;
+      });
+      await page.click('#modal [data-fb="results-close"]');
+      await page.waitForTimeout(SETTLE_MS);
+      await page.click('#app [data-fb="results-open"]');
+      await page.waitForSelector('#modal[open] .fbr-graph', { timeout: 3000 });
+      const top = await page.evaluate(() => document.querySelector('#modal').scrollTop);
+      h.check(top === 0, `opened again, it starts at its top (scrollTop ${top})`);
       await page.click('#modal [data-fb="results-close"]');
       await page.waitForTimeout(SETTLE_MS);
       h.check(!(await modalText(page)), 'and closes with no second post-game flow');
