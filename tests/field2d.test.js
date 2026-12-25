@@ -787,6 +787,28 @@ test('once a play resolves its result shows and the drive counts it; at rest the
   );
   assert.deepEqual(told.lines, { scrimmage: 41, gain: 61 });
 });
+test('until a play resolves its bar gives nothing away: no turnover or score tone, no return touchdown', () => {
+  const told = new Set();
+  events.forEach((e, i) => {
+    if (!e.path) return;
+    const full = footballScene(frameOf(i + 1)).bars.at(-1),
+      tl = makeTimeline(football.plan(e), TIMING),
+      shown = [0, tl.resolveAt - 0.01].map(t => frameAt(tl, t)),
+      neutral = ['kickoff', 'punt', 'fg', 'pat'].includes(e.kind) ? 'kick' : 'play';
+    told.add(full.tone);
+    for (const { pathTime } of shown) {
+      const bar = footballScene(frameOf(i + 1, { pathTime, resolved: false, atRest: false })).bars.at(-1),
+        at = `${e.n} ${e.kind} at ${pathTime}s`;
+      assert.equal(bar.tone, neutral, at);
+      for (const part of bar.parts)
+        assert.equal(part.tone, part.side === e.side ? neutral : 'return', `${at}: a part`);
+    }
+    const resolved = footballScene(frameOf(i + 1, { atRest: false })).bars.at(-1);
+    assert.equal(resolved.tone, full.tone, `${e.n} ${e.kind}: resolved, it shows what it was`);
+  });
+  for (const tone of ['turnover', 'score', 'kick', 'play'])
+    assert.ok(told.has(tone), `the fixture has a ${tone}`);
+});
 test('away’s plays are drawn right to left, and a kick or a try has no line to gain', () => {
   const away = footballScene(frameOf(8, { pathTime: 0, resolved: false, atRest: false }));
   assert.deepEqual(away.lines, { scrimmage: 81, gain: 71 }, 'away’s 19, ten yards towards the left goal');
