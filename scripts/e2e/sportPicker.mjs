@@ -221,6 +221,29 @@ export const scenarios = [
     },
   },
   {
+    // Another tab shares the storage: its picker writes the remembered sport under this page, which plays on as it was
+    // (sports/saves.js pageSport). Picking this page's own sport is still the coach's latest pick here.
+    name: 'sportPicker: after another tab picks football, picking basketball here again makes the next load basketball',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      const before = await stored(page);
+      await page.evaluate(k => localStorage.setItem(k, 'football'), SPORT_KEY); // the other tab's pick
+      h.check(await openPicker(page), 'the dialog opens');
+      h.check((await focusNow(page)) === 'basketball', `basketball, the sport played here, is focused`);
+      await pressCard(page, 'basketball');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 4000 });
+      const after = await stored(page);
+      h.check(after.sport === 'basketball', `basketball is remembered again (${after.sport})`);
+      h.check(after.save === before.save, 'and the season is not written');
+      await page.reload();
+      await page.waitForSelector('#app .tt-sport');
+      h.check(/basketball/i.test(await tag(page)), `the next load opens basketball (${await tag(page)})`);
+      h.check(!!(await page.$('#app .tt-menu [data-action="continue"]')), 'with its season to continue');
+    },
+  },
+  {
     name: 'sportPicker: picking football makes it the sport, with its own season; basketball’s comes back as it was left',
     viewport: DESKTOP,
     at: 'title',
