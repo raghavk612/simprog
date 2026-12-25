@@ -1021,4 +1021,34 @@ export const scenarios = [
       await h.settings({ textScale: 1 });
     },
   },
+  {
+    name: 'soccerGame: on a phone held sideways the whole pitch is in the window at once',
+    viewport: [844, 390],
+    touch: true,
+    run: async (page, h) => {
+      // an iPhone's window sideways, with Safari's bars (750 by 340) and without them (844 by 390)
+      for (const [width, height] of [
+        [750, 340],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const errors = await openPreview(page, STRONG);
+        await kickOff(page);
+        const at = await page.evaluate(() => {
+          const field = document.querySelector('#scg-field'),
+            pitch = document.querySelector('.f2d-canvas').getBoundingClientRect(),
+            main = document.querySelector('.scg-main').getBoundingClientRect();
+          return {
+            field: Math.round(field.getBoundingClientRect().height),
+            shape: pitch.width / pitch.height,
+            off: Math.round(pitch.left + pitch.width / 2 - (main.left + main.width / 2)),
+          };
+        });
+        h.check(at.field <= height, `${width} x ${height}: the pitch is ${at.field} px tall`);
+        h.check(Math.abs(at.shape - 1.53) < 0.05, `in its own shape (${at.shape.toFixed(2)})`);
+        h.check(Math.abs(at.off) <= 1, `in the middle of the page (${at.off} px off)`);
+        h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+      }
+    },
+  },
 ];
