@@ -6,7 +6,8 @@ import { state, save, setState } from './store.js';
 import { go } from './shell.js';
 import { confirmDialog } from './dialogs.js';
 import { notify, announceKits } from './toast.js';
-import { DEFAULT_SPORT, currentSport, importRefusal, sportById } from '../sports/index.js';
+import { DEFAULT_SPORT, importRefusal, sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 
 const sportName = id => t(sportById(id).labelKey);
 
@@ -34,7 +35,7 @@ export function importSeason() {
     try {
       if (input.files[0].size > 2e6) throw Error(t('notify.tooLarge'));
       const s = JSON.parse(await input.files[0].text());
-      const sport = currentSport(),
+      const sport = pageSport(),
         refused = importRefusal(s, sport);
       if (refused?.sport)
         throw Error(t('notify.wrongSport', { file: sportName(refused.sport), current: sportName(sport) }));

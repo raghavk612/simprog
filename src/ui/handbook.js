@@ -13,7 +13,8 @@ import { modal } from './page.js';
 import { LESSONS } from './lessons.js';
 import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
-import { currentSport, sportById } from '../sports/index.js';
+import { sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { nameKey } from '../sports/screens.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
@@ -48,7 +49,7 @@ const RULE_TABS = [
 ];
 // Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
 const ruleTabs = () =>
-  sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
+  sportById(pageSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
 /** How many tabs Help shows for the sport being played (the arrow, Home and End keys step through these:
     keyboard.js); basketball's are all of RULE_TABS. */
 export const ruleTabCount = () => ruleTabs().length;
@@ -206,7 +207,7 @@ export function rules(tab = 0) {
       <div class="handbook">
         <span class="eyebrow">${tu('rules.kicker')}</span>
         <h1>${t('landing.howTo')}</h1>
-        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
+        ${pageSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(pageSport()), 'help', 'note'))}</p>`}
         <div class="rule-tabs">
           ${tabsHtml({
             label: t('hb.tabsAria'),

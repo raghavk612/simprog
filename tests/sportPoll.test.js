@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { pollSnapshot } from '../src/sports/poll.js';
+import { openSport } from '../src/sports/saves.js';
 
 const snapshot = { levels: { varsity: { players: [{ id: 1 }] } } };
 // A fetch the test answers when it chooses, and the sport being played as the test sets it.
@@ -74,4 +75,22 @@ test('main.js polls through pollSnapshot', () => {
     main,
     /setInterval\(async \(\) => \{\s*if \(currentSport\(\) !== 'basketball'\) return;/,
   );
+});
+
+test('main.js’s poll follows the page’s sport, not one another tab picked since', async () => {
+  const taken = [];
+  try {
+    openSport('football'); // this page plays football; another tab may have picked basketball since
+    const net = later();
+    assert.equal(await pollSnapshot(net.fetchSnapshot, d => taken.push(d)), false);
+    assert.equal(net.asked.length, 0, 'nothing fetched for a football page');
+    openSport('basketball');
+    const again = later();
+    const run = pollSnapshot(again.fetchSnapshot, d => taken.push(d));
+    again.answer(snapshot);
+    assert.equal(await run, true, 'a basketball page takes it');
+    assert.deepEqual(taken, [snapshot]);
+  } finally {
+    openSport(null);
+  }
 });

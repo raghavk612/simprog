@@ -25,7 +25,8 @@ import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 // Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
-import { currentSport, sportById } from '../../sports/index.js';
+import { sportById } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
@@ -174,7 +175,7 @@ function startSheet(ask) {
           difficulty,
         )}
         ${
-          sportById(currentSport()).lessons === false
+          sportById(pageSport()).lessons === false
             ? '' // multi-sport hook: the lessons are basketball's, so another sport's form does not ask about them
             : choices(
                 'tips',
@@ -221,7 +222,7 @@ export function landing() {
         <div class="tt-brand-words">
           <b class="gb-word">KANGS</b>
           <span class="tt-school">${tu('landing.school')}</span>
-          <span class="tt-sport"><span>${tu(sportById(currentSport()).labelKey)}</span></span>
+          <span class="tt-sport"><span>${tu(sportById(pageSport()).labelKey)}</span></span>
         </div>
       </div>
       <h1 class="tt-title" tabindex="-1">
@@ -248,7 +249,7 @@ export function landing() {
       </nav>
       ${ended ? endSheet() : startSheet(startQuestionDefault())}
       <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b><i class="tt-third-slash"></i></div>
-      <footer class="tt-foot">${sportSwitchHtml(currentSport())}<span>${tu('landing.footerNote')}</span></footer>
+      <footer class="tt-foot">${sportSwitchHtml(pageSport())}<span>${tu('landing.footerNote')}</span></footer>
     </main>`;
 }
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
@@ -381,7 +382,7 @@ export async function startSeason(form) {
     formOpen = false;
     difficulty = DEFAULT_DIFFICULTY;
     setState(
-      sportById(currentSport()).createGame(
+      sportById(pageSport()).createGame(
         data,
         f.get('coach'),
         code ? code.difficulty : f.get('difficulty'),
@@ -440,7 +441,7 @@ export async function enterSeason(fromTitle) {
 }
 export function titlePreview(level = difficulty) {
   return data && E.DIFFICULTIES[level]
-    ? (previews[level] ??= sportById(currentSport()).createGame(data, 'Coach', level, 1))
+    ? (previews[level] ??= sportById(pageSport()).createGame(data, 'Coach', level, 1))
     : null;
 }
 // New season data arrived: the previews are rebuilt from it when next needed.

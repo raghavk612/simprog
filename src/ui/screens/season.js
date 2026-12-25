@@ -19,7 +19,8 @@ import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 import { otherSport, awardsOf, awardFigure, nameKey, tableKey } from '../../sports/screens.js';
-import { currentSport, sportById } from '../../sports/index.js';
+import { sportById } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { recordParams } from '../record.js';
 
 // The season code, a footnote under the Bracket, and copying it.
@@ -320,7 +321,7 @@ export function pickDataLevel(key) {
 export async function refresh() {
   try {
     // the file of the sport being played (basketball's is data/kangs.json, as it has always been)
-    const sport = sportById(currentSport()),
+    const sport = sportById(pageSport()),
       next = await fetch(`${import.meta.env.BASE_URL}${sport.dataUrl}?t=${Date.now()}`, {
         cache: 'no-store',
       }).then(r => {

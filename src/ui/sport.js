@@ -6,7 +6,8 @@
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
-import { currentSport, allSports, sportById } from '../sports/index.js';
+import { allSports, sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { setData, switchSport } from './store.js';
 import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
@@ -27,7 +28,7 @@ export function loadSportData(id) {
 }
 /** Opens the dialog with the sport being played focused. */
 export function openSportPicker() {
-  show(sportPickerHtml({ current: currentSport(), sports: allSports() }));
+  show(sportPickerHtml({ current: pageSport(), sports: allSports() }));
   modal.querySelector('.sp-card[aria-current="true"]')?.focus();
 }
 // The status line (a live region, which speaks only a change): emptied first and filled on the next frame, so the same
@@ -41,7 +42,7 @@ const say = text => {
 /** A card was pressed (a click, Enter, Space or its number key). */
 export async function pickSport(el) {
   const id = el.dataset.sport,
-    now = currentSport();
+    now = pageSport();
   if (!sportById(id)?.ready) {
     play('error');
     say(t('sport.soonNote', { sport: sportName(id), current: sportName(now) }));

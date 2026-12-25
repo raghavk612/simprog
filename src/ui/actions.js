@@ -24,7 +24,8 @@ import { pickOption, togglePicker, pickItem } from './picker.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
 import { openSportPicker, pickSport } from './sport.js';
-import { currentSport, sportById } from '../sports/index.js';
+import { sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
 import {
   enterDemo,
@@ -414,7 +415,7 @@ export async function onAction(e) {
 }
 
 // A sport's own season actions (src/sports register: `actions`), run as SEASON_ACTIONS are; basketball has none.
-const sportActions = () => sportById(currentSport()).actions ?? {};
+const sportActions = () => sportById(pageSport()).actions ?? {};
 
 // Runs the ACTIONS or SEASON_ACTIONS entry `a`, with `el` as its button: a data-action click (onAction), or a
 // press-and-hold button reaching its end (hold.js runs its data-hold this way).

@@ -14,7 +14,7 @@ import {
   setCurrentSport,
   readSave,
 } from '../src/sports/index.js';
-import { loadSeason, saveKeyOf, keepKits, takeKits } from '../src/sports/saves.js';
+import { loadSeason, saveKeyOf, keepKits, takeKits, pageSport, openSport } from '../src/sports/saves.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -93,7 +93,11 @@ test('store.js takes the save key from the sport it restores; leaving the judge 
     'the key is set first, so a storage that throws still leaves the right one',
   );
   const leave = body(read('../src/ui/demo.js'), 'export function leaveDemo(');
-  assert.match(leave, /setSaveKey\(saveKeyOf\(currentSport\(\)\)\)/, 'the demo hands back the sport’s key');
+  assert.match(
+    leave,
+    /setSaveKey\(saveKeyOf\(pageSport\(\)\)\)/,
+    'the demo hands back the page’s sport’s key',
+  );
   assert.doesNotMatch(leave, /setSaveKey\(KEY\)/, 'not basketball’s whatever the sport');
 });
 
@@ -180,7 +184,7 @@ test('store.js keeps the waiting jerseys per sport: a switch does not drop them,
     body(store, 'export function restoreSave('),
     /lateKits = keepKits\(lateKits, sport, opened\.kits\)/,
   );
-  assert.match(body(store, 'export function takeLateKits('), /takeKits\(lateKits, currentSport\(\)\)/);
+  assert.match(body(store, 'export function takeLateKits('), /takeKits\(lateKits, pageSport\(\)\)/);
 });
 
 // store.js's season slot, step for step as store.js takes them (the next test pins that they match): save() writes the
@@ -190,6 +194,7 @@ function pageStore(storage) {
   const at = { state: null, saveKey: saveKeyOf(currentSport(storage)), lateKits: {} };
   const save = () => storage.setItem(at.saveKey, JSON.stringify(at.state));
   const restoreSave = (sport = currentSport(storage)) => {
+    openSport(sport);
     at.saveKey = saveKeyOf(sport);
     const opened = loadSeason(storage, sport);
     if (!opened.state) return;
@@ -268,4 +273,80 @@ test('switching to a ready sport and back: basketball’s save keeps its bytes, 
     assert.equal(st.getItem(BASKETBALL_KEY), played, 'and writes it back the same');
     assert.deepEqual(Object.keys(st.dump()).sort(), [SPORT_KEY, FOOTBALL_KEY, BASKETBALL_KEY].sort());
   });
+});
+
+// Two tabs share one storage, and the remembered sport (`kangs-sport`) is read from it on every currentSport() call. A
+// page plays the sport whose season it opened (store.js restoreSave, switchSport): another tab picking a sport, or a
+// browser whose storage refuses the write, must not turn this page's import, New season, pages or picker to a sport
+// whose season and save key it does not hold.
+test('the page plays the sport it opened: another tab picking a sport changes the remembered one, not this page’s', () => {
+  const raw = olderSave();
+  const st = memory({ [BASKETBALL_KEY]: raw, [SPORT_KEY]: 'basketball' });
+  withFootball(() => {
+    const page = pageStore(st);
+    page.restoreSave();
+    assert.equal(pageSport(), 'basketball');
+    st.setItem(SPORT_KEY, 'football'); // the other tab's picker
+    assert.equal(currentSport(st), 'football', 'the remembered sport follows the other tab');
+    assert.equal(pageSport(), 'basketball', 'this page still plays the season it opened');
+    assert.equal(page.at.saveKey, saveKeyOf(pageSport()), 'and saves it under that sport’s key');
+    page.save();
+    assert.equal(st.getItem(BASKETBALL_KEY), raw, 'basketball’s season written back as basketball’s');
+    assert.equal(st.getItem(FOOTBALL_KEY), null, 'nothing written over football’s');
+    page.switchSport('football'); // picking football in this tab now switches it
+    assert.equal(pageSport(), 'football');
+    assert.equal(page.at.saveKey, FOOTBALL_KEY);
+  });
+  openSport(null);
+});
+
+test('a browser whose storage refuses writes: the page plays the sport it switched to', () => {
+  const st = memory({ [SPORT_KEY]: 'basketball' });
+  const full = {
+    ...st,
+    setItem: () => {
+      throw Error('QuotaExceededError');
+    },
+  };
+  withFootball(() => {
+    const page = pageStore(full);
+    page.restoreSave();
+    page.switchSport('football');
+    assert.equal(currentSport(full), 'basketball', 'the stored choice could not change');
+    assert.equal(pageSport(), 'football', 'the page plays what it opened');
+    assert.equal(page.at.saveKey, FOOTBALL_KEY);
+  });
+  openSport(null);
+});
+
+test('before a season is opened the page plays the remembered sport', () => {
+  openSport(null);
+  assert.equal(pageSport(), currentSport());
+});
+
+test('the page decides by the sport it opened, never by the remembered one another tab can change', () => {
+  const store = read('../src/ui/store.js');
+  assert.match(
+    body(store, 'export function restoreSave('),
+    /openSport\(sport\)/,
+    'restoreSave says what it opened',
+  );
+  assert.match(store, /export function restoreSave\(sport = pageSport\(\)\)/);
+  for (const file of [
+    '../src/ui/files.js',
+    '../src/ui/screens/landing.js',
+    '../src/ui/shell.js',
+    '../src/ui/actions.js',
+    '../src/ui/screens/season.js',
+    '../src/ui/handbook.js',
+    '../src/ui/sport.js',
+    '../src/ui/demo.js',
+    '../src/sports/poll.js',
+  ])
+    assert.doesNotMatch(
+      read(file),
+      /currentSport\(\)/,
+      `${file} reads the page’s sport (saves.js pageSport)`,
+    );
+  assert.match(read('../src/sports/poll.js'), /sport = pageSport\)/, 'the snapshot poll follows the page');
 });

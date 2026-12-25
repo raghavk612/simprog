@@ -4,10 +4,21 @@
 // time, never fixed when a module loads: a season layer calls register() after store.js has loaded.
 import * as E from '../engine.js';
 import { ensureGoals } from '../goals.js';
-import { DEFAULT_SPORT, readSave, sportById } from './index.js';
+import { DEFAULT_SPORT, currentSport, readSave, sportById } from './index.js';
 
 /** The key `id`'s season is saved under (basketball's is `kangs-three-season-v2`, as it has always been). */
 export const saveKeyOf = id => sportById(id).saveKey;
+
+let opened = null; // the sport whose season this page opened last (store.js restoreSave), null before
+/** The sport this page plays: the one whose season, data and save key it opened (store.js restoreSave and switchSport),
+ *  until it opens another. Not the remembered choice (index.js currentSport), which is read from storage on every call:
+ *  another tab picking a sport changes that under this page, and a browser whose storage refuses writes keeps the old
+ *  one there. Before any season is opened: the remembered one. */
+export const pageSport = () => opened ?? currentSport();
+/** This page now plays `id` (store.js restoreSave; null forgets it, for node's tests). */
+export function openSport(id) {
+  opened = id;
+}
 
 /** `id`'s saved season from `storage`, opened: { state, kits }. A basketball season gets its goals (a save from before
  *  the goals gets its three; stored targets are brought up to date) and the special jerseys it has earned since it was
