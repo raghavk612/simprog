@@ -150,12 +150,12 @@ function goalsHtml(c, report, side) {
         .join('')}
     </ol>`;
 }
-// How it ended, in the eyebrow: full time, after overtime, or on kicks; then the coach's result.
+// How it ended, in the eyebrow: full time, after overtime, on kicks, or abandoned; then the coach's result.
 function verdict(c, report) {
-  const { winner, side, shootout, overtime } = report,
+  const { winner, side, shootout, overtime, ended } = report,
     how = shootout
       ? ui(c, 'res.kicks', { home: shootout.home, away: shootout.away })
-      : ui(c, overtime ? 'res.overtime' : 'res.full'),
+      : ui(c, ended ? 'field.abandoned' : overtime ? 'res.overtime' : 'res.full'),
     outcome = winner === null ? ui(c, 'res.draw') : c.t(winner === side ? 'result.win' : 'result.loss');
   return `${how} · ${outcome}`;
 }
@@ -181,6 +181,7 @@ export function resultsHtml(base, report) {
       <span class="eyebrow">${esc(c.up(verdict(c, report)))}</span>
       <h1 class="fbg-sr">${esc(ui(c, 'res.title', { home: home.name, hs: report.score.home, away: away.name, as: report.score.away }))}</h1>
       <div class="fbr-score">${teamCell('home')}${teamCell('away')}</div>
+      ${report.ended ? `<p class="fbr-sec scr-ended">${esc(c.t(report.ended.key, report.ended.params))}</p>` : ''}
       ${report.shootout ? `<section class="fbr-sec scr-kicks">${kicksHtml(c, report.shootout)}</section>` : ''}
       <section class="fbr-sec">
         <h2>${esc(ui(c, 'res.xg'))}</h2>

@@ -111,6 +111,8 @@ export function resultsReport(m, side) {
     score: { home: r.home, away: r.away },
     winner: r.winner,
     overtime: r.overtime,
+    // a side cut under seven lost it there: the whistle's own words say why, and why the score is not the goals'
+    ended: r.abandoned ? m.events.at(-1).text : null,
     shootout: kicks && {
       home: kicks.home,
       away: kicks.away,

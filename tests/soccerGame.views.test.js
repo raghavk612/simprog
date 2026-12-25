@@ -706,3 +706,25 @@ test('on a phone two quick taps on a button are two presses, not a double-tap zo
   const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
   assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
 });
+
+test('the results of a match abandoned with a side under seven say so, and why the score is what it is', () => {
+  // the coach's team ahead by a goal, then a man under seven: it goes down as 0–1 with his goal still listed
+  const m = SC.createMatch({
+    home: { ...SC.makeOpponent('Lake Washington', 70, 3), short: 'LW' },
+    away: { ...SC.makeOpponent('Interlake', 70, 4), short: 'INT' },
+    seed: 3,
+  });
+  SC.simTo(m, (x, e) => e.minute >= 20 && !x.booking && !x.forced && !x.dead);
+  const L = m.lineup.home;
+  L.slots = L.slots.map((i, slot) => (slot < 7 ? i : null));
+  L.off = m.teams.home.players.map((_, i) => i).filter(i => !L.slots.includes(i));
+  m.score = { home: 1, away: 0 };
+  m.booking = { side: 'home', index: L.slots[6], red: true };
+  SC.simToEnd(m);
+  assert.equal(m.abandoned, 'home');
+  const report = JSON.parse(JSON.stringify(resultsReport(m, 'home'))),
+    markup = clean(resultsHtml(base, report));
+  assert.match(markup, /class="eyebrow">ABANDONED · LOSS</i);
+  assert.match(markup, /class="fbr-sec scr-ended">[^<]*LW[^<]*0–1/, 'the rule and the score it gives');
+  assert.doesNotMatch(markup, /Full time/i);
+});
