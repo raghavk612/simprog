@@ -244,7 +244,7 @@ test('a game’s box score goes into the players’ season: games, points and to
 });
 
 // On the fixture's schedules the first seed of each pair wins the title and the second loses in the playoffs.
-const SEASONS = { rookie: [7, 5], standard: [6, 4], elite: [8, 9] };
+const SEASONS = { rookie: [4, 5], standard: [8, 4], elite: [8, 9] };
 for (const difficulty of DIFFICULTIES)
   for (const [seed, champion] of [
     [SEASONS[difficulty][0], true],
