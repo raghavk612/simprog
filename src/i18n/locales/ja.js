@@ -4290,8 +4290,12 @@ export default {
         keys: 'スペース：観戦または一時停止 · N または →：次のプレー · C：次のチャンス · K：キーモーメント · F：試合終了まで',
         panels: '試合の詳細',
         momentum: '試合の流れ',
-        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}分、{{theirs}}は{{b}}分。',
+        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}、{{theirs}}は{{b}}。',
         momentumNone: '1分ごとの流れ：まだ試合は始まっていません。',
+        minuteCount: {
+          one: '{{n}}分',
+          other: '{{n}}分',
+        },
       },
       watch: '▶ 観戦',
       watchKey: '▶ キーモーメントを見る',
@@ -4402,8 +4406,7 @@ export default {
         xgAria: '試合を通したゴール期待値：{{home}} {{hx}}、{{away}} {{ax}}。',
         xgValue: 'xG {{xg}}',
         shots: 'シュートマップ',
-        shotsAria:
-          'シュートマップ：{{home}}はシュート{{hs}}本で{{hg}}得点、{{away}}はシュート{{as}}本で{{ag}}得点。',
+        shotsAria: 'シュートマップ：{{home}}は{{hs}}、{{away}}は{{as}}。',
         shotKey: 'マークはシュート1本、大きさはそのxG。塗りつぶしはゴールです。',
         defends: 'こちら側を守る',
         shot: {
@@ -4418,6 +4421,15 @@ export default {
           header: 'ヘディング',
         },
         continue: '続ける',
+        tally: '{{shots}}で{{goals}}',
+        shotCount: {
+          one: 'シュート{{n}}本',
+          other: 'シュート{{n}}本',
+        },
+        goalCount: {
+          one: '{{n}}得点',
+          other: '{{n}}得点',
+        },
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',

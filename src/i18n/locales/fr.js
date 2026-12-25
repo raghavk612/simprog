@@ -4420,8 +4420,12 @@ export default {
         keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · C : occasion suivante · K : moments clés · F : jusqu’à la fin',
         panels: 'Détails du match',
         momentum: 'Dynamique',
-        momentumAria: 'Dynamique par minute : {{mine}} a dominé {{a}} minutes, {{theirs}} {{b}}.',
+        momentumAria: 'Dynamique par minute : {{mine}} a dominé pendant {{a}}, {{theirs}} pendant {{b}}.',
         momentumNone: 'Dynamique par minute : rien n’a encore été joué.',
+        minuteCount: {
+          one: '{{n}} minute de jeu',
+          other: '{{n}} minutes de jeu',
+        },
       },
       watch: '▶ Regarder',
       watchKey: '▶ Voir les moments clés',
@@ -4534,8 +4538,7 @@ export default {
         xgAria: 'Buts attendus au fil du match : {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Carte des tirs',
-        shotsAria:
-          'Carte des tirs : {{home}}, {{hs}} tirs et {{hg}} buts ; {{away}}, {{as}} tirs et {{ag}} buts.',
+        shotsAria: 'Carte des tirs : {{home}}, {{hs}} ; {{away}}, {{as}}.',
         shotKey: 'Chaque marque est un tir, à la taille de son xG ; pleine, c’est un but.',
         defends: 'défend ce côté',
         shot: {
@@ -4550,6 +4553,15 @@ export default {
           header: 'tête',
         },
         continue: 'Continuer',
+        tally: '{{shots}} et {{goals}}',
+        shotCount: {
+          one: '{{n}} tir',
+          other: '{{n}} tirs',
+        },
+        goalCount: {
+          one: '{{n}} but',
+          other: '{{n}} buts',
+        },
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

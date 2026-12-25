@@ -72,6 +72,7 @@ const host = {
   t,
   up,
   number,
+  plural: n => new Intl.PluralRules(localeTag()).select(n),
   dialog: { el: modal, show, close: () => modal.close() },
   confirm: (question, options) => confirmDialog(question, options),
   announce,

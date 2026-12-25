@@ -4134,8 +4134,12 @@ export default {
         keys: 'Space: watch or pause · N or →: next play · C: next chance · K: key moments · F: to the final',
         panels: 'Match details',
         momentum: 'Momentum',
-        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}} minutes, {{theirs}} of {{b}}.',
+        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}}, {{theirs}} of {{b}}.',
         momentumNone: 'Momentum by minute: nothing has been played yet.',
+        minuteCount: {
+          one: '{{n}} minute',
+          other: '{{n}} minutes',
+        },
       },
       watch: '▶ Watch',
       watchKey: '▶ Watch key moments',
@@ -4245,8 +4249,7 @@ export default {
         xgAria: 'Expected goals through the match: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Shot map',
-        shotsAria:
-          'Shot map: {{home}} {{hs}} shots and {{hg}} goals, {{away}} {{as}} shots and {{ag}} goals.',
+        shotsAria: 'Shot map: {{home}} {{hs}}, {{away}} {{as}}.',
         shotKey: 'A mark is a shot, sized by its xG; a filled one is a goal.',
         defends: 'defend this end',
         shot: {
@@ -4261,6 +4264,15 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        tally: '{{shots}} and {{goals}}',
+        shotCount: {
+          one: '{{n}} shot',
+          other: '{{n}} shots',
+        },
+        goalCount: {
+          one: '{{n}} goal',
+          other: '{{n}} goals',
+        },
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

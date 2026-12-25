@@ -4303,8 +4303,12 @@ export default {
         keys: 'स्पेस: देखें या रोकें · N या →: अगला प्ले · C: अगला मौका · K: अहम पल · F: अंत तक',
         panels: 'मैच का ब्योरा',
         momentum: 'मोमेंटम',
-        momentumAria: 'मिनट-दर-मिनट मोमेंटम: {{mine}} {{a}} मिनट बेहतर रहे, {{theirs}} {{b}} मिनट।',
+        momentumAria: 'मिनट-दर-मिनट मोमेंटम: {{mine}} {{a}} बेहतर रहे, {{theirs}} {{b}}।',
         momentumNone: 'मिनट-दर-मिनट मोमेंटम: अभी कुछ खेला नहीं गया।',
+        minuteCount: {
+          one: '{{n}} मिनट',
+          other: '{{n}} मिनट',
+        },
       },
       watch: '▶ देखें',
       watchKey: '▶ अहम पल देखें',
@@ -4415,7 +4419,7 @@ export default {
         xgAria: 'पूरे मैच में अपेक्षित गोल: {{home}} {{hx}}, {{away}} {{ax}}।',
         xgValue: '{{xg}} xG',
         shots: 'शॉट मैप',
-        shotsAria: 'शॉट मैप: {{home}} के {{hs}} शॉट और {{hg}} गोल, {{away}} के {{as}} शॉट और {{ag}} गोल।',
+        shotsAria: 'शॉट मैप: {{home}} के {{hs}}, {{away}} के {{as}}।',
         shotKey: 'हर निशान एक शॉट है, आकार उसके xG जितना; भरा हुआ निशान गोल है।',
         defends: 'इस छोर की रक्षा',
         shot: {
@@ -4430,6 +4434,15 @@ export default {
           header: 'हेडर',
         },
         continue: 'आगे बढ़ें',
+        tally: '{{shots}} और {{goals}}',
+        shotCount: {
+          one: '{{n}} शॉट',
+          other: '{{n}} शॉट',
+        },
+        goalCount: {
+          one: '{{n}} गोल',
+          other: '{{n}} गोल',
+        },
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}।',
