@@ -472,7 +472,9 @@ test('the eleven and the shot map draw the pitch’s markings from one place, in
 test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
   const { m, c } = finished(3),
     report = resultsReport(m, 'home'),
-    one = { ...report, score: { home: 1, away: 0 }, shots: [...report.shots.slice(0, 1), ...report.shots] };
+    // the map counts the goals it fills (the play's: an abandoned match's score is the forfeit's)
+    goal = { n: 1, minute: 9, side: 'home', scorer: 'A', assist: null, how: 'open' },
+    one = { ...report, goals: [goal], shots: [...report.shots.slice(0, 1), ...report.shots] };
   one.shots[0] = { ...one.shots[0], side: 'away' };
   const shotsOf = side => one.shots.filter(shot => shot.side === side).length,
     label = markup => markup.match(/aria-label="([^"]+)"/)[1],
@@ -570,6 +572,55 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     return;
   }
   assert.fail('no draw in 60 league matches');
+});
+
+/* A match the home side (seven players, tackling hard) is cut under seven in after scoring, so the forfeit's score
+   (RULES.forfeitGoals to the other team, nothing to it) is not the play's. */
+function abandonedAfterScoring() {
+  const seven = team => {
+    const keeper = team.players.find(p => p.pos === 'GK');
+    return { ...team, players: [keeper, ...team.players.filter(p => p !== keeper).slice(0, 6)] };
+  };
+  for (let seed = 1; seed < 200; seed++) {
+    const m = SC.createMatch({
+      home: seven(SC.makeOpponent('Lake Washington', 72, seed * 2 + 1)),
+      away: { ...SC.makeOpponent('O’Dea <b>', 70, seed * 2 + 2), short: 'O<D' },
+      seed,
+      tactics: { home: { tweaks: ['hardTackling'] } },
+    });
+    SC.simToEnd(m);
+    const scored = m.events.filter(e => e.kind === 'goal' && e.side === 'home').length;
+    if (m.abandoned === 'home' && scored && m.score.home === 0) return { m, scored };
+  }
+  throw Error('no abandoned match in 200 in which the short side had scored');
+}
+
+test('an abandoned match’s results say so: the eyebrow, a line on the forfeit’s score, the play’s goals counted', () => {
+  const { m, scored } = abandonedAfterScoring(),
+    whistle = m.events.at(-1);
+  for (const side of ['home', 'away']) {
+    const report = JSON.parse(JSON.stringify(resultsReport(m, side))),
+      markup = clean(resultsHtml(base, report)),
+      outcome = side === 'away' ? 'WIN' : 'LOSS';
+    assert.deepEqual(report.abandoned, { side: 'home', minute: whistle.minute });
+    assert.ok(markup.includes(`ABANDONED · ${outcome}`), `the eyebrow says it was abandoned (${side})`);
+    assert.ok(!markup.includes('FULL TIME'), 'not full time');
+    assert.match(markup, /<strong>0<\/strong>/, 'the score is the forfeit’s');
+    assert.ok(
+      markup.includes(
+        `Lake Washington fell below seven players at ${whistle.minute}’ and forfeit the match: the score is the one recorded for the forfeit.`,
+      ),
+      'a line says the score is the forfeit’s',
+    );
+    // the goals, the shot map and the figures are the play's, and the shot map counts the goals it fills
+    assert.equal(count(markup, '<li><span>'), report.goals.length);
+    assert.equal(report.goals.filter(g => g.side === 'home').length, scored);
+    assert.match(markup, new RegExp(`Shot map: Lake Washington \\d+ shots? and ${scored} goals?,`));
+  }
+  // a match played to the whistle has no such line
+  const played = resultsReport(finished(3).m, 'home');
+  assert.equal(played.abandoned, null);
+  assert.ok(!clean(resultsHtml(base, played)).includes('fell below seven'));
 });
 
 test('the page’s stylesheets animate only transform and opacity (src/ui/README.md)', () => {

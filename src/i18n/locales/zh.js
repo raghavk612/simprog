@@ -4265,6 +4265,9 @@ export default {
           one: '进{{n}}球',
           other: '进{{n}}球',
         },
+        abandoned: '比赛中止',
+        abandonedNote:
+          '{{team}}在{{min}}时场上不足七人，被判负：比分为判负后记录的比分。下方的进球和数据来自此前的比赛。',
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',

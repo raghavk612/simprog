@@ -98,7 +98,9 @@ column in that order. A bug too narrow for the teams' names (under 620 px) shows
 - **The results dialog** is drawn from `summary.js resultsReport(m, side)`, read from the match before `finish`
   clears it: plain JSON (about 10 KB). The score with the goals under each team, the kicks from the mark kick by kick
   when they decided it, the xG timeline, the shot map (a mark a shot, its area its xG, filled for a goal), momentum,
-  the team comparison and every player's mark.
+  the team comparison and every player's mark. A match abandoned with a side cut under seven (`report.abandoned`:
+  `{ side, minute }`) says so in the eyebrow, and a line under the score says the score is the forfeit's: the goals,
+  the shot map (which counts the goals it fills) and the figures are the play's up to the whistle.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the 80
 minutes played)`. A goal, a penalty, a sending-off, a kick of a shootout and every whistle are always drawn; a calm

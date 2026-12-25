@@ -4432,6 +4432,9 @@ export default {
           one: '{{n}}得点',
           other: '{{n}}得点',
         },
+        abandoned: '試合打ち切り',
+        abandonedNote:
+          '{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。',
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',

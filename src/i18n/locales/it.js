@@ -4518,6 +4518,9 @@ export default {
           one: '{{n}} gol',
           other: '{{n}} gol',
         },
+        abandoned: 'Partita sospesa',
+        abandonedNote:
+          '{{team}} è rimasta con meno di sette giocatori al {{min}} e perde a tavolino: il risultato è quello stabilito dal regolamento. I gol e i numeri qui sotto sono del gioco fino a quel momento.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

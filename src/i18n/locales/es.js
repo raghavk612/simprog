@@ -4500,6 +4500,9 @@ export default {
           one: '{{n}} gol',
           other: '{{n}} goles',
         },
+        abandoned: 'Suspendido',
+        abandonedNote:
+          '{{team}} se quedó con menos de siete jugadores en el {{min}} y pierde el partido por reglamento: el marcador es el que se registra por esa sanción. Los goles y las cifras de abajo son del juego hasta ese momento.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

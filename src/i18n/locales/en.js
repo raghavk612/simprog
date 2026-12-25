@@ -4275,6 +4275,9 @@ export default {
           one: '{{n}} goal',
           other: '{{n}} goals',
         },
+        abandoned: 'Abandoned',
+        abandonedNote:
+          '{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

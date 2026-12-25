@@ -4564,6 +4564,9 @@ export default {
           one: '{{n}} but',
           other: '{{n}} buts',
         },
+        abandoned: 'Match arrêté',
+        abandonedNote:
+          '{{team}} est passé sous les sept joueurs à la {{min}} minute et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
