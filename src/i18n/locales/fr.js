@@ -4189,7 +4189,7 @@ export default {
         },
         red: {
           1: 'Carton rouge ! {{name}} est expulsé.',
-          2: 'Rouge direct pour {{name}}. {{team}} se retrouve avec un joueur de moins.',
+          2: 'Rouge direct pour {{name}}. {{team}} joue en infériorité numérique.',
         },
       },
       sub: {
@@ -4379,7 +4379,7 @@ export default {
           hint: 'Chaque attaque dure plus longtemps : les deux équipes en ont moins.',
         },
         hardTackling: {
-          name: 'Mettre le pied',
+          name: 'Jouer dur',
           hint: 'Gagne plus de duels ; concède plus de fautes et prend plus de cartons.',
         },
       },

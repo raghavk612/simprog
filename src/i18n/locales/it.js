@@ -4117,7 +4117,7 @@ export default {
       },
       claim: {
         1: '{{name}} esce e fa sua la palla.',
-        2: '{{name}} blocca la sfera.',
+        2: '{{name}} blocca il pallone.',
       },
       foul: {
         freekick: {
@@ -4227,7 +4227,7 @@ export default {
       line: 'Linea difensiva',
       tempo: 'Ritmo di gioco',
       width: 'Ampiezza',
-      tweaks: 'Indicazioni dalla panchina',
+      tweaks: 'Dalla panchina',
       subs: 'Sostituzioni',
       keeper: 'Portiere',
       defense: 'Difesa',
@@ -4246,7 +4246,7 @@ export default {
         },
         f352: {
           name: '3-5-2',
-          hint: 'Cinque a centrocampo con ali da quinti: domina il centro, scoperto sulle fasce.',
+          hint: 'Cinque a centrocampo con gli esterni da quinti: domina il centro, scoperto sulle fasce.',
         },
         f4231: {
           name: '4-2-3-1',
@@ -4521,8 +4521,8 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: '{{n}} azioni passate.',
-        simmedOne: '1 azione passata.',
+        simmed: '{{n}} azioni trascorse.',
+        simmedOne: '1 azione trascorsa.',
         tactic: '{{group}}: {{name}}.',
         tweakOn: '{{name}}: attivo.',
         tweakOff: '{{name}}: disattivato.',
@@ -4949,7 +4949,7 @@ export default {
       CB: 'Centrale',
       FB: 'Terzino',
       DM: 'Mediano',
-      CM: 'Mezzala',
+      CM: 'Centrocampista',
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',

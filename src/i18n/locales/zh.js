@@ -3743,12 +3743,12 @@ export default {
         shot: {
           1: '进球！{{name}}把球送入网窝。',
           2: '{{name}}破门得分！',
-          3: '球进了！{{name}}战胜门将。',
+          3: '球进了！{{name}}击败了门将。',
         },
         assist: {
           1: '进球！{{name}}接{{from}}的传球破门。',
           2: '{{from}}找到{{name}}，球进了！',
-          3: '{{name}}一蹴而就，{{from}}送出助攻。',
+          3: '{{name}}把握机会破门，{{from}}送出助攻。',
         },
         header: {
           1: '进球！{{name}}将{{from}}送来的球顶入网窝。',
@@ -3775,7 +3775,7 @@ export default {
         hold: {
           1: '{{keeper}}扑住了{{name}}的射门。',
           2: '{{name}}射门，被{{keeper}}化解。',
-          3: '{{keeper}}一次精彩扑救，拒绝了{{name}}。',
+          3: '{{keeper}}一次精彩扑救，没让{{name}}得手。',
         },
         corner: {
           1: '{{keeper}}将{{name}}的射门托出底线，角球。',
@@ -3953,7 +3953,7 @@ export default {
           3: '球进了！{{name}}主罚命中。',
         },
         save: {
-          1: '扑出！{{keeper}}拒绝了{{name}}。',
+          1: '扑出！{{keeper}}挡出了{{name}}的点球。',
           2: '{{keeper}}判断正确，扑出{{name}}的点球。',
         },
         miss: {
@@ -3963,13 +3963,13 @@ export default {
       },
     },
     why: {
-      finishing: '射门者对门将',
+      finishing: '射手对门将',
       pressure: '该路进攻对防守',
       tactics: '战术与留出的空间',
       fit: '不在自己的位置',
       fatigue: '疲劳',
       morale: '士气',
-      limit: '没有十拿九稳的事',
+      limit: '凡事没有百分之百',
     },
     group: {
       formation: '阵型',
@@ -3988,7 +3988,7 @@ export default {
       formation: {
         f442: {
           name: '4-4-2',
-          hint: '双前锋加两条四人防线：锋线强，中场略薄。',
+          hint: '双前锋加两条四人线：锋线强，中场略薄。',
         },
         f433: {
           name: '4-3-3',
@@ -4360,7 +4360,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} 打进了这粒进球。他是你们的关键先生吗？',
+        q: '{{name}} 打进了全队唯一的进球。他是你们的关键先生吗？',
         a: {
           praise: '表扬他',
           team: '这是全队的努力',
@@ -4442,7 +4442,7 @@ export default {
       shootoutlost: {
         q: '点球大战 {{us}} 比 {{them}} 出局。你怎么看？',
         a: {
-          lottery: '点球大战就是碰运气',
+          lottery: '点球大战全凭运气',
           practice: '我们会多练点球',
           deflect: '无可奉告',
         },

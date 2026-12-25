@@ -3788,7 +3788,7 @@ export default {
         corner: {
           1: '{{keeper}} tips {{name}}’s shot behind. Corner.',
           2: '{{name}} forces a save from {{keeper}}: it goes out for a corner.',
-          3: '{{keeper}} pushes it round the post to deny {{name}}. Corner.',
+          3: '{{keeper}} pushes it around the post to deny {{name}}. Corner.',
         },
         penalty: {
           1: 'Saved! {{keeper}} stops {{name}}’s penalty.',
@@ -3911,7 +3911,7 @@ export default {
         2: '{{name}} comes on for {{off}}.',
         back: {
           1: '{{name}} comes back on for {{team}}.',
-          2: '{{name}} returns to the field for {{team}}.',
+          2: '{{name}} returns to the pitch for {{team}}.',
         },
       },
       tactic: {
@@ -3930,8 +3930,8 @@ export default {
       },
       period: {
         half: {
-          1: 'Half-time: {{home}}–{{away}}.',
-          2: 'The referee blows for half-time. {{home}}–{{away}}.',
+          1: 'Halftime: {{home}}–{{away}}.',
+          2: 'The referee blows for halftime. {{home}}–{{away}}.',
         },
         full: {
           1: 'Full time: {{home}}–{{away}}.',
@@ -4239,7 +4239,7 @@ export default {
         elevenLine: '{{formation}} · {{n}} on the bench',
         note: 'All of this can be changed during the match. A league match that ends level is a draw.',
         notePlayoff:
-          'All of this can be changed during the match. A playoff level after 80 minutes goes to golden-goal overtime, then to kicks from the mark.',
+          'All of this can be changed during the match. A playoff match that is level after 80 minutes goes to golden-goal overtime, then to kicks from the mark.',
         kickoff: 'Kick off',
         versus: 'v.',
         none: 'No match is scheduled.',
@@ -4314,7 +4314,7 @@ export default {
         sub: 'Substitution',
         subBack: 'Back on',
         tactic: 'Change of plan',
-        half: 'Half-time',
+        half: 'Halftime',
         full: 'Full time',
         overtime: 'Overtime',
         overtimeBreak: 'Overtime: the second period',
@@ -4658,7 +4658,7 @@ export default {
       noSkills:
         'The skill tree’s moves are basketball’s, so soccer has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
-        'The jersey wall is basketball’s, so soccer has no kit shop in this build. The captain is named from a player’s profile.',
+        'The jersey wall is basketball’s, so soccer has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
       figures: 'Figures',

@@ -4308,7 +4308,7 @@ export default {
           hint: 'Más de la mitad de los ataques van por las bandas.',
         },
         shootOnSight: {
-          name: 'Tirar en cuanto se pueda',
+          name: 'Tirar sin esperar',
           hint: 'Más tiros desde fuera del área, cada uno con menos opciones.',
         },
         timeWasting: {

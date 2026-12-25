@@ -438,7 +438,7 @@ export function createSoccerGame(host) {
   function fitText() {
     const page = $('[data-scg="live"]'),
       level = textNow();
-    if (!page || (page.dataset.text ?? '') === level) return;
+    if (!page?.dataset || (page.dataset.text ?? '') === level) return;
     if (level) page.dataset.text = level;
     else delete page.dataset.text;
   }
