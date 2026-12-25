@@ -146,6 +146,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     yellow: { home: [], away: [] },
     reds: { home: 0, away: 0 },
     secs: {},
+    inGoal: {},
     threat: { home: [], away: [] },
     stats: newStats(),
     phase: 'kickoff',
@@ -173,6 +174,7 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
     };
     m.strength[side] = strengthOf(m, side);
     m.secs[side] = players.map(() => 0);
+    m.inGoal[side] = players.map(() => 0); // the seconds each kept goal (slot 0): a clean sheet is his
   }
   m.firstKick = random(m) < 0.5 ? 'home' : 'away'; // the toss
   return m;
@@ -253,6 +255,7 @@ function spend(m, teams, seconds, side) {
       }
       p.energy = Math.max(0, p.energy - drainOf(p) * drain * (slot === 0 ? FATIGUE.keeper : 1));
       m.secs[s][i] += used;
+      if (slot === 0 && m.inGoal) m.inGoal[s][i] += used; // a match saved before inGoal was kept has none
     });
   }
 }

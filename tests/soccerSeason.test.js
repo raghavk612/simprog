@@ -318,6 +318,30 @@ test('a clean sheet is the keeper’s who played half the match or more of one t
   assert.ok(kept.length && let_in.length, 'a match of each kind was played');
 });
 
+test('a clean sheet is the keeper’s who kept goal: a second keeper who played outfield gets none', () => {
+  let shutouts = 0;
+  for (let seed = 1; seed <= 80 && shutouts < 2; seed++) {
+    const s = season('rookie', seed),
+      keepers = s.players.filter(p => p.pos === 'GK');
+    for (const p of s.players.filter(x => x.pos !== 'GK').slice(7)) p.injury = 3;
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      on = m.lineup[us].slots.flatMap(i => (i === null ? [] : [m.teams[us].players[i].id])),
+      inGoal = on[0];
+    assert.ok(
+      keepers.length === 2 && keepers.every(k => on.includes(k.id)),
+      `seed ${seed}: both keepers start`,
+    );
+    SC.simToEnd(m);
+    const last = K.match.finish(s);
+    if (last.score.them !== 0 || m.events.some(e => e.kind === 'card' && e.players[0] === inGoal)) continue;
+    shutouts++;
+    for (const k of keepers)
+      assert.equal(k.stats.cleanSheets ?? 0, k.id === inGoal ? 1 : 0, `seed ${seed}: ${k.name}`);
+  }
+  assert.ok(shutouts >= 2, `${shutouts} shutouts`);
+});
+
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
   const s = season('standard', 3);
   K.match.start(s);
@@ -589,6 +613,7 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => (x.match.m.teams.home.players[2].attrs = null),
     x => (x.match.m.teams.away.players = x.match.m.teams.away.players.slice(0, 5)),
     x => (x.match.m.secs.home = []),
+    x => (x.match.m.inGoal.away = [Infinity]),
     x => (x.match.m.pending.home = [[0]]),
     x => (x.match.m.events[3].text = 'hello'),
     x => (x.match.m.events = 'none'),

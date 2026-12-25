@@ -46,9 +46,10 @@ export const STAT_KEYS = [
   ...['tackles', 'interceptions', 'clearances', 'blocks', 'saves', 'conceded'],
   ...['fouls', 'yellow', 'red', 'rating', 'cleanSheets'],
 ];
-/* A clean sheet is a goalkeeper's who played half the match or more of one the opponent never scored in (the rule
-   the engine marks a keeper by: stats.js RATING.cleanSheet). Kicks from the mark are no goals of the match. */
-const CLEAN_SHEET = { pos: 'GK', minutes: RULES.periodSec / 60 };
+/* A clean sheet is the keeper's who kept goal for half the match or more of one the opponent never scored in (the
+   rule the engine marks a keeper by: stats.js RATING.cleanSheet): by his time in goal (m.inGoal), so a second keeper
+   who played outfield has none. Kicks from the mark are no goals of the match. */
+const CLEAN_SHEET = { pos: 'GK', secs: RULES.periodSec };
 const FULL_MATCH = RULES.periods * RULES.periodSec;
 const LEAST_LOAD = 0.25; // anyone who got on the pitch counts for a quarter of a match at least
 /* Team chemistry on the pitch: it moves the morale a player takes into the match, a fifth of a point for each point
@@ -208,6 +209,10 @@ function refresh(s) {
 
 const pointsOf = line => line.goals || 0;
 const statsOf = line => Object.fromEntries(STAT_KEYS.filter(key => line[key]).map(key => [key, line[key]]));
+/* The seconds a player kept goal; a match saved before the engine counted them (no m.inGoal) takes a keeper's whole
+   time on the pitch. */
+const inGoalOf = (m, side, i, line) =>
+  m.inGoal ? m.inGoal[side][i] : line.pos === CLEAN_SHEET.pos ? m.secs[side][i] : 0;
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
@@ -217,7 +222,7 @@ function playedBy(match, final) {
     const secs = m.secs[kangs][i],
       line = final.stats.players[p.id];
     if (!secs || !line) return;
-    const kept = shutOut && line.pos === CLEAN_SHEET.pos && line.minutes >= CLEAN_SHEET.minutes;
+    const kept = shutOut && inGoalOf(m, kangs, i, line) >= CLEAN_SHEET.secs;
     played[p.id] = {
       load: clamp(secs / FULL_MATCH, LEAST_LOAD, 1),
       points: pointsOf(line),

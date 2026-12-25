@@ -169,6 +169,11 @@ export function validMatch(match, s) {
         Array.isArray(m.secs[name]) &&
         m.secs[name].length === sized(name) &&
         m.secs[name].every(secs => num(secs, 0, MOST_SECONDS)) &&
+        (m.inGoal === undefined ||
+          (obj(m.inGoal) &&
+            Array.isArray(m.inGoal[name]) &&
+            m.inGoal[name].length === sized(name) &&
+            m.inGoal[name].every(secs => num(secs, 0, MOST_SECONDS)))) &&
         list(m.threat[name], MOST_MINUTES + 1, value => num(value, 0, 1)) &&
         int(m.subsNow[name], 0, RULES.rosterMax),
     ) &&
