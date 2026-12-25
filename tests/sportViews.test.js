@@ -481,7 +481,7 @@ test('the ticker tells a draw or a tie as one, and a level game ends a run of wi
   const mid = headlines(soccer.mid);
   assert.equal(
     soccer.mid.results.map(r => (r.tied ? 'D' : r.won ? 'W' : 'L')).join(''),
-    'DLDL',
+    'DWDL',
     'the fixture’s run',
   );
   assert.match(mid.result, /^Lost 0–2 /);
@@ -534,7 +534,7 @@ test('Game day after the season: the last game and the season over, for football
     assert.equal(last.label, 'Last game');
     assert.equal(last.text, `Final: Lake Washington ${g.score.us}, ${g.opp} ${g.score.them}`);
   }
-  assert.equal(seasonOver(soccer.finished).record, 'Record 12–4–4');
+  assert.equal(seasonOver(soccer.finished).record, 'Record 10–5–4');
   assert.equal(seasonOver(football.finished).record, 'Record 5–4–0');
   assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
   assert.equal(lastGame(soccer.new), null, 'no last game before the first');

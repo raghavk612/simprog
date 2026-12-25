@@ -6,12 +6,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
-import { YOU } from '../src/league.js';
+import { YOU, leagueHistory } from '../src/league.js';
 import * as SC from '../src/sports/soccer/engine.js';
 import { ATTRS } from '../src/sports/soccer/players.js';
 import { TACTICS, DEFAULT_TACTICS } from '../src/sports/soccer/tactics.js';
 import { shotsOf, xgTimeline } from '../src/sports/soccer/report.js';
 import * as K from '../src/sports/soccer/season.js';
+import { playoffGames } from '../src/sports/season.js';
+import { nextGameOf } from '../src/sports/soccer/ui/adapters.js';
 import * as F from '../src/sports/football/season.js';
 import { sportById, currentSport, setCurrentSport, readSave, importRefusal } from '../src/sports/index.js';
 import '../src/sports/register.js';
@@ -298,6 +300,156 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
   );
 });
 
+test('the real schedule’s Postseason matches are knockouts: overtime and kicks, never a draw', () => {
+  let level = 0;
+  for (let seed = 1; seed <= 80 && level < 3; seed++) {
+    const s = season('elite', seed),
+      weeks = s.schedule.flatMap((g, i) => (g.type === 'Postseason' && !g.generated ? [i] : []));
+    assert.equal(weeks.length, 2, 'the Varsity’s two real Postseason matches');
+    for (const week of weeks) {
+      const copy = roundTrip(s);
+      copy.week = week;
+      assert.equal(nextGameOf(copy, K.match.team(copy)).playoff, true, 'the page before kick-off says so');
+      K.match.start(copy);
+      assert.equal(copy.match.m.playoff, true, `seed ${seed} week ${week}`);
+      SC.simToEnd(copy.match.m);
+      const last = K.match.finish(copy);
+      assert.equal(last.tied, false, `seed ${seed} week ${week}`);
+      assert.ok(!copy.results.at(-1).tied);
+      level += last.score.us === last.score.them;
+    }
+  }
+  assert.ok(level >= 3, `${level} level after 80 minutes`);
+});
+
+// A knockout lost on kicks ends the run only in the bracket: lost in the first of the real Postseason matches, the season
+// goes on and the press room asks about it (soccer.press.shootoutlost is not dead).
+test('a shootout lost in a real Postseason match the run outlives is asked about in the press room', () => {
+  let asked = null;
+  for (let seed = 1; seed <= 60 && !asked; seed++) {
+    const s = season('elite', seed);
+    s.week = s.schedule.findIndex(g => g.type === 'Postseason' && !g.generated);
+    K.match.start(s);
+    SC.simToEnd(s.match.m);
+    K.match.finish(s);
+    const r = s.results.at(-1);
+    if (!r.shootout || r.won) continue;
+    assert.equal(s.finished, false, `seed ${seed}: the run goes on`);
+    // a story question, asked unless the match's other stories (its scorers) fill the room first
+    asked = P.startPress(s).questions.find(q => q.id === 'shootoutlost') ?? null;
+    if (asked) assert.deepEqual(asked.params, { us: r.shootout.us, them: r.shootout.them });
+  }
+  assert.ok(asked, 'a shootout lost and asked about within 60 seasons');
+});
+
+// Soccer keeps no basketball minutes (p.minutes stays 0): "a player wants minutes" is about one who has not played a
+// match, never one who has.
+test('the inbox’s “wants minutes” names only a player who has not played a match', () => {
+  const bench = V.EVENTS.find(e => e.id === 'bench'),
+    s = season('standard', 9);
+  K.match.start(s);
+  SC.simToEnd(s.match.m);
+  K.match.finish(s);
+  for (const p of s.players) p.morale = 50;
+  const played = s.players.filter(p => p.games > 0),
+    unplayed = s.players.filter(p => p.games === 0);
+  assert.ok(
+    played.length >= 11 && unplayed.length > 0,
+    `${played.length} played, ${unplayed.length} did not`,
+  );
+  assert.ok(
+    s.players.every(p => p.minutes === 0),
+    'no basketball minutes in a soccer save',
+  );
+  for (let h = 0; h < 200; h++) {
+    const { pid } = bench.params(s, h);
+    assert.ok(
+      unplayed.some(p => p.id === pid),
+      `hash ${h}: ${pid} has played`,
+    );
+  }
+  for (const p of unplayed) p.morale = 90;
+  assert.equal(bench.when(s), false, 'nobody who has not played is unhappy');
+  // basketball's reads its minutes, as before
+  const hoops = E.createGame(kangs, 'Bench test', 'standard', 9);
+  hoops.players.forEach((p, i) => Object.assign(p, { minutes: i ? 30 : 0, games: 1, morale: 50 }));
+  assert.equal(bench.params(hoops, 0).pid, hoops.players[0].id);
+});
+
+// The other schools' games end level too, about as often as the engine's matches between equal teams (a quarter), so a
+// .500 side is not ranked under schools that only ever won or lost; the rounds replay exactly from the save, and a
+// soccer save from before keeps the rounds it was made with.
+test('the league’s other schools draw each other too, and the table replays from the save', () => {
+  const played = (s, weeks) => {
+    for (let w = 0; w < weeks; w++) {
+      K.match.start(s);
+      SC.simToEnd(s.match.m);
+      K.match.finish(s);
+    }
+    return s;
+  };
+  const s = played(season('standard', 9), 12),
+    rows = Object.values(s.standings),
+    others = rows.filter(row => row.name !== YOU),
+    games = others.reduce((n, row) => n + row.w + row.l + (row.t || 0), 0),
+    level = others.reduce((n, row) => n + (row.t || 0), 0);
+  assert.equal(s.leagueDraws, true);
+  assert.ok(K.validSave(s));
+  assert.ok(others.filter(row => row.t > 0).length > 8, 'most schools have drawn');
+  assert.ok(level / games > 0.15 && level / games < 0.35, `${level} of ${games} games drawn`);
+  assert.equal(
+    rows.reduce((n, row) => n + row.w, 0),
+    rows.reduce((n, row) => n + row.l, 0),
+  );
+  const history = leagueHistory(s);
+  assert.notEqual(history.before, null, 'the whole table replays');
+  assert.deepEqual(Object.keys(history.games).sort(), Object.keys(s.standings).sort());
+  assert.ok(Object.values(history.games).some(g => g.includes(null)));
+  // a soccer save made before has only the Kangs' draws, and its rounds replay as they were played
+  const old = season('standard', 9);
+  delete old.leagueDraws;
+  played(old, 12);
+  assert.ok(
+    Object.values(old.standings).every(
+      row => !row.t || row.name === YOU || old.results.some(r => r.tied && r.opponent === row.name),
+    ),
+  );
+  assert.notEqual(leagueHistory(old).before, null);
+  assert.ok(K.validSave(old));
+});
+
+// A published result's margin is in goals: at basketball's 0.3 a point a real 8–0 was worth 2.4 and every real
+// opponent sat between 70.5 and 74.4. A goal is worth a rating point, to the same cap of six; and a school with a
+// published result is drawn into the playoffs by it, not by the rating its name alone would give it.
+test('a published result rates a school on soccer’s scale, and a school is drawn by its results', () => {
+  const s = season('elite', 1),
+    real = s.schedule.filter(g => !g.generated),
+    rated = (opponent, us, them) =>
+      E.opponentRating(
+        s,
+        real.find(g => g.opponent === opponent && g.points === us && g.against === them),
+        0,
+      );
+  assert.equal(rated('Skyline', 0, 8), 78, 'eight goals down: the cap');
+  assert.equal(rated('Woodinville', 0, 5), 77);
+  assert.equal(rated('Bellevue', 0, 1), 73);
+  assert.equal(rated('Interlake', 1, 0), 71);
+  const results = name =>
+    real.filter(g => g.opponent === name && Number.isInteger(g.points) && Number.isInteger(g.against));
+  let interlake = 0;
+  for (let seed = 1; seed <= 40; seed++)
+    for (const row of playoffGames(real, seed, 'soccer')) {
+      const known = results(row.opponent);
+      if (known.length)
+        assert.equal(row.standing, Math.max(...known.map(g => E.opponentRating(s, g, 0))), row.opponent);
+      interlake += row.opponent === 'Interlake';
+    }
+  assert.ok(!interlake, 'Interlake, beaten 1–0, is no longer the field’s strongest by its name');
+  // football keeps the shared scale
+  const fb = read('./fixtures/football.json').levels.varsity.games;
+  assert.deepEqual(playoffGames(fb, 3, 'football'), playoffGames(fb, 3));
+});
+
 test('a clean sheet is the keeper’s who played half the match or more of one the opponent never scored in', () => {
   const kept = [],
     let_in = [];
@@ -316,6 +468,30 @@ test('a clean sheet is the keeper’s who played half the match or more of one t
     assert.equal(K.validSave(roundTrip(s)), true);
   }
   assert.ok(kept.length && let_in.length, 'a match of each kind was played');
+});
+
+test('a clean sheet is the keeper’s who kept goal: a second keeper who played outfield gets none', () => {
+  let shutouts = 0;
+  for (let seed = 1; seed <= 80 && shutouts < 2; seed++) {
+    const s = season('rookie', seed),
+      keepers = s.players.filter(p => p.pos === 'GK');
+    for (const p of s.players.filter(x => x.pos !== 'GK').slice(7)) p.injury = 3;
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      on = m.lineup[us].slots.flatMap(i => (i === null ? [] : [m.teams[us].players[i].id])),
+      inGoal = on[0];
+    assert.ok(
+      keepers.length === 2 && keepers.every(k => on.includes(k.id)),
+      `seed ${seed}: both keepers start`,
+    );
+    SC.simToEnd(m);
+    const last = K.match.finish(s);
+    if (last.score.them !== 0 || m.events.some(e => e.kind === 'card' && e.players[0] === inGoal)) continue;
+    shutouts++;
+    for (const k of keepers)
+      assert.equal(k.stats.cleanSheets ?? 0, k.id === inGoal ? 1 : 0, `seed ${seed}: ${k.name}`);
+  }
+  assert.ok(shutouts >= 2, `${shutouts} shutouts`);
 });
 
 test('a game’s box score goes into the players’ season: games, goals and totals', () => {
@@ -589,6 +765,7 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => (x.match.m.teams.home.players[2].attrs = null),
     x => (x.match.m.teams.away.players = x.match.m.teams.away.players.slice(0, 5)),
     x => (x.match.m.secs.home = []),
+    x => (x.match.m.inGoal.away = [Infinity]),
     x => (x.match.m.pending.home = [[0]]),
     x => (x.match.m.events[3].text = 'hello'),
     x => (x.match.m.events = 'none'),
@@ -598,12 +775,37 @@ test('a damaged soccer save is refused, never thrown on', () => {
     x => delete x.match.m.threat,
     x => (x.match.m.teams[x.match.kangs].players[0].id = 999),
     x => (x.lastGame = { week: 0, opp: 'X', won: true }),
+    x => delete x.match.m.stats.team.home.shots, // step() would add to it and write NaN into the save
+    x => (x.match.m.stats.team.away.xg = null),
   ];
   for (const [i, damage] of broken.entries()) {
     const copy = roundTrip(good);
     damage(copy);
     assert.doesNotThrow(() => K.validSave(copy), `damage ${i}`);
     assert.equal(K.validSave(copy), false, `damage ${i} is refused`);
+  }
+  // a finished game's record, as the Journal and the results dialog read it
+  const after = season('standard', 5);
+  playGame(after);
+  const done = roundTrip(after);
+  assert.ok(K.validSave(done) && done.results[0].keyMoments.length > 0);
+  const moment = x => x.results[0].keyMoments[0];
+  const damaged = [
+    x => (moment(x).text = { key: 5, params: {} }), // the Journal splits the key: it would throw
+    x => (moment(x).text = { key: 'soccer.pbp.kickoff.1', params: 'none' }),
+    x => delete moment(x).minute,
+    x => (moment(x).n = -1),
+    x => (moment(x).side = 'north'),
+    x => (moment(x).kind = 7),
+    x => (moment(x).score = 'one-nil'),
+    x => delete x.results[0].stats.home.shots,
+    x => delete x.lastGame.final.stats.team.away.possession,
+  ];
+  for (const [i, damage] of damaged.entries()) {
+    const copy = roundTrip(done);
+    damage(copy);
+    assert.doesNotThrow(() => K.validSave(copy), `result damage ${i}`);
+    assert.equal(K.validSave(copy), false, `result damage ${i} is refused`);
   }
   for (const junk of [null, undefined, 7, 'soccer', [], {}]) assert.equal(K.validSave(junk), false);
 });

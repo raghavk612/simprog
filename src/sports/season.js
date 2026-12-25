@@ -24,7 +24,7 @@
 //   refresh(s)    after anything that changes who can play: the sport's derived fields (the depth chart, `starter`)
 //   validPlayer(p), validExtras(s), validMatch(match, s), validResult(r), validLast(lastGame)   the sport's part of validSave
 import * as E from '../engine.js';
-import { YOU } from '../league.js';
+import { YOU, leagueRound } from '../league.js';
 import { validGear } from '../gear.js';
 import { validSkills } from '../skills.js';
 import { pickGoals, validGoals } from '../goals.js';
@@ -68,25 +68,34 @@ function teamOf(sportId, data, level) {
   return team;
 }
 /* How strong a school is before the season: engine.js opponentRating of its best game on the real schedule (the
-   published result against it, or a standing fixed by its name), at week 0, so never with the run's edge. */
-const standing = (games, name) =>
-  Math.max(...games.filter(g => g.opponent === name).map(g => E.opponentRating({ schedule: games }, g, 0)));
+   published result against it, or a standing fixed by its name), at week 0, so never with the run's edge. A sport
+   that rates results on its own scale (engine.js setSportRating: soccer's) reads a school by its published results
+   where it has any, and by its name only where it has none. */
+const published = g => Number.isInteger(g.points) && Number.isInteger(g.against);
+function standingOf(games, name, sport = null) {
+  const rows = games.filter(g => g.opponent === name),
+    s = { schedule: games, ...(sport && { sport }) },
+    known = E.ownResultScale(s) ? rows.filter(published) : [];
+  return Math.max(...(known.length ? known : rows).map(g => E.opponentRating(s, g, 0)));
+}
 function addDays(date, days) {
   const [month, day, year] = date.split('/').map(Number),
     d = new Date(Date.UTC(year, month - 1, day + days));
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
 }
 /** The four playoff games that follow the real schedule: drawn by the seed from its strongest schools, easiest first.
-    Each row keeps the `standing` it was drawn by: the rating it plays at (ratingOf), since it has no real result. */
-export function playoffGames(games, seed) {
-  const names = [...new Set(games.map(g => g.opponent))].sort(
-      (a, b) => standing(games, b) - standing(games, a) || (a < b ? -1 : 1),
+    Each row keeps the `standing` it was drawn by: the rating it plays at (ratingOf), since it has no real result.
+    `sport` is the save's, for a sport that rates results on its own scale. */
+export function playoffGames(games, seed, sport = null) {
+  const standing = name => standingOf(games, name, sport),
+    names = [...new Set(games.map(g => g.opponent))].sort(
+      (a, b) => standing(b) - standing(a) || (a < b ? -1 : 1),
     ),
     field = names
       .slice(0, PLAYOFF_FIELD)
       .sort((a, b) => E.hashStr(`${seed}|playoff|${a}`) - E.hashStr(`${seed}|playoff|${b}`)),
     drawn = ROUND_IDS.map((_, i) => field[i % field.length]).sort(
-      (a, b) => standing(games, a) - standing(games, b) || (a < b ? -1 : 1),
+      (a, b) => standing(a) - standing(b) || (a < b ? -1 : 1),
     ),
     last = games.at(-1),
     homeVenue = games.find(g => g.home !== false)?.venue ?? YOU;
@@ -106,7 +115,7 @@ export function playoffGames(games, seed) {
       home,
       generated: true,
       round,
-      standing: standing(games, opponent),
+      standing: standing(opponent),
     };
   });
 }
@@ -146,7 +155,7 @@ export function createSeason(spec, data, name, difficulty = 'standard', seed = D
   const level = levelOf(difficulty),
     team = teamOf(spec.id, data, level),
     games = structuredClone(team.games),
-    schedule = [...games, ...playoffGames(games, seed)],
+    schedule = [...games, ...playoffGames(games, seed, spec.id)],
     roster = spec.roster(level, seed);
   const s = {
     version: SAVE_VERSION,
@@ -282,13 +291,26 @@ export function beginGame(s, spec) {
 }
 
 /* The league's games of the week (engine.js updateStandings). A tie is taken back out of the won and lost columns and
-   counted in `t` for both schools. */
+   counted in `t` for both schools. A league whose other games can be drawn too (`leagueDraws`) plays its own round. */
 function recordStandings(s, opponent, won, tied) {
+  if (s.leagueDraws) return recordDrawingRound(s, opponent, won, tied);
   E.updateStandings(s, opponent, won);
   if (!tied) return;
   s.standings[opponent].w--;
   s.standings[YOU].l--;
   for (const school of [opponent, YOU]) s.standings[school].t = (s.standings[school].t || 0) + 1;
+}
+
+/* The round of a league with draws (league.js leagueRound): a drawn game, the Kangs' or another, is in `t` for both. */
+function recordDrawingRound(s, opponent, won, tied) {
+  for (const [a, b, level] of leagueRound(Object.keys(s.standings), s.week, opponent, won, true)) {
+    if (level || (tied && (a === YOU || b === YOU)))
+      for (const school of [a, b]) s.standings[school].t = (s.standings[school].t || 0) + 1;
+    else {
+      s.standings[a].w++;
+      s.standings[b].l++;
+    }
+  }
 }
 
 /**

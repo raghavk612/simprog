@@ -36,6 +36,7 @@ import {
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/pitch.js';
 import { SOCCER_LABELS, soccerKey } from '../src/ui/field2d/soccerLabels.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -179,6 +180,9 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
       assert.ok(markup.includes(`data-sc="plan" data-group="${group}" data-key="${key}"`), `${group}.${key}`);
   assert.equal(count(markup, 'aria-pressed="true"'), 5, 'one choice a group is on');
   assert.equal(count(markup, '<li class="scp-spot'), 11);
+  // each place is said once, by its hidden line: the number and the surname drawn on the pitch are not read
+  assert.equal(count(markup, '<span class="scp-name" aria-hidden="true">'), 11);
+  assert.equal(count(markup, '<span class="scp-num" aria-hidden="true">'), 11);
   assert.match(markup, /4-4-2 · \d+ on the bench/);
   assert.match(markup, /A league match that ends level is a draw/);
   assert.ok(!markup.includes('data-fb='), 'none of football’s buttons');
@@ -292,7 +296,7 @@ test('the momentum chart: a column a minute, the coach’s bar up and the oppone
   );
   assert.match(
     markup,
-    /aria-label="Momentum by minute: Lake Washington had the better of \d+ minutes, O’Dea &lt;b&gt; of \d+\."/,
+    /aria-label="Momentum by minute: Lake Washington had the better of \d+ minutes?, O’Dea &lt;b&gt; of \d+ minutes?\."/,
   );
   for (const [, h] of markup.matchAll(/height:([\d.]+)%/g))
     assert.ok(+h >= 0 && +h <= 50, `a bar is ${h}% of the plot`);
@@ -340,6 +344,8 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
     /A &lt;b&gt; shot.*data-sc="why" data-n="12"/,
   );
+  // the line can hold the focus its "Why that shot?" had when the next line has none, out of the Tab order
+  assert.match(lastHtml(c, null), /<div class="fbg-last scg-last" id="scg-last" tabindex="-1">/);
 });
 
 test('the panels: play-by-play with a Why on every shot, the chance’s parts, the stats, and the bench with its legs', () => {
@@ -459,6 +465,57 @@ test('the live page: every part in its place, the pitch’s slot empty for the v
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
 });
 
+test('the eleven and the shot map draw the pitch’s markings from one place, in the laws’ metres', () => {
+  const s = K.createGame(data, 'Coach', 'standard', 7),
+    pre = pregameHtml(base, { game: nextGameOf(s, K.match.team(s)), plan: planOf(s), eleven: elevenOf(s) }),
+    map = shotMapHtml(base, resultsReport(finished(3).m, 'home'));
+  assert.ok(pre.includes(`viewBox="${PITCH_VIEW}"`) && pre.includes(pitchMarks()), 'the eleven');
+  assert.ok(
+    map.includes(`<g class="scr-lines">${pitchMarks({ goals: true })}</g>`),
+    'the shot map, with its goals',
+  );
+  const marks = pitchMarks({ goals: true, spots: 'spot' });
+  for (const piece of [
+    '<rect x="0" y="0" width="105" height="68"/>',
+    '<circle cx="52.5" cy="34" r="9.15"/>',
+    '<rect x="88.5" y="13.85" width="16.5" height="40.3"/>',
+    '<rect x="99.5" y="24.84" width="5.5" height="18.32"/>',
+    '<rect x="105" y="30.34" width="1.6" height="7.32"/>',
+    '<circle class="spot" cx="94" cy="34" r="0.6"/>',
+  ])
+    assert.ok(marks.includes(piece), piece);
+});
+
+test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
+  const { m, c } = finished(3),
+    report = resultsReport(m, 'home'),
+    // the map counts the goals it fills (the play's: an abandoned match's score is the forfeit's)
+    goal = { n: 1, minute: 9, side: 'home', scorer: 'A', assist: null, how: 'open' },
+    one = { ...report, goals: [goal], shots: [...report.shots.slice(0, 1), ...report.shots] };
+  one.shots[0] = { ...one.shots[0], side: 'away' };
+  const shotsOf = side => one.shots.filter(shot => shot.side === side).length,
+    label = markup => markup.match(/aria-label="([^"]+)"/)[1],
+    english = label(shotMapHtml(base, one));
+  assert.equal(
+    english,
+    `Shot map: Lake Washington ${shotsOf('home')} shots and 1 goal, O’Dea &lt;b&gt; ${shotsOf('away')} shots and 0 goals.`,
+  );
+  const singles = { ...one, shots: one.shots.filter((shot, i) => shot.side === 'home' || i === 0) };
+  assert.match(label(shotMapHtml(base, singles)), /O’Dea &lt;b&gt; 1 shot and 0 goals\.$/);
+  // the page's plural rules pick the form: French says 0 as it says 1
+  const french = { ...base, plural: n => new Intl.PluralRules('fr').select(n) };
+  assert.match(label(shotMapHtml(french, singles)), /1 shot and 0 goal\.$/);
+  const bars = [
+      { minute: 1, mine: 0.4, theirs: 0.1 },
+      { minute: 2, mine: 0.1, theirs: 0.3 },
+      { minute: 3, mine: 0.2, theirs: 0.5 },
+    ],
+    chart = momentumHtml(c, { bars, goals: [], minutes: 3, half: 2, regulation: 3 });
+  assert.match(chart, /Lake Washington had the better of 1 minute, O’Dea &lt;b&gt; of 2 minutes\./);
+  for (const key of ['res.shotCount', 'res.goalCount', 'live.minuteCount'])
+    for (const form of ['one', 'other']) assert.equal(typeof flat[`soccer.ui.${key}.${form}`], 'string');
+});
+
 test('the results dialog: the score and the goals, the xG timeline, the shot map, momentum, stats and marks', () => {
   for (const side of ['home', 'away']) {
     const { m } = finished(3),
@@ -481,6 +538,13 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.ok(!/class="[^"]*\bgoal\b/.test(markup), 'nothing borrows the game’s .goal');
     assert.equal(count(markup, '<circle class="scr-shot'), report.shots.filter(s => s.side === side).length);
     assert.equal(count(markup, 'class="scg-mom-col'), 80);
+    // every section starts with a heading: the momentum chart's is the section's, not a label of its own
+    assert.equal(
+      count(markup, '<section class="fbr-sec">'),
+      [...markup.matchAll(/<section class="fbr-sec">\s*<h2>/g)].length,
+    );
+    assert.match(markup, /<h2>Momentum<\/h2>/);
+    assert.ok(!markup.includes('<span class="fbg-lab">MOMENTUM</span>'), 'said once');
     assert.equal(count(markup, 'class="scg-marks'), 2);
     assert.ok(
       markup.indexOf(`scg-marks ${side} mine`) < markup.lastIndexOf('class="scg-marks'),
@@ -525,6 +589,55 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     return;
   }
   assert.fail('no draw in 60 league matches');
+});
+
+/* A match the home side (seven players, tackling hard) is cut under seven in after scoring, so the forfeit's score
+   (RULES.forfeitGoals to the other team, nothing to it) is not the play's. */
+function abandonedAfterScoring() {
+  const seven = team => {
+    const keeper = team.players.find(p => p.pos === 'GK');
+    return { ...team, players: [keeper, ...team.players.filter(p => p !== keeper).slice(0, 6)] };
+  };
+  for (let seed = 1; seed < 200; seed++) {
+    const m = SC.createMatch({
+      home: seven(SC.makeOpponent('Lake Washington', 72, seed * 2 + 1)),
+      away: { ...SC.makeOpponent('O’Dea <b>', 70, seed * 2 + 2), short: 'O<D' },
+      seed,
+      tactics: { home: { tweaks: ['hardTackling'] } },
+    });
+    SC.simToEnd(m);
+    const scored = m.events.filter(e => e.kind === 'goal' && e.side === 'home').length;
+    if (m.abandoned === 'home' && scored && m.score.home === 0) return { m, scored };
+  }
+  throw Error('no abandoned match in 200 in which the short side had scored');
+}
+
+test('an abandoned match’s results say so: the eyebrow, a line on the forfeit’s score, the play’s goals counted', () => {
+  const { m, scored } = abandonedAfterScoring(),
+    whistle = m.events.at(-1);
+  for (const side of ['home', 'away']) {
+    const report = JSON.parse(JSON.stringify(resultsReport(m, side))),
+      markup = clean(resultsHtml(base, report)),
+      outcome = side === 'away' ? 'WIN' : 'LOSS';
+    assert.deepEqual(report.abandoned, { side: 'home', minute: whistle.minute });
+    assert.ok(markup.includes(`ABANDONED · ${outcome}`), `the eyebrow says it was abandoned (${side})`);
+    assert.ok(!markup.includes('FULL TIME'), 'not full time');
+    assert.match(markup, /<strong>0<\/strong>/, 'the score is the forfeit’s');
+    assert.ok(
+      markup.includes(
+        `Lake Washington fell below seven players at ${whistle.minute}’ and forfeit the match: the score is the one recorded for the forfeit.`,
+      ),
+      'a line says the score is the forfeit’s',
+    );
+    // the goals, the shot map and the figures are the play's, and the shot map counts the goals it fills
+    assert.equal(count(markup, '<li><span>'), report.goals.length);
+    assert.equal(report.goals.filter(g => g.side === 'home').length, scored);
+    assert.match(markup, new RegExp(`Shot map: Lake Washington \\d+ shots? and ${scored} goals?,`));
+  }
+  // a match played to the whistle has no such line
+  const played = resultsReport(finished(3).m, 'home');
+  assert.equal(played.abandoned, null);
+  assert.ok(!clean(resultsHtml(base, played)).includes('fell below seven'));
 });
 
 test('the page’s stylesheets animate only transform and opacity (src/ui/README.md)', () => {

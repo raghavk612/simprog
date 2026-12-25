@@ -3942,6 +3942,7 @@ export default {
       '{{cap}} में से {{n}} दिन नियोजित। शुरुआती खिलाड़ियों की ऊर्जा {{from}} से {{to}}। {{changes}}',
     openResult: 'नतीजा',
     leaderNoneYet: 'अभी कोई नहीं',
+    noPlayerAt: '{{slot}} की जगह कोई खिलाड़ी नहीं',
   },
   soccer: {
     pbp: {
@@ -4139,6 +4140,10 @@ export default {
           1: '{{team}} ने शूटआउट {{won}}–{{lost}} से जीता।',
           2: 'फ़ैसला हो गया: {{team}} पेनल्टी में {{won}}–{{lost}} से आगे बढ़ी।',
         },
+        abandoned: {
+          1: '{{team}} सात से कम खिलाड़ियों के साथ नहीं खेल सकती। मैच यहीं रोका गया: {{home}}–{{away}}।',
+          2: 'सात से कम खिलाड़ी बचने पर {{team}} मैच गँवा देती है। नतीजा दर्ज: {{home}}–{{away}}।',
+        },
       },
       pk: {
         goal: {
@@ -4332,8 +4337,12 @@ export default {
         keys: 'स्पेस: देखें या रोकें · N या →: अगला प्ले · C: अगला मौका · K: अहम पल · F: अंत तक',
         panels: 'मैच का ब्योरा',
         momentum: 'मोमेंटम',
-        momentumAria: 'मिनट-दर-मिनट मोमेंटम: {{mine}} {{a}} मिनट बेहतर रहे, {{theirs}} {{b}} मिनट।',
+        momentumAria: 'मिनट-दर-मिनट मोमेंटम: {{mine}} {{a}} बेहतर रहे, {{theirs}} {{b}}।',
         momentumNone: 'मिनट-दर-मिनट मोमेंटम: अभी कुछ खेला नहीं गया।',
+        minuteCount: {
+          one: '{{n}} मिनट',
+          other: '{{n}} मिनट',
+        },
       },
       watch: '▶ देखें',
       watchKey: '▶ अहम पल देखें',
@@ -4444,7 +4453,7 @@ export default {
         xgAria: 'पूरे मैच में अपेक्षित गोल: {{home}} {{hx}}, {{away}} {{ax}}।',
         xgValue: '{{xg}} xG',
         shots: 'शॉट मैप',
-        shotsAria: 'शॉट मैप: {{home}} के {{hs}} शॉट और {{hg}} गोल, {{away}} के {{as}} शॉट और {{ag}} गोल।',
+        shotsAria: 'शॉट मैप: {{home}} के {{hs}}, {{away}} के {{as}}।',
         shotKey: 'हर निशान एक शॉट है, आकार उसके xG जितना; भरा हुआ निशान गोल है।',
         defends: 'इस छोर की रक्षा',
         shot: {
@@ -4459,6 +4468,18 @@ export default {
           header: 'हेडर',
         },
         continue: 'आगे बढ़ें',
+        tally: '{{shots}} और {{goals}}',
+        shotCount: {
+          one: '{{n}} शॉट',
+          other: '{{n}} शॉट',
+        },
+        goalCount: {
+          one: '{{n}} गोल',
+          other: '{{n}} गोल',
+        },
+        abandoned: 'मैच रोका गया',
+        abandonedNote:
+          '{{min}} पर {{team}} के पास सात से कम खिलाड़ी रह गए, इसलिए वह मैच फ़ॉरफ़िट करती है: स्कोर वही है जो फ़ॉरफ़िट के लिए दर्ज होता है। नीचे के गोल और आँकड़े तब तक के खेल के हैं।',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}।',
@@ -4510,6 +4531,7 @@ export default {
         shots: 'शॉट',
         onTarget: 'निशाने पर',
         pair: '{{home}}–{{away}}',
+        abandoned: 'मैच रोका गया',
       },
     },
     press: {

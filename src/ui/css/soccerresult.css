@@ -147,3 +147,19 @@
   border-radius: 0;
   background: none;
 }
+
+/* The dialog is long (about 1,700 px on a laptop, 2,350 on a phone) and its figures run to its right edge: the shared
+   close control (dialogs.css) is sticky there on an opaque plate, so it would ride over the away column, the goals
+   and the marks as they scroll past. Here the × stays at the top and scrolls away with the content, and the foot's
+   Continue stays in view instead (Escape closes the dialog too). */
+#modal:has(> .modal-content > .scr) > .close {
+  position: absolute;
+  margin: 0;
+}
+.scr .fbr-foot {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
+  padding-block: 12px 16px;
+  background: var(--plate);
+}

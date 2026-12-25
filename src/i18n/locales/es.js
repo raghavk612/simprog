@@ -3996,6 +3996,7 @@ export default {
       '{{n}} de {{cap}} días planificados. Energía de los titulares: de {{from}} a {{to}}. {{changes}}',
     openResult: 'Resultado',
     leaderNoneYet: 'nadie todavía',
+    noPlayerAt: 'Nadie en la posición de {{slot}}',
   },
   soccer: {
     pbp: {
@@ -4193,6 +4194,10 @@ export default {
           1: '{{team}} gana la tanda {{won}}–{{lost}}.',
           2: 'Se acabó: {{team}} avanza, {{won}}–{{lost}} en los penaltis.',
         },
+        abandoned: {
+          1: '{{team}} no puede seguir con menos de siete. Partido suspendido: {{home}}–{{away}}.',
+          2: 'Con menos de siete jugadores, {{team}} pierde el partido por reglamento: {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4386,8 +4391,12 @@ export default {
         keys: 'Espacio: ver o pausar · N o →: siguiente jugada · C: siguiente ocasión · K: momentos clave · F: al final',
         panels: 'Detalles del partido',
         momentum: 'Dominio',
-        momentumAria: 'Dominio por minuto: {{mine}} fue mejor en {{a}} minutos y {{theirs}} en {{b}}.',
+        momentumAria: 'Dominio por minuto: {{mine}} fue mejor durante {{a}} y {{theirs}} durante {{b}}.',
         momentumNone: 'Dominio por minuto: aún no se ha jugado nada.',
+        minuteCount: {
+          one: '{{n}} minuto',
+          other: '{{n}} minutos',
+        },
       },
       watch: '▶ Ver',
       watchKey: '▶ Ver momentos clave',
@@ -4499,8 +4508,7 @@ export default {
         xgAria: 'Goles esperados a lo largo del partido: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Mapa de tiros',
-        shotsAria:
-          'Mapa de tiros: {{home}}, {{hs}} tiros y {{hg}} goles; {{away}}, {{as}} tiros y {{ag}} goles.',
+        shotsAria: 'Mapa de tiros: {{home}}, {{hs}}; {{away}}, {{as}}.',
         shotKey: 'Cada marca es un tiro, con el tamaño de su xG; una rellena es un gol.',
         defends: 'defiende este lado',
         shot: {
@@ -4515,6 +4523,18 @@ export default {
           header: 'cabezazo',
         },
         continue: 'Continuar',
+        tally: '{{shots}} y {{goals}}',
+        shotCount: {
+          one: '{{n}} tiro',
+          other: '{{n}} tiros',
+        },
+        goalCount: {
+          one: '{{n}} gol',
+          other: '{{n}} goles',
+        },
+        abandoned: 'Suspendido',
+        abandonedNote:
+          '{{team}} se quedó con menos de siete jugadores en el {{min}} y pierde el partido por reglamento: el marcador es el que se registra por esa sanción. Los goles y las cifras de abajo son del juego hasta ese momento.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4566,6 +4586,7 @@ export default {
         shots: 'Tiros',
         onTarget: 'A puerta',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Suspendido',
       },
     },
     press: {

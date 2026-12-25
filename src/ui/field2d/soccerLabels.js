@@ -33,6 +33,7 @@ export const SOCCER_LABELS = Object.freeze({
   overtimeBreak: 'Overtime: the second period',
   shootout: 'Kicks from the mark',
   final: 'Full time',
+  abandoned: 'Abandoned',
   xg: '{{xg}} xG',
   minute: 'Minute',
   minuteValue: '{{min}}’',

@@ -26,7 +26,7 @@ export const openWord = tile =>
   t(tile.forfeit ? 'journal.why' : tile.replay === false ? 'sportScreens.openResult' : 'journal.replay');
 
 // The W or L, with the word for a screen reader, then the score. A level game (`tile.level`: another sport's draw or
-// tie, seasonModel.js) has its own letter and word.
+// tie, seasonModel.js) has its own letter and word; one settled on kicks (`tile.shootout`) says so after its score.
 export const resultHtml = tile => {
   const won = tile.state === 'won',
     letter = tile.level?.letter ?? (won ? 'journal.col.w' : 'journal.col.l'),

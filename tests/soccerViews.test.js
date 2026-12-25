@@ -9,6 +9,7 @@ import * as E from '../src/engine.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import { pitchBoardHtml, boardModel as pitchModel } from '../src/ui/views/pitchBoard.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/pitch.js';
 import { chartOrder } from '../src/ui/views/depthChart.js';
 import { statsTableHtml, statRows, sportLeadersModel, sportLeadersHtml } from '../src/ui/views/sportStats.js';
 import { sportResultHtml } from '../src/ui/views/sportResult.js';
@@ -82,6 +83,13 @@ test('the pitch board: eleven places in four lines, each player one button that 
   assert.match(html, /11 start\. The eleven is the best who may play/);
 });
 
+test('the board’s pitch has the markings the match pages draw, with the penalty marks and the centre spot', () => {
+  const html = pitchBoardHtml(soccer.mid, entry, { avatar });
+  assert.ok(html.includes(`<svg class="pt-marks" viewBox="${PITCH_VIEW}"`));
+  assert.ok(html.includes(pitchMarks({ spots: 'pt-spot' })));
+  assert.equal(count(html, 'class="pt-spot"'), 3);
+});
+
 test('the board’s model: the bench and those left out apart, and profiles flip from the keeper forward', () => {
   const s = structuredClone(soccer.mid),
     hurt = s.players.find(p => p.id === s.depth.bench[0]);
@@ -129,6 +137,10 @@ test('with fewer than eleven the board keeps its empty places and says the eleve
   clean(html);
   assert.equal(count(html, 'class="pt-slot'), 11);
   assert.equal(count(html, 'class="pt-none"'), 2);
+  // an empty place says which place it is, as the dashed ring shows it
+  assert.equal(count(html, '<span class="sr-only">No player at '), 2);
+  assert.ok(!html.includes('<span class="sr-only">Nobody</span>'));
+  assert.match(html, /<span class="sr-only">No player at (Striker|Winger)<\/span>/);
   assert.match(html, /class="notice pt-short"[^>]*>Only 9 can play: the eleven starts short\./);
   s.players.forEach((p, i) => {
     if (i >= 6) p.injury = 2;
@@ -136,6 +148,7 @@ test('with fewer than eleven the board keeps its empty places and says the eleve
   entry.roster.setBest(s);
   const none = pitchBoardHtml(s, entry, { avatar });
   assert.equal(count(none, 'class="pt-none"'), 11);
+  assert.match(none, /<span class="sr-only">No player at Goalkeeper<\/span>/);
   assert.match(none, /7 must be able to play, or this game is a forfeit loss\./);
   assert.ok(!none.includes('ct-meter'), 'no rating without an eleven');
 });
@@ -345,6 +358,40 @@ test('a drawn match is a draw wherever a result is shown: the Journal’s tiles 
   Object.assign(f.results[0], { won: false, tied: true });
   assert.deepEqual(gameTiles(f).tiles[0].level, { letter: 'sportScreens.col.t', word: 'sportScreens.tie' });
   assert.ok(gameTiles(hoops.mid).tiles.every(x => !('level' in x)));
+});
+
+// The same result's kicks seen from the other screens (and the test below, the result dialog and Game day): views/
+// gameTile.js shootoutText, one wording wherever the match is shown.
+test('a match won on kicks says so after its score: the tiles, the climb, the trail, the rail and the headlines', () => {
+  const s = structuredClone(soccer.mid),
+    at = s.results.length - 1;
+  Object.assign(s.results[at], { won: true, home: 1, away: 1, shootout: { us: 5, them: 4 } });
+  delete s.results[at].tied;
+  const tile = gameTiles(s).tiles[at],
+    kicks = { us: 5, them: 4 },
+    words = '5–4 on penalty kicks';
+  assert.deepEqual(tile.shootout, kicks);
+  assert.match(
+    resultHtml(tile),
+    /<span class="gt-score sn-i">1–1<\/span><span class="gt-tag gt-pk sn-l" aria-hidden="true">PKs 5–4<\/span><span class="sr-only"> 5–4 on penalty kicks<\/span>/,
+  );
+  assert.match(tileHtml(tile, { lead: '01', said: 'Game 1' }), /PKs 5–4/);
+  const rows = trailRows(s);
+  assert.deepEqual(rows.find(r => r.index === at).shootout, kicks);
+  assert.ok(trailHtml(rows).includes(words));
+  assert.deepEqual(railModel(s, 'standings').last.shootout, kicks);
+  assert.match(
+    tickerModel(s).items.find(x => x.id === 'result').text,
+    /^Won 1–1 (at|vs) .+ · 5–4 on penalty kicks$/,
+  );
+  // a match settled in play has none, and basketball's tiles never do
+  assert.ok(
+    gameTiles(s)
+      .tiles.slice(0, at)
+      .every(x => !('shootout' in x)),
+  );
+  assert.ok(!('shootout' in railModel(soccer.mid, 'standings').last));
+  assert.ok(gameTiles(hoops.mid).tiles.every(x => !('shootout' in x)));
 });
 
 test('a school’s record on the rail counts its draws, in the sport’s order', () => {

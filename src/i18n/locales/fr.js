@@ -4059,6 +4059,7 @@ export default {
     totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie des titulaires : de {{from}} à {{to}}. {{changes}}',
     openResult: 'Résultat',
     leaderNoneYet: 'personne pour l’instant',
+    noPlayerAt: 'Personne au poste de {{slot}}',
   },
   soccer: {
     pbp: {
@@ -4256,6 +4257,10 @@ export default {
           1: '{{team}} remporte la séance de tirs au but {{won}}–{{lost}}.',
           2: 'C’est fini : {{team}} se qualifie, {{won}}–{{lost}} aux tirs au but.',
         },
+        abandoned: {
+          1: '{{team}} ne peut pas continuer à moins de sept. Match arrêté : {{home}}–{{away}}.',
+          2: 'Réduit à moins de sept joueurs, {{team}} perd sur tapis vert : {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4449,8 +4454,12 @@ export default {
         keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · C : occasion suivante · K : moments clés · F : jusqu’à la fin',
         panels: 'Détails du match',
         momentum: 'Dynamique',
-        momentumAria: 'Dynamique par minute : {{mine}} a dominé {{a}} minutes, {{theirs}} {{b}}.',
+        momentumAria: 'Dynamique par minute : {{mine}} a dominé pendant {{a}}, {{theirs}} pendant {{b}}.',
         momentumNone: 'Dynamique par minute : rien n’a encore été joué.',
+        minuteCount: {
+          one: '{{n}} minute de jeu',
+          other: '{{n}} minutes de jeu',
+        },
       },
       watch: '▶ Regarder',
       watchKey: '▶ Voir les moments clés',
@@ -4563,8 +4572,7 @@ export default {
         xgAria: 'Buts attendus au fil du match : {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Carte des tirs',
-        shotsAria:
-          'Carte des tirs : {{home}}, {{hs}} tirs et {{hg}} buts ; {{away}}, {{as}} tirs et {{ag}} buts.',
+        shotsAria: 'Carte des tirs : {{home}}, {{hs}} ; {{away}}, {{as}}.',
         shotKey: 'Chaque marque est un tir, à la taille de son xG ; pleine, c’est un but.',
         defends: 'défend ce côté',
         shot: {
@@ -4579,6 +4587,18 @@ export default {
           header: 'tête',
         },
         continue: 'Continuer',
+        tally: '{{shots}} et {{goals}}',
+        shotCount: {
+          one: '{{n}} tir',
+          other: '{{n}} tirs',
+        },
+        goalCount: {
+          one: '{{n}} but',
+          other: '{{n}} buts',
+        },
+        abandoned: 'Match arrêté',
+        abandonedNote:
+          '{{team}} est passé sous les sept joueurs à la {{min}} minute et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4630,6 +4650,7 @@ export default {
         shots: 'Tirs',
         onTarget: 'Cadrés',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Match arrêté',
       },
     },
     press: {

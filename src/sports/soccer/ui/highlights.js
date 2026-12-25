@@ -11,7 +11,7 @@
 // A goal, a penalty, a sending-off, a kick of the shootout and every whistle are always shown. In a calm match
 // (decided, or early and lopsided) little else is: a big chance, or one that moved the win probability a good deal.
 // A warm match shows every shot and every card. A tense one (close and late) shows every phase of play.
-import { RULES } from '../rules.js';
+import { REGULATION_MIN } from '../rules.js';
 
 export const LEVELS = Object.freeze({ warm: 0.3, tense: 0.6 });
 export const DENSITY = Object.freeze({
@@ -19,7 +19,6 @@ export const DENSITY = Object.freeze({
   warm: Object.freeze({ xg: 0, swing: 0.03, shots: true }),
 });
 const EARLY_WEIGHT = 0.35; // a level match at the kick-off is already worth a look
-const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
 
 /** A shot at goal (it carries the chance it was decided by): open play, a set piece, a penalty or a kick from the mark. */
 export const isChance = event => !!event?.chance;

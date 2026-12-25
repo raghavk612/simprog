@@ -46,6 +46,7 @@ export const PHRASES = {
   'period.overtimeBreak': 2, // between the two overtime periods
   'period.shootout': 2, // still level: kicks from the mark follow
   'period.final': 2, // the end of the kicks
+  'period.abandoned': 2, // a team cut under seven: the match ends there (NFHS 3-1-1)
   'pk.goal': 3,
   'pk.save': 2,
   'pk.miss': 2,

@@ -22,7 +22,7 @@ const NARROW = [
 ];
 const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
-const SHOOTOUT = '?playoff=1&boost=6&seed=57'; // a first-round playoff match that stays level through overtime
+const SHOOTOUT = '?playoff=1&boost=6&seed=1'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
 const MAX_HOPS = 60;
 
@@ -48,6 +48,28 @@ async function kickOff(page) {
   await page.waitForSelector('#scg-field .f2d-canvas');
   await page.click('[data-sc="speed"][data-speed="4"]');
 }
+// The results dialog scrolled so each row of its comparison is at the dialog's top in turn: the away figure at the
+// row's right edge is the cell's, never under the close control (a sticky × rode over that edge as the dialog
+// scrolled). Also whether Continue is in view with the table at the top. Returns { hidden: [...], foot }.
+const clearOfClose = page =>
+  page.evaluate(() => {
+    const d = document.querySelector('#modal'),
+      hidden = [];
+    for (const tr of d.querySelectorAll('.scg-compare tr')) {
+      tr.scrollIntoView({ block: 'start' });
+      const td = tr.lastElementChild,
+        r = td.getBoundingClientRect(),
+        at = document.elementFromPoint(r.right - 4, r.top + r.height / 2);
+      if (!td.contains(at))
+        hidden.push(`${tr.textContent.trim().replace(/\s+/g, ' ')} under ${at?.className}`);
+    }
+    d.querySelector('.scg-compare').scrollIntoView({ block: 'start' });
+    const box = d.getBoundingClientRect(),
+      go = d.querySelector('[data-sc="results-close"]').getBoundingClientRect(),
+      foot = go.top >= box.top && go.bottom <= box.bottom + 1;
+    d.scrollTop = 0;
+    return { hidden, foot };
+  });
 // The match as the page has it: the engine's own record, read where the page reads it.
 const read = (page, pick) => page.evaluate(`(${pick})(window.__soccer.game.live, window.__soccer)`);
 const blur = page => page.evaluate(() => document.activeElement?.blur());
@@ -323,6 +345,9 @@ export const scenarios = [
         `the eyebrow says how it ended: ${result.eyebrow}`,
       );
       h.check(result.primary === 1, 'one purple button in the dialog');
+      const lane = await clearOfClose(page);
+      h.check(!lane.hidden.length, `no figure of the comparison is under the ×: ${lane.hidden.join('; ')}`);
+      h.check(lane.foot, 'Continue stays in view while the dialog scrolls');
       await page.click('[data-sc="results-close"]');
       await page.waitForSelector('[data-scg="pregame"]');
       h.check(
@@ -647,6 +672,88 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel, not to the page or the last line',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('c');
+        await atRest(page);
+      }
+      await page.keyboard.press('n');
+      await atRest(page);
+      // a feed line's "?" other than the last line's, then the last line's own in the feed (the bar under the pitch
+      // has one for it too, with the same number)
+      const asks = await page.evaluate(() => {
+        const last = document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+          feed = [...document.querySelectorAll('#scg-panels .fbg-whybtn')].map(b => b.dataset.n);
+        return { older: feed.find(n => n !== last) ?? null, last: feed.includes(last) ? last : null };
+      });
+      h.check(asks.older !== null, `the feed has a "?" on an older line (${JSON.stringify(asks)})`);
+      for (const n of [asks.older, asks.last].filter(x => x !== null)) {
+        await page.click('[data-sc="tab"][data-tab="feed"]');
+        await page.focus(`#scg-panels .fbg-whybtn[data-n="${n}"]`);
+        await page.keyboard.press('Enter');
+        const after = await page.evaluate(() => ({
+          focus: document.activeElement?.id || document.activeElement?.tagName,
+          why: document.querySelector('[data-sc="tab"][data-tab="why"]')?.getAttribute('aria-pressed'),
+        }));
+        h.check(
+          after.why === 'true' && after.focus === 'scg-panel',
+          `Enter on line ${n}'s "?" opens Why and focuses its panel (${JSON.stringify(after)})`,
+        );
+      }
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: the focus on “Why that shot?” under the pitch stays on the page when the next event is told',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      // three times with the play-by-play open, then once with the stats (no "?" in the panel to go to)
+      for (const tab of ['feed', 'feed', 'feed', 'stats']) {
+        await page.click(`[data-sc="tab"][data-tab="${tab}"]`);
+        await page.keyboard.press('c');
+        await atRest(page);
+        const was = await page.evaluate(
+          () => document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+        );
+        if (!h.check(was !== null, `after C the line under the pitch has its "Why that shot?" (${tab})`))
+          return;
+        await page.focus('#scg-last [data-sc="why"]');
+        await page.keyboard.press('n');
+        await atRest(page);
+        const after = await page.evaluate(() => {
+          const a = document.activeElement;
+          return {
+            tag: a?.tagName,
+            id: a?.id || null,
+            sc: a?.dataset.sc ?? null,
+            n: a?.dataset.n ?? null,
+            part: a?.closest('#scg-last') ? 'last' : a?.closest('#scg-panel') ? 'panel' : null,
+            last: document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+          };
+        });
+        // the new line's own "Why that shot?", else that shot's "?" in the play-by-play, else the line itself
+        const kept =
+          after.sc === 'why' && after.part === 'last'
+            ? after.n === after.last && after.n !== was
+            : after.sc === 'why' && after.part === 'panel'
+              ? tab === 'feed' && after.n === was
+              : after.id === 'scg-last';
+        h.log(`${tab}: line ${was}'s "Why that shot?" → ${after.id || `${after.part} ${after.n}`}`);
+        h.check(
+          kept && after.tag !== 'BODY',
+          `N after focusing line ${was}'s "Why that shot?" keeps the focus by it (${tab}: ${JSON.stringify(after)})`,
+        );
+      }
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
     name: 'soccerGame: on a phone nothing overflows and every control is a finger wide, before, during and after',
     viewport: PHONE,
     touch: true,
@@ -668,6 +775,13 @@ export const scenarios = [
         `the live match: ${(await h.targets('.scg')).join(', ')}`,
       );
       h.check(await wide(), 'the live match is no wider than the phone');
+      // the bug's names are hidden on a phone: its crests name the two teams to a screen reader
+      const said = await page.locator('#scg-bug').ariaSnapshot(),
+        names = await read(page, l => [l.m.teams.home.name, l.m.teams.away.name]);
+      h.check(
+        names.every(name => said.includes(`img "${name}"`)),
+        `a screen reader hears each team's name in the bug (${said.replace(/\s+/g, ' ').slice(0, 160)})`,
+      );
       const pitch = await page.evaluate(() => {
         const c = document.querySelector('.f2d-canvas').getBoundingClientRect();
         return { width: c.width, height: c.height, top: c.top };
@@ -699,6 +813,9 @@ export const scenarios = [
       });
       h.check(dialog.fits, 'the dialog does not scroll sideways');
       h.check(dialog.map > 250, `the shot map is wide enough to read (${Math.round(dialog.map)} px)`);
+      const lane = await clearOfClose(page);
+      h.check(!lane.hidden.length, `no figure of the comparison is under the ×: ${lane.hidden.join('; ')}`);
+      h.check(lane.foot, 'Continue stays in view while the dialog scrolls');
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },

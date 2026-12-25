@@ -66,8 +66,14 @@ test('every text key and every factor an engine event carries is in strings.json
   for (let seed = 1; seed <= 260; seed++) {
     const squad = S.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
       m = S.createMatch({
-        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back
-        home: seed % 5 ? squad : { ...squad, players: squad.players.slice(0, 11) },
+        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back; or seven,
+        // and a caution or a red card ends the match (NFHS 3-1-1)
+        home:
+          seed % 13 === 0
+            ? { ...squad, players: squad.players.slice(0, S.RULES.minPlayers) }
+            : seed % 5
+              ? squad
+              : { ...squad, players: squad.players.slice(0, 11) },
         away: S.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
         seed,
         playoff: seed % 2 === 0,

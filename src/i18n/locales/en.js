@@ -3773,6 +3773,7 @@ export default {
     totalsAria: '{{n}} of {{cap}} days planned. Starters’ energy {{from}} to {{to}}. {{changes}}',
     openResult: 'Result',
     leaderNoneYet: 'nobody yet',
+    noPlayerAt: 'No player at {{slot}}',
   },
   soccer: {
     pbp: {
@@ -3970,6 +3971,10 @@ export default {
           1: '{{team}} win the shootout {{won}}–{{lost}}.',
           2: 'It is over: {{team}} go through, {{won}}–{{lost}} on penalties.',
         },
+        abandoned: {
+          1: '{{team}} cannot go on with fewer than seven. The match is abandoned: {{home}}–{{away}}.',
+          2: 'Down to fewer than seven players, {{team}} forfeit the match. It goes down as {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4163,8 +4168,12 @@ export default {
         keys: 'Space: watch or pause · N or →: next play · C: next chance · K: key moments · F: to the final',
         panels: 'Match details',
         momentum: 'Momentum',
-        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}} minutes, {{theirs}} of {{b}}.',
+        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}}, {{theirs}} of {{b}}.',
         momentumNone: 'Momentum by minute: nothing has been played yet.',
+        minuteCount: {
+          one: '{{n}} minute',
+          other: '{{n}} minutes',
+        },
       },
       watch: '▶ Watch',
       watchKey: '▶ Watch key moments',
@@ -4274,8 +4283,7 @@ export default {
         xgAria: 'Expected goals through the match: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Shot map',
-        shotsAria:
-          'Shot map: {{home}} {{hs}} shots and {{hg}} goals, {{away}} {{as}} shots and {{ag}} goals.',
+        shotsAria: 'Shot map: {{home}} {{hs}}, {{away}} {{as}}.',
         shotKey: 'A mark is a shot, sized by its xG; a filled one is a goal.',
         defends: 'defend this end',
         shot: {
@@ -4290,6 +4298,18 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        tally: '{{shots}} and {{goals}}',
+        shotCount: {
+          one: '{{n}} shot',
+          other: '{{n}} shots',
+        },
+        goalCount: {
+          one: '{{n}} goal',
+          other: '{{n}} goals',
+        },
+        abandoned: 'Abandoned',
+        abandonedNote:
+          '{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4341,6 +4361,7 @@ export default {
         shots: 'Shots',
         onTarget: 'On target',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Abandoned',
       },
     },
     press: {

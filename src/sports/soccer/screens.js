@@ -9,6 +9,7 @@ import { TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam, planOf } from './season.js';
 import { art } from './art.js';
+import { pitchMarks, PITCH_VIEW } from './pitch.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -267,6 +268,9 @@ export const screens = {
     rating: chartRating,
     adopt: SPEC.adopt,
   },
+  /* The pitch's markings as the match pages draw them (./pitch.js), for the Roster's board: `view` its viewBox,
+     `marks(options)` the SVG elements. */
+  pitch: { view: PITCH_VIEW, marks: pitchMarks },
   /* `cardNames`: a player card's plate names his position in short words (<names>.posCard.<position>): "Central
      midfielder" and its like do not fit the small card */
   player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES, cardNames: true },

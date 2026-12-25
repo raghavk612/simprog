@@ -86,7 +86,9 @@ position, year, height, skill, skill0, energy, morale, gpa, injury, starter, min
   elimination run and sets the qualifying gate (46 % of the games before it). They are generated rows
   (`generated: true`, `round: 'round16' | 'quarter' | 'semi' | 'final'`, `type: 'Postseason'`), a week apart after the
   real schedule, against schools already on it: drawn by the seed from the six `engine.js` `opponentRating` rates
-  strongest (their best real game), easiest first. Each row keeps that rating as `standing`, and `nextOpponent` and
+  strongest (their best real game; a sport that rates published results on its own scale, `engine.js`
+  `setSportRating`, as soccer does in goals, reads a school by its published results where it has any), easiest
+  first. Each row keeps that rating as `standing`, and `nextOpponent` and
   `matchRating` rate the game by it plus the run's edge (`TUNING.runEdge`), since it has no real result. Football: C Team 9 + 4, JV 6 + 4, Varsity 10 + 4 (its real week-10
   game is the last before the bracket).
 - **Randomness** is `engine.js` `random(s)` on the save's seed: once per kickoff (the match's seed is the state after

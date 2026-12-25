@@ -3765,6 +3765,7 @@ export default {
     totalsAria: '已计划 {{n}} / {{cap}} 天。首发体能从 {{from}} 到 {{to}}。{{changes}}',
     openResult: '结果',
     leaderNoneYet: '暂无',
+    noPlayerAt: '{{slot}}位置无人',
   },
   soccer: {
     pbp: {
@@ -3962,6 +3963,10 @@ export default {
           1: '{{team}}以{{won}}–{{lost}}赢得点球大战。',
           2: '比赛结束：{{team}}点球{{won}}–{{lost}}晋级。',
         },
+        abandoned: {
+          1: '{{team}}场上不足七人，无法继续。比赛中止：{{home}}–{{away}}。',
+          2: '{{team}}只剩不到七人，被判负，比分记为{{home}}–{{away}}。',
+        },
       },
       pk: {
         goal: {
@@ -4155,8 +4160,12 @@ export default {
         keys: '空格：观看或暂停 · N 或 →：下一次进攻 · C：下一次机会 · K：关键时刻 · F：直接到终场',
         panels: '比赛详情',
         momentum: '场上势头',
-        momentumAria: '每分钟的势头：{{mine}}占优{{a}}分钟，{{theirs}}占优{{b}}分钟。',
+        momentumAria: '每分钟的势头：{{mine}}占优{{a}}，{{theirs}}占优{{b}}。',
         momentumNone: '每分钟的势头：比赛尚未开始。',
+        minuteCount: {
+          one: '{{n}}分钟',
+          other: '{{n}}分钟',
+        },
       },
       watch: '▶ 观看',
       watchKey: '▶ 观看关键时刻',
@@ -4264,7 +4273,7 @@ export default {
         xgAria: '全场预期进球：{{home}} {{hx}}，{{away}} {{ax}}。',
         xgValue: 'xG {{xg}}',
         shots: '射门分布图',
-        shotsAria: '射门分布图：{{home}}射门{{hs}}次、进{{hg}}球，{{away}}射门{{as}}次、进{{ag}}球。',
+        shotsAria: '射门分布图：{{home}}{{hs}}，{{away}}{{as}}。',
         shotKey: '每个标记是一脚射门，大小代表它的xG；实心的是进球。',
         defends: '防守这一侧',
         shot: {
@@ -4279,6 +4288,18 @@ export default {
           header: '头球',
         },
         continue: '继续',
+        tally: '{{shots}}、{{goals}}',
+        shotCount: {
+          one: '射门{{n}}次',
+          other: '射门{{n}}次',
+        },
+        goalCount: {
+          one: '进{{n}}球',
+          other: '进{{n}}球',
+        },
+        abandoned: '比赛中止',
+        abandonedNote:
+          '{{team}}在{{min}}时场上不足七人，被判负：比分为判负后记录的比分。下方的进球和数据来自此前的比赛。',
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
@@ -4330,6 +4351,7 @@ export default {
         shots: '射门',
         onTarget: '射正',
         pair: '{{home}}–{{away}}',
+        abandoned: '比赛中止',
       },
     },
     press: {
