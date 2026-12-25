@@ -3937,6 +3937,10 @@ export default {
           1: '{{team}} win the shootout {{won}}–{{lost}}.',
           2: 'It is over: {{team}} go through, {{won}}–{{lost}} on penalties.',
         },
+        abandoned: {
+          1: '{{team}} cannot go on with fewer than seven. The match is abandoned: {{home}}–{{away}}.',
+          2: 'Down to fewer than seven players, {{team}} forfeit the match. It goes down as {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4308,6 +4312,7 @@ export default {
         shots: 'Shots',
         onTarget: 'On target',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Abandoned',
       },
     },
     press: {

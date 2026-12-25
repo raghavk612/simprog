@@ -363,9 +363,8 @@ export const SPEC = {
   id: SC.SPORT,
   minPlayers: RULES.minPlayers, // NFHS 3-1-1: a team may start with seven
   rosterMax: RULES.rosterMax,
-  /* A forfeited soccer match is recorded 1–0 (NFHS; from memory of the rule book, not read in the current edition:
-     check before relying on the number). */
-  forfeitScore: { us: 0, them: 1 },
+  /* A forfeited soccer match is recorded 1–0, as one abandoned for a team cut under seven (rules.js forfeitGoals). */
+  forfeitScore: { us: 0, them: RULES.forfeitGoals },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
   /* About one player in four matches is hurt and misses the next: some fifteen play, so the chance each carries is

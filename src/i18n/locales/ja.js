@@ -4093,6 +4093,10 @@ export default {
           1: '{{team}}がPK戦を{{won}}–{{lost}}で制した。',
           2: '決着。{{team}}がPK戦{{won}}–{{lost}}で勝ち上がり。',
         },
+        abandoned: {
+          1: '{{team}}は7人を下回り、試合を続けられない。試合は打ち切り：{{home}}–{{away}}。',
+          2: '7人未満になった{{team}}は没収試合で敗戦。記録は{{home}}–{{away}}。',
+        },
       },
       pk: {
         goal: {
@@ -4465,6 +4469,7 @@ export default {
         shots: 'シュート',
         onTarget: '枠内シュート',
         pair: '{{home}}–{{away}}',
+        abandoned: '試合打ち切り',
       },
     },
     press: {

@@ -47,7 +47,9 @@ soccer does differently:
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level.
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
-  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play.
+  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
+  (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led
+  (`result(m).abandoned`; the engine's README).
 - **`s.lastGame`**: `{ week, opp, home, kangs, won, tied, score: { us, them }, shootout?, overtime, final, xg, shots,
   momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key
   moments), `xg` the timeline (`report.js xgTimeline`: a row a shot with both running totals), `shots` the shot map

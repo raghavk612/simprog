@@ -138,6 +138,7 @@ export function validMatch(match, s) {
     int(m.seed, 0, UINT32) &&
     int(m.seedStart, 0, UINT32) &&
     ['over', 'playoff', 'golden', 'dead'].every(key => typeof m[key] === 'boolean') &&
+    (m.abandoned === undefined || (m.over && side(m.abandoned))) &&
     PHASES.includes(m.phase) &&
     obj(m.clock) &&
     int(m.clock.period, 1, LAST_PERIOD) &&

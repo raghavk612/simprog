@@ -4223,6 +4223,10 @@ export default {
           1: '{{team}} remporte la séance de tirs au but {{won}}–{{lost}}.',
           2: 'C’est fini : {{team}} se qualifie, {{won}}–{{lost}} aux tirs au but.',
         },
+        abandoned: {
+          1: '{{team}} ne peut pas continuer à moins de sept. Match arrêté : {{home}}–{{away}}.',
+          2: 'Réduit à moins de sept joueurs, {{team}} perd sur tapis vert : {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4597,6 +4601,7 @@ export default {
         shots: 'Tirs',
         onTarget: 'Cadrés',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Match arrêté',
       },
     },
     press: {

@@ -166,7 +166,8 @@
     "soccer.ui.field.minuteValue": "{{min}}’",
     "soccer.ui.field.shots": "Shots",
     "soccer.ui.field.onTarget": "On target",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "Abandoned"
   },
   "es": {
     "soccer.ui.period.h1": "1.ª parte",
@@ -335,7 +336,8 @@
     "soccer.ui.field.minuteValue": "{{min}}’",
     "soccer.ui.field.shots": "Tiros",
     "soccer.ui.field.onTarget": "A puerta",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "Suspendido"
   },
   "zh": {
     "soccer.ui.period.h1": "上半场",
@@ -504,7 +506,8 @@
     "soccer.ui.field.minuteValue": "{{min}}’",
     "soccer.ui.field.shots": "射门",
     "soccer.ui.field.onTarget": "射正",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "比赛中止"
   },
   "fr": {
     "soccer.ui.period.h1": "1re mi-temps",
@@ -673,7 +676,8 @@
     "soccer.ui.field.minuteValue": "{{min}}ᵉ",
     "soccer.ui.field.shots": "Tirs",
     "soccer.ui.field.onTarget": "Cadrés",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "Match arrêté"
   },
   "ja": {
     "soccer.ui.period.h1": "前半",
@@ -842,7 +846,8 @@
     "soccer.ui.field.minuteValue": "{{min}}分",
     "soccer.ui.field.shots": "シュート",
     "soccer.ui.field.onTarget": "枠内シュート",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "試合打ち切り"
   },
   "it": {
     "soccer.ui.period.h1": "1º tempo",
@@ -1011,7 +1016,8 @@
     "soccer.ui.field.minuteValue": "{{min}}’",
     "soccer.ui.field.shots": "Tiri",
     "soccer.ui.field.onTarget": "In porta",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "Partita sospesa"
   },
   "hi": {
     "soccer.ui.period.h1": "पहला हाफ़",
@@ -1180,6 +1186,7 @@
     "soccer.ui.field.minuteValue": "{{min}}’",
     "soccer.ui.field.shots": "शॉट",
     "soccer.ui.field.onTarget": "निशाने पर",
-    "soccer.ui.field.pair": "{{home}}–{{away}}"
+    "soccer.ui.field.pair": "{{home}}–{{away}}",
+    "soccer.ui.field.abandoned": "मैच रोका गया"
   }
 }

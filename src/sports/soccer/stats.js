@@ -144,6 +144,7 @@ export function momentum(m) {
 
 function winnerOf(m) {
   if (!m.over) return null;
+  if (m.abandoned) return other(m.abandoned);
   const { home, away } = m.shootout && m.score.home === m.score.away ? m.shootout.goals : m.score;
   return home === away ? null : home > away ? 'home' : 'away';
 }
@@ -192,6 +193,7 @@ function keyMoments(m) {
     const swing = Math.abs(e.wp - before);
     before = e.wp;
     if (e.kind === 'goal' || e.kind === 'pk' || e.penalty || e.from === 'penalty') picked.add(e);
+    else if (e.period === 'abandoned') picked.add(e);
     else if (e.kind === 'card' && e.card !== 'yellow') picked.add(e);
     else if (e.chance) swings.push([swing, e]);
   }
@@ -238,6 +240,7 @@ export function result(m) {
     winner,
     overtime: Math.max(0, Math.min(m.clock.period, RULES.periods + RULES.overtime.periods) - RULES.periods),
     ...(m.shootout && { shootout: { ...m.shootout.goals } }),
+    ...(m.abandoned && { abandoned: m.abandoned }),
     stats: { team, players },
     keyMoments: keyMoments(m),
   };

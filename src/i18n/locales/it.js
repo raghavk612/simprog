@@ -4179,6 +4179,10 @@ export default {
           1: '{{team}} vince ai rigori {{won}}–{{lost}}.',
           2: 'È finita: {{team}} passa il turno, {{won}}–{{lost}} ai rigori.',
         },
+        abandoned: {
+          1: '{{team}} non può continuare con meno di sette. Partita sospesa: {{home}}–{{away}}.',
+          2: 'Rimasta con meno di sette giocatori, {{team}} perde a tavolino: {{home}}–{{away}}.',
+        },
       },
       pk: {
         goal: {
@@ -4550,6 +4554,7 @@ export default {
         shots: 'Tiri',
         onTarget: 'In porta',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Partita sospesa',
       },
     },
     press: {
