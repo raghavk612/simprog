@@ -355,7 +355,8 @@ const depthOk = depth =>
     Array.isArray(depth.bench) &&
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
-const validExtras = s => planOk(s.tactics) && depthOk(s.depth);
+const validExtras = s =>
+  planOk(s.tactics) && depthOk(s.depth) && (s.leagueDraws === undefined || s.leagueDraws === true);
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -381,7 +382,9 @@ export const SPEC = {
   statKeys: STAT_KEYS,
   roster,
   prospects,
-  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null }),
+  /* the league's other schools draw each other too (league.js leagueRound): a save from before has no `leagueDraws`
+     and keeps the rounds it was made with */
+  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null, leagueDraws: true }),
   refresh,
   validPlayer,
   validExtras,
