@@ -555,12 +555,13 @@ export function createSoccerGame(host) {
     live.pick = null;
     const report = resultsReport(live.m, live.side),
       s = host.state();
+    // a game that fails to settle leaves the season half-changed: the save from before the whistle is kept
     try {
       if (s.match) host.match.finish(s);
+      host.save();
     } catch (error) {
       host.notify(error.message);
     }
-    host.save();
     paintAll();
     host.dialog.el.addEventListener('close', () => leave(s), { once: true });
     host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));

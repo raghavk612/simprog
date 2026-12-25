@@ -15,6 +15,9 @@ import {
   readSave,
 } from '../src/sports/index.js';
 import { loadSeason, saveKeyOf, keepKits, takeKits, pageSport, openSport } from '../src/sports/saves.js';
+import * as FootballSeason from '../src/sports/football/season.js';
+import * as SoccerSeason from '../src/sports/soccer/season.js';
+import { YOU } from '../src/league.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url), 'utf8'));
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -349,4 +352,44 @@ test('the page decides by the sport it opened, never by the remembered one anoth
       `${file} reads the page’s sport (saves.js pageSport)`,
     );
   assert.match(read('../src/sports/poll.js'), /sport = pageSport\)/, 'the snapshot poll follows the page');
+});
+
+// Settling a game reads the standings rows of the Kangs and the opponent without a guard (engine.js updateStandings,
+// sports/season.js recordStandings): a season file whose table lacks one must be refused as it loads, or the game
+// fails after it has begun and the season is lost; an opponent called '__proto__' with no row of its own would write
+// its wins and losses onto Object.prototype.
+test('a football or soccer season whose standings miss the Kangs or a scheduled opponent is refused', () => {
+  const sports = [
+    ['football', FootballSeason],
+    ['soccer', SoccerSeason],
+  ];
+  for (const [id, layer] of sports) {
+    const fixture = JSON.parse(read(`./fixtures/${id}.json`));
+    const s = JSON.parse(JSON.stringify(layer.createGame(fixture, 'Standings test', 'standard', 3)));
+    assert.equal(layer.validSave(s), true, `${id}: a new season is valid`);
+    const next = s.schedule[s.week].opponent;
+    const without = name => Object.fromEntries(Object.entries(s.standings).filter(([k]) => k !== name));
+    assert.equal(layer.validSave({ ...s, standings: without(next) }), false, `${id}: no row for ${next}`);
+    assert.equal(layer.validSave({ ...s, standings: without(YOU) }), false, `${id}: no row for the Kangs`);
+    const renamed = s.schedule.map((g, i) => (i === s.week ? { ...g, opponent: '__proto__' } : g));
+    const file = JSON.parse(JSON.stringify({ ...s, schedule: renamed }));
+    assert.equal(layer.validSave(file), false, `${id}: an opponent named __proto__ without its own row`);
+  }
+});
+
+// The final whistle settles the game (the season layer's match.finish), then saves. A game that fails to settle has left
+// the season half-changed: saving it would write a season the validator refuses on the next load (it is lost), so the
+// save on disk stays the one from before the whistle.
+test('football’s and soccer’s final whistle saves only a game that settled', () => {
+  for (const file of ['../src/sports/football/ui/live.js', '../src/sports/soccer/ui/live.js']) {
+    const src = read(file),
+      from = src.indexOf('  function finish() {'),
+      finish = src.slice(from, src.indexOf('\n  }\n', from));
+    assert.ok(from >= 0, `${file}: finish is there`);
+    const settle = finish.indexOf('host.match.finish(s)'),
+      saved = finish.indexOf('host.save()'),
+      caught = finish.indexOf('catch');
+    assert.ok(settle >= 0 && saved > settle && saved < caught, `${file}: saved after the settle, in its try`);
+    assert.equal(finish.split('host.save()').length, 2, `${file}: and nowhere else in finish`);
+  }
 });
