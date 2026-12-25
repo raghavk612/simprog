@@ -3348,6 +3348,7 @@ export default {
           kick: 'キックが成功する確率',
           two: '2点コンバージョンが成功する確率',
         },
+        titleAt: 'なぜそのプレー？{{when}}',
       },
       box: {
         passing: 'パス',

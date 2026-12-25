@@ -3190,6 +3190,7 @@ export default {
           kick: '踢球命中的概率',
           two: '两分转换成功的概率',
         },
+        titleAt: '为什么是这个结果？{{when}}',
       },
       box: {
         passing: '传球',

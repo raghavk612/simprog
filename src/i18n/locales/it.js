@@ -3432,6 +3432,7 @@ export default {
           kick: 'Probabilità che il calcio fosse buono',
           two: 'Probabilità che la conversione da due punti riuscisse',
         },
+        titleAt: 'Perché quell’azione? {{when}}',
       },
       box: {
         passing: 'Passaggi',

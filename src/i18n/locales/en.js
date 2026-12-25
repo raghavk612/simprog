@@ -3192,6 +3192,7 @@ export default {
           kick: 'Chance the kick was good',
           two: 'Chance the two-point try scored',
         },
+        titleAt: 'Why that play? {{when}}',
       },
       box: {
         passing: 'Passing',

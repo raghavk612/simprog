@@ -3413,6 +3413,7 @@ export default {
           kick: 'Probabilidad de que la patada fuera buena',
           two: 'Probabilidad de que la conversión de dos puntos anotara',
         },
+        titleAt: '¿Por qué esa jugada? {{when}}',
       },
       box: {
         passing: 'Pase',

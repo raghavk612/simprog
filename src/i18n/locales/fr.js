@@ -3477,6 +3477,7 @@ export default {
           kick: 'Chance que le coup de pied soit réussi',
           two: 'Chance que la transformation à deux points réussisse',
         },
+        titleAt: 'Pourquoi cette action ? {{when}}',
       },
       box: {
         passing: 'Passe',

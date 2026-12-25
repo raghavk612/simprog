@@ -205,6 +205,20 @@ test('the drive summary gives an overtime drive no time: overtime is untimed', (
     else assert.match(time, /^\d+:\d\d$/, `drive ${i}`);
   });
 });
+test('each Why button in the play-by-play is named for its play, not all alike', () => {
+  const { m, c } = match(3);
+  F.simTo(m, x => x.events.length > 80);
+  const markup = clean(feedHtml(c, feedLines(m.events, 60))),
+    buttons = [...markup.matchAll(/<button[^>]*class="fbg-whybtn"[^>]*>/g)].map(x => x[0]),
+    names = buttons.map(b => b.match(/aria-label="([^"]*)"/)[1]);
+  assert.ok(buttons.length > 20, `${buttons.length} Why buttons`);
+  for (const name of names) assert.match(name, /^Why that play\? (1st|2nd|3rd|4th) \d+:\d\d$/, name);
+  for (const b of buttons) {
+    const what = b.match(/aria-describedby="([^"]*)"/)?.[1];
+    assert.ok(what && markup.includes(`id="${what}"`), `${b}: described by its play's line`);
+  }
+  assert.equal(new Set(buttons.map(b => b.match(/aria-describedby="([^"]*)"/)[1])).size, buttons.length);
+});
 test('the transport: Watch is the one purple button, and a decision takes it and the Next buttons away', () => {
   const { c } = match(2),
     state = {
