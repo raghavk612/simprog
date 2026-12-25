@@ -409,7 +409,8 @@ export function openPlay(m, c, { zone, counter = false, put = null, midEdge }) {
     const chance = xg(a.spot.x, a.spot.y),
       box = inBox(a.spot.x, a.spot.y),
       sight = !box && chance >= 0.015 ? att.fx.shoot : 0;
-    if (random(m) < shootShare(chance) + sight) {
+    // (the keeper may be on the ball up here once in some hundred matches: he plays it on, he does not shoot)
+    if (random(m) < shootShare(chance) + sight && a.holder !== 0) {
       const header = a.via === 'cross' && random(m) < PLAY.crossHeader;
       return after(shoot(m, c, { ...a, header, from: counter ? 'counter' : 'open' }), move);
     }

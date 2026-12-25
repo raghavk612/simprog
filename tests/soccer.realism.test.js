@@ -108,6 +108,7 @@ test('at a corner the centre-backs come up: a third of the goals from corners ar
   within(share(corner, 'ST'), 0.25, 1, 'the strikers are still the first target');
   within(cornerHead.CB / corner.CB, 0.6, 1, 'the centre-backs’ headers');
   assert.equal(corner.GK ?? 0, 0, 'the keeper stays in his goal');
+  assert.equal(all.GK ?? 0, 0, 'and shoots in none of the 2,000 matches');
   // all goals: the forwards most, the midfield a good third, the defenders a few in a hundred, the keeper none
   within(share(all, 'ST'), 0.42, 0.6, 'the strikers’ share of all goals');
   within(share(all, 'CM', 'W', 'AM', 'DM'), 0.3, 0.5, 'the midfielders’ and wingers’');
