@@ -123,11 +123,23 @@ export const ratingTable = players =>
    when the match does: a WeakMap keeps nothing alive. A squad on the save is trained in place: for it use
    `ratingTable`, `rated` and `ratedNow`, which always work from the attributes as they are. */
 const MATCH_TABLES = new WeakMap();
+function keptFor(players) {
+  let kept = MATCH_TABLES.get(players);
+  if (!kept) MATCH_TABLES.set(players, (kept = { table: ratingTable(players), bySlot: {} }));
+  return kept;
+}
 /** `ratingTable(players)` for a match's own list of players (m.teams[side].players). */
-export function ratingsInMatch(players) {
-  let table = MATCH_TABLES.get(players);
-  if (!table) MATCH_TABLES.set(players, (table = ratingTable(players)));
-  return table;
+export const ratingsInMatch = players => keptFor(players).table;
+
+/** A rating table turned for a formation: list[s][i] is player i in the role of slot s. The eleven's ratings are
+    read 44 times for every event of a match, and a list read by number is several times quicker than a row read
+    by the name of a role. */
+export const bySlot = (table, formation) =>
+  TACTICS.formation[formation].slots.map(({ role }) => table.map(row => row[role]));
+/** `bySlot` of a match's remembered table, remembered with it (one for each formation the squad has played in). */
+export function slotRatingsInMatch(players, formation) {
+  const kept = keptFor(players);
+  return (kept.bySlot[formation] ??= bySlot(kept.table, formation));
 }
 
 /**

@@ -1,7 +1,7 @@
 // Substitutions: the coach's (made at the next stoppage, NFHS 3-3), the one a caution forces, and the staff's own,
 // fresh legs for tired ones.
 import { TACTICS } from './tactics.js';
-import { FATIGUE, ratingsInMatch, withCondition } from './players.js';
+import { FATIGUE, ratingsInMatch, slotRatingsInMatch, withCondition } from './players.js';
 import { RULES, SIDES, other } from './rules.js';
 
 /* The staff's own changes: not before `from` seconds of the first half, no more than `perStoppage` by a team at
@@ -40,15 +40,14 @@ function bestFor(m, side, slot) {
     counted apart, stats.js), from attributes and fit; with `now`, as it plays now: tired legs and spirits count. */
 export function strengthOf(m, side, now = false) {
   const { players } = m.teams[side],
-    table = ratingsInMatch(players),
-    shape = TACTICS.formation[m.tactics[side].formation].slots,
+    ratings = slotRatingsInMatch(players, m.tactics[side].formation),
     { slots } = m.lineup[side];
   let sum = 0,
     count = 0;
   for (let s = 0; s < slots.length; s++) {
     const i = slots[s];
     if (i === null) continue;
-    const rating = table[i][shape[s].role];
+    const rating = ratings[s][i];
     sum += now ? withCondition(rating, players[i]) : rating;
     count++;
   }

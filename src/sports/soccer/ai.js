@@ -1,7 +1,7 @@
 // The team without a coach: the shape and width that suit its squad, and what it changes as the score and the
 // clock ask (tactics.js AI_PLAN).
 import { TACTICS, AI_PLAN, DEFAULT_TACTICS } from './tactics.js';
-import { buildLineup, ratingTable } from './players.js';
+import { buildLineup, ratingTable, bySlot } from './players.js';
 import { sectorsOf } from './sectors.js';
 import { RULES } from './rules.js';
 import { minuteOf } from './stats.js';
@@ -21,7 +21,7 @@ export function aiPlan(players, table = ratingTable(players)) {
     if (total > best + 1e-9) [formation, slots, best] = [key, eleven, total];
   }
   const tactics = { ...DEFAULT_TACTICS, formation },
-    { att } = sectorsOf(players, slots, tactics, table),
+    { att } = sectorsOf(players, slots, tactics, bySlot(table, formation)),
     wings = (att[0] + att[2]) / 2 - att[1];
   return {
     tactics: { ...tactics, width: wings > WIDTH_GAP ? 'wide' : wings < -WIDTH_GAP ? 'narrow' : 'balanced' },

@@ -5,7 +5,7 @@ import { random } from '../../engine.js';
 import { other } from './rules.js';
 import { TACTICS } from './tactics.js';
 import { sectorsOf } from './sectors.js';
-import { ratingsInMatch } from './players.js';
+import { slotRatingsInMatch } from './players.js';
 import { LANES } from './grid.js';
 
 /* How much of the way the team's shape follows the ball up the pitch, and how near a player must stand to be the
@@ -55,13 +55,14 @@ export const tacticFx = (m, side) => fxOf(m.tactics[side]);
 
 const teamOf = (m, side) => {
   const { players } = m.teams[side],
-    { slots } = m.lineup[side];
+    { slots } = m.lineup[side],
+    tactics = m.tactics[side];
   return {
     side,
     players,
     slots,
-    shape: TACTICS.formation[m.tactics[side].formation].slots,
-    sectors: sectorsOf(players, slots, m.tactics[side], ratingsInMatch(players)),
+    shape: TACTICS.formation[tactics.formation].slots,
+    sectors: sectorsOf(players, slots, tactics, slotRatingsInMatch(players, tactics.formation)),
     fx: tacticFx(m, side),
   };
 };
