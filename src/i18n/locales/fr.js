@@ -5028,5 +5028,15 @@ export default {
       drew: 'Nul {{h}}–{{a}}',
       scorer: 'Meilleur buteur : {{name}} ({{v}})',
     },
+    credits: {
+      schedule:
+        '{{link}} : calendriers et scores finaux publiés de l’équipe masculine de soccer de Lake Washington, printemps 2026.',
+      rules:
+        '{{nfhs}}, pour le match, et {{wiaa}}, pour la prolongation et les tirs au but des playoffs. Les règles sont simplifiées ici ; ceci n’est pas un règlement officiel.',
+      threat:
+        '{{link}} : la façon d’évaluer chaque passe, une méthode présente aussi dans {{project}} (MIT). Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
+      xg: '{{link}} (Apache 2.0) : le type de modèle derrière les buts attendus, d’après la distance, l’angle et la partie du corps. Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
+      players: 'Tous les joueurs de soccer du jeu, les nôtres comme les adversaires, sont inventés.',
+    },
   },
 };

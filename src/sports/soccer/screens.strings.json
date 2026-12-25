@@ -152,7 +152,12 @@
     "soccer.log.scout": "Film studied: the opponent’s strength is lower in the next match.",
     "soccer.ticker.drew": "Drew {{h}}–{{a}}",
     "soccer.ticker.scorer": "Top scorer: {{name}} ({{v}})",
-    "soccer.data.footer": "Auto-saved locally · Fictional players and simulation / sourced public schedule"
+    "soccer.data.footer": "Auto-saved locally · Fictional players and simulation / sourced public schedule",
+    "soccer.credits.schedule": "{{link}}: Lake Washington’s published boys soccer schedules and final scores, spring 2026.",
+    "soccer.credits.rules": "{{nfhs}}, for the match, and {{wiaa}}, for playoff overtime and kicks from the mark. The rules are simplified here; this is not an official rule book.",
+    "soccer.credits.threat": "{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.",
+    "soccer.credits.xg": "{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.",
+    "soccer.credits.players": "Every soccer player in the game, ours and theirs, is made up."
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
@@ -307,7 +312,12 @@
     "soccer.log.scout": "Video estudiado: la fuerza del rival baja en el próximo partido.",
     "soccer.ticker.drew": "Empatado {{h}}–{{a}}",
     "soccer.ticker.scorer": "Máximo goleador: {{name}} ({{v}})",
-    "soccer.data.footer": "Guardado automático local · Jugadores y simulación ficticios / calendario público con fuentes"
+    "soccer.data.footer": "Guardado automático local · Jugadores y simulación ficticios / calendario público con fuentes",
+    "soccer.credits.schedule": "{{link}}: calendarios y marcadores finales publicados del fútbol masculino de Lake Washington, primavera de 2026.",
+    "soccer.credits.rules": "{{nfhs}}, para el partido, y {{wiaa}}, para la prórroga y los penaltis de los playoffs. Aquí las reglas están simplificadas; esto no es un reglamento oficial.",
+    "soccer.credits.threat": "{{link}}: cómo se valora cada pase, un método que también está en {{project}} (MIT). Los números son propios de este juego y no se copió código.",
+    "soccer.credits.xg": "{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, con distancia, ángulo y parte del cuerpo. Los números son propios de este juego y no se copió código.",
+    "soccer.credits.players": "Todos los futbolistas del juego, los nuestros y los rivales, son inventados."
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
@@ -462,7 +472,12 @@
     "soccer.log.scout": "录像已研究：下一场比赛中对手的强度降低。",
     "soccer.ticker.drew": "平 {{h}}–{{a}}",
     "soccer.ticker.scorer": "最佳射手：{{name}}（{{v}} 球）",
-    "soccer.data.footer": "本地自动保存 · 虚构的球员与模拟 / 有来源的公开赛程"
+    "soccer.data.footer": "本地自动保存 · 虚构的球员与模拟 / 有来源的公开赛程",
+    "soccer.credits.schedule": "{{link}}：Lake Washington 男子足球队公布的赛程与最终比分，2026 年春季。",
+    "soccer.credits.rules": "比赛规则参考 {{nfhs}}，季后赛加时赛与点球大战参考 {{wiaa}}。本游戏对规则作了简化，并非官方规则书。",
+    "soccer.credits.threat": "{{link}}：评估每次传球价值的方法，{{project}}（MIT）中也有实现。数值由本游戏自行得出，未复制任何代码。",
+    "soccer.credits.xg": "{{link}}（Apache 2.0）：预期进球所用的模型类型，依据距离、角度和射门部位。数值由本游戏自行设定，未复制任何代码。",
+    "soccer.credits.players": "游戏中的所有足球球员，无论我方还是对方，均为虚构。"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
@@ -617,7 +632,12 @@
     "soccer.log.scout": "Vidéo étudiée : la force de l’adversaire baisse au prochain match.",
     "soccer.ticker.drew": "Nul {{h}}–{{a}}",
     "soccer.ticker.scorer": "Meilleur buteur : {{name}} ({{v}})",
-    "soccer.data.footer": "Sauvegarde locale automatique · Joueurs et simulation fictifs / calendrier public sourcé"
+    "soccer.data.footer": "Sauvegarde locale automatique · Joueurs et simulation fictifs / calendrier public sourcé",
+    "soccer.credits.schedule": "{{link}} : calendriers et scores finaux publiés de l’équipe masculine de soccer de Lake Washington, printemps 2026.",
+    "soccer.credits.rules": "{{nfhs}}, pour le match, et {{wiaa}}, pour la prolongation et les tirs au but des playoffs. Les règles sont simplifiées ici ; ceci n’est pas un règlement officiel.",
+    "soccer.credits.threat": "{{link}} : la façon d’évaluer chaque passe, une méthode présente aussi dans {{project}} (MIT). Les chiffres sont propres à ce jeu et aucun code n’a été copié.",
+    "soccer.credits.xg": "{{link}} (Apache 2.0) : le type de modèle derrière les buts attendus, d’après la distance, l’angle et la partie du corps. Les chiffres sont propres à ce jeu et aucun code n’a été copié.",
+    "soccer.credits.players": "Tous les joueurs de soccer du jeu, les nôtres comme les adversaires, sont inventés."
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
@@ -772,7 +792,12 @@
     "soccer.log.scout": "映像を分析しました。次の試合で相手の強さが下がります。",
     "soccer.ticker.drew": "引き分け {{h}}–{{a}}",
     "soccer.ticker.scorer": "チーム得点王：{{name}}（{{v}} 得点）",
-    "soccer.data.footer": "ローカルに自動保存 · 架空の選手とシミュレーション / 出典付きの公開日程"
+    "soccer.data.footer": "ローカルに自動保存 · 架空の選手とシミュレーション / 出典付きの公開日程",
+    "soccer.credits.schedule": "{{link}}：レイクワシントン男子サッカー部の公開日程と最終スコア（2026年春）。",
+    "soccer.credits.rules": "試合のルールは {{nfhs}}、プレーオフの延長戦とPK戦は {{wiaa}} を参考にしています。ルールは簡略化してあり、公式の競技規則ではありません。",
+    "soccer.credits.threat": "{{link}}：1本ごとのパスの価値を測る方法で、{{project}}（MIT）にも実装があります。数値はこのゲーム独自のもので、コードは写していません。",
+    "soccer.credits.xg": "{{link}}（Apache 2.0）：距離、角度、体の部位から求めるゴール期待値のモデルの型です。数値はこのゲーム独自のもので、コードは写していません。",
+    "soccer.credits.players": "ゲームに登場するサッカー選手は、自チームも相手チームもすべて架空の人物です。"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio miglior undici",
@@ -927,7 +952,12 @@
     "soccer.log.scout": "Video studiato: la forza dell’avversario cala nella prossima partita.",
     "soccer.ticker.drew": "Pari {{h}}–{{a}}",
     "soccer.ticker.scorer": "Capocannoniere: {{name}} ({{v}})",
-    "soccer.data.footer": "Salvataggio automatico locale · Giocatori e simulazione fittizi / calendario pubblico con fonti"
+    "soccer.data.footer": "Salvataggio automatico locale · Giocatori e simulazione fittizi / calendario pubblico con fonti",
+    "soccer.credits.schedule": "{{link}}: calendari e risultati finali pubblicati della squadra maschile di calcio di Lake Washington, primavera 2026.",
+    "soccer.credits.rules": "{{nfhs}}, per la partita, e {{wiaa}}, per i supplementari e i calci di rigore dei playoff. Qui le regole sono semplificate; questo non è un regolamento ufficiale.",
+    "soccer.credits.threat": "{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.",
+    "soccer.credits.xg": "{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, da distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.",
+    "soccer.credits.players": "Tutti i calciatori del gioco, nostri e avversari, sono inventati."
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
@@ -1082,6 +1112,11 @@
     "soccer.log.scout": "फ़िल्म देख ली गई: अगले मैच में प्रतिद्वंद्वी की ताक़त घट जाती है।",
     "soccer.ticker.drew": "ड्रॉ {{h}}–{{a}}",
     "soccer.ticker.scorer": "सबसे ज़्यादा गोल: {{name}} ({{v}})",
-    "soccer.data.footer": "स्थानीय रूप से अपने-आप सहेजा गया · काल्पनिक खिलाड़ी और सिमुलेशन / स्रोत-सहित सार्वजनिक कार्यक्रम"
+    "soccer.data.footer": "स्थानीय रूप से अपने-आप सहेजा गया · काल्पनिक खिलाड़ी और सिमुलेशन / स्रोत-सहित सार्वजनिक कार्यक्रम",
+    "soccer.credits.schedule": "{{link}}: लेक वॉशिंगटन की लड़कों की फ़ुटबॉल टीम का प्रकाशित कार्यक्रम और अंतिम स्कोर, वसंत 2026।",
+    "soccer.credits.rules": "मैच के लिए {{nfhs}}, और प्लेऑफ़ के ओवरटाइम व पेनल्टी शूटआउट के लिए {{wiaa}}। यहाँ नियम सरल किए गए हैं; यह आधिकारिक नियम-पुस्तिका नहीं है।",
+    "soccer.credits.threat": "{{link}}: हर पास का मूल्य आँकने का तरीका, जो {{project}} (MIT) में भी है। आँकड़े इसी गेम के अपने हैं और कोई कोड कॉपी नहीं किया गया।",
+    "soccer.credits.xg": "{{link}} (Apache 2.0): अपेक्षित गोल के पीछे का मॉडल, जो दूरी, कोण और शरीर के हिस्से पर चलता है। आँकड़े इसी गेम के अपने हैं और कोई कोड कॉपी नहीं किया गया।",
+    "soccer.credits.players": "गेम के सभी फ़ुटबॉल खिलाड़ी, हमारे भी और विरोधी भी, काल्पनिक हैं।"
   }
 }

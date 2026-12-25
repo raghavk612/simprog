@@ -9,6 +9,7 @@ import { TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam, planOf } from './season.js';
 import { art } from './art.js';
+import { credits } from './credits.js';
 import { controls, help } from './help.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -310,6 +311,8 @@ export const screens = {
   /* Help in soccer's words (./help.js) in place of the handbook's basketball topics, and the keys Settings lists. */
   help,
   controls,
+  /* The lines soccer adds to Credits & sources (./credits.js): its schedule, its rules and its methods. */
+  credits,
   /* The league table counts points, three for a win and one for a draw, and so a record reads W–D–L (the table's
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },

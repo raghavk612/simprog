@@ -4739,5 +4739,14 @@ export default {
       drew: 'Drew {{h}}–{{a}}',
       scorer: 'Top scorer: {{name}} ({{v}})',
     },
+    credits: {
+      schedule: '{{link}}: Lake Washington’s published boys soccer schedules and final scores, spring 2026.',
+      rules:
+        '{{nfhs}}, for the match, and {{wiaa}}, for playoff overtime and kicks from the mark. The rules are simplified here; this is not an official rule book.',
+      threat:
+        '{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.',
+      xg: '{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.',
+      players: 'Every soccer player in the game, ours and theirs, is made up.',
+    },
   },
 };

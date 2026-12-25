@@ -4983,5 +4983,15 @@ export default {
       drew: 'Pari {{h}}–{{a}}',
       scorer: 'Capocannoniere: {{name}} ({{v}})',
     },
+    credits: {
+      schedule:
+        '{{link}}: calendari e risultati finali pubblicati della squadra maschile di calcio di Lake Washington, primavera 2026.',
+      rules:
+        '{{nfhs}}, per la partita, e {{wiaa}}, per i supplementari e i calci di rigore dei playoff. Qui le regole sono semplificate; questo non è un regolamento ufficiale.',
+      threat:
+        '{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.',
+      xg: '{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, da distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.',
+      players: 'Tutti i calciatori del gioco, nostri e avversari, sono inventati.',
+    },
   },
 };
