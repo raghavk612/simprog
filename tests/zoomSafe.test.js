@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SIZED, sizeProps, watchContainerSizes } from '../src/ui/containerSize.js';
+import { TIERS } from '../src/tiers.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const UI_CSS = fs
@@ -125,8 +126,6 @@ test('the type check reads shorthand, custom-property and measured sizes', () =>
 
 // ---- Container queries ----
 
-const CONTAINER =
-  /(?:^|;)\s*container\s*:\s*([\w-]+)\s*\/\s*(size|inline-size)|(?:^|;)\s*container-type\s*:\s*(size|inline-size)/;
 // Each query: the file, the container's name ('' for the nearest container) and each size feature asked, with its
 // axis (w or h) and the units of its thresholds.
 const queries = (file, css) =>
@@ -146,7 +145,53 @@ const queries = (file, css) =>
   );
 const ALL_QUERIES = CSS_FILES.flatMap(f => queries(f, read(f)));
 const ALL_RULES = CSS_FILES.flatMap(file => rules(read(file)).map(([sel, body]) => ({ file, sel, body })));
-const declaring = name => ALL_RULES.filter(({ body }) => CONTAINER.exec(body)?.[1] === name);
+
+// A selector list's selectors (at ','), or a selector's compounds (at a combinator), split outside brackets.
+const splitOutside = (s, at) => {
+  const parts = [''];
+  let depth = 0;
+  for (const ch of s) {
+    if ('(['.includes(ch)) depth++;
+    if (')]'.includes(ch)) depth--;
+    if (depth === 0 && at.test(ch)) parts.push('');
+    else parts[parts.length - 1] += ch;
+  }
+  return parts.map(p => p.trim()).filter(Boolean);
+};
+// The classes of the element a selector styles (its last compound): none when it styles a pseudo-element, and not the
+// ones under :not() or :has(), which leave this element out or name others.
+const subjectClasses = sel => {
+  const subject = splitOutside(sel, /[\s>+~]/).at(-1) ?? '';
+  if (/::|:(?:before|after)\b/.test(subject)) return [];
+  return [...subject.replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/g, '').matchAll(/\.([\w-]+)/g)].map(
+    m => m[1],
+  );
+};
+const one = (body, prop) => declarations(body, prop)[0]?.[1];
+// The size container a rule declares, by the shorthand or the longhands: its names (none: only a query with no name
+// asks it), its type and the classes of the element it is on.
+const containersIn = ({ file, sel, body }) => {
+  const short = one(body, 'container')
+    ?.split('/')
+    .map(s => s.trim());
+  const type = short ? short[1] : one(body, 'container-type');
+  if (!/^(size|inline-size)$/.test(type ?? '')) return [];
+  const names = (short ? short[0] : (one(body, 'container-name') ?? ''))
+    .split(' ')
+    .filter(n => n && n !== 'none');
+  return [{ file, sel, names, type, classes: [...new Set(splitOutside(sel, /,/).flatMap(subjectClasses))] }];
+};
+const ALL_CONTAINERS = ALL_RULES.flatMap(containersIn);
+// The containers that may answer a query, on its axis (a height only a size container): those of its name, or for a
+// query with no name (the nearest container) every container of its page's stylesheets (the file with its .full and
+// .compact parts), as which one is nearest is the page's to say.
+const page = f => f.replace(/\.(full|compact)\.css$/, '.css');
+const answering = (q, containers) =>
+  containers.filter(
+    c =>
+      (q.name ? c.names.includes(q.name) : page(c.file) === page(q.file)) &&
+      (q.axis === 'w' || c.type === 'size'),
+  );
 
 // Containers still asked in px, each with the reason. A box given a width or height of its own would belong here (px is
 // right on it); none is asked in px now.
@@ -167,31 +212,165 @@ test('a box sized by its layout is asked its width or height in em: Safari compa
 });
 
 // A width or height property that sizes the box itself on that axis: in px, a length or a custom property, not a share
-// of its parent (a % in it makes it the layout's) and not a keyword.
+// of its parent (a % in it makes it the layout's) and not a keyword. A custom property is the layout's only if every
+// value it is given is a share; one no stylesheet gives a value (set from a script) counts as a size.
 const FIXED = v => !/%|^(auto|fit-content|min-content|max-content|stretch|-webkit-fill-available)$/.test(v);
-const fixedAxes = body =>
-  new Set(
-    declarations(body, 'width|height|inline-size|block-size')
-      .filter(([, v]) => FIXED(v))
-      .map(([p]) => (/width|inline/.test(p) ? 'w' : 'h')),
-  );
-test('a box given a width or height of its own is not asked that size in em: Safari counts the zoom in the em there', () => {
-  const props = customProps(CSS_FILES.map(read).join('\n'));
-  const wrong = [];
-  for (const q of ALL_QUERIES.filter(q => q.name && q.units.includes('em')))
-    for (const { file, sel, body } of declaring(q.name)) {
-      const own = [...declarations(body, 'width|height|inline-size|block-size')].filter(
-        ([p, v]) => (/width|inline/.test(p) ? 'w' : 'h') === q.axis && FIXED(v),
-      );
-      // a custom property is the layout's if every value it is given is a share
-      const fixed = own.filter(
-        ([, v]) =>
-          !/^var\((--[\w-]+)\)$/.test(v) || (props.get(/--[\w-]+/.exec(v)[0]) ?? []).some(x => FIXED(x)),
-      );
-      if (fixed.length)
-        wrong.push(`${file} ${sel} (container ${q.name}, ${q.axis}): ${fixed.map(d => d.join(': '))}`);
+const AXIS_PROPS = { w: 'width|inline-size', h: 'height|block-size' };
+const fixedOn = (body, axis, props = new Map()) =>
+  declarations(body, AXIS_PROPS[axis])
+    .filter(
+      ([, v]) =>
+        FIXED(v) && (!/^var\(--[\w-]+\)$/.test(v) || (props.get(/--[\w-]+/.exec(v)[0]) ?? [v]).some(FIXED)),
+    )
+    .map(d => d.join(': '));
+
+// The card's own element carries its size, its tier and its states as classes besides .pc (views/playerCard.js
+// `classes`), and a rule on any of them sizes the card as one on .pc does: the phone's bench card is
+// .pc-small[data-role='bench']. Read from the markup, so a class the card gains is covered.
+const CARD_JS = read('../src/ui/views/playerCard.js');
+const CARD_VALUES = {
+  size: [...(/const PORTRAIT_PX = \{([^}]*)\}/.exec(CARD_JS)?.[1] ?? '').matchAll(/(\w+):/g)].map(m => m[1]),
+  tier: TIERS.map(x => x.key),
+};
+const cardClasses = js => {
+  const list = /const classes = \[([^\]]*)\]/.exec(js)?.[1] ?? '';
+  return [
+    ...[...list.matchAll(/'([\w-]+)'/g)].map(m => m[1]),
+    ...[...list.matchAll(/`([\w-]*)\$\{(\w+)\}`/g)].flatMap(([, pre, k]) =>
+      (CARD_VALUES[k] ?? [`{${k}}`]).map(v => pre + v),
+    ),
+  ];
+};
+// The other classes a rule may name the element of a container by (a container's own classes come from the rule that
+// declares it). A container queried in em whose element takes a size from a class of its own belongs here too.
+const SAME_BOX = new Map([['pc', cardClasses(CARD_JS)]]);
+
+// Every size of its own that a rule gives a box on an axis it is asked in em (any rule whose element is the container's:
+// it names one of its classes), and what the check could not follow: a query no container answers, or a container
+// with no class to find its rules by.
+function fixedEmSizes(qs, all, props) {
+  const containers = all.flatMap(containersIn),
+    named = all.map(r => ({ ...r, classes: splitOutside(r.sel, /,/).flatMap(subjectClasses) })),
+    found = [],
+    lost = [];
+  for (const q of qs.filter(q => q.units.includes('em'))) {
+    const asked = answering(q, containers);
+    if (!asked.length)
+      lost.push(`${q.file} @container ${q.name || '(nearest)'} ${q.axis}: no container answers it`);
+    for (const c of asked) {
+      const own = new Set(c.classes.flatMap(k => [k, ...(SAME_BOX.get(k) ?? [])]));
+      if (!own.size) lost.push(`${c.file} ${c.sel}: no class names the container's element`);
+      for (const { file, sel, body, classes } of named)
+        if (classes.some(k => own.has(k)))
+          for (const d of fixedOn(body, q.axis, props))
+            found.push(`${file} ${sel} (container ${q.name || '(nearest)'}, ${q.axis}): ${d}`);
     }
-  assert.deepEqual([...new Set(wrong)], []);
+  }
+  return { found: [...new Set(found)], lost: [...new Set(lost)] };
+}
+
+// Sizes of its own on an axis asked in em, each with the reason, as written: a changed one is argued again. Safari counts
+// the zoom into the em there (at 85%, 12.5em acts as 10.6em), so such a size must lie clear of every threshold.
+const FIXED_EM_ALLOWED = [
+  // The phone's bench card, upright and sideways (roster.compact.css): 102px and 100px tall in the card's em of 16px,
+  // both at the text size, so 6.375 and 6.25 lines at any text size. The card's least height threshold is 12.5em
+  // (card.css), which Safari takes as 12.5em × the zoom: still over both at any zoom over 51%, so every height query
+  // answers as at 100%.
+  "../src/ui/css/roster.compact.css :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] (container pc, h): height: calc(102px * var(--ts, 1) * var(--ls, 1))",
+  "../src/ui/css/roster.compact.css :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] (container pc, h): height: calc(100px * var(--ts, 1) * var(--ls, 1))",
+];
+
+test('a box given a width or height of its own is not asked that size in em: Safari counts the zoom in the em there', () => {
+  const { found, lost } = fixedEmSizes(ALL_QUERIES, ALL_RULES, customProps(CSS_FILES.map(read).join('\n')));
+  assert.deepEqual(lost, []);
+  assert.deepEqual(
+    found.filter(f => !FIXED_EM_ALLOWED.includes(f)),
+    [],
+  );
+  assert.deepEqual(
+    FIXED_EM_ALLOWED.filter(f => !found.includes(f)),
+    [],
+    'an allowed size that is gone comes off the list',
+  );
+});
+test('the size check finds a size set by any rule on the box, by the card’s own classes, longhands and no name', () => {
+  const check = css =>
+    fixedEmSizes(
+      queries('a.css', css),
+      rules(css).map(([sel, body]) => ({ file: 'a.css', sel, body })),
+      customProps(css),
+    );
+  assert.deepEqual(
+    check(
+      '.sf-card { container: sf-card / inline-size; } @container sf-card (min-width: 18.75em) { .x { top: 0; } } .page .sf-card:hover { width: 320px; }',
+    ).found,
+    ['a.css .page .sf-card:hover (container sf-card, w): width: 320px'],
+    'a size outside the rule that declares the container',
+  );
+  assert.deepEqual(
+    check(
+      ".pc { container: pc / size; } @container pc (max-height: 14em) { .x { top: 0; } } .bn .pc-small[data-role='bench'] { height: calc(208px * var(--ts, 1)); }",
+    ).found,
+    ["a.css .bn .pc-small[data-role='bench'] (container pc, h): height: calc(208px * var(--ts, 1))"],
+    'a size on one of the card’s own classes',
+  );
+  assert.deepEqual(
+    check(
+      '.a { container-name: a; container-type: inline-size; } .a { inline-size: 300px; } @container a (max-width: 20em) { .x { top: 0; } }',
+    ).found,
+    ['a.css .a (container a, w): inline-size: 300px'],
+    'a container declared by its longhands',
+  );
+  assert.deepEqual(
+    check(
+      '.b { container-type: inline-size; width: var(--b); } .c { --b: 30px; } @container (max-width: 20em) { .x { top: 0; } }',
+    ).found,
+    ['a.css .b (container (nearest), w): width: var(--b)'],
+    'a query with no name asks the containers of its page',
+  );
+  assert.deepEqual(
+    check(
+      '.d { container: d / inline-size; width: calc(100% - 4px); max-width: 300px; height: 40px; } .d::before, .d > .e, .d:not(.f) .g { width: 9px; } @container d (min-width: 20em) { .x { top: 0; } }',
+    ).found,
+    [],
+    'not a share, a limit, another axis, a pseudo-element or a descendant',
+  );
+  assert.deepEqual(
+    check(
+      '@container nobody (min-width: 20em) { .x { top: 0; } } .h { container: h / inline-size; } @container h (min-height: 2em) { .x { top: 0; } } [data-k] { container: k / inline-size; } @container k (min-width: 2em) { .x { top: 0; } }',
+    ).lost,
+    [
+      'a.css @container nobody w: no container answers it',
+      'a.css @container h h: no container answers it',
+      "a.css [data-k]: no class names the container's element",
+    ],
+    'what it cannot follow fails',
+  );
+});
+test('the card’s own classes are read from its markup', () => {
+  const own = SAME_BOX.get('pc');
+  for (const c of [
+    'pc',
+    'pc-big',
+    'pc-small',
+    'pc-mini',
+    'pc-gold',
+    'pc-legend',
+    'pc-lit',
+    'pc-picked',
+    'pc-out',
+  ])
+    assert.ok(own.includes(c), c);
+  assert.deepEqual(
+    own.filter(c => !/^pc(-[a-z]+)?$/.test(c)),
+    [],
+    'every class built from a value the check knows',
+  );
+  assert.deepEqual(cardClasses("const classes = ['pc', `pc-${mood}`, out && 'pc-out'];"), [
+    'pc',
+    'pc-out',
+    'pc-{mood}',
+  ]);
 });
 test('the query checks read names, range syntax and the box’s own size', () => {
   const qs = queries('a.css', '@container pc (12.5em < height <= 14em) {} @container (max-width: 540px) {}');
@@ -203,12 +382,43 @@ test('the query checks read names, range syntax and the box’s own size', () =>
     queries('a.css', '@container gp (aspect-ratio > 1.4) and (max-height: 8em) {}').map(q => q.axis),
     ['h'],
   );
-  assert.deepEqual([...fixedAxes('width: var(--pc-w); max-width: 100%; aspect-ratio: 7 / 10')], ['w']);
-  assert.deepEqual([...fixedAxes('inset: 0; width: 100%; height: calc(100% - 4px)')], []);
+  const card = 'width: var(--pc-w); max-width: 100%; aspect-ratio: 7 / 10';
+  assert.deepEqual(fixedOn(card, 'w'), ['width: var(--pc-w)']);
+  assert.deepEqual(fixedOn(card, 'h'), []);
   assert.deepEqual(
-    [...fixedAxes('min-width: 300px; max-height: 40vh')],
+    fixedOn(card, 'w', new Map([['--pc-w', ['100%', 'calc(50% - 2px)']]])),
     [],
-    'limits leave the size to the layout',
+    'a share by a property',
+  );
+  for (const axis of ['w', 'h']) {
+    assert.deepEqual(fixedOn('inset: 0; width: 100%; height: calc(100% - 4px)', axis), []);
+    assert.deepEqual(
+      fixedOn('min-width: 300px; max-height: 40vh', axis),
+      [],
+      'limits leave the size to the layout',
+    );
+  }
+  assert.deepEqual(
+    containersIn({
+      file: 'a.css',
+      sel: '#modal.full > .modal-content, :is(.x, .y)::before',
+      body: 'container: pf q / inline-size',
+    }),
+    [
+      {
+        file: 'a.css',
+        sel: '#modal.full > .modal-content, :is(.x, .y)::before',
+        names: ['pf', 'q'],
+        type: 'inline-size',
+        classes: ['modal-content'],
+      },
+    ],
+  );
+  assert.deepEqual(
+    subjectClasses(
+      ":root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench']:not(.pc-out)",
+    ),
+    ['pc-small'],
   );
 });
 
@@ -241,10 +451,7 @@ test('a measured size is a px string for each custom property its kind has', () 
 test('every measured box is a container on the axes measured, and every measured size is read with its unit as the fallback', () => {
   const all = CSS_FILES.map(read).join('\n');
   for (const { sel, w, h } of SIZED) {
-    const types = ALL_RULES.filter(r => r.sel.split(',').some(x => x.trim() === sel))
-      .map(({ body }) => CONTAINER.exec(body))
-      .filter(Boolean)
-      .map(m => m[2] ?? m[3]);
+    const types = ALL_CONTAINERS.filter(c => splitOutside(c.sel, /,/).includes(sel)).map(c => c.type);
     assert.ok(types.length, `${sel} is a container`);
     if (h) assert.ok(types.includes('size'), `${sel} is a size container: its height is measured`);
     for (const name of [w, h].filter(Boolean)) {

@@ -859,7 +859,7 @@
    threshold with zoom counted twice on a box given a width of its own, as the card is (--pc-w), and the rim's width
    comes from its insets. The heights are the card's own: they follow its aspect-ratio, which Safari measures right, on
    every card but the phone's bench card (roster.compact.css), whose fixed 6.4 lines lie below both thresholds at any
-   zoom over 50%. */
+   zoom over 51% (tests/zoomSafe.test.js allows those two heights as written, and no other). */
 @container pc (max-height: 14em) {
   .pc-open {
     top: 4cqh;
