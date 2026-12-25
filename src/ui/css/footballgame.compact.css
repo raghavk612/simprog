@@ -113,6 +113,17 @@
 :root[data-mode='compact'] :is(.fbr-cols, .fbr-leaders, .fbr .fbg-leaders) {
   grid-template-columns: minmax(0, 1fr);
 }
+/* the drive summary fits a phone's width with no sideways scroll: From and Plays go (the start, the yards, the time,
+   the result and the score stay), the cells sit closer, and a long result takes a second line */
+:root[data-mode='compact'] .fbr-drives :is(th, td) {
+  padding: 5px 4px;
+}
+:root[data-mode='compact'] .fbr-drives :is(.fbr-c-from, .fbr-c-plays) {
+  display: none;
+}
+:root[data-mode='compact'] .fbr-drives .fbr-res {
+  white-space: normal;
+}
 :root[data-mode='compact'] .fbr-foot .primary {
   width: 100%;
 }

@@ -194,7 +194,7 @@ test('the drive summary gives an overtime drive no time: overtime is untimed', (
     rows = resultsHtml(base, report)
       .split('<tr class=')
       .slice(1)
-      .map(row => [...row.matchAll(/<td class="num">([^<]*)<\/td>/g)].map(x => x[1]));
+      .map(row => [...row.matchAll(/<td class="num[^"]*">([^<]*)<\/td>/g)].map(x => x[1]));
   assert.ok(
     report.overtime > 0 && report.drives.some(d => d.period > F.RULES.periods),
     'overtime was played',
