@@ -933,4 +933,56 @@ export const scenarios = [
       h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
     },
   },
+  {
+    name: 'soccerGame: a control pressed with the mouse while the match plays on is never taken from under it',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      // A click takes a tenth of a second and a watched match at 4x tells an event several times a second: the button
+      // the mouse went down on must still be there when it comes up, or the browser clicks nothing.
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      const watching = () => read(page, l => l.watching && !l.view.paused);
+      // the mouse goes down on `selector`, the match goes on to its next event, and the mouse comes up
+      const slowPress = async selector => {
+        if (!(await watching())) await page.click('[data-sc="watch"]');
+        const control = page.locator(selector).first();
+        await control.scrollIntoViewIfNeeded();
+        const at = await control.boundingBox(),
+          run = await read(page, l => l.view.run);
+        await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+        await page.mouse.down();
+        await page.waitForFunction(n => window.__soccer.game.live.view.run > n, run, {
+          timeout: WATCH_MS,
+        });
+        await page.mouse.up();
+      };
+      await slowPress('[data-sc="key"]');
+      h.check(await read(page, l => l.keyMoments), 'Key moments goes on');
+      await slowPress('[data-sc="key"]');
+      h.check(await read(page, l => !l.keyMoments), 'and off again');
+      await page.click('[data-sc="tab"][data-tab="squad"]');
+      await slowPress('[data-sc="pick"]');
+      h.check(await read(page, l => l.pick !== null), 'a player pressed on the Bench panel is picked');
+      await slowPress('[data-sc="watch"]');
+      h.check(!(await watching()), 'Pause pauses');
+      // the page then goes on telling the match: the bug and the panels are not left behind
+      const before = await page.textContent('#scg-last p');
+      await page.keyboard.press('n');
+      await atRest(page);
+      const now = await page.textContent('#scg-last p');
+      h.check(now !== before, `the next event is told (${now})`);
+      // a press that ends away from the button lets the page go on too
+      await page.click('[data-sc="watch"]');
+      const at = await page.locator('[data-sc="next"]').boundingBox();
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      const label = () => page.textContent('[data-sc="watch"]');
+      await blur(page);
+      await page.keyboard.press('Space');
+      h.check((await label()).trim() !== 'Pause', `the transport is drawn again after it (${await label()})`);
+      h.check(errors.length === 0, `no script errors (${errors.join(' | ')})`);
+    },
+  },
 ];

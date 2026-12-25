@@ -66,6 +66,8 @@ const KANGS_LOOK = { color: '--sec-week', ink: '--sec-week-ink', shape: 'round' 
 const OPP_LOOK = { color: '--sec-season', ink: '--sec-season-ink', shape: 'diamond' };
 const FOCUS_ATTRS = ['id', 'group', 'key', 'speed', 'tab', 'n'];
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
+const PRESS_MS = 4000; // the longest a control held down keeps its part of the page from being drawn again
+const TAP_MS = 400; // a finger's click can come this long after it is lifted; the mouse's comes with the release
 const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work with no match on the page
 
 /** A soccer game-day page on `host`. */
@@ -213,10 +215,29 @@ export function createSoccerGame(host) {
           .map(a => `[data-${a}="${el.dataset[a]}"]`)
           .join('')}`
       : null;
+  // A click is the mouse down and up on one element, and a watched match tells several events a second at 4x: a button
+  // drawn again between the two is never clicked (in any browser). So the part of the page under a control held down
+  // waits: it is drawn once the press has ended, by its click, by a release elsewhere or after PRESS_MS.
+  let press = null, // { el: the control held down, at: when, late: a part under it waits to be drawn }
+    lifted = 0; // the timer that ends a press no click followed
+  function waits(el) {
+    if (!press || !el.contains(press.el)) return false;
+    if (Date.now() - press.at > PRESS_MS) press = null;
+    else press.late = true;
+    return !!press;
+  }
+  // Ends the press (after `act`, what its click does) and draws what waited for it.
+  function endPress(act) {
+    const late = press?.late;
+    press = null;
+    clearTimeout(lifted);
+    act?.();
+    if (late && onScreen()) paintAll();
+  }
   // Replaces one part of the page by its id, keeping the focus on the same control when it is still there.
   function repaint(id, markup) {
     const el = $(`#${id}`);
-    if (!el) return;
+    if (!el || waits(el)) return;
     const held = el.contains(doc.activeElement) ? focusKey(doc.activeElement) : null;
     el.outerHTML = markup;
     if (held) $(held)?.focus({ preventScroll: true });
@@ -233,7 +254,7 @@ export function createSoccerGame(host) {
     const panel = $('#scg-panel');
     if (!panel) return;
     const body = panelBody();
-    if (paintedBody.get(panel) === body) return;
+    if (paintedBody.get(panel) === body || waits(panel)) return;
     const active = doc.activeElement,
       held = active !== panel && panel.contains(active) ? focusKey(active) : null,
       top = panel.scrollTop;
@@ -645,7 +666,17 @@ export function createSoccerGame(host) {
     why: b => openTab('why', +b.dataset.n),
     'results-close': () => host.dialog.close(),
   };
-  function onClick(e) {
+  function onPress(e) {
+    const el = e.button === 0 ? e.target.closest?.('[data-sc]') : null;
+    if (!el || !onScreen() || !host.root().contains(el)) return;
+    clearTimeout(lifted);
+    press = { el, at: Date.now(), late: !!press?.late };
+  }
+  function onLift(e) {
+    if (press) lifted = setTimeout(endPress, e.pointerType === 'mouse' ? 0 : TAP_MS);
+  }
+  const onClick = e => endPress(() => click(e));
+  function click(e) {
     const b = e.target.closest?.('[data-sc]');
     if (!b || b.disabled) return;
     if (!host.root().contains(b) && !host.dialog.el.contains(b)) return;
@@ -680,6 +711,9 @@ export function createSoccerGame(host) {
   if (doc) {
     doc.addEventListener('click', onClick);
     doc.addEventListener('keydown', onKey);
+    doc.addEventListener('pointerdown', onPress);
+    doc.addEventListener('pointerup', onLift);
+    doc.addEventListener('pointercancel', onLift);
     watcher = new MutationObserver(mount);
     watcher.observe(host.root(), { childList: true });
   }
@@ -694,6 +728,9 @@ export function createSoccerGame(host) {
       if (doc) {
         doc.removeEventListener('click', onClick);
         doc.removeEventListener('keydown', onKey);
+        doc.removeEventListener('pointerdown', onPress);
+        doc.removeEventListener('pointerup', onLift);
+        doc.removeEventListener('pointercancel', onLift);
       }
       watcher?.disconnect();
       close();
