@@ -28,6 +28,8 @@ import { startPad } from '../titlePad.js';
 import { sportById } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
+import { otherSport } from '../../sports/screens.js';
+import { recordText } from '../record.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
 let titlePause = null; // { paused, rm } once the coach has pressed pause; rm is the reduced-motion setting at the time
@@ -88,13 +90,19 @@ const ICONS = {
 };
 
 // The game the lead tile leads to: "Game 1 of 17 · vs Bothell · 0–0" (escaped: the opponent is the data's).
-const gameLine = m =>
-  esc(
-    matchupLine(m, {
-      game: t('landing.nextGame', { n: formatNumber(m.game), total: formatNumber(m.games) }),
-      vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
-    }),
+// Multi-sport hook: another sport's season writes its record as every other line does, its ties or draws counted
+// (record.js recordText: "1–3–0", "0–2–2"); basketball's line is views/title.js matchupLine's, as it was.
+const gameLine = m => {
+  const words = {
+    game: t('landing.nextGame', { n: formatNumber(m.game), total: formatNumber(m.games) }),
+    vs: m.opponent ? t('landing.vs', { team: m.opponent }) : '',
+  };
+  return esc(
+    m.continuing && otherSport(state)
+      ? [words.game, words.vs, recordText(state)].filter(Boolean).join(' · ')
+      : matchupLine(m, words),
   );
+};
 // The lead tile: the way forward and, under its name, the game it leads to.
 function leadTile(action, label, m, primary, extra = '') {
   const line = gameLine(m);
