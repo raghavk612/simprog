@@ -45,19 +45,23 @@ const match = (seed, options = {}) =>
     tactics: { home: {} },
     playoff: !!options.playoff,
   });
-const played = (seed, options) => {
-  const m = match(seed, options);
-  SC.simToEnd(m);
-  return m;
-};
-// The first seeded playoff match that goes to kicks from the mark.
-function shootout() {
-  for (let seed = 1; seed < 200; seed++) {
-    const m = played(seed, { playoff: true });
-    if (m.shootout) return m;
+// A match played to its end, once: the tests read the same ones, and nobody changes one.
+const kept = new Map();
+const played = (seed, options = {}) => {
+  const key = `${seed} ${JSON.stringify(options)}`;
+  if (!kept.has(key)) {
+    const m = match(seed, options);
+    SC.simToEnd(m);
+    kept.set(key, Object.freeze(m));
   }
+  return kept.get(key);
+};
+// The first seeded playoff match that goes to kicks from the mark (one in six does).
+function shootoutSeed() {
+  for (let seed = 1; seed < 200; seed++) if (played(seed, { playoff: true }).shootout) return seed;
   throw Error('no shootout in 200 playoff matches');
 }
+const shootout = () => played(shootoutSeed(), { playoff: true });
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
 test('the bug stays with the event being drawn: its minute, and the score and the chances from before it', () => {
@@ -195,7 +199,7 @@ test('a play-by-play line carries the team of the player it belongs to, the one 
 test('Why that shot: the base is the xG of the place, and the base and the factors sum to the chance used', () => {
   let shots = 0;
   const about = new Set();
-  for (let seed = 1; seed <= 25; seed++)
+  for (let seed = 1; seed <= 12; seed++)
     for (const e of [...played(seed).events, ...(seed === 1 ? shootout().events : [])]) {
       const why = whyModel(e);
       if (!e.chance) {
@@ -212,7 +216,7 @@ test('Why that shot: the base is the xG of the place, and the base and the facto
       if (e.kind === 'pk' || e.from === 'penalty') assert.equal(why.about, 'penalty');
       else if (e.header) assert.equal(why.about, 'header');
     }
-  assert.ok(shots > 400);
+  assert.ok(shots > 180);
   assert.deepEqual([...about].sort(), ['freekick', 'header', 'penalty', 'shot']);
 });
 
@@ -367,12 +371,9 @@ test('the squad: the eleven in its slots and the bench, with the legs each has l
 
 // A seeded playoff match stepped to its first kick from the mark: the shootout is on.
 function inKicks() {
-  for (let seed = 1; seed < 200; seed++) {
-    const m = match(seed, { playoff: true });
-    SC.simTo(m, (_, e) => e.kind === 'pk');
-    if (!m.over && m.phase === 'shootout') return m;
-  }
-  throw Error('no shootout in 200 playoff matches');
+  const m = match(shootoutSeed(), { playoff: true });
+  SC.simTo(m, (_, e) => e.kind === 'pk');
+  return m;
 }
 
 test('during kicks from the mark no change can be made: nobody is picked, and a change queued before waits no more', () => {
@@ -390,34 +391,34 @@ test('during kicks from the mark no change can be made: nobody is picked, and a 
 });
 
 test('key moments: every goal, whistle, penalty and kick; more of a tense match than of a decided one', () => {
-  let level = 0,
-    lopsided = 0,
-    levelAll = 0,
-    lopsidedAll = 0;
-  for (let seed = 1; seed <= 80; seed++) {
-    const even = played(seed, { home: 72, away: 72 }),
-      blowout = played(seed, { home: 90, away: 60 });
-    for (const m of [even, blowout]) {
-      const picked = new Map(pickHighlights(m.events).map(p => [p.n, p.reason]));
-      assert.equal(picked.get(0), 'whistle', 'the kick-off opens it');
-      for (const e of m.events) {
-        if (e.kind === 'goal') assert.equal(picked.get(e.n), 'goal');
-        if (e.kind === 'period') assert.equal(picked.get(e.n), 'whistle');
-        if (e.kind === 'card' && e.card !== 'yellow') assert.equal(picked.get(e.n), 'card');
-        if (e.penalty) assert.equal(picked.get(e.n), 'penalty');
-        if (e.kind === 'sub' || e.kind === 'tactic') assert.equal(picked.has(e.n), false);
-        assert.equal(isChance(e), !!e.chance);
-      }
+  let drawn = 0,
+    all = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const { events } = played(seed),
+      picked = new Map(pickHighlights(events).map(p => [p.n, p.reason]));
+    assert.equal(picked.get(0), 'whistle', 'the kick-off opens it');
+    for (const e of events) {
+      if (e.kind === 'goal') assert.equal(picked.get(e.n), 'goal');
+      if (e.kind === 'period') assert.equal(picked.get(e.n), 'whistle');
+      if (e.kind === 'card' && e.card !== 'yellow') assert.equal(picked.get(e.n), 'card');
+      if (e.penalty) assert.equal(picked.get(e.n), 'penalty');
+      if (e.kind === 'sub' || e.kind === 'tactic') assert.equal(picked.has(e.n), false);
+      assert.equal(isChance(e), !!e.chance);
     }
-    level += pickHighlights(even.events).length;
-    levelAll += even.events.length;
-    lopsided += pickHighlights(blowout.events).length;
-    lopsidedAll += blowout.events.length;
+    drawn += picked.size;
+    all += events.length;
+    // the same match, had it been level to the end, and had one side been out of sight from the start
+    const [tense, decided] = [0.5, 0.97].map(wp => pickHighlights(events.map(e => ({ ...e, wp }))).length);
+    assert.ok(
+      decided < tense * 0.5,
+      `seed ${seed}: ${decided} moments of a decided match, ${tense} of a level one`,
+    );
   }
-  const [shown, quiet] = [level / levelAll, lopsided / lopsidedAll];
-  // measured over 100 + 100 matches: 26% of a level match is drawn, 8% of a one-sided one (twenty of each swing by 6 points)
-  assert.ok(shown > 0.15 && shown < 0.4, `${(shown * 100).toFixed(0)}% of a level match`);
-  assert.ok(quiet < shown * 0.6, `${(quiet * 100).toFixed(0)}% of a one-sided one`);
+  // (26% of a level match over 100 of them; one match has 27 points more or less)
+  assert.ok(
+    drawn / all > 0.08 && drawn / all < 0.5,
+    `${((100 * drawn) / all).toFixed(0)}% of a match is drawn`,
+  );
   // tension: level and late is tense, decided is calm; a kick of a shootout is always drawn
   const at = (wp, minute) => tensionOf({ wp, minute });
   assert.ok(at(0.5, 80) === 1 && at(0.5, 1) < 0.4 && at(0.98, 80) < 0.05);

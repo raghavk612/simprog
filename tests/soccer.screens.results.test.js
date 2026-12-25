@@ -16,13 +16,13 @@ import { lockerBody } from '../src/locker.js';
 import { dataHtml } from '../src/ui/views/data.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import { seasonOverHtml } from '../src/sports/soccer/seasonOver.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 import fs from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname,
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root),
+  soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball'),
   entry = sportById('soccer');
 const avatar = (p, px = 0) => `<i data-avatar="${p.id}" data-px="${px}"></i>`;
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

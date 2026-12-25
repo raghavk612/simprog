@@ -10,12 +10,12 @@ import { DRAWING_KEYS, drawing } from '../src/ui/drawings/index.js';
 import { artFor, sportArt } from '../src/ui/views/sportArt.js';
 import { homeHtml } from '../src/ui/views/hub.js';
 import { sectionHubHtml } from '../src/ui/views/sectionHub.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 
 const root = new URL('..', import.meta.url).pathname,
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root),
+  soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball'),
   entry = sportById('soccer');
 /* The shared drawings with a basketball, a hoop, a court or a jersey in them: what a soccer save must never show. */
 const BASKETBALL = {

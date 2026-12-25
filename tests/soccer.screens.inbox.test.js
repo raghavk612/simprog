@@ -10,25 +10,24 @@ import '../src/sports/register.js';
 import { eventKey } from '../src/sports/screens.js';
 import { logText } from '../src/narrative.js';
 import { t } from '../src/i18n/index.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 
-const root = new URL('..', import.meta.url).pathname,
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root);
+const soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball');
 
-/* Every event a save can be given, over many seeds, with the morale that opens each of them: [id, params]. */
+/* Every event a save can be given, over many seeds, with the morale that opens each of them: [id, params]. Each roll has
+   its own copy of what a roll writes (the event) and of the players; the rest of the save is shared, and left as it was. */
 function rolls(save, seeds = 400) {
-  const out = [];
+  const out = [],
+    before = JSON.stringify(save);
   for (let seed = 1; seed <= seeds; seed++) {
-    const s = structuredClone(save);
-    Object.assign(s, { seed, pendingEvent: null, eventLog: [], match: null, finished: false });
-    s.players.forEach((p, i) => {
-      p.morale = 40 + ((seed * 7 + i * 13) % 60);
-    });
+    const players = save.players.map((p, i) => ({ ...p, morale: 40 + ((seed * 7 + i * 13) % 60) })),
+      s = { ...save, seed, players, pendingEvent: null, eventLog: [], match: null, finished: false };
     V.rollEvent(s);
     out.push(s.pendingEvent && [s.pendingEvent.id, s.pendingEvent.params]);
   }
+  assert.equal(JSON.stringify(save), before, 'a roll changes nothing but the event');
   return out;
 }
 const given = (save, id) =>

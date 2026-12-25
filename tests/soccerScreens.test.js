@@ -39,14 +39,15 @@ import {
 import { setPlanOf } from '../src/sports/soccer/ui/adapters.js';
 import { NAV } from '../src/ui/nav.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
+import { LONG_ONLY } from './fixtures/soccerMatches.mjs';
 import en from '../src/i18n/locales/en.js';
 import { setLanguage } from '../src/i18n/index.js';
 import fs from 'node:fs';
 
-const root = new URL('..', import.meta.url).pathname;
-const hoops = buildSaves(root),
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football');
+const hoops = lazySaves('basketball'),
+  soccer = lazySaves('soccer'),
+  football = lazySaves('football');
 const entry = sportById('soccer');
 const at = key => key.split('.').reduce((o, k) => o?.[k], en);
 const LINES = ['keeper', 'defense', 'midfield', 'attack'];
@@ -420,7 +421,11 @@ test('seven may start a match: the short roster and the grade watch count to sev
   assert.equal(E.startMin(football.mid), 11);
   assert.equal(E.rosterMin(football.mid), 11);
   assert.equal(E.startMin(hoops.mid), E.MIN_PLAYERS);
-  assert.equal(E.shortRoster(structuredClone(hoops.short)).need, 5);
+  const four = structuredClone(hoops.mid);
+  four.players.forEach((p, i) => {
+    if (i >= 4) p.gpa = E.GPA_LINE - 0.1;
+  });
+  assert.equal(E.shortRoster(four).need, 5);
 });
 
 test('soccer’s strings: seven languages with the same keys and placeholders, applied, real translations', async () => {
@@ -522,3 +527,20 @@ test('an award’s figure on the report card is in the reader’s number format,
     'another sport’s figure is formatted; basketball’s is not',
   );
 });
+
+test(
+  'the saves these tests open are the ones the browser checks open (scripts/fixtures.mjs), save for save',
+  LONG_ONLY,
+  () => {
+    const root = new URL('..', import.meta.url).pathname;
+    for (const [id, theirs] of [
+      ['soccer', buildSportSaves(root, 'soccer')],
+      ['football', buildSportSaves(root, 'football')],
+      ['basketball', buildSaves(root)],
+    ])
+      for (const name of ['new', 'pre', 'mid', 'live', 'finished']) {
+        const ours = lazySaves(id)[name];
+        if (ours) assert.deepEqual(ours, theirs[name], `${id} ${name}`);
+      }
+  },
+);

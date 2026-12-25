@@ -37,12 +37,11 @@ import {
 } from '../src/ui/views/data.js';
 import { tableKey } from '../src/sports/screens.js';
 import { t } from '../src/i18n/index.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 
-const root = new URL('..', import.meta.url).pathname;
-const soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root),
+const soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball'),
   entry = sportById('soccer');
 const avatar = (p, px = 0) => `<i data-avatar="${p.id}" data-px="${px}"></i>`;
 const count = (html, piece) => html.split(piece).length - 1;

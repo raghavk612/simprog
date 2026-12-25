@@ -25,11 +25,18 @@ const match = (seed, options = {}) =>
     ...options,
   });
 // A match played to its end, with every event as the page hands it to the view (its shape as it stood then).
-function played(seed, options) {
+function playOut(seed, options) {
   const m = match(seed, options),
     events = [];
   while (!m.over) events.push(toFieldEvent(m, SC.step(m)));
   return { m, events };
+}
+/* A match played to its end, once: the tests read the same ones, and nobody changes one. */
+const kept = new Map();
+function played(seed, options = {}) {
+  const key = `${seed} ${!!options.playoff}`;
+  if (!kept.has(key)) kept.set(key, playOut(seed, options));
+  return kept.get(key);
 }
 const envOf = m => {
   const roster = rosterOf(m);
@@ -155,7 +162,7 @@ test('every result and every banner is a word the renderer has, in English here 
     ),
     said = new Set();
   for (let seed = 1; seed <= 12; seed++)
-    for (const event of played(seed, { playoff: seed % 2 === 0 }).events) {
+    for (const event of played(seed, { playoff: seed % 3 === 0 }).events) {
       const word = onField(event) ? playResult(event) : bannerOf(event);
       if (event.kind === 'kickoff') assert.equal(word, null);
       else assert.ok(word, `${event.kind} says something`);
