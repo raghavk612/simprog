@@ -184,15 +184,22 @@ export function rules(tab = 0) {
         <p class="muted">
           ${t('hb.cr.note', { link: link('https://www.nfhs.org/sports/basketball/rules', t('hb.cr.link')) })}
         </p>`,
-    () =>
-      html`
-        <p class="rule-lead">${t('hb.ds.lead')}</p>
+    () => {
+      // another sport's schedule is real but its players are fictional (its snapshot lists none): no players chip
+      const fictional = pageSport() !== 'basketball';
+      return html`
+        <p class="rule-lead">${t(fictional ? 'hb.ds.sportLead' : 'hb.ds.lead')}</p>
         ${chips([
-          [String(Object.values(levels).reduce((a, x) => a + x.players.length, 0)), t('hb.ds.players')],
+          ...(fictional
+            ? []
+            : [
+                [String(Object.values(levels).reduce((a, x) => a + x.players.length, 0)), t('hb.ds.players')],
+              ]),
           [String(Object.values(levels).reduce((a, x) => a + x.games.length, 0)), t('hb.ds.matchups')],
           [t('hb.ds.auto'), t('hb.ds.save')],
         ])}
-        <p>${t('hb.ds.note', { export: t('top.export'), import: t('landing.import') })}</p>`,
+        <p>${t('hb.ds.note', { export: t('top.export'), import: t('landing.import') })}</p>`;
+    },
     () =>
       html`
         <p class="rule-lead">${t('hb.l.lead')}</p>

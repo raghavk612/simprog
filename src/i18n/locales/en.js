@@ -1704,6 +1704,7 @@ export default {
       auto: 'Auto',
       save: 'save after every move',
       note: 'Skills, GPA, health and in-game stats are simulated. Use {{export}} for a file backup, and {{import}} on the title screen to load it.',
+      sportLead: 'Real schedule; fictional players. Your season is a simulation.',
     },
     l: {
       lead: 'Replay any lesson. Shop lessons open right away; the others wait for their moment.',

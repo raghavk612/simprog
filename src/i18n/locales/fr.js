@@ -1933,6 +1933,7 @@ export default {
       auto: 'Auto',
       save: 'sauvegarde après chaque action',
       note: 'Les compétences, la moyenne, la santé et les statistiques de match sont simulées. Utilisez « {{export}} » pour une sauvegarde en fichier et « {{import}} » sur l’écran-titre pour la charger.',
+      sportLead: 'Calendrier réel ; joueurs fictifs. Votre saison est une simulation.',
     },
     l: {
       lead: 'Revoyez n’importe quelle leçon. Celles de la boutique s’ouvrent tout de suite ; les autres attendent leur moment.',

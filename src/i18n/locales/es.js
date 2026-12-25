@@ -1898,6 +1898,7 @@ export default {
       auto: 'Auto',
       save: 'guardado tras cada acción',
       note: 'Las habilidades, el GPA, la salud y las estadísticas del partido son simuladas. Usa «{{export}}» para una copia en archivo y «{{import}}» en la pantalla de inicio para cargarla.',
+      sportLead: 'Calendario real; jugadores ficticios. Tu temporada es una simulación.',
     },
     l: {
       lead: 'Repite cualquier lección. Las de la tienda se abren al momento; las demás esperan su momento.',

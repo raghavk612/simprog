@@ -560,3 +560,18 @@ test('the tokens coin is a plain coin in another sport', () => {
       f,
     );
 });
+
+// Help > Data & saves in another sport: its schedule is real but its players are fictional (its snapshot lists none),
+// so the tab says so and has no "0 real KingCo players" chip.
+test('Help’s Data & saves tab says another sport’s players are fictional and counts none', () => {
+  const src = fs.readFileSync(new URL('../src/ui/handbook.js', import.meta.url), 'utf8'),
+    tab = src.slice(src.indexOf("'hb.ds.") - 200, src.indexOf("t('hb.ds.note'"));
+  assert.match(tab, /t\(fictional \? 'hb\.ds\.sportLead' : 'hb\.ds\.lead'\)/);
+  assert.match(tab, /\.\.\.\(fictional\s*\?\s*\[\]\s*:\s*\[\s*\[[^\]]*t\('hb\.ds\.players'\)\],?\s*\]\)/);
+  assert.equal(en.hb.ds.sportLead, 'Real schedule; fictional players. Your season is a simulation.');
+  for (const sport of ['football', 'soccer'])
+    for (const lv of Object.values(
+      JSON.parse(fs.readFileSync(`${root}public/data/${sport}.json`, 'utf8')).levels,
+    ))
+      assert.equal(lv.players.length, 0, `${sport}: the snapshot lists no players`);
+});
