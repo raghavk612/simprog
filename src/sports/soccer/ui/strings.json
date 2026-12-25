@@ -936,7 +936,7 @@
     "soccer.ui.squad.queued": "{{on}} entrerà al posto di {{off}} alla prossima interruzione.",
     "soccer.ui.squad.kicks": "Durante i calci di rigore non si possono fare cambi.",
     "soccer.ui.pre.plan": "Piano partita",
-    "soccer.ui.pre.eleven": "Undici titolari",
+    "soccer.ui.pre.eleven": "Undici titolare",
     "soccer.ui.pre.elevenLine": "{{formation}} · {{n}} in panchina",
     "soccer.ui.pre.note": "Tutto questo si può cambiare durante la partita. Una gara di campionato che finisce pari è un pareggio.",
     "soccer.ui.pre.notePlayoff": "Tutto questo si può cambiare durante la partita. Una gara a eliminazione in parità dopo 80 minuti va ai supplementari con golden goal, poi ai calci di rigore.",

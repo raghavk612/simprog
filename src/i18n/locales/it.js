@@ -4460,7 +4460,7 @@ export default {
       },
       pre: {
         plan: 'Piano partita',
-        eleven: 'Undici titolari',
+        eleven: 'Undici titolare',
         elevenLine: '{{formation}} · {{n}} in panchina',
         note: 'Tutto questo si può cambiare durante la partita. Una gara di campionato che finisce pari è un pareggio.',
         notePlayoff:
@@ -4757,12 +4757,12 @@ export default {
       weakUnit: 'Reparto con valutazione più bassa',
       offChart: 'fuori dai convocati',
       string: {
-        0: 'undici titolari',
+        0: 'undici titolare',
       },
       bench: 'in panchina',
     },
     board: {
-      eleven: 'Undici titolari',
+      eleven: 'Undici titolare',
       formation: 'Modulo',
       bench: 'Panchina',
       pitch: 'L’undici titolare con il {{formation}}, dal portiere in avanti',
