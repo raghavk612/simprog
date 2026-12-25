@@ -665,3 +665,8 @@ test('the gold bar of a chosen chip, a picked player and the winning side is a b
       );
   }
 });
+
+test('on a phone two quick taps on a button are two presses, not a double-tap zoom', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
+});

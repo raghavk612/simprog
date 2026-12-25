@@ -1,5 +1,10 @@
 /* Soccer game day on a phone (soccergame.css has what both layouts share): one column, the pitch first, then the
-   transport, the sideline and the panels; everything a finger presses is 44px or more. */
+   transport, the sideline and the panels; everything a finger presses is 44px or more. Next play is pressed again and
+   again, so two quick taps on a button are two presses and never an iPhone's double-tap zoom, as on basketball's game
+   day (gameday.compact.css); a pinch still zooms and a finger still scrolls. */
+:root[data-mode='compact'] :is(.scg, .scp) button {
+  touch-action: manipulation;
+}
 :root[data-mode='compact'] .scg-grid,
 :root[data-mode='compact'] .scp-cols {
   grid-template-columns: minmax(0, 1fr);
