@@ -5,6 +5,7 @@
 //   bugModel({ m, side, shown, told, odds, homeShare })   the score bug, as far as the pitch has drawn the match
 //   figuresOf(m)                   the engine's running figures now (the box score's stats, the momentum series)
 //   possessionShares(homeShare)    the two shares of possession in whole percent, summing to 100
+//   oddsShares(odds)               the three chances in whole percent, summing to 100
 //   oddsOf(m, side)                the chances of a win, a draw and a defeat from here, as the coach's side sees them
 //   feedLines(events, count)       the latest events, newest first, each with its minute and its tone
 //   whyModel(event)                the chance a shot was decided by: the base and the named factors that sum to it
@@ -68,12 +69,25 @@ export function possessionShares(homeShare) {
   return { home, away: 100 - home };
 }
 
+const ODDS = ['win', 'draw', 'loss'];
+/** The three chances ({ win, draw, loss }, 0–1) in whole percent rounded together, so they add up to 100: each
+    floored, and the points left over to the largest fractions (level fractions in the order win, draw, loss). */
+export function oddsShares(odds) {
+  const raw = ODDS.map(key => Math.round(odds[key] * 100 * 1000) / 1000), // no 35.4999… for a 35.5
+    whole = raw.map(Math.floor),
+    left = 100 - whole.reduce((sum, n) => sum + n, 0),
+    order = ODDS.map((_, i) => i).sort((a, b) => raw[b] - whole[b] - (raw[a] - whole[a]) || a - b);
+  for (const i of order.slice(0, Math.max(0, left))) whole[i]++;
+  return Object.fromEntries(ODDS.map((key, i) => [key, whole[i]]));
+}
+
 /**
  * The score bug. `shown` is the field view's presentation() while an event is being drawn ({ event, resolved, done,
  * home, away }), or null at rest; `told` is the index of the last event the page has told of; `odds` is
  * { before, now } (oddsOf before and after the event being drawn); `homeShare` is the home side's possession as the
  * page holds it (figuresOf(...).stats.team.home.possession; the match's own by default). Until that event is done the
- * bug stays with it: its minute, and the score and the chances from before it until it resolves.
+ * bug stays with it: its minute, and the score and the chances from before it until it resolves. `odds` are the
+ * chances as fractions (the bar), `percents` the same in whole percent (oddsShares: the numbers).
  */
 export function bugModel({
   m,
@@ -87,7 +101,8 @@ export function bugModel({
     events = m.events.slice(0, told + 1),
     at = drawing?.event ?? events.at(-1) ?? null,
     period = at?.clock.period ?? m.clock.period,
-    kicks = events.findLast(e => e.kind === 'pk')?.shootout ?? null;
+    kicks = events.findLast(e => e.kind === 'pk')?.shootout ?? null,
+    chances = drawing && !drawing.resolved ? odds.before : odds.now;
   return {
     period,
     periodName: periodName(period),
@@ -95,7 +110,8 @@ export function bugModel({
     score: drawing ? { home: drawing.home, away: drawing.away } : { ...m.score },
     tally: tallyOf(events),
     possession: possessionShares(homeShare),
-    odds: drawing && !drawing.resolved ? odds.before : odds.now,
+    odds: chances,
+    percents: oddsShares(chances), // the numbers the bug writes: the three always add up to 100
     playoff: m.playoff,
     golden: period >= OVERTIME_FROM && period < KICKS_PERIOD,
     kicks: period >= KICKS_PERIOD || kicks ? (kicks ?? { home: 0, away: 0 }) : null,

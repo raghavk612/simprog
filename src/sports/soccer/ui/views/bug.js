@@ -3,7 +3,7 @@
 // kicks from the mark, the kicks so far in their place. Drawn whole from model.js bugModel; live.js repaints it as
 // the pitch draws each event. No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, pct, minuteText, pair } from './words.js';
+import { ui, minuteText, pair } from './words.js';
 import { kicksHtml } from './kicks.js';
 
 const SIDES = ['home', 'away'];
@@ -32,23 +32,26 @@ const stat = (label, value) =>
 
 // The chances from here as the coach's side sees them: a win, a draw (none in a playoff) and a defeat, as three
 // numbers over one bar split the same way.
+// The numbers are whole percent rounded together (model.js oddsShares), so they add up to 100; the bar keeps the
+// fractions.
 function odds(c, bug) {
   const { win, draw, loss } = bug.odds,
+    whole = bug.percents,
     mine = c.teams[c.side],
     parts = [
-      ['mine', win, ui(c, 'bug.win')],
-      ...(bug.playoff ? [] : [['draw', draw, ui(c, 'bug.draw')]]),
-      ['opp', loss, ui(c, 'bug.loss')],
+      ['mine', win, ui(c, 'bug.win'), whole.win],
+      ...(bug.playoff ? [] : [['draw', draw, ui(c, 'bug.draw'), whole.draw]]),
+      ['opp', loss, ui(c, 'bug.loss'), whole.loss],
     ],
     label = ui(c, bug.playoff ? 'bug.oddsAriaKo' : 'bug.oddsAria', {
       team: mine.name,
-      win: pct(c, win),
-      draw: pct(c, draw),
-      loss: pct(c, loss),
+      win: c.n(whole.win, 0),
+      draw: c.n(whole.draw, 0),
+      loss: c.n(whole.loss, 0),
     });
   return html`
     <span class="scg-odds" role="img" aria-label="${esc(label)}">
-      ${parts.map(([cls, p, word]) => `<span class="scg-odd ${cls}"><b>${pct(c, p)}%</b><small>${esc(word)}</small></span>`).join('')}
+      ${parts.map(([cls, , word, n]) => `<span class="scg-odd ${cls}"><b>${c.n(n, 0)}%</b><small>${esc(word)}</small></span>`).join('')}
       <span class="scg-odds-bar">${parts.map(([cls, p]) => `<i class="${cls}" style="flex-grow:${Math.max(0.001, p).toFixed(3)}"></i>`).join('')}</span>
     </span>`;
 }
