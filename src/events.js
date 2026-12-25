@@ -24,6 +24,9 @@ const lowest = (list, key) =>
 const open = s => s.players.length < rosterMax(s);
 const freeNames = s => WALKON_NAMES.filter(n => !s.players.some(p => p.name === n));
 const name = (s, id) => s.players.find(p => p.id === id)?.name ?? '';
+// Basketball's playing time (minutes) and shots: another sport's save leaves minutes at 0 (src/sports/season.js), so
+// these events would name a starter who has played.
+const basketball = s => !s.sport || s.sport === 'basketball';
 
 /* Every event: when it can happen, what it needs to know (params, picked from the roster by hash), and its options. An option's effects say exactly what will change:
    team/player: per-player deltas (morale, energy, skill, gpa, injury); tokens, fans, chemistry; mods: next-game modifiers; roster: a new fictional player. */
@@ -77,7 +80,7 @@ export const EVENTS = [
     id: 'bench',
     weight: 3,
     icon: 'staff',
-    when: s => s.players.some(p => p.minutes === 0 && p.morale < 70),
+    when: s => basketball(s) && s.players.some(p => p.minutes === 0 && p.morale < 70),
     params: (s, h) => {
       const c = s.players.filter(p => p.minutes === 0 && p.morale < 70);
       const p = byHash(c, h);
@@ -93,7 +96,7 @@ export const EVENTS = [
     id: 'shots',
     weight: 2,
     icon: 'ball',
-    when: s => starters(s).length > 0,
+    when: s => basketball(s) && starters(s).length > 0,
     params: (s, h) => {
       const p = byHash(starters(s), h);
       return { pid: p.id, name: p.name };

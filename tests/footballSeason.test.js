@@ -404,6 +404,22 @@ test('the press room and the inbox work on a football season, and leave it a val
   }
 });
 
+test('basketball’s playing-time inbox events never come up in football: nobody “has not played” or wants shots', () => {
+  const s = season('standard', 3);
+  for (let i = 0; i < 3; i++) playGame(s);
+  for (const p of s.players) p.morale = 60;
+  assert.ok(
+    s.players.some(p => p.starter && p.games > 0),
+    'starters have played (the shared minutes stay 0 in football)',
+  );
+  for (const id of ['bench', 'shots'])
+    assert.equal(V.EVENTS.find(e => e.id === id).when(s), false, `${id} is basketball’s`);
+  const b = E.createGame(kangs, 'Coach', 'standard', 5);
+  for (const p of b.players) Object.assign(p, { morale: 60, minutes: 0, starter: true });
+  for (const id of ['bench', 'shots'])
+    assert.equal(V.EVENTS.find(e => e.id === id).when(b), true, `basketball still has ${id}`);
+});
+
 test('a walk-on the shared layer adds gets a position and attributes at the next kickoff', () => {
   const s = season('standard', 5);
   while (s.players.length > 13) E.release(s, s.players[0].id); // starters too: the depth chart is redrawn at kickoff
