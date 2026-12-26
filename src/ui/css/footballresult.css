@@ -189,7 +189,14 @@ dialog:has(.fbr) {
 .fbr-res:is(.turnover, .downs, .missedFg, .safety) {
   color: var(--bad);
 }
+/* The dialog is long (about 1,900 px on a laptop, 2,500 on a phone): the foot's Continue stays in view at its bottom
+   edge on an opaque plate while the rest scrolls under it (soccer's dialog, which is .fbr too, shares it). */
 .fbr-foot {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
+  padding-block: 12px 16px;
+  background: var(--plate);
 }
