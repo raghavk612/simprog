@@ -4957,7 +4957,7 @@ export default {
       CB: 'Centrale',
       FB: 'Terzino',
       DM: 'Mediano',
-      CM: 'Centrocampista',
+      CM: 'Mezzala',
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',
