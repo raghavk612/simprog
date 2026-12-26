@@ -43,7 +43,10 @@ export const NO_PUNT = {
 };
 const MUST_SCORE_KICK = 0.35; // behind late: a field goal this likely is taken when it helps, else they go for it
 const TWO_POINT_LEADS = [-2, -5, -10, 1, 5, 12]; // the lead after a touchdown that asks for two, late in the game
-const TWO_POINT_FROM = { period: 4, weakKick: 0.5, overtimeWin: 3 }; // from the third overtime, go for the win
+/* From the third overtime, go for the win. weakKick: a kicker whose PAT is under 70% is no kicker (kicking about 25,
+   45 under par: the average school kicker makes 92%, the weakest school kicker the engine makes about 75%, the weakest
+   man it can field 57%), and the staff go for two (TWO_POINT.base 0.42 is worth 0.84 points). */
+const TWO_POINT_FROM = { period: 4, weakKick: 0.7, overtimeWin: 3 };
 const GOAL = 5,
   RED_ZONE = 15,
   BACKED_UP = 5;
