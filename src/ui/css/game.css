@@ -191,7 +191,9 @@
   );
 }
 /* The sheen: a flat, see-through band at the slant's angle that crosses the panel once on hover or focus. It waits off
-   the panel's left edge and jumps back there unseen. */
+   the panel's left edge and jumps back there unseen. Its skew leans its top a tenth and more of the panel's height
+   (tan 12deg x 60% of 120%) right of its foot, so it waits and ends that much further out (14cqh): else its top
+   corner showed as a pale wedge on a panel that stands straight at the strip's start. */
 .gp-panel > .ka-scrim::after {
   content: '';
   position: absolute;
@@ -200,7 +202,7 @@
   left: 0;
   width: 26%;
   background: color-mix(in srgb, var(--art-ink) 16%, transparent);
-  transform: translateX(-130%) skewX(-12deg);
+  transform: translateX(calc(-100% - 14cqh)) skewX(-12deg);
   pointer-events: none;
 }
 .gp-panel > .gp-bar {
@@ -506,7 +508,7 @@
     transform: translateY(-8px);
   }
   :root:not(.a11y-reduced-motion) .gp-panel:is(:hover, :focus-visible) > .ka-scrim::after {
-    transform: translateX(480%) skewX(-12deg);
+    transform: translateX(calc(480% + 14cqh)) skewX(-12deg);
     transition: transform var(--t-feedback) var(--ease-game);
   }
   /* A press gives: the drawing and the words settle back a little. The panel itself never shrinks, so its straight
