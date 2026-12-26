@@ -11,12 +11,15 @@
    and shape. */
 
 /* ---- The score bug: cards, the stats row, the three chances ---- */
-/* the pitch's column is narrower than football's field: a long name takes two lines instead of being cut, and a bug
-   too narrow for that (under 620px at 100%: the smallest laptop's three columns, a window just over 1000px) shows the
-   crests' letters alone, as the phone's does. The threshold is in em: WebKit compares a px one with this layout-sized
-   container's width times the page zoom (at Safari's 85% the names went under about 729px), an em one it reads
-   right. The em is the bug's own fixed font size, an anchor that no text uses (its contents take the page's text size
-   back, 1rem), so the switch stays at 620px at every text size and language, as it was. */
+/* the pitch's column is narrower than football's field, and is sized by the window's height: a long name takes two
+   lines instead of being cut, and a bug too narrow for that (under 600px at 100%: a 1280 × 720 window, Safari's page on
+   a 1366 × 768 screen, the smallest laptop's three columns) shows the crests' letters alone, as the phone's does; a
+   1366 × 768 window (a 618px bug) has room for the names in every language. The threshold is in em: WebKit compares a
+   px one with this layout-sized container's width times the page zoom (at Safari's 85% a 620px switch hid the names
+   under about 729px), an em one it reads right. The em is the bug's own fixed font size, an anchor that no text uses
+   (its contents take the page's text size back, 1rem), so the switch stays at 600px at every text size and language.
+   The names' lines leave room for a language's own fonts beside the display face (Japanese, Chinese), whose taller
+   line would otherwise lose a pixel or two under the second line. */
 .scg-bug {
   container: scg-bug / inline-size;
   font-size: 20px;
@@ -28,12 +31,13 @@
   display: -webkit-box;
   overflow: hidden;
   font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.15;
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-@container scg-bug (max-width: 31em) {
+@container scg-bug (max-width: 30em) {
   .scg-bug .fbg-tname b {
     display: none;
   }

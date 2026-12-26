@@ -653,11 +653,13 @@ test('the page’s stylesheets animate only transform and opacity (src/ui/README
   }
 });
 
-// The score bug shows the crests' letters alone once it is narrower than 620 px at 100% zoom. WebKit (Safari) compares
-// a px container threshold with a layout-sized container's width times the page zoom, so at 85% the names went at about
-// 729 px; an em threshold is read right there. The bug's own font size is a fixed anchor and its contents take the
-// page's text size back (1rem), so the switch stays at 620 px at every text size and in every language.
-test('the score bug hides the team names at 620 px at 100%, in em, at every text size and page zoom', () => {
+// The score bug shows the crests' letters alone once it is narrower than 600 px at 100% zoom: a 1366 × 768 window
+// (a 618 px bug) keeps the names, a 1280 × 720 one (545 px) has no room for them in two lines in every language
+// (scripts/e2e/soccerGame.mjs NARROW). WebKit (Safari) compares a px container threshold with a layout-sized
+// container's width times the page zoom, so at 85% a 620 px switch hid the names at about 729 px; an em threshold is
+// read right there. The bug's own font size is a fixed anchor and its contents take the page's text size back (1rem),
+// so the switch stays at 600 px at every text size and in every language.
+test('the score bug hides the team names at 600 px at 100%, in em, at every text size and page zoom', () => {
   const css = read('../src/ui/css/soccergame.css').replace(/\/\*[\s\S]*?\*\//g, ''),
     own = /\.scg-bug\s*\{([^}]*)\}/.exec(css)[1],
     anchor = /font-size:\s*([\d.]+)px\s*;/.exec(own),
@@ -669,7 +671,7 @@ test('the score bug hides the team names at 620 px at 100%, in em, at every text
     'its contents take the page’s text size back',
   );
   assert.equal(threshold[2], 'em', 'an em threshold, which WebKit reads right at page zoom');
-  assert.equal(+threshold[1] * +anchor[1], 620, '620 px at 100%');
+  assert.equal(+threshold[1] * +anchor[1], 600, '600 px at 100%');
 });
 
 test('every string of the page is used by some view, or by the controller', () => {
