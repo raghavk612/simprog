@@ -676,8 +676,8 @@ test('the page’s stylesheets animate only transform and opacity (src/ui/README
 // (a 618 px bug) keeps the names, a 1280 × 720 one (545 px) has no room for them in two lines in every language
 // (scripts/e2e/soccerGame.mjs NARROW). WebKit (Safari) compares a px container threshold with a layout-sized
 // container's width times the page zoom, so at 85% a 620 px switch hid the names at about 729 px; an em threshold is
-// read right there. The bug's own font size is a fixed anchor and its contents take the page's text size back (1rem),
-// so the switch stays at 600 px at every text size and in every language.
+// read right there. The bug is a query box as tests/zoomSafe.test.js pins them: its own 16px is a fixed anchor and its
+// contents take the page's text size back, so the switch stays at 600 px at every text size and in every language.
 test('the score bug hides the team names at 600 px at 100%, in em, at every text size and page zoom', () => {
   const css = read('../src/ui/css/soccergame.css').replace(/\/\*[\s\S]*?\*\//g, ''),
     own = /\.scg-bug\s*\{([^}]*)\}/.exec(css)[1],
@@ -686,7 +686,7 @@ test('the score bug hides the team names at 600 px at 100%, in em, at every text
   assert.ok(anchor, 'the bug has a fixed font size of its own, not one that follows --ts or --ls');
   assert.match(
     css,
-    /\.scg-bug > \*\s*\{\s*font-size:\s*1rem;\s*\}/,
+    /:where\(\.scg-bug\) > \*\s*\{\s*font-size:\s*calc\(15px \* var\(--ts, 1\) \* var\(--ls, 1\)\);\s*\}/,
     'its contents take the page’s text size back',
   );
   assert.equal(threshold[2], 'em', 'an em threshold, which WebKit reads right at page zoom');

@@ -241,9 +241,16 @@ const cardClasses = js => {
     ),
   ];
 };
+// The soccer score bug's element is football's bug as well (sports/soccer/ui/views/bug.js), so a rule on .fbg-bug
+// (footballgame.css) sizes it as one on .scg-bug does. Read from the markup.
+const bugClasses = js => /class="([^"]*\bscg-bug\b[^"]*)"/.exec(js)?.[1].split(/\s+/) ?? [];
+const BUG_JS = read('../src/sports/soccer/ui/views/bug.js');
 // The other classes a rule may name the element of a container by (a container's own classes come from the rule that
 // declares it). A container queried in em whose element takes a size from a class of its own belongs here too.
-const SAME_BOX = new Map([['pc', cardClasses(CARD_JS)]]);
+const SAME_BOX = new Map([
+  ['pc', cardClasses(CARD_JS)],
+  ['scg-bug', bugClasses(BUG_JS)],
+]);
 
 // Every size of its own that a rule gives a box on an axis it is asked in em (any rule whose element is the container's:
 // it names one of its classes), and what the check could not follow: a query no container answers, or a container
@@ -372,6 +379,11 @@ test('the card’s own classes are read from its markup', () => {
     'pc-{mood}',
   ]);
 });
+test('the soccer score bug’s own classes are read from its markup', () => {
+  assert.deepEqual(SAME_BOX.get('scg-bug').toSorted(), ['fbg-bug', 'scg-bug']);
+  assert.deepEqual(bugClasses('<div class="a scg-bug b" id="x">'), ['a', 'scg-bug', 'b']);
+  assert.deepEqual(bugClasses('<div class="scg-bugs">'), []);
+});
 test('the query checks read names, range syntax and the box’s own size', () => {
   const qs = queries('a.css', '@container pc (12.5em < height <= 14em) {} @container (max-width: 540px) {}');
   assert.deepEqual(qs, [
@@ -443,6 +455,8 @@ const QUERY_BOXES = [
   ['../src/ui/css/data.css', '.dk-season', ':where(.dk-hero, .dk-season) > *'],
   ['../src/ui/css/roster.css', '.ct-court', ':where(.ct-court) > *'],
   ['../src/ui/css/staff.css', '.sf-card', '.sf-card > .sf-in'],
+  // the soccer score bug (references/multi-sport), its team names hidden under 600px
+  ['../src/ui/css/soccergame.css', '.scg-bug', ':where(.scg-bug) > *'],
 ];
 const fontSizesOf = (file, sel) =>
   rules(read(file))
@@ -499,8 +513,9 @@ test('the bare px check reads the shorthand’s size and leaves the text size’
   );
 });
 
-// Every breakpoint a query box was asked on main (b7e6bac), in px. At the box's 16px each em breakpoint must be its px
-// one exactly, so nothing moves at 100%: 33.75em is 540px, and 36em would still be in em but ask 576px.
+// Every breakpoint a query box was asked on main (b7e6bac), in px, and the sports' boxes' on references/multi-sport (the
+// soccer score bug's 600px, a1e54cc). At the box's 16px each em breakpoint must be its px one exactly, so nothing moves
+// at 100%: 33.75em is 540px, and 36em would still be in em but ask 576px.
 const QUERY_BOX_PX = [
   '../src/ui/css/live.css @container post-board (min-width: 540px)',
   '../src/ui/css/live.css @container post-board (max-width: 539.98px)',
@@ -514,6 +529,7 @@ const QUERY_BOX_PX = [
   '../src/ui/css/roster.css @container ct-court (min-width: 1120px)',
   '../src/ui/css/roster.css @container ct-court (min-width: 1120px)',
   '../src/ui/css/staff.css @container sf-card (min-width: 300px)',
+  '../src/ui/css/soccergame.css @container scg-bug (max-width: 600px)',
 ];
 // Queries with no name in a query box's page that a nearer container of its own answers, each with the reason.
 const NOT_QUERY_BOX = [
