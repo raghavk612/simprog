@@ -352,35 +352,30 @@ test('a shot’s stopper by side when the page knows them, and by the engine’s
   );
 });
 
-// BUG: castOf finds the point before the shot by identity in its own cleanPath() copy, while
-// shotPoint() cleans the path again into new objects, so indexOf is always -1 and the player who set the shot up is
-// never placed on the pitch. Kept as a todo: it passes once soccerPlay.js looks the point up in the same path.
-test(
-  'the player who set a shot up runs to the point he played it from',
-  { todo: 'bug: src/ui/field2d/soccerPlay.js:79 looks the set-up point up in another copy of the path' },
-  () => {
-    // Arrange
-    const sideOf = id => SIDES_OF[id] ?? null;
-    // Act
-    const known = castOf(BLOCK, sideOf),
-      missed = castOf({ ...BLOCK, kind: 'miss', players: [9, 7] });
-    // Assert
-    assert.deepEqual(
-      known.map(c => [c.id, c.role]),
-      [
-        [9, 'shooter'],
-        [4, 'defender'],
-        [7, 'maker'],
-      ],
-    );
-    assert.deepEqual([known[2].x, known[2].y], [60, 50], 'from where he passed');
-    assert.deepEqual(
-      missed.map(c => c.role),
-      ['shooter', 'maker'],
-      'a miss names no stopper: the second set it up',
-    );
-  },
-);
+// castOf looks the shot's point up in its own cleaned path (cleanPath returns new objects each time), so the point
+// before it, where the player who set the shot up played it, is found.
+test('the player who set a shot up runs to the point he played it from', () => {
+  // Arrange
+  const sideOf = id => SIDES_OF[id] ?? null;
+  // Act
+  const known = castOf(BLOCK, sideOf),
+    missed = castOf({ ...BLOCK, kind: 'miss', players: [9, 7] });
+  // Assert
+  assert.deepEqual(
+    known.map(c => [c.id, c.role]),
+    [
+      [9, 'shooter'],
+      [4, 'defender'],
+      [7, 'maker'],
+    ],
+  );
+  assert.deepEqual([known[2].x, known[2].y], [60, 50], 'from where he passed');
+  assert.deepEqual(
+    missed.map(c => c.role),
+    ['shooter', 'maker'],
+    'a miss names no stopper: the second set it up',
+  );
+});
 
 test('the whistles and cards are painted across the pitch with the player they are about', () => {
   // Arrange
