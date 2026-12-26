@@ -469,7 +469,7 @@ test('a past game’s dialog: the score, the player of the game’s own line, fo
 });
 
 // The ticker's season headlines in another sport: a level game is a draw (soccer) or a tie (football), never a loss,
-// and it ends a run of wins or losses (soccer-mid's D, L, D, L is no "Lost 4 in a row").
+// and it ends a run of wins or losses (soccer-mid's D, W, D, L: the loss after a draw is no "Lost 2 in a row").
 const headlines = save =>
   Object.fromEntries(
     tickerModel(save)
