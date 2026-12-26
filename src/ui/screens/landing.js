@@ -28,7 +28,7 @@ import { startPad } from '../titlePad.js';
 import { DEFAULT_SPORT, sportById } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
-import { otherSport } from '../../sports/screens.js';
+import { otherSport, titleCount } from '../../sports/screens.js';
 import { recordText } from '../record.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
@@ -105,6 +105,13 @@ const gameLine = m => {
       ? [words.game, words.vs, recordText(state)].filter(Boolean).join(' · ')
       : matchupLine(m, words),
   );
+};
+// The game the title is about (title.js titleMatchup). Multi-sport hook: before a season exists, another sport counts
+// the games of the season it would start, its playoff rounds too (sports/screens.js titleCount), as its hub does once
+// it has; basketball's is titleMatchup's, as it was.
+const matchupOf = level => {
+  const m = titleMatchup(state, data, level);
+  return state || pageSport() === DEFAULT_SPORT ? m : titleCount(m, titlePreview(level));
 };
 // The lead tile: the way forward and, under its name, the game it leads to.
 function leadTile(action, label, m, primary, extra = '') {
@@ -219,7 +226,7 @@ const endSheet = () => html`
 // The gym comes first in the markup and fills the window; everything else lies over it. The scrim keeps the words
 // readable over whatever the camera shows; the reel's wipe and the lower third are decoration (aria-hidden).
 export function landing() {
-  const m = titleMatchup(state, data, difficulty),
+  const m = matchupOf(difficulty),
     menu = titlePlates({ hasSave: !!state, formOpen }),
     [lineA, lineB] = titleWords(tu('landing.titleA'), tu('landing.titleB')),
     word = (w, i, cls = '') => `<span class="tt-w${cls}" style="--i:${i}">${esc(w)}</span>`;
@@ -351,7 +358,7 @@ export function pickDifficulty(value) {
   if (state) return;
   arena.update(titlePreview(value));
   const line = $('.tt-lead-game');
-  if (line) line.innerHTML = gameLine(titleMatchup(null, data, value));
+  if (line) line.innerHTML = gameLine(matchupOf(value));
 }
 // Start / Continue: with motion on, the menu slides out while the camera flies into the gym; with reduced motion there is no wait.
 async function leaveTitle() {
