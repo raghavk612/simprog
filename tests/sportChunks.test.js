@@ -19,7 +19,7 @@ import {
   setCurrentSport,
 } from '../src/sports/index.js';
 import { SPORT_CHUNKS, loadSport, loadPick, preloadSport, bootSport } from '../src/sports/load.js';
-import { loadSeason } from '../src/sports/saves.js';
+import { importProblem, loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
 import { parseAst } from 'rollup/parseAst';
 
@@ -367,6 +367,53 @@ test('a pick tells a failed download of the sport’s code from a failed data fi
   } finally {
     register('soccer', loaded);
   }
+});
+
+// Import (ui/files.js) names another sport only for a whole season of it, which that sport's own validator decides. A
+// page plays one sport, so the file's may not be in yet (a soccer page, football's card never hovered): its code is
+// fetched first. A download that fails takes the file at its word and names the sport it says, whose own import then
+// checks it: "not a Kangs season" would be wrong for a whole season the network kept us from reading.
+test('a season file of a sport whose code is not in yet is checked once it is; a failed download still names it', async () => {
+  const { register } = await import('../src/sports/index.js');
+  const before = sportById('football'),
+    loaded = { validSave: before.validSave, createGame: before.createGame },
+    season = F.createGame(footballData, 'Coach', 'standard', 7),
+    junk = { sport: 'football' },
+    offline = { football: () => Promise.reject(Error('offline')) },
+    online = { football: () => Promise.resolve().then(() => register('football', loaded)) };
+  register('football', { validSave: undefined, createGame: undefined }); // its code not in yet, for this check alone
+  try {
+    for (const page of ['basketball', 'soccer'])
+      assert.deepEqual(importProblem(season, page), { sport: 'football' }, `a football season in ${page}`);
+    await preloadSport('football', offline);
+    assert.equal(sportLoaded('football'), false, 'the download failed');
+    assert.deepEqual(importProblem(season, 'soccer'), { sport: 'football' }, 'still named');
+    assert.deepEqual(
+      importProblem(junk, 'soccer'),
+      { sport: 'football' },
+      'unchecked: football’s import checks it',
+    );
+    await preloadSport('football', online);
+    assert.equal(sportLoaded('football'), true, 'the preload settles once the code is in');
+    for (const page of ['basketball', 'soccer']) {
+      assert.deepEqual(importProblem(season, page), { sport: 'football' }, `a football season in ${page}`);
+      assert.deepEqual(
+        importProblem(junk, page),
+        { bad: true },
+        `no season, once football can tell (${page})`,
+      );
+    }
+    register('football', { ready: false, validSave: undefined, createGame: undefined });
+    assert.deepEqual(importProblem(season, 'soccer'), { bad: true }, 'a sport not offered is never named');
+  } finally {
+    register('football', { ...loaded, ready: before.ready });
+  }
+  const files = read(new URL('ui/files.js', SRC));
+  assert.match(files, /await preloadSport\(sportOf\(s\)\)/, 'files.js fetches the file’s sport');
+  assert.ok(
+    files.indexOf('await preloadSport(sportOf(s))') < files.indexOf('importProblem(s, sport)'),
+    'before it asks importProblem',
+  );
 });
 
 // A start into a sport that cannot load (its data file missing or broken after a deploy, its code refused or throwing

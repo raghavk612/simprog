@@ -3,6 +3,9 @@
 // pressed; a pick that has to wait says so; a reload with a sport remembered opens it straight away; and a sport that
 // cannot load never holds the page on the error screen. The dev server serves each module as its own file, so the
 // requests the page makes say what was fetched.
+import fs from 'node:fs';
+import * as FootballSeason from '../../src/sports/football/season.js';
+
 const DESKTOP = [1366, 768];
 const SPORT_KEY = 'kangs-sport';
 // What only football or soccer run: their folders and chunks and their field views. (Their stylesheets load with the
@@ -263,6 +266,54 @@ const refusedForGood = what => async (page, h) => {
   await startRecovers(page, h, basketballSeason);
 };
 
+// A whole football season as a file (Export's), imported where football's code is not in yet: on basketball's title,
+// or on soccer's with football's card never hovered. The import fetches football's code to check the file with
+// football's own validator (src/ui/files.js), so it names the season's sport and the page stays where it was; it never
+// calls the file broken because the page had not downloaded football yet.
+const FOOTBALL_FILE = JSON.stringify(
+  FootballSeason.createGame(
+    JSON.parse(fs.readFileSync(new URL('../../public/data/football.json', import.meta.url), 'utf8')),
+    'Coach',
+    'standard',
+    7,
+  ),
+);
+const importedOn = sport => async (page, h) => {
+  if (sport !== 'basketball') {
+    await page.evaluate(([k, id]) => localStorage.setItem(k, id), [SPORT_KEY, sport]);
+    await page.reload();
+    await page.waitForSelector('#app .landing', { timeout: 30000 });
+  }
+  h.check(new RegExp(sport, 'i').test(await tag(page)), `the title names ${sport} (${await tag(page)})`);
+  h.check(!(await loaded(page, 'football')), 'football’s code is not in');
+  const asked = listen(page);
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null),
+    page.click('#app .tt-menu [data-action="import"]'),
+  ]);
+  if (!h.check(!!chooser, 'Import season asks for a file')) return;
+  await chooser.setFiles({
+    name: 'kangs-season.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(FOOTBALL_FILE),
+  });
+  const said = await page
+    .waitForSelector('#toast .toast-card.error', { timeout: 20000 })
+    .then(card => card.textContent())
+    .catch(() => '');
+  h.check(
+    /holds a Football season/i.test(said) && new RegExp(`coaching ${sport}`, 'i').test(said),
+    `the toast names the file’s sport (${said.trim()})`,
+  );
+  h.check(!/not a compatible/i.test(said), 'and never calls the file broken');
+  h.check(has(asked, CHUNK('football')), 'football’s code was fetched to check the file');
+  h.check(
+    (await page.evaluate(async () => (await import('/src/sports/saves.js')).pageSport())) === sport,
+    `the page still plays ${sport}`,
+  );
+  h.check(new RegExp(sport, 'i').test(await tag(page)), `and its title names it (${await tag(page)})`);
+};
+
 export const scenarios = [
   {
     name: 'sportLoad: a basketball title, Home, the Roster and Game day fetch nothing of football’s or soccer’s',
@@ -432,5 +483,19 @@ export const scenarios = [
     at: 'title',
     save: 'mid',
     run: refusedForGood('code'),
+  },
+  {
+    name: 'sportLoad: a football season imported on basketball’s title is named as football’s, its code fetched to check it',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: importedOn('basketball'),
+  },
+  {
+    name: 'sportLoad: a football season imported on soccer’s title, football never hovered, is named as football’s',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: importedOn('soccer'),
   },
 ];

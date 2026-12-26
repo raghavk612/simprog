@@ -38,11 +38,16 @@ export function loadSport(id, chunks = SPORT_CHUNKS) {
   return loading.get(id);
 }
 
-/** Starts a sport's download ahead of a pick (its card hovered or focused): nothing for basketball, a sport that is
- *  not offered or one already in. Quiet: a failure is the pick's to report. */
+/** Starts a sport's download ahead of a pick (its card hovered or focused) or of an import's check (ui/files.js: the
+ *  file's own sport judges it, saves.js importProblem): nothing for basketball, a sport that is not offered or one
+ *  already in. Quiet: a failure is the pick's to report. Resolves once the download is in or has failed; never
+ *  rejects. */
 export function preloadSport(id, chunks = SPORT_CHUNKS) {
-  if (id === DEFAULT_SPORT || !sportById(id)?.ready || sportLoaded(id)) return;
-  loadSport(id, chunks).catch(() => {});
+  if (id === DEFAULT_SPORT || !sportById(id)?.ready || sportLoaded(id)) return Promise.resolve();
+  return loadSport(id, chunks).then(
+    () => {},
+    () => {},
+  );
 }
 
 /** A pick's downloads (ui/sport.js pickSport): the sport's code and its data (`fetchData(id)`), together, each left to

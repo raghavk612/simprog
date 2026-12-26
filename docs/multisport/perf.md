@@ -83,8 +83,12 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   screen. A press after that is a pick of its own.
 - **Switching back** to basketball needs nothing; the sport's chunk stays loaded for the session, so switching to it
   again is immediate.
-- **Season files.** Import refuses a file of another sport by its id (registry metadata) and checks a file of the
-  current sport with that sport's validator, which is in: no download needed.
+- **Season files.** Import checks a file of the current sport with that sport's validator, which is in. A file of
+  another sport is named only when it is a whole season of it, which that sport's own validator decides, so
+  `ui/files.js importSeason` first fetches that sport's chunk when it is not in (`preloadSport`, awaited; a soccer page
+  whose coach never hovered Football's card has no football validator). If that download fails the file is taken at
+  its word: the toast still names the sport it says, whose own import checks it after a switch (`saves.js
+  importProblem`). `scripts/e2e/sportLoad.mjs` imports a football season on basketball's and soccer's titles.
 - **Press rooms.** `src/sports/press.js` no longer imports the two banks; each sport hands its own as it registers
   (`addPressBank`), so the banks ride in the sport's chunk.
 - **Stylesheets stay with the page.** `field2d.css` and the sports' `*game*.css` and `*result.css` are still imported

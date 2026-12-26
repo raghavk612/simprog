@@ -52,8 +52,14 @@ export function takeKits(pending, id) {
 /** Why a season file cannot replace the open season while `current` is played, as the import tells it (src/ui/files.js),
  *  or null when it can: { sport } only for a whole season of another sport, one its own validator takes (the coach can
  *  switch to it and import the file there), else { bad: true }. A file without a `sport` field reads as basketball
- *  (index.js importRefusal), so an object that is no season at all must not send a football coach to basketball. */
+ *  (index.js importRefusal), so an object that is no season at all must not send a football coach to basketball. The
+ *  import fetches the file's sport first (load.js preloadSport); a sport offered whose code still is not in (its
+ *  download failed) cannot check the file here, so the file is taken at its word: named, and checked by that sport's
+ *  own import. */
 export function importProblem(save, current) {
   const refused = importRefusal(save, current);
-  return refused?.sport && !sportById(refused.sport).validSave?.(save) ? { bad: true } : refused;
+  if (!refused?.sport) return refused;
+  const file = sportById(refused.sport);
+  if (!file.validSave) return file.ready ? refused : { bad: true };
+  return file.validSave(save) ? refused : { bad: true };
 }

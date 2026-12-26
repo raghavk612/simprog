@@ -236,7 +236,8 @@ for it.
   ready sport saves the open season under its own key, remembers the sport (`kangs-sport`), loads its data and save
   (`store.js switchSport`, through `src/sports/saves.js`: each season under its own sport's key, jerseys waiting for
   Continue kept per sport) and redraws the title, whose sport tag names it. An imported season file is checked with
-  the current sport's own validator (`src/sports/index.js importRefusal`). `scripts/e2e/sportPicker.mjs` checks it.
+  the current sport's own validator, and one of another sport with that sport's, whose code is fetched first
+  (`src/sports/saves.js importProblem`, `src/sports/load.js preloadSport`). `scripts/e2e/sportPicker.mjs` checks it.
 - **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which is
   hidden behind them (`render()` hides its host, so it draws nothing); it shows only while Home arrives. That
   arrival plays once, after the title screen's fly-in (`arriveHome()`, the class `hm-arrive` through `playOnce`), within

@@ -6,7 +6,8 @@ import { state, save, setState } from './store.js';
 import { go } from './shell.js';
 import { confirmDialog } from './dialogs.js';
 import { notify, announceKits } from './toast.js';
-import { DEFAULT_SPORT, sportById } from '../sports/index.js';
+import { DEFAULT_SPORT, sportById, sportOf } from '../sports/index.js';
+import { preloadSport } from '../sports/load.js';
 import { pageSport, importProblem } from '../sports/saves.js';
 
 const sportName = id => t(sportById(id).labelKey);
@@ -23,7 +24,8 @@ export function exportSeason() {
   notify(t('notify.exported'), { type: 'success', title: t('toast.exportedTitle') });
 }
 // The file is checked (size, then its sport and the sport's own validator: src/sports/saves.js importProblem) before it replaces
-// the open season, which asks first. Jerseys earned on the way in are basketball's.
+// the open season, which asks first. The file's sport is fetched first when its code is not in yet (a page plays one
+// sport and downloads another's only when needed: src/sports/load.js). Jerseys earned on the way in are basketball's.
 export function importSeason() {
   const input = document.createElement('input');
   input.type = 'file';
@@ -35,6 +37,7 @@ export function importSeason() {
     try {
       if (input.files[0].size > 2e6) throw Error(t('notify.tooLarge'));
       const s = JSON.parse(await input.files[0].text());
+      await preloadSport(sportOf(s));
       const sport = pageSport(),
         refused = importProblem(s, sport);
       if (refused?.sport)
