@@ -182,8 +182,9 @@ const givenUp = after => async (page, h) => {
     (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) !== 'football',
     'football is not remembered',
   );
+  // The page's own sport (saves.js pageSport), not the shared choice: the check above already reads kangs-sport.
   h.check(
-    (await page.evaluate(async () => (await import('/src/sports/index.js')).currentSport())) === 'basketball',
+    (await page.evaluate(async () => (await import('/src/sports/saves.js')).pageSport())) === 'basketball',
     'basketball is still played',
   );
   h.check(
