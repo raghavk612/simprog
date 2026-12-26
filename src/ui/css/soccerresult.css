@@ -50,8 +50,7 @@
   height: 3px;
   background: var(--fb-gold);
 }
-.scr-kicks,
-.scr-ended {
+.scr-kicks {
   padding: 10px 14px;
   border: 1px solid var(--fb-gold);
   background: var(--panel);

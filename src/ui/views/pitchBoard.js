@@ -16,14 +16,17 @@ import { esc, html } from '../html.js';
 import { chartTools, headHtml, posName } from './depthChart.js';
 import { lastName } from './playerCard.js';
 import { tierName, trendMark, trendWords } from './tier.js';
-import { pitchMarks, PITCH_VIEW } from '../../sports/soccer/ui/views/pitch.js';
 
 const PORTRAIT_PX = 48;
 const NONE = '—';
 const WARN =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg>';
-/* The pitch's markings (soccer's pitch.js, as its match pages draw them), with the penalty marks and the centre spot. */
-const MARKINGS = `<svg class="pt-marks" viewBox="${PITCH_VIEW}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${pitchMarks({ spots: 'pt-spot' })}</svg>`;
+/* The pitch's markings as the sport draws them on its match pages (the registry's `pitch`: soccer's pitch.js), with the
+   penalty marks and the centre spot. */
+const markings = entry =>
+  entry.pitch
+    ? `<svg class="pt-marks" viewBox="${entry.pitch.view}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${entry.pitch.marks({ spots: 'pt-spot' })}</svg>`
+    : '';
 const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
 /* The stand-up pitch: places of a line further apart along the pitch than ROW_GAP of its 100 units stand in rows of
    their own (4-2-3-1's two holding midfielders behind the three in front of them, 4-3-3's anchor behind his two),
@@ -163,7 +166,7 @@ function pitchHtml(model, ctx) {
     };
   return html`
     <div class="pt-pitch" style="--pt-fit:${model.fit}" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
-      ${MARKINGS}
+      ${markings(ctx.entry)}
       ${model.lines
         .map(
           line =>

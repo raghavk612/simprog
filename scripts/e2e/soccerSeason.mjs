@@ -1,4 +1,4 @@
-// Scenarios for a soccer season in the real app (src/sports/pages.js registers soccer's game-day page,
+// Scenarios for a soccer season in the real app (src/sports/chunks/soccer.js registers soccer's game-day page,
 // src/sports/soccer/ui/game.js): from the title, the sport switch picks Soccer and a new season starts. Soccer's match
 // clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
 // still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to. Kick off

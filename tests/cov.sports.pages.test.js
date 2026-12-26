@@ -1,7 +1,8 @@
-// src/sports/pages.js adds each new sport's own Game day page to the registry. The real pages need the browser (the
-// app's markup reads import.meta.env, the ticker listens on window), so this file runs pages.js itself with its two
-// page modules stood in for (a resolve hook, for the imports pages.js makes and no other): what is checked is the
-// registration, not the pages. node --test runs each file in its own process, so the hook reaches no other test.
+// Each new sport's chunk (src/sports/chunks/<sport>.js, the code the app downloads when that sport is played) adds its
+// own Game day page to the registry. The real pages need the browser (the app's markup reads import.meta.env, the
+// ticker listens on window), so this file runs the chunks themselves with their page modules stood in for (a resolve
+// hook, for the imports a chunk makes and no other): what is checked is the registration, not the pages. node --test
+// runs each file in its own process, so the hook reaches no other test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -10,9 +11,10 @@ const STAND_INS = {
   'football/ui/game.js': "export const game = { standIn: 'football' };",
   'soccer/ui/game.js': "export const game = { standIn: 'soccer' };",
 };
+const CHUNK = /\/src\/sports\/chunks\/(football|soccer)\.js$/;
 registerHooks({
   resolve(specifier, context, next) {
-    if (context.parentURL?.endsWith('/src/sports/pages.js')) {
+    if (CHUNK.test(context.parentURL ?? '')) {
       const page = Object.keys(STAND_INS).find(k => specifier.endsWith(k));
       if (page)
         return {
@@ -27,10 +29,11 @@ registerHooks({
 const { sportById } = await import('../src/sports/index.js');
 await import('../src/sports/register.js');
 const before = { football: sportById('football'), soccer: sportById('soccer') };
-await import('../src/sports/pages.js');
+await import('../src/sports/chunks/football.js');
+await import('../src/sports/chunks/soccer.js');
 
-test('pages.js gives football and soccer their own Game day page under the route "game"', () => {
-  // Arrange: pages.js was imported above, after the season layers registered
+test('the chunks give football and soccer their own Game day page under the route "game"', () => {
+  // Arrange: the chunks were imported above, after the season layers registered
 
   // Act
   const football = sportById('football'),
@@ -63,7 +66,7 @@ test('adding the pages keeps what the season layer registered and replaces the e
   }
 });
 
-test('basketball keeps the shell’s own pages: pages.js registers no page for it', () => {
+test('basketball keeps the shell’s own pages: no chunk registers a page for it', () => {
   // Arrange / Act
   const basketball = sportById('basketball');
 

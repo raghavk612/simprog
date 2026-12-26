@@ -766,9 +766,9 @@ export default {
     latest: 'Latest game',
     tie: 'Tie',
     tieShort: 'T',
-    fictional: 'The players here are fictional; no KingCo roster is used.',
     sportIntro:
       'Published {{season}} Varsity, Junior Varsity and C-Team schedules, kept separate from your simulation. The players are fictional.',
+    noRoster: 'No player names are published for this team, so the game makes up its players.',
   },
   flow: {
     doneBadge: 'Done',
@@ -2746,6 +2746,8 @@ export default {
     soonNote: '{{sport}} is coming in this build. You are still coaching {{current}}.',
     switched: 'You are coaching {{sport}} now.',
     dataFailed: '{{sport}} could not be loaded. You are still coaching {{current}}.',
+    loading: 'Loading {{sport}}…',
+    reload: 'Reload and open {{sport}}',
   },
   football: {
     pbp: {
@@ -3118,7 +3120,6 @@ export default {
       live: {
         title: '{{home}} v. {{away}}',
         lastNone: 'The opening kickoff is next.',
-        keys: 'Space: watch or pause · N or →: next play · D: next decision · K: key moments · F: to the final · 1–5: your call',
         panels: 'Game details',
       },
       watch: '▶ Watch',
@@ -3205,6 +3206,7 @@ export default {
           kick: 'Chance the kick was good',
           two: 'Chance the two-point try scored',
         },
+        titleAt: 'Why that play? {{when}}',
       },
       box: {
         passing: 'Passing',
@@ -3266,6 +3268,11 @@ export default {
           half: 'End of half',
           end: 'End of game',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Time',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'v.',
@@ -3291,6 +3298,17 @@ export default {
         box: 'Box score',
       },
       timeoutDecision: 'Make your call first.',
+      hint: {
+        space: 'Space',
+        watch: '{{keys}}: watch or pause',
+        next: '{{keys}}: next play',
+        decision: '{{keys}}: next decision',
+        key: '{{keys}}: key moments',
+        final: '{{keys}}: to the final',
+        timeout: '{{keys}}: timeout',
+        speed: '{{keys}}: speed',
+        call: '1–5: your call',
+      },
     },
     group: {
       offense: 'Offense',
@@ -4306,6 +4324,9 @@ export default {
           one: '{{n}} goal',
           other: '{{n}} goals',
         },
+        abandoned: 'Abandoned',
+        abandonedNote:
+          '{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

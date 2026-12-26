@@ -94,11 +94,11 @@ test('every short name the pages use is spelled out: the positions and Full stat
 
 test('the keys Help and Settings show are the ones a soccer match answers', () => {
   assert.deepEqual(
-    entry.controls.filter(a => !ACTIONS.includes(a)),
+    entry.keys.filter(a => !ACTIONS.includes(a)),
     [],
   );
   for (const gone of ['timeout', 'skipQuarter', 'camWide', 'camAuto'])
-    assert.ok(!entry.controls.includes(gone), gone);
+    assert.ok(!entry.keys.includes(gone), gone);
   const keys = { ...DEFAULT_KEYS, nextPlay: 'KeyX' };
   assert.match(
     chapterHtml(help.chapter('controls', facts), { ...ctx, keys }),
@@ -110,9 +110,8 @@ test('the keys Help and Settings show are the ones a soccer match answers', () =
   for (const code of ['KeyC', 'KeyK', 'KeyF', 'ArrowRight']) assert.ok(live.includes(`'${code}'`), code);
 });
 
-test('basketball’s and football’s Help and keys are the handbook’s and all of them', () => {
-  for (const id of ['basketball', 'football']) {
-    assert.equal(sportById(id).help, undefined, id);
-    assert.equal(sportById(id).controls, undefined, id);
-  }
+test('basketball’s and football’s Help is the handbook’s; basketball’s Settings list every key, football’s its own', () => {
+  for (const id of ['basketball', 'football']) assert.equal(sportById(id).help, undefined, id);
+  assert.equal(sportById('basketball').keys, undefined);
+  assert.ok(sportById('football').keys.length < ACTIONS.length);
 });

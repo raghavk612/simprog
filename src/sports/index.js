@@ -4,10 +4,14 @@
 //
 // id, labelKey, icon, saveKey and dataUrl are fixed here. Basketball is a thin adapter over the modules it has always
 // used (engine.js), so nothing moves and its save stays `kangs-three-season-v2` with no `sport` field. Football and
-// soccer start as placeholders (`ready: false`: the picker shows them as coming); their season layer calls
-// `register(id, impl)` to fill in createGame, validSave, match, pages, stats... and `ready: true`, without editing this
-// file. The chosen sport is remembered under `kangs-sport` (missing, unknown or not ready = basketball). No DOM here;
-// the store is passed in (localStorage by default), so node's tests run it.
+// soccer start as placeholders (`ready: false`: the picker shows them as coming); `ready: true` offers one on the
+// picker, and its season layer calls `register(id, impl)` to fill in createGame, validSave, match, pages, stats...
+// without editing this file. The app downloads a new sport's code only when it is played (load.js offers football and
+// soccer before then); node's tests and scripts register both at once (register.js). A sport is played once its season
+// layer is in (sportLoaded). The chosen sport is remembered under `kangs-sport` (missing, unknown, not ready or not in
+// yet = basketball): the shared choice, one for every tab, which the next page opened starts on. A page plays its own
+// sport, the one it opened (saves.js pageSport), whatever another tab picks since. No DOM here; the store is passed in
+// (localStorage by default), so node's tests run it.
 import * as E from '../engine.js';
 import { PREP } from '../prepPlan.js';
 
@@ -80,24 +84,70 @@ const browserStore = () => {
   }
 };
 let chosen = null; // the last choice, for a browser whose storage refuses writes
-/** The sport being played: the remembered one if it is known and ready, else basketball. */
-export function currentSport(storage = browserStore()) {
-  let id = chosen;
+const stored = storage => {
   try {
-    id = storage?.getItem(SPORT_KEY) ?? chosen;
-  } catch {}
+    return storage?.getItem(SPORT_KEY) ?? chosen;
+  } catch {
+    return chosen;
+  }
+};
+/** Whether a sport's season layer is in (its validator): basketball's always is; another sport's once it registered. */
+export const sportLoaded = id => typeof sportById(id)?.validSave === 'function';
+/** The shared choice: the sport remembered under `kangs-sport` as it stands now (another tab may have changed it since
+ *  this page opened its own: saves.js pageSport) if it is known and ready (offered), whether or not its code is in yet.
+ *  It is the one the next page opened starts on (load.js bootSport); else basketball. Safe where site data is blocked. */
+export function chosenSport(storage = browserStore()) {
+  const id = stored(storage);
   return sportById(id)?.ready ? id : DEFAULT_SPORT;
 }
-/** Remembers the sport; a sport that is unknown or not ready yet is refused (thrown). */
-export function setCurrentSport(id, storage = browserStore()) {
+/** The shared choice as it can be played now: chosenSport once its code is in (sportLoaded), else basketball. Not this
+ *  page's own sport (saves.js pageSport, which another tab's pick never changes): what a page goes by before it has
+ *  opened a season. */
+export function currentSport(storage = browserStore()) {
+  const id = chosenSport(storage);
+  return sportLoaded(id) ? id : DEFAULT_SPORT;
+}
+// A sport that may be remembered: one offered on the picker (known and ready), whether or not its code is in.
+function offered(id) {
   const s = sportById(id);
   if (!s) throw Error(`unknown sport: ${id}`);
   if (!s.ready) throw Error(`sport not ready: ${id}`);
+}
+// Writes the shared choice; a storage that refuses the write is no error (the choice is kept for this visit).
+function store(id, storage) {
   chosen = id;
   try {
     storage?.setItem(SPORT_KEY, id);
   } catch {}
   return id;
+}
+/** Keeps `id` as the shared choice, the sport the next page opened starts on (chosenSport), whether or not its code is
+ *  in here: the picker's own sport pressed after another tab stored another, and the reload into a sport whose
+ *  download failed (ui/sport.js). Nothing is written when the storage already gives the next page `id` (missing is
+ *  basketball). No season is saved here. Unknown or not ready: refused (thrown). */
+export function rememberSport(id, storage = browserStore()) {
+  offered(id);
+  let held = null; // the sport the next page opened would read, when the storage can be read
+  try {
+    held = storage?.getItem(SPORT_KEY) ?? DEFAULT_SPORT;
+  } catch {}
+  if (held !== id) return store(id, storage);
+  chosen = id;
+  return id;
+}
+/** Forgets the sport remembered: the next page starts basketball. For a start that failed (main.js boot), whose error
+ *  screen reloads the page: a sport whose data file or code cannot load would otherwise fail every start the same way.
+ *  Basketball remembered or none: nothing is written. */
+export function forgetSport(storage = browserStore()) {
+  rememberSport(DEFAULT_SPORT, storage);
+}
+/** The coach switches this page to `id` (store.js switchSport, which then opens its season: saves.js openSport), and it
+ *  is stored as the shared choice; a sport that is unknown, not ready yet or whose code is not in yet is refused
+ *  (thrown). */
+export function setCurrentSport(id, storage = browserStore()) {
+  if (sportById(id)?.ready && !sportLoaded(id)) throw Error(`sport not loaded: ${id}`);
+  offered(id);
+  return store(id, storage);
 }
 /** A save's sport: one without the field is basketball (every save before the other sports). */
 export const sportOf = s => s?.sport ?? DEFAULT_SPORT;

@@ -7,7 +7,7 @@ import { ui, minuteText, counted } from './words.js';
 import { teamStatsHtml, ratingsHtml } from './panels.js';
 import { momentumHtml } from './momentum.js';
 import { kicksHtml } from './kicks.js';
-import { pitchMarks } from './pitch.js';
+import { pitchMarks } from '../../pitch.js';
 import { RULES, other } from '../../rules.js';
 
 export { resultsReport } from '../summary.js';
@@ -147,15 +147,25 @@ function goalsHtml(c, report, side) {
         .join('')}
     </ol>`;
 }
-// How it ended, in the eyebrow: full time, after overtime, on kicks, or abandoned; then the coach's result.
+// How it ended, in the eyebrow: abandoned (a side cut under seven), full time, after overtime, or on kicks; then the
+// coach's result.
 function verdict(c, report) {
-  const { winner, side, shootout, overtime, ended } = report,
-    how = shootout
-      ? ui(c, 'res.kicks', { home: shootout.home, away: shootout.away })
-      : ui(c, ended ? 'field.abandoned' : overtime ? 'res.overtime' : 'res.full'),
+  const { winner, side, shootout, overtime, abandoned } = report,
+    how = abandoned
+      ? ui(c, 'res.abandoned')
+      : shootout
+        ? ui(c, 'res.kicks', { home: shootout.home, away: shootout.away })
+        : ui(c, overtime ? 'res.overtime' : 'res.full'),
     outcome = winner === null ? ui(c, 'res.draw') : c.t(winner === side ? 'result.win' : 'result.loss');
   return `${how} · ${outcome}`;
 }
+
+// A forfeit's score is not the play's (1–0 to the side that could go on, unless it led): the line under the score says
+// so, as the goals, the shot map and the figures are the play's up to the whistle.
+const abandonedNote = (c, { abandoned, teams }) =>
+  abandoned
+    ? `<p class="fbg-hint">${esc(ui(c, 'res.abandonedNote', { team: teams[abandoned.side].name, min: minuteText(c, abandoned.minute) }))}</p>`
+    : '';
 
 /** The dialog's content. The context's teams and side come from the report, so it needs only { t, up, n }. */
 export function resultsHtml(base, report) {
@@ -178,7 +188,7 @@ export function resultsHtml(base, report) {
       <span class="eyebrow">${esc(c.up(verdict(c, report)))}</span>
       <h1 class="fbg-sr">${esc(ui(c, 'res.title', { home: home.name, hs: report.score.home, away: away.name, as: report.score.away }))}</h1>
       <div class="fbr-score">${teamCell('home')}${teamCell('away')}</div>
-      ${report.ended ? `<p class="fbr-sec scr-ended">${esc(c.t(report.ended.key, report.ended.params))}</p>` : ''}
+      ${abandonedNote(c, report)}
       ${report.shootout ? `<section class="fbr-sec scr-kicks">${kicksHtml(c, report.shootout)}</section>` : ''}
       <section class="fbr-sec">
         <h2>${esc(ui(c, 'res.xg'))}</h2>

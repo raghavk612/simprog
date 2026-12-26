@@ -4,7 +4,7 @@
 import { html, esc } from '../../../../ui/html.js';
 import { PLAN_GROUPS } from '../adapters.js';
 import { ui, tacticName, tacticHint, groupName, posName } from './words.js';
-import { pitchMarks, PITCH_VIEW } from './pitch.js';
+import { pitchMarks, PITCH_VIEW } from '../../pitch.js';
 
 function planRow(c, group, value) {
   const id = `scp-l-${group}`;

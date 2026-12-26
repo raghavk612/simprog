@@ -966,8 +966,8 @@ test('a repaint keeps the focus on the same control: the speed chip pressed, and
     const before = page.focused.length;
     // Act
     page.click('speed', { speed: '4' });
-    // Assert: nothing to put the focus back on
-    assert.equal(page.focused.length, before);
+    // Assert: no control to put the focus back on, so it stays in the repainted part rather than falling to the page
+    assert.deepEqual(page.focused.slice(before), ['#scg-transport']);
   } finally {
     page.done();
   }

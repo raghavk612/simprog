@@ -176,7 +176,9 @@
     "soccer.ui.res.goalCount.one": "{{n}} goal",
     "soccer.ui.res.goalCount.other": "{{n}} goals",
     "soccer.ui.live.minuteCount.one": "{{n}} minute",
-    "soccer.ui.live.minuteCount.other": "{{n}} minutes"
+    "soccer.ui.live.minuteCount.other": "{{n}} minutes",
+    "soccer.ui.res.abandoned": "Abandoned",
+    "soccer.ui.res.abandonedNote": "{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then."
   },
   "es": {
     "soccer.ui.period.h1": "1.ª parte",
@@ -355,7 +357,9 @@
     "soccer.ui.res.goalCount.one": "{{n}} gol",
     "soccer.ui.res.goalCount.other": "{{n}} goles",
     "soccer.ui.live.minuteCount.one": "{{n}} minuto",
-    "soccer.ui.live.minuteCount.other": "{{n}} minutos"
+    "soccer.ui.live.minuteCount.other": "{{n}} minutos",
+    "soccer.ui.res.abandoned": "Suspendido",
+    "soccer.ui.res.abandonedNote": "{{team}} se quedó con menos de siete jugadores en el {{min}} y pierde el partido por reglamento: el marcador es el que se registra por esa sanción. Los goles y las cifras de abajo son del juego hasta ese momento."
   },
   "zh": {
     "soccer.ui.period.h1": "上半场",
@@ -534,7 +538,9 @@
     "soccer.ui.res.goalCount.one": "进{{n}}球",
     "soccer.ui.res.goalCount.other": "进{{n}}球",
     "soccer.ui.live.minuteCount.one": "{{n}}分钟",
-    "soccer.ui.live.minuteCount.other": "{{n}}分钟"
+    "soccer.ui.live.minuteCount.other": "{{n}}分钟",
+    "soccer.ui.res.abandoned": "比赛中止",
+    "soccer.ui.res.abandonedNote": "{{team}}在{{min}}时场上不足七人，被判负：比分为判负后记录的比分。下方的进球和数据来自此前的比赛。"
   },
   "fr": {
     "soccer.ui.period.h1": "1re mi-temps",
@@ -713,7 +719,9 @@
     "soccer.ui.res.goalCount.one": "{{n}} but",
     "soccer.ui.res.goalCount.other": "{{n}} buts",
     "soccer.ui.live.minuteCount.one": "{{n}} minute de jeu",
-    "soccer.ui.live.minuteCount.other": "{{n}} minutes de jeu"
+    "soccer.ui.live.minuteCount.other": "{{n}} minutes de jeu",
+    "soccer.ui.res.abandoned": "Match arrêté",
+    "soccer.ui.res.abandonedNote": "{{team}} est passé sous les sept joueurs à la {{min}} et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là."
   },
   "ja": {
     "soccer.ui.period.h1": "前半",
@@ -892,7 +900,9 @@
     "soccer.ui.res.goalCount.one": "{{n}}得点",
     "soccer.ui.res.goalCount.other": "{{n}}得点",
     "soccer.ui.live.minuteCount.one": "{{n}}分",
-    "soccer.ui.live.minuteCount.other": "{{n}}分"
+    "soccer.ui.live.minuteCount.other": "{{n}}分",
+    "soccer.ui.res.abandoned": "試合打ち切り",
+    "soccer.ui.res.abandonedNote": "{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。"
   },
   "it": {
     "soccer.ui.period.h1": "1º tempo",
@@ -1071,7 +1081,9 @@
     "soccer.ui.res.goalCount.one": "{{n}} gol",
     "soccer.ui.res.goalCount.other": "{{n}} gol",
     "soccer.ui.live.minuteCount.one": "{{n}} minuto",
-    "soccer.ui.live.minuteCount.other": "{{n}} minuti"
+    "soccer.ui.live.minuteCount.other": "{{n}} minuti",
+    "soccer.ui.res.abandoned": "Partita sospesa",
+    "soccer.ui.res.abandonedNote": "{{team}} è rimasta con meno di sette giocatori al {{min}} e perde a tavolino: il risultato è quello stabilito dal regolamento. I gol e i numeri qui sotto sono del gioco fino a quel momento."
   },
   "hi": {
     "soccer.ui.period.h1": "पहला हाफ़",
@@ -1250,6 +1262,8 @@
     "soccer.ui.res.goalCount.one": "{{n}} गोल",
     "soccer.ui.res.goalCount.other": "{{n}} गोल",
     "soccer.ui.live.minuteCount.one": "{{n}} मिनट",
-    "soccer.ui.live.minuteCount.other": "{{n}} मिनट"
+    "soccer.ui.live.minuteCount.other": "{{n}} मिनट",
+    "soccer.ui.res.abandoned": "मैच रोका गया",
+    "soccer.ui.res.abandonedNote": "{{min}} पर {{team}} के पास सात से कम खिलाड़ी रह गए, इसलिए वह मैच फ़ॉरफ़िट करती है: स्कोर वही है जो फ़ॉरफ़िट के लिए दर्ज होता है। नीचे के गोल और आँकड़े तब तक के खेल के हैं।"
   }
 }

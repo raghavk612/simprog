@@ -386,7 +386,7 @@ export const scenarios = [
       h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
       for (const [route, words] of [
         ['skills', /no skill tree in this build/],
-        ['locker', /no kit shop in this build/],
+        ['locker', /no jersey shop in this build/],
       ]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
@@ -562,11 +562,13 @@ export const scenarios = [
   football(
     'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
     async (page, h) => {
-      for (const [sport, record] of [
-        [FOOTBALL, '1–3–0'],
-        [SOCCER, '0–2–2'],
-      ]) {
-        const save = buildSportSaves(root, sport).mid;
+      for (const sport of [FOOTBALL, SOCCER]) {
+        const save = buildSportSaves(root, sport).mid,
+          won = save.results.filter(r => r.won).length,
+          level = save.results.filter(r => r.tied).length,
+          lost = save.results.length - won - level,
+          record = (sport === SOCCER ? [won, level, lost] : [won, lost, level]).join('–');
+        h.check(sport !== SOCCER || level > 0, 'soccer’s mid-season save has a draw to count');
         await page.evaluate(
           ([key, s, id]) => {
             localStorage.setItem(key, s);
@@ -906,7 +908,7 @@ scenarios.push(
       'the sessions are not named in soccer’s words',
     );
     h.check(!/Shooting lab|1v1|Offense install/.test(board), 'a session keeps another sport’s name');
-    h.check(/Soccer drills are not in this build/.test(board), 'the page does not say there are no drills');
+    h.check(/In soccer a session has no mini-game/.test(board), 'the page does not say there are no drills');
     h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
     await page.keyboard.press('1');
     await h.idle();
@@ -935,7 +937,7 @@ scenarios.push(
       h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
       for (const [route, words] of [
         ['skills', /soccer has no skill tree in this build/],
-        ['locker', /soccer has no kit shop in this build/],
+        ['locker', /soccer has no jersey shop in this build/],
       ]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);

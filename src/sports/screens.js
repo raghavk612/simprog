@@ -16,6 +16,14 @@ export function otherSport(s) {
   const entry = sportEntry(s);
   return entry.id === DEFAULT_SPORT ? null : entry;
 }
+/** The title's next game (title.js titleMatchup) before a season exists counts the level's published games, but
+ *  another sport's season adds its playoff rounds to them (season.js createSeason): its count is that of `preview`, the
+ *  season the title would start (landing.js titlePreview), as its hub counts once it has. A season under way, or
+ *  basketball's preview, gives `m` back as it is. */
+export function titleCount(m, preview) {
+  if (m.continuing || !otherSport(preview) || !preview.schedule?.length) return m;
+  return { ...m, games: preview.schedule.length };
+}
 /** A locale key in the sport's own block: nameKey(entry, 'pos', 'QB') is 'football.pos.QB'. */
 export const nameKey = (entry, kind, id) => `${entry.names}.${kind}.${id}`;
 /** The Roster's words a sport says its own way (<names>.chart.<word>, with <names>.chart.string.<i> for each string

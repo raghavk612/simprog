@@ -1,7 +1,5 @@
 // KANGS · Road to the Championship. This file starts the app and connects the page's events to the code in src/ui/.
 // src/ui/README.md says where everything lives.
-// first of all: the new sports register before anything reads which sport is being played (src/sports/register.js)
-import './sports/register.js';
 import './style.css';
 import './theme.css';
 import './ui/css/game.css';
@@ -66,6 +64,8 @@ import './ui/css/data.css';
 import './ui/css/dialogs.css';
 import './ui/css/choices.css';
 import './ui/css/drills.css';
+// football's and soccer's stylesheets stay here, before a11y.css (whose settings must win over them), though their code
+// is downloaded only when the sport is played (src/sports/load.js; docs/multisport/perf.md)
 import './ui/css/field2d.css';
 import './ui/css/footballgame.css';
 import './ui/css/footballgame.full.css';
@@ -81,7 +81,7 @@ import { watchTurnScroll } from './ui/turnScroll.js';
 import { onSettingsChange } from './settings.js';
 import { perfWanted } from './perfHud.js';
 import { t } from './i18n/index.js';
-import { arena, modal, app } from './ui/page.js';
+import { arena, modal, app, languageReady } from './ui/page.js';
 import { data, view, ui, setData, setView, restoreSave } from './ui/store.js';
 import { html } from './ui/markup.js';
 import { installGlyphFallback } from './ui/art.js';
@@ -111,8 +111,8 @@ import { endPracticeRun, onPrepKey, dropCard } from './ui/screens/prep.js';
 import { onPanelKey } from './ui/screens/hub.js';
 import { onTitleKey } from './ui/titlePad.js';
 import { loadSportData, onSportKey } from './ui/sport.js';
-import { currentSport } from './sports/index.js';
-import './sports/pages.js';
+import { bootSport, preloadSport } from './sports/load.js';
+import { forgetSport } from './sports/index.js';
 import { pollSnapshot } from './sports/poll.js';
 import { startSeason, syncTitlePause, clearPreviews } from './ui/screens/landing.js';
 import {
@@ -172,6 +172,11 @@ modal.addEventListener('close', () => {
 });
 modal.addEventListener('keydown', pickWithNumberKeys);
 modal.addEventListener('keydown', onSportKey); // the sport dialog's arrow keys (ui/sport.js)
+// A sport's card under the pointer or the focus starts downloading that sport's code, so picking it rarely waits
+// (sports/load.js; basketball, the sport in and a sport not offered fetch nothing).
+const preloadCard = e => preloadSport(e.target.closest?.('.sp-card')?.dataset.sport);
+modal.addEventListener('pointerover', preloadCard);
+modal.addEventListener('focusin', preloadCard);
 modal.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'rename-form') renamePlayer(e.target);
@@ -242,24 +247,37 @@ window.addEventListener('kangs-language-changed', () => {
   if (data) sheetWanted ? showSheet() : render();
 });
 
-// Load the sport's team data (basketball's is data/kangs.json) and any saved season, then show the title screen.
-try {
-  setData(await loadSportData(currentSport()));
-  restoreSave();
-  if (sheetWanted) await showSheet();
-  else {
-    setView('landing');
-    render();
-    arena.setView('title');
+// Once the language is in (ui/page.js): load the sport played last (its code, for football or soccer, and its team
+// data: basketball's is data/kangs.json) and any saved season, then show the title screen. The page plays that sport
+// from then on (restoreSave: sports/saves.js pageSport), whatever another tab picks while it loads or after. Not
+// awaited here: a top-level await would split the page's script in two (tests/sportChunks.test.js;
+// docs/multisport/perf.md). A start that fails shows the error screen, whose button reloads the page; a sport other
+// than basketball is forgotten first, so that reload starts basketball instead of failing the same way every time (a
+// missing or broken data file, a chunk that cannot be downloaded or throws as it runs).
+async function boot() {
+  try {
+    await languageReady;
+    const started = await bootSport(loadSportData);
+    setData(started.data);
+    restoreSave(started.id);
+    if (sheetWanted) await showSheet();
+    else {
+      setView('landing');
+      render();
+      arena.setView('title');
+    }
+  } catch (error) {
+    forgetSport();
+    app.innerHTML = html`
+      <div class="error-screen">
+        <h1>${t('error.title')}</h1>
+        <p>${t('error.body')}</p>
+        <button onclick="location.reload()">${t('error.reload')}</button>
+      </div>`;
   }
-} catch (error) {
-  app.innerHTML = html`
-    <div class="error-screen">
-      <h1>${t('error.title')}</h1>
-      <p>${t('error.body')}</p>
-      <button onclick="location.reload()">${t('error.reload')}</button>
-    </div>`;
+  registerOfflineCache();
 }
+boot();
 // Check the same-origin published snapshot periodically; no third-party browser scraping. Basketball's only, checked
 // again when the file arrives (sports/poll.js): the other sports load their file once.
 setInterval(
@@ -273,15 +291,19 @@ setInterval(
     ).catch(() => {}),
   300000,
 );
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker
-    .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
-    .catch(error =>
-      console.warn(
-        'Browser offline cache unavailable; local offline bundle remains supported.',
-        error.message,
-      ),
-    );
+// The offline worker (scripts/offline.mjs), registered once the title is up (boot), so its downloads never compete
+// with the page's own.
+function registerOfflineCache() {
+  if (import.meta.env.PROD && 'serviceWorker' in navigator)
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
+      .catch(error =>
+        console.warn(
+          'Browser offline cache unavailable; local offline bundle remains supported.',
+          error.message,
+        ),
+      );
+}
 document.addEventListener('keydown', onRosterKey);
 document.addEventListener('keydown', onSkillKey);
 document.addEventListener('click', onRosterRowClick);

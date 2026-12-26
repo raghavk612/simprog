@@ -43,6 +43,14 @@ export function endSpot(event) {
   const last = cleanPath(event.path).at(-1);
   return last ? last.x : lineOf(event) + (isNumber(event.gain) ? event.gain : 0);
 }
+// The yards a play gained when it says (`gain`), else what its path says (from the line to where it ends); null when
+// it says neither. Every reading of a play's yards goes through it, so its bar, its words and its drive agree.
+const knownGain = event => {
+  if (isNumber(event.gain)) return event.gain;
+  return cleanPath(event.path).length ? endSpot(event) - lineOf(event) : null;
+};
+/** The yards a play gained: its `gain`, else from its path, else none (0). */
+export const gainOf = event => knownGain(event) ?? 0;
 
 /**
  * What a play is, for its bar and for the drive it belongs to. returnTd: the touchdown was scored by the side that
@@ -75,8 +83,7 @@ export function classify(event, before) {
       !taken &&
       !penalty &&
       event.down === 4 &&
-      isNumber(event.gain) &&
-      event.gain < event.toGo,
+      (knownGain(event) ?? Infinity) < event.toGo,
     turnover = event.kind === 'turnover' || acts.has('intercept') || acts.has('recover') || downs,
     scored = touchdown || safety || made;
   return {
@@ -116,7 +123,7 @@ export function playBar(event, before) {
     ];
   } else if (event.kind === 'fg' || event.kind === 'pat') parts = [part(line, END_LINE, c.tone)];
   else {
-    const to = isNumber(event.gain) ? line + event.gain : endSpot(event);
+    const to = line + gainOf(event);
     parts = [part(line, c.touchdown ? Math.min(to, FOOTBALL_FIELD.length) : to, c.tone)];
   }
   return Object.freeze({
@@ -125,7 +132,7 @@ export function playBar(event, before) {
     side,
     tone: c.tone,
     penalty: c.penalty,
-    gain: isNumber(event.gain) ? event.gain : 0,
+    gain: gainOf(event),
     parts: Object.freeze(parts.map(Object.freeze)),
   });
 }
@@ -170,7 +177,7 @@ export function playCounts(event, before) {
     scrimmage = !c.isKick && !c.isTry;
   return {
     plays: scrimmage && event.kind !== 'penalty' ? 1 : 0,
-    yards: scrimmage && isNumber(event.gain) ? event.gain : 0,
+    yards: scrimmage ? gainOf(event) : 0,
   };
 }
 
@@ -261,7 +268,7 @@ export function nextSituation(event, before) {
   if (c.flips) return scrimmage(other, FOOTBALL_FIELD.length - endSpot(event));
   // what is left of a kickoff or a punt is one its own side kept
   if (event.kind === 'kickoff' || event.kind === 'punt') return scrimmage(side, endSpot(event));
-  const gain = isNumber(event.gain) ? event.gain : 0,
+  const gain = gainOf(event),
     yardLine = lineOf(event) + gain,
     left = (event.toGo ?? 10) - gain;
   if (left <= 0) return scrimmage(side, yardLine);

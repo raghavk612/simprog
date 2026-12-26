@@ -37,7 +37,7 @@ import {
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
-import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/ui/views/pitch.js';
+import { pitchMarks, PITCH_VIEW } from '../src/sports/soccer/pitch.js';
 import { SOCCER_LABELS, soccerKey } from '../src/ui/field2d/soccerLabels.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -359,6 +359,8 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
     /A &lt;b&gt; shot.*data-sc="why" data-n="12"/,
   );
+  // the line can hold the focus its "Why that shot?" had when the next line has none, out of the Tab order
+  assert.match(lastHtml(c, null), /<div class="fbg-last scg-last" id="scg-last" tabindex="-1">/);
 });
 
 test('the panels: play-by-play with a Why on every shot, the chance’s parts, the stats, and the bench with its legs', () => {
@@ -676,6 +678,55 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
   assert.fail('no draw in 60 league matches');
 });
 
+/* A match the home side (seven players, tackling hard) is cut under seven in after scoring, so the forfeit's score
+   (RULES.forfeitGoals to the other team, nothing to it) is not the play's. */
+function abandonedAfterScoring() {
+  const seven = team => {
+    const keeper = team.players.find(p => p.pos === 'GK');
+    return { ...team, players: [keeper, ...team.players.filter(p => p !== keeper).slice(0, 6)] };
+  };
+  for (let seed = 1; seed < 200; seed++) {
+    const m = SC.createMatch({
+      home: seven(SC.makeOpponent('Lake Washington', 72, seed * 2 + 1)),
+      away: { ...SC.makeOpponent('O’Dea <b>', 70, seed * 2 + 2), short: 'O<D' },
+      seed,
+      tactics: { home: { tweaks: ['hardTackling'] } },
+    });
+    SC.simToEnd(m);
+    const scored = m.events.filter(e => e.kind === 'goal' && e.side === 'home').length;
+    if (m.abandoned === 'home' && scored && m.score.home === 0) return { m, scored };
+  }
+  throw Error('no abandoned match in 200 in which the short side had scored');
+}
+
+test('an abandoned match’s results say so: the eyebrow, a line on the forfeit’s score, the play’s goals counted', () => {
+  const { m, scored } = abandonedAfterScoring(),
+    whistle = m.events.at(-1);
+  for (const side of ['home', 'away']) {
+    const report = JSON.parse(JSON.stringify(resultsReport(m, side))),
+      markup = clean(resultsHtml(base, report)),
+      outcome = side === 'away' ? 'WIN' : 'LOSS';
+    assert.deepEqual(report.abandoned, { side: 'home', minute: whistle.minute });
+    assert.ok(markup.includes(`ABANDONED · ${outcome}`), `the eyebrow says it was abandoned (${side})`);
+    assert.ok(!markup.includes('FULL TIME'), 'not full time');
+    assert.match(markup, /<strong>0<\/strong>/, 'the score is the forfeit’s');
+    assert.ok(
+      markup.includes(
+        `Lake Washington fell below seven players at ${whistle.minute}’ and forfeit the match: the score is the one recorded for the forfeit.`,
+      ),
+      'a line says the score is the forfeit’s',
+    );
+    // the goals, the shot map and the figures are the play's, and the shot map counts the goals it fills
+    assert.equal(count(markup, '<li><span>'), report.goals.length);
+    assert.equal(report.goals.filter(g => g.side === 'home').length, scored);
+    assert.match(markup, new RegExp(`Shot map: Lake Washington \\d+ shots? and ${scored} goals?,`));
+  }
+  // a match played to the whistle has no such line
+  const played = resultsReport(finished(3).m, 'home');
+  assert.equal(played.abandoned, null);
+  assert.ok(!clean(resultsHtml(base, played)).includes('fell below seven'));
+});
+
 test('the page’s stylesheets animate only transform and opacity (src/ui/README.md)', () => {
   const sheets = ['soccergame.css', 'soccergame.full.css', 'soccergame.compact.css', 'soccerresult.css'];
   for (const sheet of sheets) {
@@ -687,6 +738,27 @@ test('the page’s stylesheets animate only transform and opacity (src/ui/README
           `${sheet}: "${part.trim()}" animates a property that lays the page out`,
         );
   }
+});
+
+// The score bug shows the crests' letters alone once it is narrower than 600 px at 100% zoom: a 1366 × 768 window
+// (a 618 px bug) keeps the names, a 1280 × 720 one (545 px) has no room for them in two lines in every language
+// (scripts/e2e/soccerGame.mjs NARROW). WebKit (Safari) compares a px container threshold with a layout-sized
+// container's width times the page zoom, so at 85% a 620 px switch hid the names at about 729 px; an em threshold is
+// read right there. The bug's own font size is a fixed anchor and its contents take the page's text size back (1rem),
+// so the switch stays at 600 px at every text size and in every language.
+test('the score bug hides the team names at 600 px at 100%, in em, at every text size and page zoom', () => {
+  const css = read('../src/ui/css/soccergame.css').replace(/\/\*[\s\S]*?\*\//g, ''),
+    own = /\.scg-bug\s*\{([^}]*)\}/.exec(css)[1],
+    anchor = /font-size:\s*([\d.]+)px\s*;/.exec(own),
+    threshold = /@container scg-bug \(max-width:\s*([\d.]+)(em|px)\)/.exec(css);
+  assert.ok(anchor, 'the bug has a fixed font size of its own, not one that follows --ts or --ls');
+  assert.match(
+    css,
+    /\.scg-bug > \*\s*\{\s*font-size:\s*1rem;\s*\}/,
+    'its contents take the page’s text size back',
+  );
+  assert.equal(threshold[2], 'em', 'an em threshold, which WebKit reads right at page zoom');
+  assert.equal(+threshold[1] * +anchor[1], 600, '600 px at 100%');
 });
 
 test('every string of the page is used by some view, or by the controller', () => {
@@ -745,30 +817,4 @@ test('the gold bar of a chosen chip, a picked player and the winning side is a b
 test('on a phone two quick taps on a button are two presses, not a double-tap zoom', () => {
   const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
   assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
-});
-
-test('the results of a match abandoned with a side under seven say so, and why the score is what it is', () => {
-  // the coach's team ahead by a goal, then a man under seven: it goes down as 0–1 with his goal still listed
-  const m = SC.createMatch({
-    home: { ...SC.makeOpponent('Lake Washington', 70, 3), short: 'LW' },
-    away: { ...SC.makeOpponent('Interlake', 70, 4), short: 'INT' },
-    seed: 3,
-  });
-  SC.simTo(m, (x, e) => e.minute >= 20 && !x.booking && !x.forced && !x.dead);
-  const L = m.lineup.home;
-  L.slots = L.slots.map((i, slot) => (slot < 7 ? i : null));
-  L.off = m.teams.home.players.map((_, i) => i).filter(i => !L.slots.includes(i));
-  m.score = { home: 1, away: 0 };
-  m.booking = { side: 'home', index: L.slots[6], red: true };
-  SC.simToEnd(m);
-  assert.equal(m.abandoned, 'home');
-  const report = JSON.parse(JSON.stringify(resultsReport(m, 'home'))),
-    markup = clean(resultsHtml(base, report));
-  assert.match(markup, /class="eyebrow">ABANDONED · LOSS</i);
-  assert.match(markup, /class="fbr-sec scr-ended">[^<]*LW[^<]*0–1/, 'the rule and the score it gives');
-  assert.doesNotMatch(markup, /Full time/i);
-  // the shot map counts the goals it draws, not the score a forfeit gives
-  const shots = [{ side: 'home', kind: 'goal', n: 1, minute: 9, x: 90, y: 50, xg: 0.3, name: 'A' }],
-    map = clean(shotMapHtml({ ...base, teams: report.teams, side: 'home' }, { ...report, shots }));
-  assert.match(map, /1 shot and 1 goal[^"]*0 shots and 0 goals/);
 });

@@ -25,10 +25,10 @@ import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 // Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
-import { sportById } from '../../sports/index.js';
+import { DEFAULT_SPORT, sportById } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
-import { otherSport } from '../../sports/screens.js';
+import { otherSport, titleCount } from '../../sports/screens.js';
 import { recordText } from '../record.js';
 
 const DEFAULT_DIFFICULTY = 'standard';
@@ -51,6 +51,9 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
+// Multi-sport hook: another sport's title has a still field backdrop and no gym (shell.js stage), so nothing behind it
+// moves and its pause plate is not offered; neither is it with reduced motion, where the gym is already still.
+const noPause = () => !!getA11y().reducedMotion || pageSport() !== DEFAULT_SPORT;
 // The reference's school crest: a purple kangaroo in a clean white outline. Build the edge from the transparent
 // school mark so it stays sharp at any title size; the original art remains the high-contrast fallback.
 const CREST_SIZE = { w: 581, h: 433 }, // the picture's px
@@ -103,6 +106,13 @@ const gameLine = m => {
       : matchupLine(m, words),
   );
 };
+// The game the title is about (title.js titleMatchup). Multi-sport hook: before a season exists, another sport counts
+// the games of the season it would start, its playoff rounds too (sports/screens.js titleCount), as its hub does once
+// it has; basketball's is titleMatchup's, as it was.
+const matchupOf = level => {
+  const m = titleMatchup(state, data, level);
+  return state || pageSport() === DEFAULT_SPORT ? m : titleCount(m, titlePreview(level));
+};
 // The lead tile: the way forward and, under its name, the game it leads to.
 function leadTile(action, label, m, primary, extra = '') {
   const line = gameLine(m);
@@ -144,7 +154,7 @@ const PLATES = {
       t('landing.pauseBg'),
       'title-pause',
       cls,
-      `aria-pressed="${bgPaused()}"${getA11y().reducedMotion ? ' hidden' : ''}`,
+      `aria-pressed="${bgPaused()}"${noPause() ? ' hidden' : ''}`,
     ),
 };
 // A row of choice plates: real radio buttons, each drawn as a plate (the arrow keys move between them as in any radio
@@ -216,7 +226,7 @@ const endSheet = () => html`
 // The gym comes first in the markup and fills the window; everything else lies over it. The scrim keeps the words
 // readable over whatever the camera shows; the reel's wipe and the lower third are decoration (aria-hidden).
 export function landing() {
-  const m = titleMatchup(state, data, difficulty),
+  const m = matchupOf(difficulty),
     menu = titlePlates({ hasSave: !!state, formOpen }),
     [lineA, lineB] = titleWords(tu('landing.titleA'), tu('landing.titleB')),
     word = (w, i, cls = '') => `<span class="tt-w${cls}" style="--i:${i}">${esc(w)}</span>`;
@@ -263,7 +273,7 @@ export function landing() {
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
 // once; they stop by themselves when the title is left), and the lead plate takes focus when the title has just opened.
 export function mountTitle(redrawn) {
-  if (!gymShown) menuFirst();
+  if (!gymShown && $('#arena')) menuFirst(); // multi-sport hook: another sport's title holds no gym to show
   syncTitlePause();
   startReel({ paused: bgPaused, opened: !redrawn });
   startPad({ close: closeStartForm, onQuit: quitTitle });
@@ -277,18 +287,17 @@ function menuFirst() {
   host.hidden = true;
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      if (document.body.dataset.view === 'landing') host.hidden = false;
+      if (document.body.dataset.view === 'landing' && $('#arena')) host.hidden = false;
       performance.mark('kangs-title-gym');
     }),
   );
 }
 export function syncTitlePause() {
   arena.setTitlePaused(bgPaused());
-  const rm = !!getA11y().reducedMotion;
+  const off = noPause();
   document.querySelectorAll('[data-action="title-pause"]').forEach(b => {
     b.setAttribute('aria-pressed', String(bgPaused()));
-    // with reduced motion the gym is already still: no pause button; another sport's title has no gym (multi-sport hook)
-    b.hidden = rm || pageSport() !== 'basketball';
+    b.hidden = off; // the gym is already still (reduced motion), or there is none (another sport): no pause button
   });
 }
 export function toggleTitlePause() {
@@ -349,7 +358,7 @@ export function pickDifficulty(value) {
   if (state) return;
   arena.update(titlePreview(value));
   const line = $('.tt-lead-game');
-  if (line) line.innerHTML = gameLine(titleMatchup(null, data, value));
+  if (line) line.innerHTML = gameLine(matchupOf(value));
 }
 // Start / Continue: with motion on, the menu slides out while the camera flies into the gym; with reduced motion there is no wait.
 async function leaveTitle() {

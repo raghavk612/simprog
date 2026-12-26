@@ -776,9 +776,9 @@ export default {
     latest: 'Dernier match',
     tie: 'Match nul',
     tieShort: 'N',
-    fictional: 'Les joueurs sont fictifs ; aucune liste KingCo n’est utilisée.',
     sportIntro:
       'Calendriers {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de votre simulation. Les joueurs sont fictifs.',
+    noRoster: 'Aucun nom de joueur n’est publié pour cette équipe : le jeu invente donc ses joueurs.',
   },
   flow: {
     doneBadge: 'Fait',
@@ -3031,6 +3031,8 @@ export default {
     soonNote: '{{sport}} arrive dans cette version. Vous entraînez toujours : {{current}}.',
     switched: 'Vous entraînez maintenant : {{sport}}.',
     dataFailed: 'Impossible de charger {{sport}}. Vous entraînez toujours : {{current}}.',
+    loading: 'Chargement de {{sport}}…',
+    reload: 'Recharger et ouvrir {{sport}}',
   },
   football: {
     pbp: {
@@ -3403,7 +3405,6 @@ export default {
       live: {
         title: '{{home}} – {{away}}',
         lastNone: 'Le coup d’envoi arrive.',
-        keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · D : décision suivante · K : moments clés · F : jusqu’à la fin · 1–5 : votre choix',
         panels: 'Détails du match',
       },
       watch: '▶ Regarder',
@@ -3490,6 +3491,7 @@ export default {
           kick: 'Chance que le coup de pied soit réussi',
           two: 'Chance que la transformation à deux points réussisse',
         },
+        titleAt: 'Pourquoi cette action ? {{when}}',
       },
       box: {
         passing: 'Passe',
@@ -3551,6 +3553,11 @@ export default {
           half: 'Fin de mi-temps',
           end: 'Fin du match',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Durée',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'contre',
@@ -3576,6 +3583,17 @@ export default {
         box: 'Statistiques',
       },
       timeoutDecision: 'Faites d’abord votre choix.',
+      hint: {
+        space: 'Espace',
+        watch: '{{keys}} : regarder ou mettre en pause',
+        next: '{{keys}} : action suivante',
+        decision: '{{keys}} : décision suivante',
+        key: '{{keys}} : moments clés',
+        final: '{{keys}} : jusqu’à la fin',
+        timeout: '{{keys}} : temps mort',
+        speed: '{{keys}} : vitesse',
+        call: '1–5 : votre choix',
+      },
     },
     group: {
       offense: 'Attaque',
@@ -4594,6 +4612,9 @@ export default {
           one: '{{n}} but',
           other: '{{n}} buts',
         },
+        abandoned: 'Match arrêté',
+        abandonedNote:
+          '{{team}} est passé sous les sept joueurs à la {{min}} et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',

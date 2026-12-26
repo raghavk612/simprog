@@ -17,7 +17,15 @@ import {
   shownPages,
   hasLessons,
 } from '../src/sports/screens.js';
-import { practiceOf, awardsOf, CHART_WORDS, adoptNewcomers, gearNameKey } from '../src/sports/screens.js';
+import {
+  practiceOf,
+  awardsOf,
+  CHART_WORDS,
+  adoptNewcomers,
+  gearNameKey,
+  titleCount,
+} from '../src/sports/screens.js';
+import { titleMatchup } from '../src/title.js';
 import * as S from '../src/sports/season.js';
 import * as F from '../src/sports/football/season.js';
 import { RULES } from '../src/sports/football/rules.js';
@@ -590,4 +598,48 @@ test('Help’s Data & saves tab says another sport’s players are fictional and
       JSON.parse(fs.readFileSync(`${root}public/data/${sport}.json`, 'utf8')).levels,
     ))
       assert.equal(lv.players.length, 0, `${sport}: the snapshot lists no players`);
+});
+
+// The title's lead tile says which game of how many is next. Before a season exists, title.js titleMatchup counts the
+// level's published games, but another sport's season adds its playoff rounds to them (season.js createSeason), so the
+// title counts the games of the season it would start (the title's preview: titleCount), and "Game 1 of 10" on the
+// title is still "Game 1 of 10" on the hub once the season has started. Basketball's count is titleMatchup's, as it was.
+test('another sport’s title counts the games of the season it would start, as its hub then does', () => {
+  for (const sport of ['football', 'soccer']) {
+    const entry = sportById(sport),
+      data = JSON.parse(fs.readFileSync(`${root}public/${entry.dataUrl}`, 'utf8'));
+    for (const level of Object.keys(E.DIFFICULTIES)) {
+      const before = titleCount(titleMatchup(null, data, level), entry.createGame(data, 'Coach', level, 1)),
+        after = titleMatchup(entry.createGame(data, 'Taylor', level, 7), data, level);
+      assert.equal(
+        before.games,
+        after.games,
+        `${sport} ${level}: as many games before the start as after it`,
+      );
+      assert.deepEqual(
+        [before.game, before.opponent, before.continuing],
+        [1, after.opponent, false],
+        `${sport} ${level}: the same first game, not yet a season`,
+      );
+      const under = titleMatchup(entry.createGame(data, 'Taylor', level, 7), data, level);
+      assert.equal(
+        titleCount(under, entry.createGame(data, 'Coach', level, 1)),
+        under,
+        'a season counts its own',
+      );
+    }
+  }
+  const kangs = JSON.parse(fs.readFileSync(`${root}public/data/kangs.json`, 'utf8'));
+  for (const level of Object.keys(E.DIFFICULTIES)) {
+    const own = titleMatchup(null, kangs, level);
+    assert.equal(
+      titleCount(own, E.createGame(kangs, 'Coach', level, 1)),
+      own,
+      `basketball ${level}: as it was`,
+    );
+  }
+  const landing = fs.readFileSync(`${root}src/ui/screens/landing.js`, 'utf8');
+  assert.match(landing, /titleCount\(m, titlePreview\(level\)\)/, 'the title and its start form count so');
+  assert.equal(landing.split('matchupOf(').length, 3, 'the lead tile and the start form’s level both');
+  assert.equal(landing.split('titleMatchup(').length, 2, 'and nothing else on the title counts');
 });

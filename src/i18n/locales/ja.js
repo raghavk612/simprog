@@ -759,9 +759,9 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
-    fictional: 'ここの選手は架空です。KingCo のロスターは使用していません。',
     sportIntro:
       '公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程です。シミュレーションとは別に管理されます。選手は架空です。',
+    noRoster: 'このチームの選手名は公表されていないため、選手はゲームが作ります。',
   },
   flow: {
     doneBadge: '完了',
@@ -2904,6 +2904,8 @@ export default {
     soonNote: '{{sport}}はこのバージョンで登場予定です。引き続き{{current}}を指導中です。',
     switched: '{{sport}}の指導を始めました。',
     dataFailed: '{{sport}}を読み込めませんでした。引き続き{{current}}を指導中です。',
+    loading: '{{sport}}を読み込み中…',
+    reload: '再読み込みして{{sport}}を開く',
   },
   football: {
     pbp: {
@@ -3276,7 +3278,6 @@ export default {
       live: {
         title: '{{home}} 対 {{away}}',
         lastNone: 'まもなくキックオフ。',
-        keys: 'スペース：観戦または一時停止 · N または →：次のプレー · D：次の判断 · K：キーモーメント · F：試合終了まで · 1–5：あなたの判断',
         panels: '試合の詳細',
       },
       watch: '▶ 観戦',
@@ -3361,6 +3362,7 @@ export default {
           kick: 'キックが成功する確率',
           two: '2点コンバージョンが成功する確率',
         },
+        titleAt: 'なぜそのプレー？{{when}}',
       },
       box: {
         passing: 'パス',
@@ -3421,6 +3423,11 @@ export default {
           half: '前半終了',
           end: '試合終了',
         },
+        short: {
+          yards: 'ヤード',
+          time: '時間',
+          score: 'スコア',
+        },
       },
       pre: {
         versus: '対',
@@ -3446,6 +3453,17 @@ export default {
         box: 'スタッツ',
       },
       timeoutDecision: '先に判断を決めてください。',
+      hint: {
+        space: 'スペース',
+        watch: '{{keys}}：観戦または一時停止',
+        next: '{{keys}}：次のプレー',
+        decision: '{{keys}}：次の判断',
+        key: '{{keys}}：キーモーメント',
+        final: '{{keys}}：試合終了まで',
+        timeout: '{{keys}}：タイムアウト',
+        speed: '{{keys}}：速度',
+        call: '1–5：あなたの判断',
+      },
     },
     group: {
       offense: 'オフェンス',
@@ -4464,6 +4482,9 @@ export default {
           one: '{{n}}得点',
           other: '{{n}}得点',
         },
+        abandoned: '試合打ち切り',
+        abandonedNote:
+          '{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。',
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',

@@ -5,6 +5,7 @@
 // clock is node's mocked setInterval: no real timers, no network, the same game every run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_KEYS } from '../src/keys.js';
 import fs from 'node:fs';
 import en from '../src/i18n/locales/en.js';
 import * as FB from '../src/sports/football/engine.js';
@@ -1052,6 +1053,7 @@ test('in node with no document the page draws and mounts without listeners or a 
     t,
     up,
     number,
+    keys: () => DEFAULT_KEYS,
     game: x => nextGameOf(x, F.match.team(x)),
     plan: planOf,
   });

@@ -10,17 +10,26 @@ const LAPTOP = [1366, 768],
   TABLET = [768, 1024],
   PHONE = [390, 844];
 // Windows where the bug was narrow, and a language whose period or names are long there: an iPad upright, a small
-// laptop in two columns, and the narrowest laptop in three.
+// laptop in two columns, the narrowest laptop in three, and laptops at their own heights (the pitch's column, and the
+// bug with it, is sized by the window's height: 1366 × 690 is Safari's page at 100% on a 1366 × 768 screen). NAMED:
+// the bug has room for the names there, and shows them; elsewhere it may show the crests' letters alone.
+const NAMED = 'named';
 const NARROW = [
-  [768, 'en'],
-  [900, 'en'],
-  [1000, 'ja'],
-  [1044, 'ja'],
-  [1180, 'fr'],
-  [1180, 'zh'],
-  [1280, 'fr'],
+  [768, 1024, 'en'],
+  [900, 1024, 'en'],
+  [1000, 1024, 'ja'],
+  [1044, 1024, 'ja'],
+  [1180, 1024, 'fr'],
+  [1180, 1024, 'zh'],
+  [1280, 1024, 'fr', NAMED],
+  [1280, 720, 'hi'],
+  [1366, 690, 'en'],
+  [1280, 800, 'en', NAMED],
+  [1366, 768, 'en', NAMED],
+  [1366, 768, 'fr', NAMED],
+  [1366, 768, 'ja', NAMED],
+  [1366, 768, 'hi', NAMED],
 ];
-const NAMED_FROM = 1280; // from here on the bug has room for the names, and shows them
 const STRONG = '?seed=3&boost=10'; // a Kangs squad a few weeks into its practice
 const SHOOTOUT = '?kicks=1&boost=6'; // a first-round playoff match that stays level through overtime
 const WATCH_MS = 20_000;
@@ -447,8 +456,8 @@ export const scenarios = [
     name: 'soccerGame: on a tablet and a small laptop the bug’s names are never cut and never run over the score',
     viewport: TABLET,
     run: async (page, h) => {
-      for (const [width, lang] of NARROW) {
-        await page.setViewportSize({ width, height: TABLET[1] });
+      for (const [width, height, lang, named] of NARROW) {
+        await page.setViewportSize({ width, height });
         const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
         await kickOff(page);
         await page.keyboard.press('n');
@@ -472,12 +481,12 @@ export const scenarios = [
             };
           });
         });
-        const where = `${width} px, ${lang}`;
+        const where = `${width} × ${height}, ${lang}`;
         h.check(
           bug.every(t => !t.cut),
           `${where}: no name is cut (${JSON.stringify(bug.map(t => [t.text, t.width, t.shown]))})`,
         );
-        if (width >= NAMED_FROM)
+        if (named === NAMED)
           h.check(
             bug.every(t => t.shown),
             `${where}: the names are shown where there is room (${JSON.stringify(bug)})`,
@@ -683,7 +692,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel; the last line’s own keeps it by the match',
+    name: 'soccerGame: a “?” in the play-by-play opens Why and the focus goes to its panel, not to the page or the last line',
     viewport: LAPTOP,
     run: async (page, h) => {
       const errors = await openPreview(page, STRONG);
@@ -715,23 +724,52 @@ export const scenarios = [
           `Enter on line ${n}'s "?" opens Why and focuses its panel (${JSON.stringify(after)})`,
         );
       }
-      // the last line's own "?" goes with its event: the focus stays by the match, with the new line's or on Next
-      await page.click('[data-sc="tab"][data-tab="feed"]');
-      for (let i = 0; i < 40 && !(await page.$('#scg-last [data-sc="why"]')); i++) {
+      h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
+    },
+  },
+  {
+    name: 'soccerGame: the focus on “Why that shot?” under the pitch stays on the page when the next event is told',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      const errors = await openPreview(page, STRONG);
+      await kickOff(page);
+      // three times with the play-by-play open, then once with the stats (no "?" in the panel to go to)
+      for (const tab of ['feed', 'feed', 'feed', 'stats']) {
+        await page.click(`[data-sc="tab"][data-tab="${tab}"]`);
+        await page.keyboard.press('c');
+        await atRest(page);
+        const was = await page.evaluate(
+          () => document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+        );
+        if (!h.check(was !== null, `after C the line under the pitch has its "Why that shot?" (${tab})`))
+          return;
+        await page.focus('#scg-last [data-sc="why"]');
         await page.keyboard.press('n');
         await atRest(page);
+        const after = await page.evaluate(() => {
+          const a = document.activeElement;
+          return {
+            tag: a?.tagName,
+            id: a?.id || null,
+            sc: a?.dataset.sc ?? null,
+            n: a?.dataset.n ?? null,
+            part: a?.closest('#scg-last') ? 'last' : a?.closest('#scg-panel') ? 'panel' : null,
+            last: document.querySelector('#scg-last [data-sc="why"]')?.dataset.n ?? null,
+          };
+        });
+        // the new line's own "Why that shot?", else that shot's "?" in the play-by-play, else the line itself
+        const kept =
+          after.sc === 'why' && after.part === 'last'
+            ? after.n === after.last && after.n !== was
+            : after.sc === 'why' && after.part === 'panel'
+              ? tab === 'feed' && after.n === was
+              : after.id === 'scg-last';
+        h.log(`${tab}: line ${was}'s "Why that shot?" → ${after.id || `${after.part} ${after.n}`}`);
+        h.check(
+          kept && after.tag !== 'BODY',
+          `N after focusing line ${was}'s "Why that shot?" keeps the focus by it (${tab}: ${JSON.stringify(after)})`,
+        );
       }
-      await page.focus('#scg-last [data-sc="why"]');
-      await page.keyboard.press('n');
-      await atRest(page);
-      const kept = await page.evaluate(() => {
-        const el = document.activeElement;
-        return { sc: el?.dataset.sc ?? el?.tagName, last: !!el?.closest('#scg-last') };
-      });
-      h.check(
-        kept.sc === 'next' || (kept.sc === 'why' && kept.last),
-        `the last line's "?" is redrawn and the focus is not lost (${JSON.stringify(kept)})`,
-      );
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   },

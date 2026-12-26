@@ -10,26 +10,35 @@ says what it does differently (a draw stands, a playoff goes to overtime and kic
 | The registry: id, label, save key, data file (fixed), and what a sport registers            | `src/sports/index.js`                                                 | `kangs-football-season-v1`, `data/football.json` |
 | The season layer the new sports share (no DOM)                                              | `src/sports/season.js`                                                |                                                  |
 | The sport's season: roster, engine team, match adapters, its part of the validator (no DOM) | `src/sports/<sport>/season.js`                                        | `src/sports/football/season.js`                  |
-| Registering the season layer (no DOM; node's tests import it)                               | `src/sports/register.js`                                              | `register('football', { ready: true, ... })`     |
-| Registering pages and their buttons (needs the page)                                        | `src/sports/pages.js`                                                 | `pages: { game }`, `actions`                     |
+| Registering the season layer and press room (no DOM; `register.js` imports both)            | `src/sports/<sport>.js`                                               | `register('football', { ready: true, ... })`     |
+| The sport's chunk: the layer, its pages and buttons (needs the page; stylesheets: main.js)  | `src/sports/chunks/<sport>.js`                                        | `pages: { game }`, `actions`                     |
+| Downloading a sport when it is played                                                       | `src/sports/load.js` (`docs/multisport/perf.md`)                      | `SPORT_CHUNKS.football`                          |
 | Strings, in `scripts/i18n-set.mjs` format                                                   | `src/sports/season.strings.json`, `src/sports/<sport>/…/strings.json` |                                                  |
 | Tests                                                                                       | `tests/seasonShared.test.js`, `tests/<sport>Season.test.js`           | `tests/footballSeason.test.js`                   |
 
 ## 1. The registry
 
 `register(id, impl)` (`src/sports/index.js`) fills in a placeholder; `saveKey`, `dataUrl`, `id`, `labelKey` and `icon`
-cannot be changed. Calling it again merges (`register.js` gives the season layer, `pages.js` adds the pages). What
-football registers:
+cannot be changed. Calling it again merges (`football.js` gives the season layer, `chunks/football.js` adds the
+pages). What football registers:
 
 ```js
-// src/sports/register.js (no DOM)
+// src/sports/football.js (no DOM; with addPressBank('football', bank) for its press room)
 register('football', { ready: true, createGame, validSave, match, positions, stats, bracket, reportCard });
-// src/sports/pages.js (the page's modules)
+// src/sports/chunks/football.js (the page's modules; its stylesheets load with the page, before a11y.css)
 register('football', { pages: { game } }); // the live game page handles its own data-fb buttons: no actions
 ```
 
-- `ready: true` makes the picker offer the sport. `register.js` must have run before `currentSport()` is first read:
-  `src/main.js` imports it first of all, and `src/ui/store.js` imports it too (its `saveKey` is read as it loads).
+- `ready: true` makes the picker offer the sport. The app does not load a sport's code with the page: `src/sports/load.js`
+  offers football and soccer (`ready`) and downloads a sport's chunk when it is played, at start when `kangs-sport` names
+  it (`bootSport`, before the save is restored) or when its card is picked (`ui/sport.js`), early when the card is
+  hovered or focused. A sport is played once its season layer is in (`sportLoaded`): until then `currentSport()` is
+  basketball. A page plays its own sport (`src/sports/saves.js pageSport()`): the one it started into (`main.js` boot
+  restores bootSport's sport) or its coach switched to (`store.js switchSport`), whatever another tab picks since.
+  `kangs-sport` is the shared choice (`chosenSport()`, written by `setCurrentSport()` and `rememberSport()`), read only
+  by the next page opened. Node's tests and scripts import `src/sports/register.js`, which registers both layers at once. A new
+  sport adds its entry to `SPORT_CHUNKS` and its own `<sport>.js` and `chunks/<sport>.js`; nothing a basketball session
+  loads may import them (`tests/sportChunks.test.js`).
 - `createGame(data, name, difficulty, seed)` and `validSave(save)`: the title's start form and the store call them
   through the registry (`src/ui/screens/landing.js`, `src/sports/saves.js`).
 - `match: { start(s), finish(s), team(s) }`: the seam with the live game page (`docs/multisport/season-api.md`).
@@ -119,8 +128,8 @@ sport's limits (below).
 ## 4. Pages
 
 A page is a function returning HTML from `state` (`src/ui/README.md`). Football's only page so far is its Game day,
-the live game page (`src/sports/football/ui/game.js`, `docs/multisport/football-game.md`), registered in
-`src/sports/pages.js`. Around the game it does what basketball's game day does, through the host `game.js` builds:
+the live game page (`src/sports/football/ui/game.js`, `docs/multisport/football-game.md`), registered by football's
+chunk (`src/sports/chunks/football.js`). Around the game it does what basketball's game day does, through the host `game.js` builds:
 
 - **Before kickoff**: Kick off is the one purple button. It is off while the inbox waits (`game.blocked.inbox`). With
   fewer than eleven who may play it stays on with the warning `sportSeason.game.short`: kicking off forfeits, and the
@@ -141,7 +150,7 @@ the live game page (`src/sports/football/ui/game.js`, `docs/multisport/football-
   before skipping it.
 
 `tests/seasonShared.test.js` checks that no `sportSeason.*` string is left unused: it reads the page modules from
-`src/sports/pages.js`'s imports (`game.js` names the `sportSeason.game` lines). `tests/footballPages.test.js` covers
+the sports' chunks' imports (`src/sports/chunks/*.js`; `game.js` names the `sportSeason.game` lines). `tests/footballPages.test.js` covers
 the report, its validation and the page before kickoff; `scripts/e2e/footballSeason.mjs` plays a season in the real
 app.
 

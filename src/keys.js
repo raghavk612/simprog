@@ -104,3 +104,16 @@ export function findConflict(keys, action, code) {
   if (RESERVED.includes(code)) return 'reserved';
   return ACTIONS.find(a => a !== action && keys[a] === code) || null;
 }
+/** Binds `code` to `action` when Settings lists only the `shown` actions (a sport's own; all of them by default).
+ *  Returns { keys }, new bindings, or { clash }: 'reserved', or the listed action that holds the key. A key held by an
+ *  action Settings does not list (another sport's shortcut, which the coach cannot see there) is taken from it: that
+ *  action goes back to its default key, or to the one `action` leaves when its default is taken, so no two share one. */
+export function rebind(keys, action, code, shown = ACTIONS) {
+  const clash = findConflict(keys, action, code);
+  if (clash === 'reserved' || shown.includes(clash)) return { clash };
+  const next = { ...keys, [action]: code };
+  if (!clash) return { keys: next };
+  const home = DEFAULT_KEYS[clash],
+    homeTaken = ACTIONS.some(a => a !== clash && next[a] === home);
+  return { keys: { ...next, [clash]: homeTaken ? keys[action] : home } };
+}

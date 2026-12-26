@@ -12,6 +12,7 @@ import {
   sportById,
   currentSport,
   setCurrentSport,
+  rememberSport,
   readSave,
 } from '../src/sports/index.js';
 import {
@@ -309,6 +310,87 @@ test('the page plays the sport it opened: another tab picking a sport changes th
     assert.equal(page.at.saveKey, FOOTBALL_KEY);
   });
   openSport(null);
+});
+
+// The picker's card of the sport this page already plays switches nothing (src/ui/sport.js pickSport), but it is still
+// the coach's latest pick: after another tab picked another sport, the next load of this tab must open this one.
+test('picking this page’s own sport after another tab picked another remembers it again, and writes no season', () => {
+  const raw = olderSave();
+  const st = memory({ [BASKETBALL_KEY]: raw, [SPORT_KEY]: 'basketball' });
+  withFootball(() => {
+    const page = pageStore(st);
+    page.restoreSave();
+    st.setItem(SPORT_KEY, 'football'); // the other tab's picker
+    rememberSport(pageSport(), st); // this tab's picker: Basketball, the sport it plays
+    assert.equal(currentSport(st), 'basketball', 'the coach’s last pick in this tab is the remembered one');
+    assert.equal(pageSport(), 'basketball', 'the page goes on playing it');
+    assert.deepEqual(st.dump(), { [BASKETBALL_KEY]: raw, [SPORT_KEY]: 'basketball' }, 'no season written');
+    openSport(null); // the tab reloads
+    const reloaded = pageStore(st);
+    reloaded.restoreSave();
+    assert.equal(pageSport(), 'basketball', 'and the next load opens it');
+    assert.equal(reloaded.at.saveKey, BASKETBALL_KEY);
+    assert.equal(JSON.stringify(reloaded.at.state), raw);
+  });
+  openSport(null);
+});
+
+test('picking this page’s sport again stores it when another tab stored another, as the picker asks: with no storage given', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'),
+    shared = new Map([[SPORT_KEY, 'basketball']]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: { getItem: k => shared.get(k) ?? null, setItem: (k, v) => shared.set(k, String(v)) },
+    configurable: true,
+    writable: true,
+  });
+  try {
+    withFootball(() => {
+      setCurrentSport('basketball');
+      openSport('basketball');
+      shared.set(SPORT_KEY, 'football'); // the other tab's pick
+      assert.equal(pageSport(), 'basketball', 'this page plays on as it was');
+      rememberSport(pageSport());
+      assert.equal(shared.get(SPORT_KEY), 'basketball', 'the next page opens on the sport picked last');
+    });
+  } finally {
+    openSport(null);
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('picking this page’s own sport when it is already the remembered one writes nothing at all', () => {
+  const writes = [];
+  const st = memory({ [SPORT_KEY]: 'basketball' });
+  const counted = { ...st, setItem: (k, v) => (writes.push(k), st.setItem(k, v)) };
+  rememberSport('basketball', counted);
+  assert.deepEqual(writes, []);
+  const refused = {
+    ...st,
+    setItem: () => {
+      throw Error('QuotaExceededError');
+    },
+  };
+  withFootball(() => {
+    st.setItem(SPORT_KEY, 'football');
+    assert.doesNotThrow(
+      () => rememberSport('basketball', refused),
+      'a storage that refuses the write is no error',
+    );
+  });
+});
+
+test('the picker remembers the page’s own sport again before it closes, and switches nothing', () => {
+  const pick = body(read('../src/ui/sport.js'), 'export async function pickSport(');
+  const from = pick.indexOf('if (id === now) {'),
+    branch = pick.slice(from, pick.indexOf('\n  }\n', from));
+  assert.ok(from >= 0, 'the branch for the page’s own sport is there');
+  assert.ok(
+    branch.indexOf('rememberSport(id)') >= 0 &&
+      branch.indexOf('rememberSport(id)') < branch.indexOf('modal.close()'),
+    `it remembers the pick, then closes (${branch})`,
+  );
+  assert.doesNotMatch(branch, /switchSport|setData|save\(/, 'no season loaded or saved');
 });
 
 test('a browser whose storage refuses writes: the page plays the sport it switched to', () => {

@@ -111,27 +111,41 @@ test('the try left to the staff: a sure kicker kicks; a standing call is kept; l
   assert.equal(late, 'two', 'down two after the touchdown, late: two ties it');
 });
 
-// calls.js tryCall goes for two when the kicker's PAT chance is under TWO_POINT_FROM.weakKick (0.5), but the weakest
-// kicker the engine can field (every attribute 1, no energy, no morale, not a kicker) still makes a PAT 57.3% of the
-// time (KICK.fg.perPoint 0.005 against the PAT's base): the policy can never fire. Recorded in bugs-football.md.
-test(
-  'the try left to the staff: a weak kicker goes for two',
-  { todo: 'calls.js:194 is unreachable: the weakest kicker makes a PAT 57% of the time, over weakKick 0.5' },
-  () => {
-    // Arrange
-    const m = newMatch(5),
-      kicker = m.teams.home.players[m.lineup.home.k];
-    m.score = { home: 6, away: 0 };
-    for (const key of Object.keys(kicker.attrs)) kicker.attrs[key] = 1;
-    Object.assign(kicker, { energy: 0, morale: 0 });
-    // Act
-    const chance = fgChance(m, 'home', RULES.tryLine).p,
-      call = tryCall(m, 'home');
-    // Assert
-    assert.ok(chance < 0.5, `the weakest kicker makes ${chance}`);
-    assert.equal(call, 'two');
-  },
-);
+// calls.js tryCall goes for two when the kicker's PAT chance is under TWO_POINT_FROM.weakKick. It was 0.5, which no
+// kicker reached (the weakest the engine can field, every attribute 1, still makes 57.3%: KICK.fg.perPoint 0.005 a
+// point against the PAT's 92%). Now a man who is no kicker goes for two, and every school's own kicker kicks.
+test('the try left to the staff: a weak kicker goes for two, every school’s own kicker kicks', () => {
+  // Arrange
+  const m = newMatch(5),
+    kicker = m.teams.home.players[m.lineup.home.k],
+    { kicking } = kicker.attrs,
+    attrs = { ...kicker.attrs };
+  m.score = { home: 6, away: 0 };
+  const callWith = kick => {
+    kicker.attrs.kicking = kick;
+    return [tryCall(m, 'home'), fgChance(m, 'home', RULES.tryLine).p];
+  };
+  // Act
+  const [own, ownChance] = callWith(kicking),
+    [noKicker, noKickerChance] = callWith(25);
+  for (const key of Object.keys(kicker.attrs)) kicker.attrs[key] = 1;
+  Object.assign(kicker, { energy: 0, morale: 0 });
+  const weakest = tryCall(m, 'home'),
+    weakestChance = fgChance(m, 'home', RULES.tryLine).p;
+  Object.assign(kicker, { attrs });
+  // the weakest school kicker the engine makes: a team rated 20's
+  const poor = FB.createMatch({
+    home: FB.makeOpponent('Lake Washington', 20, 11),
+    away: FB.makeOpponent('Juanita', 20, 12),
+    seed: 5,
+  });
+  poor.score = { home: 6, away: 0 };
+  // Assert
+  assert.equal(own, 'kick', `his own kicker makes ${ownChance}`);
+  assert.equal(noKicker, 'two', `a man kicking 25 makes ${noKickerChance}`);
+  assert.equal(weakest, 'two', `the weakest kicker makes ${weakestChance}`);
+  assert.equal(tryCall(poor, 'home'), 'kick', `${fgChance(poor, 'home', RULES.tryLine).p}`);
+});
 
 test('fourth down in overtime: the staff kick a makeable field goal or on a long fourth, else go for it', () => {
   // Arrange

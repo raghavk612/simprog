@@ -159,7 +159,7 @@ test('Real Kangs data claims no roster soccer does not have: a sentence, no empt
   assert.doesNotMatch(html, /<table role="table" aria-labelledby="dk-roster-h"|dk-opps|dk-real/);
   assert.match(html, /<a href="https:\/\/www\.kingcoathletics\.com/);
   // football, which has no line of its own, says it in the shared one
-  assert.ok(text(page(load('football'), sportById('football'))).includes(t('data.fictional')));
+  assert.ok(text(page(load('football'), sportById('football'))).includes(t('data.noRoster')));
 });
 
 test('the headlines call a draw a draw, never a loss, and count the top scorer’s goals', () => {

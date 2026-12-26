@@ -95,9 +95,11 @@ export function goalsOf(events) {
     }));
 }
 
-/** Everything the dialog shows, from a finished match: plain data, small enough to keep in the save. */
+/** Everything the dialog shows, from a finished match: plain data, small enough to keep in the save. `abandoned` is
+    { side, minute } for a match stopped with a side cut under seven (its score is then the forfeit's), else null. */
 export function resultsReport(m, side) {
   const r = result(m),
+    whistle = r.abandoned ? m.events.findLast(e => e.kind === 'period' && e.period === 'abandoned') : null,
     name = team => ({ name: team.name, short: team.short }),
     names = Object.fromEntries(
       SIDES.flatMap(s => m.teams[s].players.map(p => [p.id, { name: p.name, number: p.number }])),
@@ -109,9 +111,8 @@ export function resultsReport(m, side) {
     teams: { home: name(m.teams.home), away: name(m.teams.away) },
     score: { home: r.home, away: r.away },
     winner: r.winner,
+    abandoned: whistle ? { side: r.abandoned, minute: whistle.minute } : null,
     overtime: r.overtime,
-    // a side cut under seven lost it there: the whistle's own words say why, and why the score is not the goals'
-    ended: r.abandoned ? m.events.at(-1).text : null,
     shootout: kicks && {
       home: kicks.home,
       away: kicks.away,

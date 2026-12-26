@@ -776,9 +776,10 @@ export default {
     latest: 'Ultima partita',
     tie: 'Pareggio',
     tieShort: 'P',
-    fictional: 'I giocatori sono immaginari; non si usa alcun roster KingCo.',
     sportIntro:
       'Calendari {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione. I giocatori sono immaginari.',
+    noRoster:
+      'Per questa squadra non sono pubblicati nomi di giocatori, quindi il gioco inventa i suoi giocatori.',
   },
   flow: {
     doneBadge: 'Fatto',
@@ -2986,6 +2987,8 @@ export default {
     soonNote: '{{sport}} è in arrivo in questa versione. Stai ancora allenando a {{current}}.',
     switched: 'Ora alleni a {{sport}}.',
     dataFailed: 'Impossibile caricare {{sport}}. Stai ancora allenando a {{current}}.',
+    loading: 'Caricamento di {{sport}}…',
+    reload: 'Ricarica e apri {{sport}}',
   },
   football: {
     pbp: {
@@ -3358,7 +3361,6 @@ export default {
       live: {
         title: '{{home}} – {{away}}',
         lastNone: 'Tra poco il calcio d’inizio.',
-        keys: 'Spazio: guarda o metti in pausa · N o →: azione successiva · D: prossima decisione · K: momenti chiave · F: fino alla fine · 1–5: la tua scelta',
         panels: 'Dettagli della partita',
       },
       watch: '▶ Guarda',
@@ -3445,6 +3447,7 @@ export default {
           kick: 'Probabilità che il calcio fosse buono',
           two: 'Probabilità che la conversione da due punti riuscisse',
         },
+        titleAt: 'Perché quell’azione? {{when}}',
       },
       box: {
         passing: 'Passaggi',
@@ -3506,6 +3509,11 @@ export default {
           half: 'Fine primo tempo',
           end: 'Fine partita',
         },
+        short: {
+          yards: 'Yd',
+          time: 'Tempo',
+          score: 'Ris.',
+        },
       },
       pre: {
         versus: 'contro',
@@ -3531,6 +3539,17 @@ export default {
         box: 'Statistiche',
       },
       timeoutDecision: 'Prima fai la tua scelta.',
+      hint: {
+        space: 'Spazio',
+        watch: '{{keys}}: guarda o metti in pausa',
+        next: '{{keys}}: azione successiva',
+        decision: '{{keys}}: prossima decisione',
+        key: '{{keys}}: momenti chiave',
+        final: '{{keys}}: fino alla fine',
+        timeout: '{{keys}}: timeout',
+        speed: '{{keys}}: velocità',
+        call: '1–5: la tua scelta',
+      },
     },
     group: {
       offense: 'Attacco',
@@ -4549,6 +4568,9 @@ export default {
           one: '{{n}} gol',
           other: '{{n}} gol',
         },
+        abandoned: 'Partita sospesa',
+        abandonedNote:
+          '{{team}} è rimasta con meno di sette giocatori al {{min}} e perde a tavolino: il risultato è quello stabilito dal regolamento. I gol e i numeri qui sotto sono del gioco fino a quel momento.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4981,7 +5003,7 @@ export default {
       CB: 'Centrale',
       FB: 'Terzino',
       DM: 'Mediano',
-      CM: 'Centrocampista',
+      CM: 'Mezzala',
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',

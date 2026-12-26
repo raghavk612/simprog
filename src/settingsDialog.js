@@ -21,10 +21,10 @@ import {
   PLAYBACK_SPEEDS,
 } from './settings.js';
 import { soundKeysFor, preview } from './audio.js';
-import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, findConflict } from './keys.js';
+import { pageSport } from './sports/saves.js';
+import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, rebind } from './keys.js';
 import { announce } from './a11y.js';
 import { sportById } from './sports/index.js';
-import { pageSport } from './sports/saves.js';
 import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
@@ -61,6 +61,13 @@ const section = (title, body) => `<section class="ssection"><h3>${esc(title)}</h
 const resetButton = (act, label) =>
   `<div class="sfooter"><button type="button" class="secondary small" data-s-act="${act}" data-fk="act:${act}">↺ ${esc(label)}</button></div>`;
 
+/** What Settings offers in the sport being played: another sport lists only the shortcuts its pages read (the
+ *  registry's `keys`) and has no assistant coach to set (the lessons and tips are basketball's: its `lessons`). */
+export const sportSettings = (entry = sportById(pageSport())) => ({
+  actions: entry?.keys ? ACTIONS.filter(a => entry.keys.includes(a)) : ACTIONS,
+  tips: entry?.lessons !== false,
+});
+
 export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   let tab = isTouchOnly() ? 'sound' : 'controls',
     keys = loadKeys(),
@@ -69,14 +76,13 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
   const tabs = () => [...(isTouchOnly() ? [] : ['controls']), 'sound', 'accessibility', 'language', 'game'];
 
   function controlsPanel() {
-    const own = sportById(pageSport()).controls, // the actions another sport's match answers; basketball's are all
-      rows = (own ? ACTIONS.filter(a => own.includes(a)) : ACTIONS)
-        .map(a => {
-          const name = t(`settings.controls.actions.${a}`),
-            on = listening === a;
-          return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
-        })
-        .join('');
+    const rows = sportSettings()
+      .actions.map(a => {
+        const name = t(`settings.controls.actions.${a}`),
+          on = listening === a;
+        return `<div class="srow"><div class="stext"><span class="slabel">${esc(name)}</span></div><button type="button" class="keycap${on ? ' listening' : ''}" data-s-bind="${a}" data-fk="bind:${a}" aria-label="${esc(t('settings.controls.rebind', { action: name, key: keyLabel(keys[a]) }))}">${on ? esc(t('settings.controls.pressKey')) : esc(keyLabel(keys[a]))}</button></div>`;
+      })
+      .join('');
     return (
       section(
         t('settings.tabs.controls'),
@@ -274,13 +280,15 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
           t('settings.accessibility.lightThemeDesc'),
           a.lightTheme,
         ) +
-          selectRow(
-            'prefs.tips',
-            t('settings.game.tips'),
-            t('settings.game.tipsDesc'),
-            getPrefs().tips,
-            TIP_LEVELS.map(v => [v, t(`settings.game.tipsOptions.${v}`)]),
-          ),
+          (sportSettings().tips
+            ? selectRow(
+                'prefs.tips',
+                t('settings.game.tips'),
+                t('settings.game.tipsDesc'),
+                getPrefs().tips,
+                TIP_LEVELS.map(v => [v, t(`settings.game.tipsOptions.${v}`)]),
+              )
+            : ''),
       ) +
       section(
         t('settings.game.fileTitle'),
@@ -356,7 +364,9 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
       render(`bind:${action}`);
       return;
     }
-    const clash = findConflict(keys, action, e.code);
+    // a key held by a shortcut this sport's Settings do not list is taken from it (keys.js rebind), not refused by a
+    // name the coach cannot find here
+    const { keys: next, clash } = rebind(keys, action, e.code, sportSettings().actions);
     if (clash === 'reserved') notify(t('settings.controls.reserved', { key: keyLabel(e.code) }));
     else if (clash)
       notify(
@@ -366,7 +376,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
         }),
       );
     else {
-      keys = { ...keys, [action]: e.code };
+      keys = next;
       saveKeys(keys);
       onKeysChange(keys);
       announce(

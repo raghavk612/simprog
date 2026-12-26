@@ -80,7 +80,7 @@ forfeit's recap as basketball's does (`screens/results.js`); closing the results
 post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Home). Live, on a laptop,
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
 the panels (under 1180 px the panels go under them; under 1000 px, a tablet upright, one column). On a phone, one
-column in that order. A bug too narrow for the teams' names (under 620 px) shows the crests' letters alone. Soccer never stops to ask: the coach acts while it plays.
+column in that order. A bug too narrow for the teams' names (under 600 px: a 1280 × 720 window, or Safari's page on a 1366 × 768 screen) shows the crests' letters alone; a 1366 × 768 window has room for them. Soccer never stops to ask: the coach acts while it plays.
 The panel is laid under its tabs by flex, however tall they are, and scrolls by itself. With larger text a third of a
 laptop is too narrow for the rails' words, so the page carries the text size as `data-text` (`views/live.js textLevel`:
 none as designed, `l` from 1.2 times, `xl` from 1.5; the match clock keeps it true when Settings change it over a
@@ -112,8 +112,10 @@ match) and `css/soccergame.full.css` puts the panels under the pitch and the sid
 - **The results dialog** is drawn from `summary.js resultsReport(m, side)`, read from the match before `finish`
   clears it: plain JSON (about 10 KB). The score with the goals under each team, the kicks from the mark kick by kick
   when they decided it, the xG timeline, the shot map (a mark a shot, its area its xG, filled for a goal), momentum,
-  the team comparison and every player's mark. The verdict is a bar across the dialog's top, over what scrolls, and a
-  line under the timeline says what xG is.
+  the team comparison and every player's mark. A match abandoned with a side cut under seven (`report.abandoned`:
+  `{ side, minute }`) says so in the eyebrow, and a line under the score says the score is the forfeit's: the goals,
+  the shot map (which counts the goals it fills) and the figures are the play's up to the whistle. The
+  verdict is a bar across the dialog's top, over what scrolls, and a line under the timeline says what xG is.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the 80
 minutes played)`. A goal, a penalty, a sending-off, a kick of a shootout and every whistle are always drawn; a calm

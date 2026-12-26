@@ -1,4 +1,4 @@
-// Scenarios for a football season in the real app (src/sports/pages.js registers football's live game page,
+// Scenarios for a football season in the real app (src/sports/chunks/football.js registers football's live game page,
 // src/sports/football/ui/game.js): from the title, the sport switch picks Football and a new season starts; the hub's
 // next step opens the preseason break; Game day kicks off (asking first about the prep days it skips), plays a few
 // snaps, takes a defensive call and a fourth-down decision, goes to the final and opens the results dialog with its
@@ -23,10 +23,11 @@ const FLOW_STEPS = 16; // dialogs in one post-game flow (press questions, the su
 const SEASON_GAMES = 20; // more than any level's schedule (10 + 4 at varsity)
 const REGULAR_GAMES = 6; // the default level's (JV) games before its playoffs: a season plays them at least
 const ROUND_NAMES = {
-  round16: 'Round of 16',
+  // the Bracket's words (bracket.round.*), so Game day and the Bracket name a game alike
+  round16: 'Round 1',
   quarter: 'Quarterfinal',
   semi: 'Semifinal',
-  final: 'Championship game',
+  final: 'Final',
 };
 
 // ---- reading the game ----
@@ -321,11 +322,18 @@ export const scenarios = [
       const before = (await liveNow(page)).events;
       await page.click('#app [data-fb="choose"][data-id="go"]');
       await atRest(page);
-      const went = await page.evaluate(from => {
-        const l = window.__fbPage.live;
-        const e = l.m.events.slice(from).find(x => x.path); // the snap the call was played on
-        return { kind: e?.kind ?? null, down: e?.down ?? null };
-      }, before);
+      const goneFor = () =>
+        page.evaluate(from => {
+          const l = window.__fbPage.live;
+          const e = l.m.events.slice(from).find(x => x.path); // the snap the call was played on
+          return { kind: e?.kind ?? null, down: e?.down ?? null };
+        }, before);
+      // a timeout or the quarter's end comes before that snap about once in twenty: the call waits for it
+      for (let i = 0; i < 3 && !(await goneFor()).kind; i++) {
+        await nextSnap(page);
+        await atRest(page);
+      }
+      const went = await goneFor();
       h.check(
         (await liveNow(page)).events > before && went.down === 4 && !['punt', 'fg'].includes(went.kind),
         `going for it is played from scrimmage (${JSON.stringify(went)})`,
@@ -391,6 +399,17 @@ export const scenarios = [
         !!(await page.waitForSelector('#modal[open] .fbr-graph', { timeout: 3000 }).catch(() => null)),
         'its result opens again',
       );
+      // read to its end and closed, it opens again at its top: the dialog keeps no old scroll
+      await page.evaluate(() => {
+        const modal = document.querySelector('#modal');
+        modal.scrollTop = modal.scrollHeight;
+      });
+      await page.click('#modal [data-fb="results-close"]');
+      await page.waitForTimeout(SETTLE_MS);
+      await page.click('#app [data-fb="results-open"]');
+      await page.waitForSelector('#modal[open] .fbr-graph', { timeout: 3000 });
+      const top = await page.evaluate(() => document.querySelector('#modal').scrollTop);
+      h.check(top === 0, `opened again, it starts at its top (scrollTop ${top})`);
       await page.click('#modal [data-fb="results-close"]');
       await page.waitForTimeout(SETTLE_MS);
       h.check(!(await modalText(page)), 'and closes with no second post-game flow');
