@@ -197,7 +197,7 @@ function groupHtml(group, ctx, rating) {
             ${Array.from({ length: strings }, (_, i) => `<th scope="col">${t(nameKey(entry, 'chart', `string.${i}`))}</th>`).join('')}
           </tr>
         </thead>
-        <tbody>${group.rows.map(row).join('')}</tbody>
+        <tbody class="dc-rows">${group.rows.map(row).join('')}</tbody>
       </table>
     </section>`;
 }

@@ -15,7 +15,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-:root[data-mode='compact'] .dc-table tbody {
+:root[data-mode='compact'] .dc-table > .dc-rows {
   display: grid;
   gap: 8px;
 }
@@ -56,11 +56,13 @@
 }
 /* At a large text size on a narrow phone (the chart narrower than 21 of its own ems: from about 1.2 on a 390 px
    phone) a slot's name stands over its players instead of beside them, and its strings one under another, so each
-   plate has the row's whole width and no surname is cut. The ems are the table's, which grow with the text size. */
-:root[data-mode='compact'] .dc-table tbody {
-  container-type: inline-size;
+   plate has the row's whole width and no surname is cut. The ems are the table's, which grow with the text size. The
+   rows' box (.dc-rows, the table's tbody) is sized by its layout, so Safari reads an em threshold right at any page
+   zoom (tests/zoomSafe.test.js). */
+:root[data-mode='compact'] .dc-table > .dc-rows {
+  container: dc-rows / inline-size;
 }
-@container (max-width: 21em) {
+@container dc-rows (max-width: 21em) {
   :root[data-mode='compact'] .dc-table tbody tr {
     grid-template-columns: minmax(0, 1fr);
   }
