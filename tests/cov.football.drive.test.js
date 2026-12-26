@@ -62,34 +62,28 @@ test('a run with only its path: its start is the line and its end the spot the b
   assert.equal(next.down, 1, 'no down given: the next is counted from none');
 });
 
-// driveChart.js nextSituation (line 264), playBar's `gain` (line 128) and playCounts (line 173) read a missing gain
-// as 0, while playBar's parts and endSpot read the same event's path to its end (lines 44, 119): the bar shows six
-// yards gained, the drive counts none and the next snap is put back on the line. The engine always gives `gain`, so
-// the game never shows it. Recorded in bugs-football.md.
-test(
-  'a run with only its path is read one way: the yards the bar shows are counted and the next snap is where it ends',
-  { todo: 'driveChart.js:264 reads a missing gain as 0, where playBar (line 119) reads the path’s end' },
-  () => {
-    // Arrange
-    const run = {
-      n: 0,
-      side: 'home',
-      kind: 'run',
-      down: 1,
-      toGo: 10,
-      path: [at(30, 0, 'snap'), at(36, 2, 'tackle')],
-    };
-    // Act
-    const next = nextSituation(run),
-      bar = playBar(run),
-      counts = playCounts(run);
-    // Assert
-    assert.equal(next.yardLine, endSpot(run));
-    assert.equal(next.toGo, 4);
-    assert.equal(bar.gain, 6, 'the six yards the bar runs');
-    assert.equal(counts.yards, 6);
-  },
-);
+// A play with no gain is read from its path everywhere (driveChart.js gainOf): the bar's parts, its gain, the drive's
+// yards and the next snap agree. The engine always gives `gain`; this is the reading of an event that does not.
+test('a run with only its path is read one way: the yards the bar shows are counted and the next snap is where it ends', () => {
+  // Arrange
+  const run = {
+    n: 0,
+    side: 'home',
+    kind: 'run',
+    down: 1,
+    toGo: 10,
+    path: [at(30, 0, 'snap'), at(36, 2, 'tackle')],
+  };
+  // Act
+  const next = nextSituation(run),
+    bar = playBar(run),
+    counts = playCounts(run);
+  // Assert
+  assert.equal(next.yardLine, endSpot(run));
+  assert.equal(next.toGo, 4);
+  assert.equal(bar.gain, 6, 'the six yards the bar runs');
+  assert.equal(counts.yards, 6);
+});
 
 test('an event with neither a yard line nor a path is read from the goal line; with a gain, that far from it', () => {
   // Arrange
@@ -366,23 +360,18 @@ test('a kick with no yard line is measured from where its path starts', () => {
   assert.deepEqual(kicked.params, { n: 55 }, 'from the path’s first point');
 });
 
-// footballPlay.js playResult (line 206) writes a sack with no gain as "Sack, −0 yd" while its bar runs from the snap
-// to where the path ends, six yards back: the same missing-gain fallback as driveChart.js:264 above. Unreachable in
-// the game (the engine always gives `gain`).
-test(
-  'a sack with no gain given is measured from what its path says',
-  { todo: 'footballPlay.js:206 reads a missing gain as 0, where the sack’s bar runs to the path’s end' },
-  () => {
-    // Arrange
-    const sack = { side: 'home', kind: 'sack', path: [at(30, 0, 'snap'), at(24, 2, 'sack')] };
-    // Act
-    const bar = playBar(sack),
-      sacked = playResult(sack, bar);
-    // Assert
-    assert.deepEqual(
-      bar.parts.map(p => [p.from, p.to]),
-      [[30, 24]],
-    );
-    assert.deepEqual(sacked.params, { n: 6 }, 'the six yards the bar shows');
-  },
-);
+// A sack with no gain is measured as its bar is drawn, from the snap to where the path ends (driveChart.js gainOf),
+// not written "Sack, −0 yd".
+test('a sack with no gain given is measured from what its path says', () => {
+  // Arrange
+  const sack = { side: 'home', kind: 'sack', path: [at(30, 0, 'snap'), at(24, 2, 'sack')] };
+  // Act
+  const bar = playBar(sack),
+    sacked = playResult(sack, bar);
+  // Assert
+  assert.deepEqual(
+    bar.parts.map(p => [p.from, p.to]),
+    [[30, 24]],
+  );
+  assert.deepEqual(sacked.params, { n: 6 }, 'the six yards the bar shows');
+});
