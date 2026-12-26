@@ -473,8 +473,18 @@ test('the screen draws the view, keeps the update action, and reads the team fro
 test('the page’s stylesheet takes its colours from tokens and its sizes from the text scale', () => {
   const css = read('../src/ui/css/data.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.deepEqual(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], [], 'no hex colours');
-  for (const m of css.matchAll(/font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px[^;]*;/g))
+  // The hero and the season are query boxes: 16px of their own at any text size, which sets no text (what is in them
+  // takes back the page's size), so their em breakpoints keep their px at any text size and Safari zoom (live.css;
+  // tests/zoomSafe.test.js keeps every query box so).
+  const QUERY_BOXES = /\.dk-(?:hero|season) \{\s*container-type: inline-size;\s*font-size: 16px;\s*\}/g;
+  assert.equal(
+    count(css, ':where(.dk-hero, .dk-season) > * {\n  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));'),
+    1,
+    'their contents take it back',
+  );
+  for (const m of css.replace(QUERY_BOXES, '').matchAll(/font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px[^;]*;/g))
     assert.match(m[0], /var\(--ts, 1\)/, `${m[0]} follows the text size`);
+  assert.equal(css.match(QUERY_BOXES)?.length, 2, 'the two query boxes');
   assert.ok(!/--tier-gold|var\(--score\)/.test(css), 'one gold, and it is not the tier’s or the score’s');
   assert.equal(count(css, 'var(--sec-team)'), 1, 'the section gold is named once, as --dk-next');
   assert.equal(count(css, '--dk-next: var(--sec-team)'), 1);

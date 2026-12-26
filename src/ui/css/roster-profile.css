@@ -24,10 +24,16 @@
   background: var(--page);
   overflow: hidden;
 }
+/* The dialog's content is a query box (live.css .post-board says why): 16px type of its own, so its breakpoints in em
+   (below) keep their px at any text size and any Safari zoom; the profile takes back the page's type size. */
 #modal.full > .modal-content {
   container: pf / inline-size;
   height: 100%;
   padding: 0;
+  font-size: 16px;
+}
+:where(#modal.full > .modal-content) > * {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 #modal.full > .close {
   top: 8px;
@@ -114,6 +120,9 @@
   background: var(--pc-face-3);
   clip-path: polygon(calc(100cqh * var(--slant)) 0, 100% 0, 100% 100%, 0 100%);
 }
+/* The giant number is sized by the hero's height, in px where ui/containerSize.js has measured it (--pf-hero-ch), else
+   100cqh, the same length: Safari at a page zoom other than 100% counts the zoom twice in type built from cq units. The
+   name's field (below) is sized from the stage's width the same way. */
 .pf-num {
   position: absolute;
   top: 50%;
@@ -121,8 +130,12 @@
   z-index: -1;
   color: color-mix(in srgb, var(--art-ink) 9%, transparent);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 104cqh, calc(720px * var(--ts, 1) * var(--ls, 1))) / 0.8
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--pf-hero-ch, 100cqh) / 100 * 104),
+      calc(720px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.8 var(--display);
   white-space: nowrap;
   transform: translate(-50%, -50%);
   -webkit-text-stroke: 2px color-mix(in srgb, var(--art-ink) 30%, transparent);
@@ -250,8 +263,12 @@
   background: none;
   color: var(--ink);
   font: italic 800
-    clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 9.5cqi, calc(56px * var(--ts, 1) * var(--ls, 1))) / 1.05
-    var(--display);
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--pf-stage-cw, 100cqi) / 100 * 9.5),
+      calc(56px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.05 var(--display);
   text-overflow: ellipsis;
   text-transform: uppercase;
 }
@@ -638,7 +655,7 @@
 }
 
 /* ---- Wider: the cards pair up; wider still, the hero stands on the left and the details scroll beside it ---- */
-@container pf (min-width: 700px) {
+@container pf (min-width: 43.75em) {
   .pf-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -647,7 +664,7 @@
     grid-column: 1 / -1;
   }
 }
-@container pf (min-width: 960px) {
+@container pf (min-width: 60em) {
   .pf-stage {
     overflow: hidden;
   }
@@ -685,7 +702,7 @@
     overscroll-behavior: contain;
   }
 }
-@container pf (min-width: 1200px) {
+@container pf (min-width: 75em) {
   .pf-body {
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); /* the hexagon wants the wider half */
   }

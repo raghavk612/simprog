@@ -222,7 +222,13 @@ body[data-view='staff'] .office-budget p {
   display: flex;
   min-width: 0;
   color: var(--art-ink);
+  /* a query box (live.css .post-board says why): 16px type of its own, so the 300px breakpoint (18.75em) holds at any
+     text size and any Safari zoom; its contents take back the page's type size */
+  font-size: 16px;
   transition: transform var(--t-hover) var(--ease-game);
+}
+.sf-card > .sf-in {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .sf-card::before {
   content: '';
@@ -426,7 +432,7 @@ body[data-view='staff'] .office-budget p {
 /* ---- A coach's card on its side, from 300px wide: the portrait at the start, its far edge at the one slant with the
    card's colour along it, the words beside it. The edge is a block skewed from the art's top corner, so it keeps the
    angle whatever the card's height. ---- */
-@container sf-card (min-width: 300px) {
+@container sf-card (min-width: 18.75em) {
   .sf-coach > .sf-in {
     flex-direction: row;
   }
