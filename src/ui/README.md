@@ -122,6 +122,8 @@ write templates over as many lines as you like. Put text from the save or the da
 | `sheet.js`             | dev only: every shared component on one page at `/?sheet` (`npm run dev`)          |
 | `views/depthChart.js`  | another sport's Roster: the depth chart, its head and tools (`depthChartHtml`)     |
 | `views/pitchBoard.js`  | another sport's Roster as a formation board: the eleven on a pitch, the bench      |
+| `views/boardName.js`   | a board's name under a player, told apart from a teammate's same surname; no DOM  |
+| `views/sportField.js`  | another sport's field at night in the gym's place (`sportFieldHtml`); no DOM       |
 | `views/sportStats.js`  | another sport's Full stats table and season leaders; no DOM                        |
 | `views/sportProfile.js` | another sport's position, Attributes card, figures and card stats; no DOM          |
 | `views/sportResult.js` | another sport's past game in the result dialog; no DOM                             |

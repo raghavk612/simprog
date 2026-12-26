@@ -26,6 +26,7 @@ import { stageOf } from './stage.js';
 import { DEFAULT_SPORT, sportById } from '../sports/index.js';
 import { pageSport } from '../sports/saves.js';
 import { syncDrawings } from './drawings/index.js';
+import { sportFieldHtml } from './views/sportField.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, mountTitle } from './screens/landing.js';
 import { home } from './screens/home.js';
@@ -101,10 +102,9 @@ export function syncGfxClass() {
   document.documentElement.classList.toggle('gfx-low', getA11y().graphics === 'low' || arena.level === 'low');
 }
 // The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons. Another sport than basketball never
-// mounts the gym (no #arena, so render() hides it): its pages get a plain field backdrop (css/sport.css).
+// mounts the gym (no #arena, so render() hides it): its pages stand on its field at night (views/sportField.js).
 export function stage(cls = '', { controls = true } = {}) {
-  if (pageSport() !== 'basketball')
-    return `<div class="sport-field ${esc(cls)}" data-sport="${pageSport()}" aria-hidden="true"></div>`;
+  if (pageSport() !== 'basketball') return sportFieldHtml(pageSport(), cls);
   const cams = [
     ['auto', 'camAuto', 'stage.auto', 'stage.autoTitle'],
     ['broadcast', 'camWide', 'stage.wide'],

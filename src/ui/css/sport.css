@@ -163,15 +163,92 @@
   margin: 10px 0 0;
 }
 
-/* ---- Another sport's pages: a plain field where the gym would be (no 3D). ---- */
+/* ---- Another sport's pages: its field at night where the gym would be (views/sportField.js; no 3D) ----
+   The field lies back in perspective from its near sideline, under the window's foot, to the far one at the
+   horizon, its middle at --sf-x across the window (the laptop's title moves it right of its menu: sport.full.css).
+   Over it the stands are a dark sky with two floodlights' glow, and the far end fades into them. Like the gym, it
+   stays dark in light mode. */
 .sport-field {
+  --sf-x: 50%;
+  --sf-turf: color-mix(in srgb, var(--good-solid) 30%, var(--stage-floor));
+  --sf-mown: color-mix(in srgb, var(--good-solid) 40%, var(--stage-floor));
+  --sf-line: color-mix(in srgb, var(--on-accent) 80%, transparent);
+  --sf-glow: color-mix(in srgb, var(--on-accent) 16%, transparent);
+  --sf-tier: color-mix(in srgb, var(--on-accent) 4%, transparent);
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--good-solid) 38%, var(--stage-floor));
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(transparent 0 7px, var(--sf-tier) 7px 9px) 0 12% / 100% 26% no-repeat,
+    linear-gradient(
+      var(--stage-floor) 20%,
+      color-mix(in srgb, var(--good-solid) 16%, var(--stage-floor)) 50%
+    );
+  perspective: 700px;
+  perspective-origin: var(--sf-x) 0;
 }
+/* over the far end: the stands' dark it fades into, and the floodlights' glow from the top corners */
 .sport-field::after {
   content: '';
   position: absolute;
-  inset: 12% 8%;
-  border: 2px solid color-mix(in srgb, var(--on-accent) 45%, transparent);
+  inset: 0 0 50%;
+  background:
+    radial-gradient(34% 60% at 18% 0, var(--sf-glow), transparent),
+    radial-gradient(34% 60% at 92% 0, var(--sf-glow), transparent),
+    linear-gradient(color-mix(in srgb, var(--stage-floor) 70%, transparent) 40%, transparent);
+  pointer-events: none;
+}
+.sf-ground {
+  position: absolute;
+  bottom: -8%;
+  left: calc(var(--sf-x) - 50vmax);
+  width: 100vmax;
+  transform: rotateX(58deg);
+  transform-origin: 50% 100%;
+}
+.sf-plane {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sf-turf {
+  fill: var(--sf-turf);
+}
+.sf-stripe {
+  fill: var(--sf-mown);
+}
+.sf-lines {
+  fill: none;
+  stroke: var(--sf-line);
+  stroke-width: 3;
+}
+.sf-goal {
+  stroke-width: 6;
+}
+.sf-spots {
+  fill: var(--sf-line);
+}
+.sf-zone.sf-home {
+  fill: color-mix(in srgb, var(--sec-week) 55%, var(--stage-floor));
+}
+.sf-zone.sf-away {
+  fill: color-mix(in srgb, var(--sec-team) 45%, var(--stage-floor));
+}
+.sf-word {
+  fill: color-mix(in srgb, var(--on-accent) 85%, transparent);
+  font-family: var(--display);
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.sf-num {
+  fill: var(--sf-line);
+  font-family: var(--display);
+  font-weight: 800;
+  text-anchor: middle;
+}
+.sf-mid {
+  fill: color-mix(in srgb, var(--sec-week) 70%, var(--stage-floor));
+  stroke: var(--sf-line);
+  stroke-width: 3;
 }

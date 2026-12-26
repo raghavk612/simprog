@@ -56,9 +56,11 @@ test('fading gradients stay scoped to approved art, readability, progress fills 
   //   title than that: .tt-w-a / .tt-w-b / .tt-brand .gb-word / .tt-lead.primary .tt-lead-name, its silver and gold
   //   words from top to foot; .tt-plate.primary and .tt-alt::after, the purple of its plates; .tt-brand::before and
   //   ::after, the panel's edge and its rule fading out (.ka-scrim covers the panel and its mesh). The start form, the
-  //   tools bar, the lower third and the Back button are flat
+  //   tools bar, the lower third and the Back button are flat;
+  // .sport-field: another sport's field at night in the gym's place (views/sportField.js), art like the gym, its far
+  //   end fading into the stands under the floodlights
   const allowed =
-    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.so-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after/;
+    /\.shirt|\.timing-bar|a11y-high-contrast|\.page-head|\.ph-hero|\.ka-scrim|\.pc-rim|\.pc-face|\.lr-locker|\.st-hold|\.lr-room|\.so-room|\.tt-w-[ab]|\.tt-brand|\.tt-(lead|plate)\.primary|\.tt-alt::after|\.sport-field/;
   // The supplied kit-shop reference uses lit purple merchandise frames, a dark showroom and a fabric crest panel.
   // Keep this exception to these five art surfaces in the jersey sheet; other controls retain the flat-colour rule.
   const kitShop = new Set([
