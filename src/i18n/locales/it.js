@@ -3425,8 +3425,12 @@ export default {
         overtime: 'Niente punt nei supplementari.',
       },
       boost: {
-        go: 'Guadagno a provarci: {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
-        two: 'Tentare i due punti: {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        goGain: 'Provarci aggiunge {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
+        goCost: 'Provarci costa {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
+        goEven: 'Provarci e il miglior calcio lasciano la stessa probabilità di vittoria.',
+        twoGain: 'Tentare i due punti aggiunge {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        twoCost: 'Tentare i due punti costa {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        twoEven: 'Tentare i due punti e il calcio lasciano la stessa probabilità di vittoria.',
       },
       fx: {
         sack: 'Sack {{pp}}',

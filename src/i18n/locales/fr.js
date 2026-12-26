@@ -3469,8 +3469,16 @@ export default {
         overtime: 'Pas de punt en prolongation.',
       },
       boost: {
-        go: 'Gain à tenter le coup : {{pp}} points de probabilité de victoire par rapport au meilleur coup de pied.',
-        two: 'Tenter deux points : {{pp}} points de probabilité de victoire par rapport au coup de pied.',
+        goGain:
+          'Tenter le coup rapporte {{pp}} points de probabilité de victoire par rapport au meilleur coup de pied.',
+        goCost:
+          'Tenter le coup coûte {{pp}} points de probabilité de victoire par rapport au meilleur coup de pied.',
+        goEven: 'Tenter le coup et le meilleur coup de pied laissent la même probabilité de victoire.',
+        twoGain:
+          'Tenter deux points rapporte {{pp}} points de probabilité de victoire par rapport au coup de pied.',
+        twoCost:
+          'Tenter deux points coûte {{pp}} points de probabilité de victoire par rapport au coup de pied.',
+        twoEven: 'Tenter deux points et le coup de pied laissent la même probabilité de victoire.',
       },
       fx: {
         sack: 'Sacks {{pp}}',

@@ -3405,8 +3405,12 @@ export default {
         overtime: 'No hay despejes en la prórroga.',
       },
       boost: {
-        go: 'Ventaja de jugársela: {{pp}} puntos de probabilidad de victoria frente a la mejor patada.',
-        two: 'Ir por dos: {{pp}} puntos de probabilidad de victoria frente a la patada.',
+        goGain: 'Jugársela suma {{pp}} puntos de probabilidad de victoria frente a la mejor patada.',
+        goCost: 'Jugársela cuesta {{pp}} puntos de probabilidad de victoria frente a la mejor patada.',
+        goEven: 'Jugársela y la mejor patada dejan la misma probabilidad de victoria.',
+        twoGain: 'Ir por dos suma {{pp}} puntos de probabilidad de victoria frente a la patada.',
+        twoCost: 'Ir por dos cuesta {{pp}} puntos de probabilidad de victoria frente a la patada.',
+        twoEven: 'Ir por dos y la patada dejan la misma probabilidad de victoria.',
       },
       fx: {
         sack: 'Capturas {{pp}}',

@@ -155,7 +155,12 @@ export const scenarios = [
         fourth.primary.length === 1 && fourth.primary[0] === fourth.rec,
         `the recommended one is purple (${fourth.primary})`,
       );
-      h.check(/Go boost: [+−]\d+\.\d points/.test(fourth.boost), `the go boost is said: ${fourth.boost}`);
+      h.check(
+        /^Going for it (adds|costs) \d+\.\d points|^Going for it and the best kick leave the same/.test(
+          fourth.boost,
+        ),
+        `the go boost is said, with no minus sign: ${fourth.boost}`,
+      );
       h.check(fourth.focus === 'fbg-dq', `the focus is on the question, not on a choice (${fourth.focus})`);
       await page.keyboard.press('Space');
       const spaced = await page.evaluate(() => ({

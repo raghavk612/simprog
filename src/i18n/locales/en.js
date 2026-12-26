@@ -3184,8 +3184,12 @@ export default {
         overtime: 'No punts in overtime.',
       },
       boost: {
-        go: 'Go boost: {{pp}} points of win probability against the best kick.',
-        two: 'Going for two: {{pp}} points of win probability against the kick.',
+        goGain: 'Going for it adds {{pp}} points of win probability over the best kick.',
+        goCost: 'Going for it costs {{pp}} points of win probability against the best kick.',
+        goEven: 'Going for it and the best kick leave the same win probability.',
+        twoGain: 'Going for two adds {{pp}} points of win probability over the kick.',
+        twoCost: 'Going for two costs {{pp}} points of win probability against the kick.',
+        twoEven: 'Going for two and the kick leave the same win probability.',
       },
       fx: {
         sack: 'Sacks {{pp}}',
