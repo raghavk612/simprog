@@ -31,10 +31,11 @@ export function transportHtml(c, s) {
     </section>`;
 }
 
-/** The last event's line under the pitch. `line`: { text, why (it has a chance), n } or null before the kick-off. */
+/** The last event's line under the pitch. `line`: { text, why (it has a chance), n } or null before the kick-off. The
+ *  line takes the focus (out of the Tab order) when its "Why that shot?" had it and the next line has none to give. */
 export function lastHtml(c, line) {
   return html`
-    <div class="fbg-last scg-last" id="scg-last">
+    <div class="fbg-last scg-last" id="scg-last" tabindex="-1">
       <p>${esc(line ? line.text : ui(c, 'live.lastNone'))}</p>
       ${line?.why ? `<button type="button" class="secondary small" data-sc="why" data-n="${line.n}">${esc(ui(c, 'why.title'))}</button>` : ''}
     </div>`;

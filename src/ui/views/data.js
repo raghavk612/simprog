@@ -260,7 +260,13 @@ const numberHtml = p =>
   p.numberAssigned
     ? `<span class="dk-num dk-num-set" title="${esc(t('data.assignedTitle'))}">${esc(p.number)}<span aria-hidden="true">*</span><span class="sr-only"> ${esc(t('data.assignedTitle'))}</span></span>`
     : `<span class="dk-num">${esc(p.number)}</span>`;
+// The team's page on KingCo, under its roster.
+const pageLink = ({ lv, team }) => html`
+  <p class="dk-note">
+    <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(team) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
+  </p>`;
 function rosterHtml({ lv, team, season, sort, ownId }) {
+  if (!lv.players.length) return emptyRosterHtml({ lv, team }); // a sport whose snapshot publishes no names
   // the roles are written out, so the table stays one where a narrow card lays its rows out as a grid (css/data.css)
   const head = (key, label, first) =>
       sortHead('data', sort, key, label, { first }).replace('<th ', '<th role="columnheader" '),
@@ -288,17 +294,23 @@ function rosterHtml({ lv, team, season, sort, ownId }) {
         </table>
       </div>
       ${lv.players.some(p => p.numberAssigned) ? `<p class="dk-note dk-note-set">${t('data.assignedNote')}</p>` : ''}
-      <p class="dk-note">
-        <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(team) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
-      </p>
+      ${pageLink({ lv, team })}
     </section>`;
 }
+
+// A team with no published names (football's and soccer's snapshots): a line that says so, and the KingCo page.
+const emptyRosterHtml = ({ lv, team }) => html`
+  <section class="card dk-roster" aria-labelledby="dk-roster-h">
+    <h2 id="dk-roster-h">${t('nav.roster')}</h2>
+    <p class="dk-note">${t('data.noRoster')}</p>
+    ${pageLink({ lv, team })}
+  </section>`;
 
 // ---- The opponents' rosters ----
 
 function opponentsHtml({ lv, team }) {
   const teams = Object.entries(lv.opponents || {});
-  if (!teams.length) return '';
+  if (!teams.some(([, v]) => v.players?.length)) return ''; // none, or none with a name to list
   const real = teams.filter(([, v]) => v.real).length,
     block = ([name, v]) => html`
       <li class="dk-opp-team">

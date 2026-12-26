@@ -25,16 +25,8 @@
 //   goal, save, miss, block, out, offside, foul, tackle, intercept, clear, claim   the play is decided here
 import { clamp, soccerHeight, soccerLayout } from './geometry.js';
 import { ballAt, cleanPath, onField, pathDuration, trailTo } from './path.js';
-import {
-  SHOT_KINDS,
-  bannerOf,
-  castOf,
-  decided,
-  isShot,
-  playResult,
-  shotPoint,
-  soccerTravel,
-} from './soccerPlay.js';
+import { bannerOf, castOf, decided, isStrike, playResult, shotPoint, soccerTravel } from './soccerPlay.js';
+import { SHOT_KINDS } from '../../sports/soccer/rules.js';
 import { paintSoccer, shapeOf } from './soccerDraw.js';
 import { soccerLabel } from './soccerLabels.js';
 
@@ -246,7 +238,7 @@ export function soccerScene(frame) {
     cast = live ? castOf(event, sideOf) : [],
     dots = dotsOf(event.shape ?? shown?.shape ?? null, cast, time, at ?? { x: 50, y: 50 }),
     mark = live ? markOf(event) : null,
-    struck = live && isShot(event) ? shotPoint(event) : null,
+    struck = live && isStrike(event) ? shotPoint(event) : null,
     stop = path.find(p => p.t >= decided(shown ?? {})) ?? path.at(-1) ?? null,
     word = live && frame.resolved ? playResult(event) : null,
     banner = live ? null : bannerOf(event),

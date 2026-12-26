@@ -47,8 +47,11 @@ const root = () => $('.landing.tt');
 const leaving = () => !!root()?.classList.contains('leaving');
 const setting = cls => document.documentElement.classList.contains(cls);
 const fewerFlashes = () => setting('a11y-no-flash'); // Settings: Fewer flashes
+// The title has no gym: another sport's title draws a still field in its place (shell.js stage), and the reel's
+// dribbler and his moves are basketball's.
+const noGym = () => !$('#arena');
 // The gym is held still: reduced motion, the title's pause, or no moving gym at all.
-const still = () => reducedMotion() || paused() || !arena.motion || !!arena.failed;
+const still = () => reducedMotion() || paused() || !arena.motion || !!arena.failed || noGym();
 
 /** Starts the reel's overlays for the title just drawn: `paused` says whether the title's pause is on, `opened` that
  *  the title has just opened (not a redraw). One loop runs while the title shows and stops by itself when it is left. */
@@ -61,7 +64,7 @@ export function startReel({ paused: isPaused, opened }) {
     sweepDue = performance.now() + SWEEP_EVERY / 2;
     sweeps = 0;
     playOnce($('.tt-title'), 'tt-slam');
-  } else showThird(shown);
+  } else showThird(noGym() ? null : shown); // a title redrawn as another sport's drops the move at once
   if (running) return;
   running = true;
   requestAnimationFrame(tick);

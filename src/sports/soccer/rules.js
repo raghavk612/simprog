@@ -11,6 +11,10 @@ export const RULES = {
   stoppageTime: false,
   onField: 11, // NFHS 3-1-1: eleven a side, one of them the goalkeeper
   minPlayers: 7, // NFHS 3-1-1: a team may start and go on with fewer than eleven, but not fewer than seven
+  /* A team cut under seven in a match (a red card, or a caution with nobody to come on) loses it there as a forfeit:
+     recorded 1–0, or as the score stands when the other team already leads (NFHS; from memory of the rule book, not
+     read in the current edition: check before relying on the number). The season's forfeitScore is the same. */
+  forfeitGoals: 1,
   rosterMin: 14,
   rosterMax: 24,
   positions: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'],
@@ -40,3 +44,8 @@ export const RULES = {
 
 export const other = side => (side === 'home' ? 'away' : 'home');
 export const SIDES = ['home', 'away'];
+/** The kinds of event that are a shot in play, the result of the strike (a kick of the shootout is a 'pk'). */
+export const SHOT_KINDS = Object.freeze(['goal', 'save', 'miss', 'block']);
+/** Regulation and the overtime that may follow it, in minutes. */
+export const REGULATION_MIN = (RULES.periods * RULES.periodSec) / 60;
+export const OVERTIME_MIN = (RULES.overtime.periods * RULES.overtime.periodSec) / 60;

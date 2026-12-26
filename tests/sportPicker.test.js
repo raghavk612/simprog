@@ -5,7 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { allSports } from '../src/sports/index.js';
-import { sportSwitchHtml, sportPickerHtml, SPORT_ICONS } from '../src/ui/views/sportPicker.js';
+import {
+  sportSwitchHtml,
+  sportPickerHtml,
+  sportReloadHtml,
+  SPORT_ICONS,
+} from '../src/ui/views/sportPicker.js';
 import { PAD, padHeld, padStep } from '../src/ui/views/title.js';
 
 const cards = markup => [...markup.matchAll(/<button[^>]*class="sp-card[^"]*"[^>]*>/g)].map(m => m[0]);
@@ -60,6 +65,26 @@ test('a ready sport other than the current one can be picked', () => {
   assert.equal(attr(s, 'aria-current'), null);
 });
 
+// A sport whose code could not be downloaded (ui/sport.js pickSport): the dialog offers to reload into it, under the
+// status line. A card action, not the screen's way forward.
+test('a failed pick offers a reload into the sport, under the status line', () => {
+  const m = sportPickerHtml({ current: 'basketball', sports: allSports() });
+  assert.match(
+    m,
+    /class="sp-note"[^>]*><\/p>\s*<div class="sp-retry"><\/div>/,
+    'an empty place for it, after the line',
+  );
+  const b = sportReloadHtml('football');
+  assert.match(b, /^<button/);
+  assert.equal(attr(b, 'type'), 'button');
+  assert.equal(attr(b, 'data-action'), 'sport-reload');
+  assert.equal(attr(b, 'data-sport'), 'football');
+  assert.match(b, /\bsecondary\b/);
+  assert.doesNotMatch(b, /\bprimary\b/);
+  assert.match(b, />Reload and open Football</);
+  assert.equal(sportReloadHtml(null), '', 'nothing to offer: empty');
+});
+
 test('the switch names the sport, opens the dialog, and is not one of the menu’s plates', () => {
   const m = sportSwitchHtml('basketball');
   assert.match(m, /^<button/);
@@ -76,7 +101,7 @@ test('the title hooks the switch into its footer, outside the menu, and its tag 
   const menu = landing.slice(landing.indexOf('<nav class="tt-menu"'), landing.indexOf('</nav>'));
   assert.doesNotMatch(menu, /sportSwitchHtml/, 'not inside .tt-menu');
   assert.match(landing, /<footer class="tt-foot">\$\{sportSwitchHtml\(/);
-  assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(currentSport\(\)\)\.labelKey\)\}/);
+  assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(pageSport\(\)\)\.labelKey\)\}/);
 });
 
 // A controller reaches the switch by View (the standard mapping's button 8, Select or Back on older pads): its d-pad

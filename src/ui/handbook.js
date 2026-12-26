@@ -13,7 +13,8 @@ import { modal } from './page.js';
 import { LESSONS } from './lessons.js';
 import { tabsHtml } from './views/picker.js';
 import { lessonStatus } from './tutorial.js';
-import { currentSport, sportById } from '../sports/index.js';
+import { sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { nameKey } from '../sports/screens.js';
 
 // The tiers as the rotation's chapter lists them, lowest first, from the table itself: "Bronze <65 · Silver 65–71 ·
@@ -48,7 +49,7 @@ const RULE_TABS = [
 ];
 // Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
 const ruleTabs = () =>
-  sportById(currentSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
+  sportById(pageSport()).lessons === false ? RULE_TABS.filter(x => x !== 'lessons') : RULE_TABS;
 /** How many tabs Help shows for the sport being played (the arrow, Home and End keys step through these:
     keyboard.js); basketball's are all of RULE_TABS. */
 export const ruleTabCount = () => ruleTabs().length;
@@ -183,15 +184,22 @@ export function rules(tab = 0) {
         <p class="muted">
           ${t('hb.cr.note', { link: link('https://www.nfhs.org/sports/basketball/rules', t('hb.cr.link')) })}
         </p>`,
-    () =>
-      html`
-        <p class="rule-lead">${t('hb.ds.lead')}</p>
+    () => {
+      // another sport's schedule is real but its players are fictional (its snapshot lists none): no players chip
+      const fictional = pageSport() !== 'basketball';
+      return html`
+        <p class="rule-lead">${t(fictional ? 'hb.ds.sportLead' : 'hb.ds.lead')}</p>
         ${chips([
-          [String(Object.values(levels).reduce((a, x) => a + x.players.length, 0)), t('hb.ds.players')],
+          ...(fictional
+            ? []
+            : [
+                [String(Object.values(levels).reduce((a, x) => a + x.players.length, 0)), t('hb.ds.players')],
+              ]),
           [String(Object.values(levels).reduce((a, x) => a + x.games.length, 0)), t('hb.ds.matchups')],
           [t('hb.ds.auto'), t('hb.ds.save')],
         ])}
-        <p>${t('hb.ds.note', { export: t('top.export'), import: t('landing.import') })}</p>`,
+        <p>${t('hb.ds.note', { export: t('top.export'), import: t('landing.import') })}</p>`;
+    },
     () =>
       html`
         <p class="rule-lead">${t('hb.l.lead')}</p>
@@ -206,7 +214,7 @@ export function rules(tab = 0) {
       <div class="handbook">
         <span class="eyebrow">${tu('rules.kicker')}</span>
         <h1>${t('landing.howTo')}</h1>
-        ${currentSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(currentSport()), 'help', 'note'))}</p>`}
+        ${pageSport() === 'basketball' ? '' : `<p class="rule-sport">${t(nameKey(sportById(pageSport()), 'help', 'note'))}</p>`}
         <div class="rule-tabs">
           ${tabsHtml({
             label: t('hb.tabsAria'),

@@ -425,6 +425,46 @@ test('the end of the half: level or ahead deep in its own end, with no way back 
   }
 });
 
+/* The snaps a team plays after its first kneel-down of a half, until the ball changes hands or the period ends. */
+function afterFirstKneel(events) {
+  const runs = [];
+  for (const e of events) {
+    if (e.kind !== 'kneel') continue;
+    const before = events.slice(0, e.n).findLast(x => x.kind !== 'timeout');
+    if (before?.kind === 'kneel') continue; // not the first of its run
+    const rest = [];
+    for (const x of events.slice(e.n + 1)) {
+      if (x.kind === 'period' || x.side !== e.side || x.drive !== e.drive) break;
+      if (x.down) rest.push(x);
+    }
+    runs.push({ first: e, rest });
+  }
+  return runs;
+}
+
+test('a team that takes a knee keeps taking it until the half or the game is over', () => {
+  for (const seed of [890, 84, 92]) {
+    const m = F.createMatch({ ...teams(seed), seed }),
+      runs = afterFirstKneel(F.simToEnd(m));
+    assert.ok(runs.length > 0, `seed ${seed} has a kneel-down`);
+    for (const { first, rest } of runs) {
+      const played = rest.filter(x => x.kind !== 'kneel').map(x => `${x.kind}@${x.clock.sec}`);
+      assert.deepEqual(played, [], `seed ${seed}: kneel at ${first.clock.period}/${first.clock.sec}`);
+    }
+  }
+  let runs = 0,
+    broken = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    const m = F.createMatch({ ...teams(seed), seed });
+    for (const { rest } of afterFirstKneel(F.simToEnd(m))) {
+      runs++;
+      broken += rest.some(x => x.kind !== 'kneel');
+    }
+  }
+  assert.ok(runs > 300, `${runs} kneel-downs`);
+  assert.equal(broken, 0, `${broken} of ${runs} kneel-downs went back to real plays`);
+});
+
 test('the mercy rule: 40 points ahead in the second half, the clock runs through incompletions', () => {
   let stopped = 0,
     plays = 0;

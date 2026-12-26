@@ -3,6 +3,7 @@
 // and the engine's guards for another sport's save leave a basketball save exactly as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { PREP } from '../src/prepPlan.js';
 import { sportById } from '../src/sports/index.js';
@@ -15,7 +16,8 @@ import {
   shownPages,
   hasLessons,
 } from '../src/sports/screens.js';
-import { practiceOf, awardsOf, CHART_WORDS } from '../src/sports/screens.js';
+import { practiceOf, awardsOf, CHART_WORDS, adoptNewcomers, titleCount } from '../src/sports/screens.js';
+import { titleMatchup } from '../src/title.js';
 import * as S from '../src/sports/season.js';
 import * as F from '../src/sports/football/season.js';
 import { RULES } from '../src/sports/football/rules.js';
@@ -32,6 +34,12 @@ import { NAV } from '../src/ui/nav.js';
 import { LEADER_STATS } from '../src/ui/views/standings.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
 import en from '../src/i18n/locales/en.js';
+import { EVENTS, resolveEvent } from '../src/events.js';
+import { logText } from '../src/narrative.js';
+import { gearBody, gearCard } from '../src/gearView.js';
+import { createSettingsDialog } from '../src/settingsDialog.js';
+import { openSport } from '../src/sports/saves.js';
+import { glyphImage } from '../src/ui/art.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -374,4 +382,241 @@ test('the screens’ strings: seven languages with the same keys and placeholder
   for (const col of [...entry.stats.first, ...entry.stats.groups.flatMap(g => g.columns)])
     for (const kind of ['stat', 'col', 'statFull']) assert.ok(keys.includes(`football.${kind}.${col}`), col);
   for (const row of entry.result.rows) assert.ok(keys.includes(`football.result.${row.key}`), row.key);
+});
+
+// The inbox's events read playing time from the box score: another sport's season layer keeps every player's
+// `minutes` at 0, so "a player wants minutes" is one who sits on the bench and has played no game, and "not enough
+// shots" (a basketball scorer's complaint, which a lineman or a keeper would never make) is not asked.
+test('the inbox: a sport player who wants minutes has played no game; nobody complains about shots', () => {
+  const bench = EVENTS.find(e => e.id === 'bench'),
+    shots = EVENTS.find(e => e.id === 'shots');
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid);
+    s.players.forEach(p => (p.morale = 60));
+    const idle = s.players.filter(p => !p.starter && !(p.games > 0));
+    assert.ok(
+      idle.length && s.players.every(p => p.minutes === 0),
+      `${sport}: the fixture has some who sat out`,
+    );
+    assert.equal(bench.when(s), true);
+    for (let h = 0; h < 40; h++) {
+      const who = s.players.find(p => p.id === bench.params(s, h).pid);
+      assert.ok(!who.starter && !(who.games > 0), `${sport}: ${who.name} has played ${who.games} games`);
+    }
+    idle.forEach(p => (p.games = 1));
+    assert.equal(bench.when(s), false, `${sport}: everybody has played`);
+    assert.equal(shots.when(s), false, `${sport}: no shots question`);
+  }
+  const s = structuredClone(hoops.mid);
+  assert.equal(shots.when(s), true, 'basketball’s, as it was');
+  s.players.forEach(p => (p.morale = 60));
+  assert.equal(
+    bench.when(s),
+    s.players.some(p => p.minutes === 0),
+  );
+});
+
+// The inbox's walk-on joins as the shared layer adds any player (engine.js addWalkOn: no sport position). Once the
+// coach has chosen, the sport gives him his position and attributes at once (its roster.adopt), so his profile and his
+// rating are the sport's from then on, not "No position yet" and basketball's OVR until the next kickoff.
+test('a walk-on signed from the inbox has the sport’s position and attributes at once', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid),
+      chart = JSON.stringify(s.depth),
+      starters = s.players.filter(p => p.starter).map(p => p.id);
+    s.tokens = 1000;
+    s.pendingEvent = { id: 'walkon', params: { name: 'Eli Navarro', cost: 120 } };
+    resolveEvent(s, 0);
+    const walkOn = s.players.find(p => p.name === 'Eli Navarro');
+    assert.ok(walkOn && !walkOn.pos, `${sport}: he joins as the shared layer adds him`);
+    adoptNewcomers(s);
+    assert.ok(sportById(sport).positions.includes(walkOn.pos), `${sport}: ${walkOn.pos}`);
+    assert.equal(walkOn.position, walkOn.pos);
+    assert.ok(Object.keys(walkOn.attrs).length > 0, `${sport}: his attributes`);
+    assert.equal(
+      JSON.stringify(s.depth),
+      chart,
+      `${sport}: the chart is left as it was (it is picked at kickoff)`,
+    );
+    assert.deepEqual(
+      s.players.filter(p => p.starter).map(p => p.id),
+      starters,
+    );
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))), `${sport}: still a valid save`);
+  }
+  const hoops2 = structuredClone(hoops.mid),
+    before = JSON.stringify(hoops2);
+  adoptNewcomers(hoops2);
+  assert.equal(JSON.stringify(hoops2), before, 'basketball’s players need nothing');
+  const postgame = fs.readFileSync(new URL('../src/ui/postgame.js', import.meta.url), 'utf8');
+  assert.match(
+    postgame,
+    /resolveEvent\(state, i\);\s*adoptNewcomers\(state\);[^\n]*\n\s*save\(\);/,
+    'the inbox adopts him as it closes',
+  );
+});
+
+// Film study in another sport: it has no opponent styles (its rail shows a rating), so its log says what was studied,
+// never "the opponent's preferred style". The entry stays a film session (k 'scout') for the Journal's plates.
+test('film study in a sport names the opponent studied, never a preferred style', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid);
+    s.scouted = false;
+    s.tokens = 1000;
+    E.scout(s);
+    const entry = s.log[0],
+      opp = s.schedule[s.week].opponent;
+    assert.equal(entry.k, 'scout');
+    assert.doesNotMatch(entry.text, /style/, entry.text);
+    assert.equal(logText(entry, s), `Film study on ${opp}: tactical reads improved.`);
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
+  }
+  const s = structuredClone(hoops.mid);
+  s.scouted = false;
+  s.tokens = 1000;
+  E.scout(s);
+  assert.equal(
+    logText(s.log[0], s),
+    'Film study revealed the opponent’s preferred style. Tactical reads improved.',
+  );
+});
+
+// The Gear page in another sport: basketball's court shoes and shooter's sleeve go by sport-neutral names there (on the
+// cards, the loadout and in the log the toast and Journal read); the rest are any sport's, and basketball keeps its own.
+test('another sport’s Gear page and log name no basketball shoes or shooter’s sleeve', () => {
+  for (const sport of ['football', 'soccer']) {
+    const s = structuredClone(buildSportSaves(root, sport).mid),
+      p = s.players[0];
+    s.tokens = 5000;
+    s.match = null;
+    assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, 'Pro cleats');
+    assert.equal(gearCard(s, p, E.gearItem('speedshoes')).name, 'Speed cleats');
+    assert.equal(gearCard(s, p, E.gearItem('shootingsleeve')).name, 'Performance sleeve');
+    assert.equal(gearCard(s, p, E.gearItem('compression')).name, 'Compression sleeve');
+    E.buyGear(s, 'courtshoes', p.id);
+    E.buyGear(s, 'shootingsleeve', p.id);
+    const page = gearBody(s, p.id);
+    assert.doesNotMatch(page, /Court Pro|Fastbreak|Shooter/, sport);
+    assert.match(page, /Pro cleats/);
+    assert.equal(logText(s.log[0], s), `Equipped Performance sleeve on ${p.name}.`);
+    assert.equal(logText(s.log[1], s), 'Bought Performance sleeve for 160 tokens.');
+    assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
+  }
+  const s = structuredClone(hoops.mid),
+    p = s.players[0];
+  assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, 'Court Pro shoes');
+  assert.equal(
+    logText({ k: 'gearBuy', p: { item: 'courtshoes', cost: 180 } }, s),
+    'Bought Court Pro shoes for 180 tokens.',
+  );
+  assert.equal(
+    logText({ k: 'gearBuy', p: { item: 'courtshoes', cost: 180 } }),
+    'Bought Court Pro shoes for 180 tokens.',
+  );
+  // the toast, the Journal's lines and the prep notes read the log with the save, so they say the sport's names
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('../src/ui/toast.js'), /logText\(state\.log\[0\], state\)/);
+  assert.doesNotMatch(read('../src/ui/views/journal.js'), /logText\([^,)]*\)/);
+  assert.match(read('../src/ui/screens/season.js'), /trailHtml\(rows, state\)/);
+});
+
+// Settings > Sound in another sport lists only the sounds its pages can make: the basket, the three, the rim, the block,
+// the steal, the crowd's cheer and groan at a play and the timeout huddle's bells are basketball's game alone.
+test('Settings > Sound lists no basketball-only sounds in another sport', () => {
+  globalThis.CSS ??= { escape: String };
+  globalThis.document ??= { activeElement: null };
+  const page = sport => {
+    let shown = '';
+    openSport(sport);
+    const modal = { open: true, addEventListener() {}, querySelector: () => null, contains: () => true };
+    createSettingsDialog({ modal, show: h => (shown = h), notify() {}, onKeysChange() {} }).open('sound');
+    return shown;
+  };
+  const COURT = ['swish', 'three', 'rim', 'block', 'steal', 'cheer', 'groan', 'timeout'];
+  try {
+    for (const sport of ['football', 'soccer']) {
+      const html = page(sport);
+      for (const k of COURT) assert.ok(!html.includes(`"sound.${k}"`), `${sport}: ${k}`);
+      for (const k of ['whistle', 'victory', 'crowd', 'uiClick'])
+        assert.ok(html.includes(`"sound.${k}"`), `${sport}: ${k}`);
+    }
+    const html = page('basketball');
+    for (const k of COURT) assert.ok(html.includes(`"sound.${k}"`), `basketball: ${k}`);
+  } finally {
+    openSport('basketball');
+  }
+});
+
+// The tokens tile's coin is a rendered basketball: another sport shows the coin's plain SVG (as when the render fails).
+test('the tokens coin is a plain coin in another sport', () => {
+  assert.match(glyphImage('coin', '<circle/>', 'gb-coin'), /<picture/);
+  const plain = glyphImage('coin', '<circle/>', 'gb-coin', true);
+  assert.doesNotMatch(plain, /<picture/);
+  assert.match(plain, /class="art-glyph no-img"/);
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const f of ['../src/ui/shell.js', '../src/ui/screens/hub.js'])
+    assert.match(
+      read(f),
+      /glyphImage\('coin', NAV_GLYPHS\.coin, '\w+-coin', pageSport\(\) !== DEFAULT_SPORT\)/,
+      f,
+    );
+});
+
+// Help > Data & saves in another sport: its schedule is real but its players are fictional (its snapshot lists none),
+// so the tab says so and has no "0 real KingCo players" chip.
+test('Help’s Data & saves tab says another sport’s players are fictional and counts none', () => {
+  const src = fs.readFileSync(new URL('../src/ui/handbook.js', import.meta.url), 'utf8'),
+    tab = src.slice(src.indexOf("'hb.ds.") - 200, src.indexOf("t('hb.ds.note'"));
+  assert.match(tab, /t\(fictional \? 'hb\.ds\.sportLead' : 'hb\.ds\.lead'\)/);
+  assert.match(tab, /\.\.\.\(fictional\s*\?\s*\[\]\s*:\s*\[\s*\[[^\]]*t\('hb\.ds\.players'\)\],?\s*\]\)/);
+  assert.equal(en.hb.ds.sportLead, 'Real schedule; fictional players. Your season is a simulation.');
+  for (const sport of ['football', 'soccer'])
+    for (const lv of Object.values(
+      JSON.parse(fs.readFileSync(`${root}public/data/${sport}.json`, 'utf8')).levels,
+    ))
+      assert.equal(lv.players.length, 0, `${sport}: the snapshot lists no players`);
+});
+
+// The title's lead tile says which game of how many is next. Before a season exists, title.js titleMatchup counts the
+// level's published games, but another sport's season adds its playoff rounds to them (season.js createSeason), so the
+// title counts the games of the season it would start (the title's preview: titleCount), and "Game 1 of 10" on the
+// title is still "Game 1 of 10" on the hub once the season has started. Basketball's count is titleMatchup's, as it was.
+test('another sport’s title counts the games of the season it would start, as its hub then does', () => {
+  for (const sport of ['football', 'soccer']) {
+    const entry = sportById(sport),
+      data = JSON.parse(fs.readFileSync(`${root}public/${entry.dataUrl}`, 'utf8'));
+    for (const level of Object.keys(E.DIFFICULTIES)) {
+      const before = titleCount(titleMatchup(null, data, level), entry.createGame(data, 'Coach', level, 1)),
+        after = titleMatchup(entry.createGame(data, 'Taylor', level, 7), data, level);
+      assert.equal(
+        before.games,
+        after.games,
+        `${sport} ${level}: as many games before the start as after it`,
+      );
+      assert.deepEqual(
+        [before.game, before.opponent, before.continuing],
+        [1, after.opponent, false],
+        `${sport} ${level}: the same first game, not yet a season`,
+      );
+      const under = titleMatchup(entry.createGame(data, 'Taylor', level, 7), data, level);
+      assert.equal(
+        titleCount(under, entry.createGame(data, 'Coach', level, 1)),
+        under,
+        'a season counts its own',
+      );
+    }
+  }
+  const kangs = JSON.parse(fs.readFileSync(`${root}public/data/kangs.json`, 'utf8'));
+  for (const level of Object.keys(E.DIFFICULTIES)) {
+    const own = titleMatchup(null, kangs, level);
+    assert.equal(
+      titleCount(own, E.createGame(kangs, 'Coach', level, 1)),
+      own,
+      `basketball ${level}: as it was`,
+    );
+  }
+  const landing = fs.readFileSync(`${root}src/ui/screens/landing.js`, 'utf8');
+  assert.match(landing, /titleCount\(m, titlePreview\(level\)\)/, 'the title and its start form count so');
+  assert.equal(landing.split('matchupOf(').length, 3, 'the lead tile and the start form’s level both');
+  assert.equal(landing.split('titleMatchup(').length, 2, 'and nothing else on the title counts');
 });

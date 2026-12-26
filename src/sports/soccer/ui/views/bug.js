@@ -3,7 +3,7 @@
 // kicks from the mark, the kicks so far in their place. Drawn whole from model.js bugModel; live.js repaints it as
 // the pitch draws each event. No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, pct, minuteText, pair } from './words.js';
+import { ui, minuteText, pair } from './words.js';
 import { kicksHtml } from './kicks.js';
 
 const SIDES = ['home', 'away'];
@@ -14,14 +14,16 @@ function cards(c, line) {
   const one = (kind, n) => (n ? `<span class="scg-card ${kind}"><i></i>${n}</span>` : '');
   return html`<span class="scg-cards" role="img" aria-label="${esc(ui(c, 'bug.cards', { y: line.yellow, r: line.red }))}">${one('yellow', line.yellow)}${one('red', line.red)}</span>`;
 }
+// The crest names the team to a screen reader (role img, the full name): the name beside it is hidden where the bug
+// is narrow (a phone, a laptop's three columns), so it is left out of the reading there and everywhere, said once.
 function team(c, bug, side, record) {
   const t = c.teams[side],
     mine = side === c.side;
   return html`
     <div class="fbg-team ${side}${mine ? ' mine' : ''}">
-      <span class="fbg-crest" aria-hidden="true">${esc(t.short)}</span>
+      <span class="fbg-crest" role="img" aria-label="${esc(t.name)}">${esc(t.short)}</span>
       <span class="fbg-tname">
-        <b>${esc(c.up(t.name))}</b>
+        <b aria-hidden="true">${esc(c.up(t.name))}</b>
         <small>${record ? `<span class="fbg-rec">${esc(record)}</span>` : ''}${cards(c, bug.tally[side])}</small>
       </span>
       <strong class="fbg-pts">${bug.score[side]}</strong>
@@ -32,23 +34,26 @@ const stat = (label, value) =>
 
 // The chances from here as the coach's side sees them: a win, a draw (none in a playoff) and a defeat, as three
 // numbers over one bar split the same way.
+// The numbers are whole percent rounded together (model.js oddsShares), so they add up to 100; the bar keeps the
+// fractions.
 function odds(c, bug) {
   const { win, draw, loss } = bug.odds,
+    whole = bug.percents,
     mine = c.teams[c.side],
     parts = [
-      ['mine', win, ui(c, 'bug.win')],
-      ...(bug.playoff ? [] : [['draw', draw, ui(c, 'bug.draw')]]),
-      ['opp', loss, ui(c, 'bug.loss')],
+      ['mine', win, ui(c, 'bug.win'), whole.win],
+      ...(bug.playoff ? [] : [['draw', draw, ui(c, 'bug.draw'), whole.draw]]),
+      ['opp', loss, ui(c, 'bug.loss'), whole.loss],
     ],
     label = ui(c, bug.playoff ? 'bug.oddsAriaKo' : 'bug.oddsAria', {
       team: mine.name,
-      win: pct(c, win),
-      draw: pct(c, draw),
-      loss: pct(c, loss),
+      win: c.n(whole.win, 0),
+      draw: c.n(whole.draw, 0),
+      loss: c.n(whole.loss, 0),
     });
   return html`
     <span class="scg-odds" role="img" aria-label="${esc(label)}">
-      ${parts.map(([cls, p, word]) => `<span class="scg-odd ${cls}"><b>${pct(c, p)}%</b><small>${esc(word)}</small></span>`).join('')}
+      ${parts.map(([cls, , word, n]) => `<span class="scg-odd ${cls}"><b>${c.n(n, 0)}%</b><small>${esc(word)}</small></span>`).join('')}
       <span class="scg-odds-bar">${parts.map(([cls, p]) => `<i class="${cls}" style="flex-grow:${Math.max(0.001, p).toFixed(3)}"></i>`).join('')}</span>
     </span>`;
 }

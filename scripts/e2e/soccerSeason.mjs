@@ -1,4 +1,4 @@
-// Scenarios for a soccer season in the real app (src/sports/pages.js registers soccer's game-day page,
+// Scenarios for a soccer season in the real app (src/sports/chunks/soccer.js registers soccer's game-day page,
 // src/sports/soccer/ui/game.js): from the title, the sport switch picks Soccer and a new season starts. Soccer's match
 // clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
 // still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to. Kick off
@@ -52,6 +52,18 @@ async function pickSoccer(page) {
     () =>
       /soccer/i.test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
       !document.querySelector('#modal[open]'),
+  );
+}
+// The title's sport switch, then the card of `sport`; the title names it once the dialog has closed.
+async function pickSport(page, sport) {
+  await page.click('#sport-switch');
+  await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
+  await page.click(`#modal .sp-card[data-sport="${sport}"]`);
+  await page.waitForFunction(
+    id =>
+      new RegExp(id, 'i').test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
+      !document.querySelector('#modal[open]'),
+    sport,
   );
 }
 // A new season from the start form. Soccer has no assistant coach's lessons (src/sports/soccer/screens.js
@@ -279,6 +291,44 @@ export const scenarios = [
     },
   },
   {
+    name: 'soccerSeason: after the season’s last match Game day is the ending card: the record, the story and a new season',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'Game day opens');
+      await alter(page, s => {
+        s.week = s.schedule.length - 1; // the final
+      });
+      h.check(await kickOff(page), 'the final is on');
+      h.check(await toFinal(page), 'the results dialog opens');
+      const under = await page.evaluate(() => !!document.querySelector('#app [data-scg="live"]'));
+      h.check(under, 'the match stays under its result while the dialog is open');
+      await page.click('#modal [data-sc="results-close"]');
+      await page.waitForTimeout(SETTLE_MS);
+      const ending = () =>
+        page.evaluate(() => {
+          const card = document.querySelector('#app .card.ending');
+          return {
+            card: !!card,
+            record: /\d+–\d+–\d+/.test(card?.textContent ?? ''),
+            story: !!card?.querySelector('[data-action="journal"].primary'),
+            again: !!card?.querySelector('[data-action="new-season"]'),
+            focus: document.activeElement?.tagName ?? '',
+          };
+        });
+      const end = await ending();
+      h.check(
+        (await viewNow(page)) === 'game' && end.card && end.story && end.again,
+        `Game day is the ending card, with the story and a new season (${JSON.stringify(end)})`,
+      );
+      h.check(end.record, 'its record has the draws: wins–draws–losses');
+      h.check(end.focus === 'H1', `focus is on the page's heading (${end.focus})`);
+      h.check(await h.open('hubTeam'), 'the Team page opens');
+      h.check(await h.open('game'), 'Game day opens again');
+      h.check((await ending()).card, 'and is still the ending card');
+    },
+  },
+  {
     name: 'soccerSeason: soccer’s match clock runs only while a match is on: none in a basketball session',
     viewport: LAPTOP,
     run: async (page, h) => {
@@ -311,6 +361,30 @@ export const scenarios = [
       await page.click('#modal [data-sc="results-close"]');
       await page.waitForTimeout(SETTLE_MS);
       h.check((await clocks()) === 0, `none once its result is closed (${await clocks()})`);
+    },
+  },
+  {
+    // Football's Game day keeps its controller for the rest of the page's session, watching every redraw of the page:
+    // a soccer match played after a switch of sport must never be opened as football's (it threw on each redraw).
+    name: 'soccerSeason: a football Game day drawn earlier in the session leaves a soccer match alone',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await pickSport(page, 'football');
+      await newSeason(page);
+      h.check(await h.open('game'), 'football’s Game day opens');
+      h.check(!!(await page.$('#app [data-fbg]')), 'and is football’s page');
+      await page.evaluate(async () => (await import('/src/ui/shell.js')).go('landing'));
+      await page.waitForSelector('#sport-switch');
+      await startFromTitle(page);
+      h.check(await h.open('game'), 'soccer’s Game day opens');
+      h.check(await kickOff(page), 'the match is on');
+      for (let i = 0; i < 3; i++) await alter(page, () => {}); // the whole page drawn again, as each change does
+      await page.waitForTimeout(SETTLE_MS);
+      h.check(!!(await page.$('#app [data-scg="live"]')), 'soccer’s live match is still on the page');
+      const football = await page.evaluate(
+        async () => !!(await import('/src/sports/football/ui/game.js')).footballGame.live,
+      );
+      h.check(!football, 'and football’s page has opened no match of its own');
     },
   },
 ];

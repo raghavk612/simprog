@@ -572,12 +572,17 @@ test('every string the season layer and its game-day page name is in the locales
       Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [`${at}${k}`] : flat(v, `${at}${k}.`))),
     keys = new Set(flat(en)),
     need = new Set(S.ROUND_IDS.map(id => `sportSeason.round.${id}`)),
-    // the layer, and the modules src/sports/pages.js imports (the registry and each sport's pages: football's game day,
-    // football/ui/game.js, which names the layer's sportSeason.game lines), so a page replaced there needs no change here
-    pages = new URL('../src/sports/pages.js', import.meta.url),
+    // the layer, and the modules each sport's chunk imports (src/sports/chunks: the registry and the sport's pages:
+    // football's game day, football/ui/game.js, names the layer's sportSeason.game lines), so a page replaced there
+    // needs no change here
+    chunks = ['football', 'soccer'].map(id => new URL(`../src/sports/chunks/${id}.js`, import.meta.url)),
     files = [
       new URL('../src/sports/season.js', import.meta.url),
-      ...[...fs.readFileSync(pages, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => new URL(m[1], pages)),
+      // what every sport's Game day says around its games (the last game, the season over), shared by their pages
+      new URL('../src/ui/sportGameDay.js', import.meta.url),
+      ...chunks.flatMap(chunk =>
+        [...fs.readFileSync(chunk, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => new URL(m[1], chunk)),
+      ),
     ];
   assert.ok(files.length > 2, `the layer, the registry and a page at least (${files.length} files)`);
   for (const file of files)

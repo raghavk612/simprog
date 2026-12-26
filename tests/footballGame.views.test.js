@@ -21,10 +21,18 @@ import { bugHtml } from '../src/sports/football/ui/views/bug.js';
 import { callsHtml, decisionHtml } from '../src/sports/football/ui/views/calls.js';
 import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS } from '../src/sports/football/ui/views/panels.js';
 import { liveHtml, transportHtml, lastHtml } from '../src/sports/football/ui/views/live.js';
+import { pageKeys, keyAction } from '../src/sports/football/ui/shortcuts.js';
+import { DEFAULT_KEYS } from '../src/keys.js';
 import { pregameHtml, PLAN_GROUPS } from '../src/sports/football/ui/views/pregame.js';
-import { resultsHtml, resultsReport, wpGraphHtml } from '../src/sports/football/ui/views/results.js';
+import {
+  drivesHtml,
+  resultsHtml,
+  resultsReport,
+  wpGraphHtml,
+} from '../src/sports/football/ui/views/results.js';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+const SHORT_COLS = ['yards', 'time', 'score']; // the drive summary's number columns, headed by short names on a phone
 function flatten(value, prefix = '', out = {}) {
   if (typeof value === 'string') out[prefix] = value;
   else for (const [k, v] of Object.entries(value)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
@@ -123,6 +131,7 @@ test('every key built at run time resolves', () => {
   for (const k of TEAM_ROWS) need.push(`football.ui.team.${k}`);
   for (const k of ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'])
     need.push(`football.ui.drv.${k}`);
+  for (const k of SHORT_COLS) need.push(`football.ui.drv.short.${k}`);
   for (const k of ['td', 'fg', 'missedFg', 'punt', 'turnover', 'downs', 'safety', 'returnTd', 'half', 'end'])
     need.push(`football.ui.drv.r.${k}`);
   for (const k of Object.keys(PLAN_GROUPS)) need.push(`football.ui.pre.${k}`);
@@ -186,6 +195,67 @@ test('a whole game draws: the bug, the calls, each decision, the panels and the 
   }
   assert.ok(kinds.has('fourth') && kinds.has('try') && kinds.has('defense'), [...kinds].join());
 });
+test('the drive summary gives an overtime drive no time: overtime is untimed', () => {
+  const { m } = match(4);
+  m.clock = { period: F.RULES.periods, sec: 0, running: false };
+  F.simToEnd(m);
+  const report = resultsReport(m, 'home'),
+    rows = resultsHtml(base, report)
+      .split('<tr class=')
+      .slice(1)
+      .map(row => [...row.matchAll(/<td class="num[^"]*">([^<]*)<\/td>/g)].map(x => x[1]));
+  assert.ok(
+    report.overtime > 0 && report.drives.some(d => d.period > F.RULES.periods),
+    'overtime was played',
+  );
+  report.drives.forEach((d, i) => {
+    const [, , time] = rows[i];
+    if (d.period > F.RULES.periods) assert.equal(time, '–', `overtime drive ${i}`);
+    else assert.match(time, /^\d+:\d\d$/, `drive ${i}`);
+  });
+});
+test('on a phone the drive summary heads its number columns by short names; a screen reader still hears the full ones', () => {
+  // Arrange
+  const { m } = match(5);
+  F.simToEnd(m);
+  const report = resultsReport(m, 'home');
+  // Act
+  const head = clean(drivesHtml({ ...base, teams: report.teams, side: report.side }, report)).match(
+      /<thead>([\s\S]*?)<\/thead>/,
+    )[1],
+    cells = Object.fromEntries(
+      [...head.matchAll(/<th scope="col" class="fbr-c-(\w+)[^"]*">([\s\S]*?)<\/th>/g)].map(x => [x[1], x[2]]),
+    );
+  // Assert
+  for (const k of SHORT_COLS)
+    assert.equal(
+      cells[k],
+      `<span class="fbr-long">${t(`football.ui.drv.${k}`)}</span><span class="fbr-short" aria-hidden="true">${t(`football.ui.drv.short.${k}`)}</span>`,
+      k,
+    );
+  for (const k of ['team', 'start', 'from', 'plays', 'result'])
+    assert.equal(cells[k], t(`football.ui.drv.${k}`), `${k} has its one name`);
+  for (const [code, words] of Object.entries(strings))
+    for (const k of SHORT_COLS)
+      assert.ok(
+        words[`football.ui.drv.short.${k}`].length <= words[`football.ui.drv.${k}`].length,
+        `${code} ${k}: the short name is no longer than the full one`,
+      );
+});
+test('each Why button in the play-by-play is named for its play, not all alike', () => {
+  const { m, c } = match(3);
+  F.simTo(m, x => x.events.length > 80);
+  const markup = clean(feedHtml(c, feedLines(m.events, 60))),
+    buttons = [...markup.matchAll(/<button[^>]*class="fbg-whybtn"[^>]*>/g)].map(x => x[0]),
+    names = buttons.map(b => b.match(/aria-label="([^"]*)"/)[1]);
+  assert.ok(buttons.length > 20, `${buttons.length} Why buttons`);
+  for (const name of names) assert.match(name, /^Why that play\? (1st|2nd|3rd|4th) \d+:\d\d$/, name);
+  for (const b of buttons) {
+    const what = b.match(/aria-describedby="([^"]*)"/)?.[1];
+    assert.ok(what && markup.includes(`id="${what}"`), `${b}: described by its play's line`);
+  }
+  assert.equal(new Set(buttons.map(b => b.match(/aria-describedby="([^"]*)"/)[1])).size, buttons.length);
+});
 test('the transport: Watch is the one purple button, and a decision takes it and the Next buttons away', () => {
   const { c } = match(2),
     state = {
@@ -219,6 +289,59 @@ test('the transport: Watch is the one purple button, and a decision takes it and
   assert.match(transportHtml(c, { ...state, watching: true }), />Pause</);
   assert.match(transportHtml(c, { ...state, paused: true }), />Resume</);
   assert.match(transportHtml(c, { ...state, keyMoments: true }), /Watch key moments/);
+});
+test('the page’s shortcuts are the coach’s: a binding comes before a fixed letter, and every button and the hint say so', () => {
+  const { c } = match(2),
+    state = { speed: 2, timeouts: 2, clockRunning: true },
+    shortcut = (markup, fb) =>
+      markup
+        .match(new RegExp(`<button[^>]*data-fb="${fb}"[^>]*>`))[0]
+        .match(/aria-keyshortcuts="([^"]*)"/)?.[1];
+  // the defaults
+  assert.deepEqual(pageKeys(DEFAULT_KEYS), {
+    watch: ['Space', 'KeyW'],
+    next: ['KeyN', 'ArrowRight'],
+    timeout: ['KeyT'],
+    speed: ['KeyS'],
+    decision: ['KeyD'],
+    key: ['KeyK'],
+    final: ['KeyF'],
+  });
+  const open = transportHtml(c, { ...state, keys: DEFAULT_KEYS });
+  assert.deepEqual(
+    ['watch', 'next', 'decision', 'key', 'final', 'timeout'].map(fb => shortcut(open, fb)),
+    ['Space W', 'N ArrowRight', 'D', 'K', 'F', 'T'],
+  );
+  // the coach binds the timeout to F and Watch to P: F is the timeout's now, and To the final has no key
+  const mine = { ...DEFAULT_KEYS, timeout: 'KeyF', playPause: 'KeyP' },
+    moved = transportHtml(c, { ...state, keys: mine });
+  assert.equal(shortcut(moved, 'timeout'), 'F');
+  assert.equal(shortcut(moved, 'final'), undefined, 'F is no longer the final’s');
+  assert.equal(shortcut(moved, 'watch'), 'Space P');
+  assert.equal(keyAction(mine, 'KeyF'), 'timeout', 'F calls the timeout, not the sim to the final');
+  assert.equal(keyAction(mine, 'KeyT'), null, 'T does nothing once it is unbound');
+  assert.equal(keyAction(mine, 'KeyP'), 'watch');
+  // a letter bound to the app's own (sound, Settings, Help) is the app's
+  assert.equal(keyAction({ ...DEFAULT_KEYS, sound: 'KeyK' }, 'KeyK'), null);
+  assert.equal(keyAction(DEFAULT_KEYS, 'KeyK'), 'key');
+  // Space is the focused control's; a digit is a call only while one is asked
+  assert.equal(keyAction(DEFAULT_KEYS, 'Space'), 'watch');
+  assert.equal(keyAction(DEFAULT_KEYS, 'Space', { onControl: true }), null);
+  assert.equal(keyAction(DEFAULT_KEYS, 'Digit2', { deciding: true }), 'call');
+  assert.equal(keyAction(DEFAULT_KEYS, 'Digit2'), null);
+  // the hint under the page names the coach's keys, and drops a letter a binding has taken
+  const hint = keys =>
+    liveHtml(c, { title: '', meta: '', bug: '', last: '', calls: '', transport: '', panels: '', keys }).match(
+      /<p class="fbg-keys">([^<]*)<\/p>/,
+    )[1];
+  assert.equal(
+    hint(DEFAULT_KEYS),
+    'Space / W: watch or pause · N / →: next play · D: next decision · K: key moments · F: to the final · T: timeout · S: speed · 1–5: your call',
+  );
+  assert.equal(
+    hint(mine),
+    'Space / P: watch or pause · N / →: next play · D: next decision · K: key moments · F: timeout · S: speed · 1–5: your call',
+  );
 });
 test('the page composes its parts in the rail’s order: the decision first while one is asked, else the transport', () => {
   const { c } = match(2),

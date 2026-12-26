@@ -14,21 +14,23 @@ import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.js';
 import { shotsOf, xgTimeline } from './report.js';
-import { validMatch, validLast, attrsOk, planOk, obj, int, num } from './saveCheck.js';
+import { validMatch, validLast, attrsOk, planOk, teamLineOk, keyMomentOk, obj, int } from './saveCheck.js';
 
 /* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
    opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
    starts a little over its opponents, the Varsity well under, so the level sets how hard the league is. A place in
    the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win, while about a
-   match in four between equals is drawn: so each level starts nearer its opponents than football's does. Over 150
-   seeded seasons a coach who practises sensibly (tests/soccerSeason.test.js `prepare`) reaches the playoffs in
-   70 / 66 / 55 % of them (C Team / JV / Varsity), with about ten wins, four or five defeats and four draws in the
-   league, and wins the title in 26 / 27 / 26 %; one playoff match in five goes to overtime and one in ten to
-   kicks. */
+   match in four between equals is drawn: so each level starts nearer its opponents than football's does. A school is
+   rated by its published results a goal to a rating point (RESULT_SCALE), so the strongest the playoffs draw from
+   are about 75 to 78. Over 300 seeded seasons a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
+   reaches the playoffs in 75 / 68 / 55 % of them (C Team / JV / Varsity), with eight or nine wins, about four draws
+   and three to six defeats in the league, and wins the title in 25 / 22 / 20 %; one playoff match in four or five
+   goes to overtime and one in nine to kicks. */
+const RESULT_SCALE = { perPoint: 1, cap: 6 };
 export const LEVEL = {
   c: { rating: 76, years: ['Freshman', 'Sophomore'] },
   jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 59, years: ['Junior', 'Senior'] },
+  varsity: { rating: 61, years: ['Junior', 'Senior'] },
 };
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
@@ -46,9 +48,10 @@ export const STAT_KEYS = [
   ...['tackles', 'interceptions', 'clearances', 'blocks', 'saves', 'conceded'],
   ...['fouls', 'yellow', 'red', 'rating', 'cleanSheets'],
 ];
-/* A clean sheet is a goalkeeper's who played half the match or more of one the opponent never scored in (the rule
-   the engine marks a keeper by: stats.js RATING.cleanSheet). Kicks from the mark are no goals of the match. */
-const CLEAN_SHEET = { pos: 'GK', minutes: RULES.periodSec / 60 };
+/* A clean sheet is the keeper's who kept goal for half the match or more of one the opponent never scored in (the
+   rule the engine marks a keeper by: stats.js RATING.cleanSheet): by his time in goal (m.inGoal), so a second keeper
+   who played outfield has none. Kicks from the mark are no goals of the match. */
+const CLEAN_SHEET = { pos: 'GK', secs: RULES.periodSec };
 const FULL_MATCH = RULES.periods * RULES.periodSec;
 const LEAST_LOAD = 0.25; // anyone who got on the pitch counts for a quarter of a match at least
 /* Team chemistry on the pitch: it moves the morale a player takes into the match, a fifth of a point for each point
@@ -208,6 +211,10 @@ function refresh(s) {
 
 const pointsOf = line => line.goals || 0;
 const statsOf = line => Object.fromEntries(STAT_KEYS.filter(key => line[key]).map(key => [key, line[key]]));
+/* The seconds a player kept goal; a match saved before the engine counted them (no m.inGoal) takes a keeper's whole
+   time on the pitch. */
+const inGoalOf = (m, side, i, line) =>
+  m.inGoal ? m.inGoal[side][i] : line.pos === CLEAN_SHEET.pos ? m.secs[side][i] : 0;
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
@@ -217,7 +224,7 @@ function playedBy(match, final) {
     const secs = m.secs[kangs][i],
       line = final.stats.players[p.id];
     if (!secs || !line) return;
-    const kept = shutOut && line.pos === CLEAN_SHEET.pos && line.minutes >= CLEAN_SHEET.minutes;
+    const kept = shutOut && inGoalOf(m, kangs, i, line) >= CLEAN_SHEET.secs;
     played[p.id] = {
       load: clamp(secs / FULL_MATCH, LEAST_LOAD, 1),
       points: pointsOf(line),
@@ -277,6 +284,10 @@ export function shortName(name) {
     .toUpperCase()
     .slice(0, 4);
 }
+/** A knockout match: a playoff round, or one of the real schedule's own Postseason matches (the Varsity's district
+    games), which the shared layer counts in the league's stretch before its generated rounds. A level knockout goes
+    to golden-goal overtime and kicks from the mark, never a draw. */
+export const knockout = g => !!g && (g.type === 'Postseason' || !!g.round);
 /**
  * Kicks off the next scheduled match: s.match = { m, game, opp, home, kangs, rating }. Refused while the season is
  * over, a game is on or the inbox waits (thrown, as engine.js startMatch). With fewer than seven who may play the
@@ -293,7 +304,8 @@ function start(s) {
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
     teams = go.kangs === 'home' ? { home: kangs, away: opponent } : { home: opponent, away: kangs },
-    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff: go.playoff });
+    playoff = go.playoff || knockout(s.schedule[go.game]),
+    m = SC.createMatch({ ...teams, seed: go.seed, tactics: { [go.kangs]: planOf(s) }, playoff });
   s.match = { m, game: go.game, opp: go.opp, home: go.home, kangs: go.kangs, rating: go.rating };
 }
 /** Settles the finished match (../season.js settleGame), sets s.lastGame for the results dialog and returns it. A
@@ -345,9 +357,8 @@ const depthOk = depth =>
     Array.isArray(depth.bench) &&
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
-const validExtras = s => planOk(s.tactics) && depthOk(s.depth);
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+const validExtras = s =>
+  planOk(s.tactics) && depthOk(s.depth) && (s.leagueDraws === undefined || s.leagueDraws === true);
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -355,7 +366,7 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(obj);
+  r.keyMoments.every(keyMomentOk);
 
 /* ---- what the shared layer and the registry take ---- */
 
@@ -363,9 +374,8 @@ export const SPEC = {
   id: SC.SPORT,
   minPlayers: RULES.minPlayers, // NFHS 3-1-1: a team may start with seven
   rosterMax: RULES.rosterMax,
-  /* A forfeited soccer match is recorded 1–0 (NFHS; from memory of the rule book, not read in the current edition:
-     check before relying on the number). */
-  forfeitScore: { us: 0, them: 1 },
+  /* A forfeited soccer match is recorded 1–0, as one abandoned for a team cut under seven (rules.js forfeitGoals). */
+  forfeitScore: { us: 0, them: RULES.forfeitGoals },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
   /* About one player in four matches is hurt and misses the next: some fifteen play, so the chance each carries is
@@ -374,8 +384,11 @@ export const SPEC = {
   statKeys: STAT_KEYS,
   roster,
   prospects,
-  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null }),
+  /* the league's other schools draw each other too (league.js leagueRound): a save from before has no `leagueDraws`
+     and keeps the rounds it was made with */
+  extras: () => ({ tactics: { ...STANDING_PLAN, tweaks: [] }, depth: null, leagueDraws: true }),
   refresh,
+  adopt, // a player the shared layer added gets his position and attributes (the inbox, at once)
   validPlayer,
   validExtras,
   validMatch,
@@ -389,6 +402,11 @@ E.setSportRoster(SPEC.id, {
   minPlayers: RULES.onField,
   startMin: RULES.minPlayers,
 });
+/* A published result rates a school on soccer's own scale (engine.js opponentRating): a goal of margin is worth a
+   rating point, up to basketball's cap of six (a six-goal margin; a real 8–0 was worth 2.4 at basketball's 0.3 a
+   point), so the real results spread the league as widely as a name alone does. A school with a published result is
+   rated by it, not by its name. */
+E.setSportRating(SPEC.id, RESULT_SCALE);
 
 export const createGame = (data, name, difficulty, seed) =>
   S.createSeason(SPEC, data, name, difficulty, seed);

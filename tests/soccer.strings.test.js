@@ -40,7 +40,13 @@ test('translations are real: nearly every line differs from the English', () => 
       same.length < keys.length * 0.06,
       `${locale}: ${same.length} of ${keys.length} lines are the English (${same.join(', ')})`,
     );
-    for (const key of same) assert.ok(strings.en[key].length < 8, `${locale} ${key}: "${strings.en[key]}"`);
+    // a word every language borrows (Italian "Pressing") may stay as it is
+    const LOANWORDS = ['soccer.group.pressing'];
+    for (const key of same)
+      assert.ok(
+        strings.en[key].length < 8 || LOANWORDS.includes(key),
+        `${locale} ${key}: "${strings.en[key]}"`,
+      );
   }
   for (const locale of ['zh', 'ja', 'hi'])
     for (const key of keys.filter(k => !/formation\.\w+\.name$/.test(k)))
@@ -66,8 +72,14 @@ test('every text key and every factor an engine event carries is in strings.json
   for (let seed = 1; seed <= 260; seed++) {
     const squad = S.makeOpponent('Lake Washington', 60 + (seed % 25), seed * 2 + 1),
       m = S.createMatch({
-        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back
-        home: seed % 5 ? squad : { ...squad, players: squad.players.slice(0, 11) },
+        // now and then eleven and no bench: a cautioned player leaves the team short until he comes back; or seven,
+        // and a caution or a red card ends the match (NFHS 3-1-1)
+        home:
+          seed % 13 === 0
+            ? { ...squad, players: squad.players.slice(0, S.RULES.minPlayers) }
+            : seed % 5
+              ? squad
+              : { ...squad, players: squad.players.slice(0, 11) },
         away: S.makeOpponent('Juanita', 60 + ((seed * 7) % 25), seed * 2 + 2),
         seed,
         playoff: seed % 2 === 0,

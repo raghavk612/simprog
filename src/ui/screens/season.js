@@ -19,7 +19,8 @@ import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
 import { otherSport, awardsOf, awardFigure, nameKey, tableKey } from '../../sports/screens.js';
-import { currentSport, sportById } from '../../sports/index.js';
+import { sportById } from '../../sports/index.js';
+import { pageSport } from '../../sports/saves.js';
 import { recordParams } from '../record.js';
 
 // The season code, a footnote under the Bracket, and copying it.
@@ -83,7 +84,7 @@ export function journal() {
         <h2 id="trail-h">${t('journal.trail')}</h2>
         ${
           rows.length
-            ? trailHtml(rows)
+            ? trailHtml(rows, state)
             : html`
               ${emptyPicture(emptyArt('season', state), 'empty-art journal-art')}
               <p>${t('journal.noGames')}</p>
@@ -138,6 +139,10 @@ function reportOf(s) {
       t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v: sport ? awardFigure(v) : v }),
   };
 }
+// The scoring line's figures: another sport's in the reader's number format, as its awards' are ("1,5" goals a game in
+// French); basketball's as they always were.
+const scoringParams = R =>
+  otherSport(state) ? { f: awardFigure(R.ppg), a: awardFigure(R.oppg) } : { f: R.ppg, a: R.oppg };
 // The season report card, with the working behind the grade shown so it can be questioned.
 function reportCard() {
   const words = reportOf(state),
@@ -146,7 +151,7 @@ function reportCard() {
     who = id => esc(state.players.find(p => p.id === id)?.name || '—');
   const facts = [
     words.record,
-    t('report.scoring', { f: R.ppg, a: R.oppg }),
+    t('report.scoring', scoringParams(R)),
     R.bestWin && t('report.bestWin', { opp: esc(R.bestWin.opponent), h: R.bestWin.home, a: R.bestWin.away }),
     R.toughestLoss &&
       t('report.worstLoss', {
@@ -235,7 +240,7 @@ export async function saveReportCard() {
       goals: goalsCount(state),
       lines: [
         words.record,
-        t('report.scoring', { f: R.ppg, a: R.oppg }),
+        t('report.scoring', scoringParams(R)),
         ...(R.bestWin
           ? [t('report.bestWin', { opp: R.bestWin.opponent, h: R.bestWin.home, a: R.bestWin.away })]
           : []),
@@ -298,7 +303,7 @@ export function dataView() {
   // the team last picked this season (screenState.js), else the one being coached
   const pick = perSeason.dataLevel && data.levels[perSeason.dataLevel] ? perSeason.dataLevel : lvl();
   return html`
-    ${header(t('data.title'), t('data.intro', { season: esc(data.season) }))}
+    ${header(t('data.title'), t(otherSport(state) ? 'data.sportIntro' : 'data.intro', { season: esc(data.season) }))}
     ${dataHtml({
       data,
       today: new Date(), // the local date: a game dated before it is past, whatever the snapshot has published
@@ -320,7 +325,7 @@ export function pickDataLevel(key) {
 export async function refresh() {
   try {
     // the file of the sport being played (basketball's is data/kangs.json, as it has always been)
-    const sport = sportById(currentSport()),
+    const sport = sportById(pageSport()),
       next = await fetch(`${import.meta.env.BASE_URL}${sport.dataUrl}?t=${Date.now()}`, {
         cache: 'no-store',
       }).then(r => {

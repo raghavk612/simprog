@@ -45,9 +45,12 @@ soccer does differently:
   lost match before kick-off.
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
   every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
-  with `won` and `shootout: { us, them }`; the score stays level.
+  with `won` and `shootout: { us, them }`; the score stays level. The real schedule's own `Postseason` matches (the
+  Varsity's district games, before the generated rounds) are knockouts too (`season.js` `knockout`).
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
-  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play.
+  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
+  (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led
+  (`result(m).abandoned`; the engine's README).
 - **`s.lastGame`**: `{ week, opp, home, kangs, won, tied, score: { us, them }, shootout?, overtime, final, xg, shots,
   momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key
   moments), `xg` the timeline (`report.js xgTimeline`: a row a shot with both running totals), `shots` the shot map
@@ -56,8 +59,8 @@ soccer does differently:
   `stats: { home: <the Kangs' team line>, away }` and up to 24 `keyMoments`.
 - **Player totals** (`STAT_KEYS` on `p.stats`): minutes, goals, assists, shots, on target, xG, key passes, tackles,
   interceptions, clearances, blocks, saves, conceded, fouls, cards, `rating`, the sum of his marks (divide by
-  `p.games`; `stats.averaged` names such keys), and `cleanSheets`, which the season counts itself (a goalkeeper who
-  played half the match or more of one the opponent never scored in). `p.points` is his goals.
+  `p.games`; `stats.averaged` names such keys), and `cleanSheets`, which the season counts itself (the player who
+  kept goal for half the match or more of one the opponent never scored in: the engine's `m.inGoal` seconds). `p.points` is his goals.
 
 ## The page
 
@@ -70,7 +73,7 @@ forfeit's recap as basketball's does (`screens/results.js`); closing the results
 post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Home). Live, on a laptop,
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
 the panels (under 1180 px the panels go under them; under 1000 px, a tablet upright, one column). On a phone, one
-column in that order. A bug too narrow for the teams' names (under 620 px) shows the crests' letters alone. Soccer never stops to ask: the coach acts while it plays.
+column in that order. A bug too narrow for the teams' names (under 600 px: a 1280 × 720 window, or Safari's page on a 1366 × 768 screen) shows the crests' letters alone; a 1366 × 768 window has room for them. Soccer never stops to ask: the coach acts while it plays.
 
 - **The bug** stays with the event being drawn: its minute, and the score, the cards, shots and xG told so far
   (`model.js tallyOf` reads the events, never the match's running stats, so nothing runs ahead of the pitch). The
@@ -95,7 +98,9 @@ column in that order. A bug too narrow for the teams' names (under 620 px) shows
 - **The results dialog** is drawn from `summary.js resultsReport(m, side)`, read from the match before `finish`
   clears it: plain JSON (about 10 KB). The score with the goals under each team, the kicks from the mark kick by kick
   when they decided it, the xG timeline, the shot map (a mark a shot, its area its xG, filled for a goal), momentum,
-  the team comparison and every player's mark.
+  the team comparison and every player's mark. A match abandoned with a side cut under seven (`report.abandoned`:
+  `{ side, minute }`) says so in the eyebrow, and a line under the score says the score is the forfeit's: the goals,
+  the shot map (which counts the goals it fills) and the figures are the play's up to the whistle.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the 80
 minutes played)`. A goal, a penalty, a sending-off, a kick of a shootout and every whistle are always drawn; a calm

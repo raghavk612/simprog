@@ -13,6 +13,8 @@
 //   state(), save(), render(), root()      the save; write it; redraw the page; the element pages are drawn into
 //   match                        the season layer's { start(s), finish(s) } (docs/multisport/season-api.md)
 //   t, up, number(value, digits) the translator, the language's capitals, a number in the language's form
+//   plural(n)                    optional: the language's plural form of a count (Intl.PluralRules), for the counts
+//                                the labels say ("1 minute", "8 minutes"); English's without it
 //   dialog                       { el, show(html), close() }: the page's one dialog
 //   confirm(question, { yes })   a yes/no question; resolves true for yes
 //   announce(text), notify(text) a screen reader's polite region; a visible notice (a match that could not start)
@@ -131,6 +133,7 @@ export function createSoccerGame(host) {
     t: host.t,
     up: host.up,
     n: host.number,
+    plural: host.plural,
     side: live.side,
     teams: { home: live.m.teams.home, away: live.m.teams.away },
   });
@@ -208,17 +211,33 @@ export function createSoccerGame(host) {
           .map(a => `[data-${a}="${el.dataset[a]}"]`)
           .join('')}`
       : null;
-  // Replaces one part of the page by its id, keeping the focus on the same control when it is still there.
-  function repaint(id, markup) {
+  // What had the focus, to find again after a repaint: a control by focusKey, or else a part or a panel by its id.
+  const heldKey = el => focusKey(el) ?? (el?.id ? `#${el.id}` : null);
+  // Replaces one part of the page by its id, keeping the focus on the same control when it is still there (in that
+  // part: a control of the same kind elsewhere, as the last line's "?" is to the feed's, is not it). When the focus
+  // was in the part and its control is gone, it goes to `instead(fresh, held)` (the new part, and the gone control's
+  // key), by default the part itself, rather than falling to the page.
+  function repaint(id, markup, instead = fresh => fresh) {
     const el = $(`#${id}`);
     if (!el) return;
-    const held = el.contains(doc.activeElement) ? focusKey(doc.activeElement) : null;
+    const had = el.contains(doc.activeElement),
+      held = had ? heldKey(doc.activeElement) : null;
     el.outerHTML = markup;
-    if (held) $(held)?.focus({ preventScroll: true });
+    const fresh = had ? $(`#${id}`) : null;
+    if (!fresh) return;
+    const again = held && (fresh.matches(held) ? fresh : fresh.querySelector(held));
+    (again || instead(fresh, held))?.focus({ preventScroll: true });
   }
   const paintBug = () => repaint('scg-bug', bugPart());
   const paintMomentum = () => repaint('scg-momentum', momentumPart());
-  const paintLast = () => repaint('scg-last', lastPart());
+  // The line under the pitch moves on to the next event: a "Why that shot?" that had the focus hands it to the new
+  // line's, else to that shot's "?" in the play-by-play (when it is open), else to the line itself.
+  const paintLast = () =>
+    repaint(
+      'scg-last',
+      lastPart(),
+      (fresh, held) => fresh.querySelector('[data-sc="why"]') ?? (held && $(`#scg-panel ${held}`)) ?? fresh,
+    );
   const paintTransport = () => repaint('scg-transport', transportPart());
   const paintSideline = () => repaint('scg-sideline', sidelinePart());
   // The open panel's body is replaced inside it, and only when it changed: the panel keeps its scroll and the focus on
@@ -235,7 +254,7 @@ export function createSoccerGame(host) {
     panel.innerHTML = body;
     paintedBody.set(panel, body);
     panel.scrollTop = top;
-    if (held) $(held)?.focus({ preventScroll: true });
+    if (held) (panel.querySelector(held) ?? panel).focus({ preventScroll: true });
   }
   function paintTold() {
     paintBug();
@@ -513,7 +532,8 @@ export function createSoccerGame(host) {
     live.tab = tab;
     live.whyN = n;
     if (tab !== 'squad') live.pick = null;
-    repaint('scg-panels', panelsPart());
+    // a "?" in the feed is gone once Why replaces the feed: the focus goes to the panel it opened, not to the page
+    repaint('scg-panels', panelsPart(), fresh => fresh.querySelector('#scg-panel'));
   }
 
   /* ---- before and after ---- */
@@ -555,22 +575,24 @@ export function createSoccerGame(host) {
     live.pick = null;
     const report = resultsReport(live.m, live.side),
       s = host.state();
+    // a game that fails to settle leaves the season half-changed: the save from before the whistle is kept
     try {
       if (s.match) host.match.finish(s);
+      host.save();
     } catch (error) {
       host.notify(error.message);
     }
-    host.save();
     paintAll();
     host.dialog.el.addEventListener('close', () => leave(s), { once: true });
-    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number, plural: host.plural }, report));
     host.announce(scoreLine(report.score));
   }
   // The results dialog closed: `s` is the save whose match it settled.
   function leave(s) {
     close();
     host.render();
-    $('[data-scg] h1')?.focus({ preventScroll: true });
+    // the page's heading: Game day before the next kick-off, or the season's ending card
+    ($('[data-scg] h1') ?? host.root()?.querySelector('h1'))?.focus({ preventScroll: true });
     host.resultClosed?.(s);
   }
 
@@ -585,6 +607,8 @@ export function createSoccerGame(host) {
         plan: host.plan(s),
         eleven: host.eleven(s),
         blocked: host.blocked?.(s) ?? '',
+        last: host.last?.(s) ?? null,
+        over: host.over?.(s) ?? null,
       });
     }
     const c = context(),

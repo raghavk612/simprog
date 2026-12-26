@@ -20,10 +20,12 @@ const PORTRAIT_PX = 48;
 const NONE = '—';
 const WARN =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg>';
-/* The pitch's markings on its own 105 × 68 (the laws' metres), attacking left to right: the touchlines and goal
-   lines, the halfway line and centre circle, both penalty areas and goal areas, the penalty marks. */
-const MARKINGS =
-  '<svg class="pt-marks" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M.5.5h104v67H.5zM52.5.5v67M.5 13.85h16.5v40.3H.5M.5 24.85h5.5v18.3H.5M104.5 13.85H88v40.3h16.5M104.5 24.85H99v18.3h5.5"/><circle cx="52.5" cy="34" r="9.15"/><circle class="pt-spot" cx="11" cy="34" r=".6"/><circle class="pt-spot" cx="94" cy="34" r=".6"/><circle class="pt-spot" cx="52.5" cy="34" r=".6"/></svg>';
+/* The pitch's markings as the sport draws them on its match pages (the registry's `pitch`: soccer's pitch.js), with the
+   penalty marks and the centre spot. */
+const markings = entry =>
+  entry.pitch
+    ? `<svg class="pt-marks" viewBox="${entry.pitch.view}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${entry.pitch.marks({ spots: 'pt-spot' })}</svg>`
+    : '';
 const share = v => Math.min(1, Math.max(0, (Number(v) || 0) / 100)).toFixed(2);
 /* The stand-up pitch: places of a line further apart along the pitch than ROW_GAP of its 100 units stand in rows of
    their own (4-2-3-1's two holding midfielders behind the three in front of them, 4-3-3's anchor behind his two),
@@ -146,9 +148,9 @@ function playerHtml(p, { s, entry, avatar }, { role, where, away = null }) {
       </span>
     </button>`;
 }
-/* A place nobody stands in: its role in a dashed ring, and that nobody is there in words. */
-const emptyHtml = role =>
-  `<span class="pt-none"><b aria-hidden="true">${esc(role)}</b><span class="sr-only">${t('sportScreens.noPlayer')}</span></span>`;
+/* A place nobody stands in: its role in a dashed ring, and in words that nobody is at that place. */
+const emptyHtml = (role, entry) =>
+  `<span class="pt-none"><b aria-hidden="true">${esc(role)}</b><span class="sr-only">${esc(t('sportScreens.noPlayerAt', { slot: entry.positions.includes(role) ? posName(entry, role) : role }))}</span></span>`;
 
 /* The pitch: a list a line, from the goalkeeper forward, each place at its own --x and --y (the pitch on its side) and
    in its row and columns (--r, --c0, --c1: the pitch standing up). */
@@ -158,12 +160,12 @@ function pitchHtml(model, ctx) {
       const p = slot.id === null ? null : byId.get(slot.id);
       return html`
         <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y};--r:${slot.row};--c0:${slot.c0};--c1:${slot.c1}">
-          ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos)}
+          ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos, ctx.entry)}
         </li>`;
     };
   return html`
     <div class="pt-pitch" style="--pt-fit:${model.fit}" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
-      ${MARKINGS}
+      ${markings(ctx.entry)}
       ${model.lines
         .map(
           line =>

@@ -14,7 +14,15 @@
 // Under the canvas the view writes cells(): down and distance, ball on, the drive's plays and yards.
 import { FOOTBALL_FIELD, footballHeight, footballLayout, otherSide, toFieldX } from './geometry.js';
 import { ballAt, cleanPath, firstPoint, onField, pathDuration, trailTo } from './path.js';
-import { TRY_KINDS, nextSituation, playBar, playCounts, revealBar, segmentDrives } from './driveChart.js';
+import {
+  KICK_KINDS,
+  TRY_KINDS,
+  nextSituation,
+  playBar,
+  playCounts,
+  revealBar,
+  segmentDrives,
+} from './driveChart.js';
 import { actorsAt, decided, playResult, travel } from './footballPlay.js';
 import { paintFootball } from './footballDraw.js';
 
@@ -36,6 +44,13 @@ function snapOf(event) {
     yardLine,
     goal: phase === 'scrimmage' && toGo >= FOOTBALL_FIELD.length - yardLine,
   };
+}
+
+// The bar of a play that has not resolved gives nothing away, as the score bug and the result plate wait: a kick's
+// tone or the side's own play, and what the other side runs back a return (no turnover cross, no score diamond).
+function unresolvedBar(bar) {
+  const tone = KICK_KINDS.includes(bar.kind) ? 'kick' : 'play';
+  return { ...bar, tone, parts: bar.parts.map(p => ({ ...p, tone: p.side === bar.side ? tone : 'return' })) };
 }
 
 /** Everything read from the events so far, worked out once per play: the drives, and what the last play leaves. */
@@ -82,7 +97,8 @@ export function footballScene(shown) {
     took = firstPoint(path, TAKEN),
     situation = frame.atRest ? (frame.situation ?? m.next) : snapOf(event),
     bar = playBar(event, m.before),
-    shownBar = over || !at ? bar : revealBar(bar, { x: abs(at.x), flipped: !!took && time >= took.t }),
+    cut = over || !at ? bar : revealBar(bar, { x: abs(at.x), flipped: !!took && time >= took.t }),
+    shownBar = frame.resolved ? cut : unresolvedBar(cut),
     stop = path.find(p => p.t >= decided(event)) ?? path.at(-1),
     // the drive's count does not run ahead of the play: it takes the play in once it resolves
     uncounted = frame.resolved ? null : playCounts(event, m.before),

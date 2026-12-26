@@ -74,25 +74,37 @@ export function wpGraphHtml(c, report) {
 
 function driveRow(c, report, d) {
   const key = RESULT_KEY[d.result] ?? d.result,
-    scored = d.points > 0;
+    scored = d.points > 0,
+    overtime = d.period > RULES.periods; // untimed: no start on the clock, no time used
   return html`
     <tr class="${d.side === report.side ? 'mine' : ''}${scored ? ' scored' : ''}">
       <th scope="row"><span class="fbg-crest ${d.side}" aria-hidden="true">${esc(report.teams[d.side].short)}</span><span class="fbg-sr">${esc(report.teams[d.side].name)}</span></th>
-      <td>${esc(period(c, periodName(d.period)))}${d.period > RULES.periods ? '' : ` ${clockText(d.sec)}`}</td>
-      <td>${d.from === null ? '–' : esc(spot(c, d.side, d.from))}</td>
-      <td class="num">${d.plays}</td>
+      <td>${esc(period(c, periodName(d.period)))}${overtime ? '' : ` ${clockText(d.sec)}`}</td>
+      <td class="fbr-c-from">${d.from === null ? '–' : esc(spot(c, d.side, d.from))}</td>
+      <td class="num fbr-c-plays">${d.plays}</td>
       <td class="num">${d.yards}</td>
-      <td class="num">${mmss(d.time)}</td>
+      <td class="num">${overtime ? '–' : mmss(d.time)}</td>
       <td class="fbr-res ${key}">${esc(ui(c, `drv.r.${key}`))}</td>
       <td class="num">${d.score.home}–${d.score.away}</td>
     </tr>`;
 }
+// The drive table's columns; a phone shows all but From and Plays (footballgame.compact.css), so a row fits its width.
+const DRIVE_COLS = ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'];
+const NUM_COLS = ['plays', 'yards', 'time', 'score'];
+// The number columns a phone shows, whose figures are narrower than their names in some languages ('Marcador' over
+// 7–0): a phone heads them by a short name (drv.short.*), and a screen reader still hears the full one.
+const SHORT_COLS = ['yards', 'time', 'score'];
+const driveHead = (c, k) => {
+  const name = esc(ui(c, `drv.${k}`));
+  return SHORT_COLS.includes(k)
+    ? `<span class="fbr-long">${name}</span><span class="fbr-short" aria-hidden="true">${esc(ui(c, `drv.short.${k}`))}</span>`
+    : name;
+};
 export function drivesHtml(c, report) {
-  const head = ['team', 'start', 'from', 'plays', 'yards', 'time', 'result', 'score'];
   return html`
     <div class="fbr-drives-wrap" tabindex="0" role="group" aria-label="${esc(ui(c, 'res.drives'))}">
       <table class="fbr-drives">
-        <thead><tr>${head.map(k => `<th scope="col"${['plays', 'yards', 'time', 'score'].includes(k) ? ' class="num"' : ''}>${esc(ui(c, `drv.${k}`))}</th>`).join('')}</tr></thead>
+        <thead><tr>${DRIVE_COLS.map(k => `<th scope="col" class="fbr-c-${k}${NUM_COLS.includes(k) ? ' num' : ''}">${driveHead(c, k)}</th>`).join('')}</tr></thead>
         <tbody>${report.drives.map(d => driveRow(c, report, d)).join('')}</tbody>
       </table>
     </div>`;

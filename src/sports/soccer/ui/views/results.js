@@ -3,16 +3,18 @@
 // minute, the team comparison and the players' marks. It is drawn from a plain report (summary.js resultsReport:
 // JSON, small enough to keep in the save), so a finished match can be opened again without its match. No DOM.
 import { html, esc } from '../../../../ui/html.js';
-import { ui, minuteText, otherSide } from './words.js';
+import { ui, minuteText, counted } from './words.js';
 import { teamStatsHtml, ratingsHtml } from './panels.js';
 import { momentumHtml } from './momentum.js';
 import { kicksHtml } from './kicks.js';
+import { pitchMarks } from '../../pitch.js';
+import { RULES, other } from '../../rules.js';
 
 export { resultsReport } from '../summary.js';
 
 const GRAPH = { w: 640, h: 170, pad: 6 }; // the plot only: its labels are words beside it, so they keep their size
 const MARK = 6;
-const PITCH = { w: 105, h: 68 }; // the shot map, in metres
+const PITCH = { w: RULES.pitch.length, h: RULES.pitch.width }; // the shot map, in metres
 /* A shot's mark on the map: its area goes with its expected goals over a floor, in metres on the pitch. */
 const DOT = { floor: 0.9, perRootXg: 3.4 };
 const SIDES = ['home', 'away'];
@@ -101,14 +103,16 @@ export function shotMapHtml(c, report) {
             : `<path class="${cls}" d="${diamond(cx, cy, round(r * 1.15))}">`;
       return `${shape}<title>${esc(said(shot))}</title>${shot.side === report.side ? '</circle>' : '</path>'}`;
     },
-    count = side => report.shots.filter(shot => shot.side === side).length,
+    tally = side =>
+      ui(c, 'res.tally', {
+        shots: counted(c, 'res.shotCount', report.shots.filter(shot => shot.side === side).length),
+        goals: counted(c, 'res.goalCount', report.goals.filter(g => g.side === side).length),
+      }),
     label = ui(c, 'res.shotsAria', {
       home: report.teams.home.name,
-      hs: count('home'),
-      hg: report.score.home,
+      hs: tally('home'),
       away: report.teams.away.name,
-      as: count('away'),
-      ag: report.score.away,
+      as: tally('away'),
     }),
     // goals are drawn last, over the shots around them
     ordered = [...report.shots].sort((a, b) => Number(a.kind === 'goal') - Number(b.kind === 'goal'));
@@ -116,14 +120,7 @@ export function shotMapHtml(c, report) {
     <div class="scr-map">
       <svg class="scr-pitch" viewBox="-2 -1 ${w + 4} ${h + 2}" role="img" aria-label="${esc(label)}">
         <rect class="scr-turf" x="0" y="0" width="${w}" height="${h}"/>
-        <g class="scr-lines">
-          <rect x="0" y="0" width="${w}" height="${h}"/>
-          <line x1="52.5" y1="0" x2="52.5" y2="${h}"/>
-          <circle cx="52.5" cy="34" r="9.15"/>
-          <rect x="0" y="13.84" width="16.5" height="40.32"/><rect x="0" y="24.84" width="5.5" height="18.32"/>
-          <rect x="88.5" y="13.84" width="16.5" height="40.32"/><rect x="99.5" y="24.84" width="5.5" height="18.32"/>
-          <rect x="-1.6" y="30.34" width="1.6" height="7.32"/><rect x="${w}" y="30.34" width="1.6" height="7.32"/>
-        </g>
+        <g class="scr-lines">${pitchMarks({ goals: true })}</g>
         ${ordered.map(mark).join('')}
       </svg>
       <p class="scr-ends" aria-hidden="true">
@@ -147,15 +144,25 @@ function goalsHtml(c, report, side) {
         .join('')}
     </ol>`;
 }
-// How it ended, in the eyebrow: full time, after overtime, or on kicks; then the coach's result.
+// How it ended, in the eyebrow: abandoned (a side cut under seven), full time, after overtime, or on kicks; then the
+// coach's result.
 function verdict(c, report) {
-  const { winner, side, shootout, overtime } = report,
-    how = shootout
-      ? ui(c, 'res.kicks', { home: shootout.home, away: shootout.away })
-      : ui(c, overtime ? 'res.overtime' : 'res.full'),
+  const { winner, side, shootout, overtime, abandoned } = report,
+    how = abandoned
+      ? ui(c, 'res.abandoned')
+      : shootout
+        ? ui(c, 'res.kicks', { home: shootout.home, away: shootout.away })
+        : ui(c, overtime ? 'res.overtime' : 'res.full'),
     outcome = winner === null ? ui(c, 'res.draw') : c.t(winner === side ? 'result.win' : 'result.loss');
   return `${how} · ${outcome}`;
 }
+
+// A forfeit's score is not the play's (1–0 to the side that could go on, unless it led): the line under the score says
+// so, as the goals, the shot map and the figures are the play's up to the whistle.
+const abandonedNote = (c, { abandoned, teams }) =>
+  abandoned
+    ? `<p class="fbg-hint">${esc(ui(c, 'res.abandonedNote', { team: teams[abandoned.side].name, min: minuteText(c, abandoned.minute) }))}</p>`
+    : '';
 
 /** The dialog's content. The context's teams and side come from the report, so it needs only { t, up, n }. */
 export function resultsHtml(base, report) {
@@ -172,12 +179,13 @@ export function resultsHtml(base, report) {
         </div>
         ${goalsHtml(c, report, side)}
       </div>`,
-    them = otherSide(report.side);
+    them = other(report.side);
   return html`
     <div class="fbr scr ${tone}">
       <span class="eyebrow">${esc(c.up(verdict(c, report)))}</span>
       <h1 class="fbg-sr">${esc(ui(c, 'res.title', { home: home.name, hs: report.score.home, away: away.name, as: report.score.away }))}</h1>
       <div class="fbr-score">${teamCell('home')}${teamCell('away')}</div>
+      ${abandonedNote(c, report)}
       ${report.shootout ? `<section class="fbr-sec scr-kicks">${kicksHtml(c, report.shootout)}</section>` : ''}
       <section class="fbr-sec">
         <h2>${esc(ui(c, 'res.xg'))}</h2>
@@ -195,17 +203,22 @@ export function resultsHtml(base, report) {
         </section>
       </div>
       <section class="fbr-sec">
-        ${momentumHtml(c, {
-          bars: report.momentum[report.side].map((mine, i) => ({
-            minute: i + 1,
-            mine,
-            theirs: report.momentum[them][i] ?? 0,
-          })),
-          goals: report.goals.map(g => ({ minute: g.minute, mine: g.side === report.side })),
-          minutes: report.minutes,
-          half: report.half,
-          regulation: report.regulation,
-        })}
+        <h2>${esc(ui(c, 'live.momentum'))}</h2>
+        ${momentumHtml(
+          c,
+          {
+            bars: report.momentum[report.side].map((mine, i) => ({
+              minute: i + 1,
+              mine,
+              theirs: report.momentum[them][i] ?? 0,
+            })),
+            goals: report.goals.map(g => ({ minute: g.minute, mine: g.side === report.side })),
+            minutes: report.minutes,
+            half: report.half,
+            regulation: report.regulation,
+          },
+          { label: false },
+        )}
       </section>
       <section class="fbr-sec">
         <h2>${esc(ui(c, 'box.ratings'))}</h2>

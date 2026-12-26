@@ -11,9 +11,10 @@ import { decided, kicker } from './kicks.js';
 
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
-/* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best from the mark
-   first (in the slot he plays, as for a penalty in the match). A team with more of them than the other leaves out
-   its weakest kickers, never its keeper, until both have `most`. */
+/* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best outfield player
+   from the mark first (in the slot he plays, as for a penalty in the match), and the keeper last, as a coach sends
+   them. A team with more of them than the other leaves out its weakest kickers, never its keeper, until both have
+   `most`. */
 function orderOf(m, side, most) {
   const { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
@@ -21,7 +22,7 @@ function orderOf(m, side, most) {
       .flatMap((i, s) =>
         i === null ? [] : [{ i, keeper: s === 0, skill: levels(players[i], shape[s].role, 'penalty')[3] }],
       )
-      .sort((a, b) => b.skill - a.skill || a.i - b.i),
+      .sort((a, b) => a.keeper - b.keeper || b.skill - a.skill || a.i - b.i),
     outfield = ranked.filter(k => !k.keeper),
     left = new Set(outfield.slice(outfield.length - Math.max(0, ranked.length - most)));
   return ranked.filter(k => !left.has(k)).map(k => k.i);

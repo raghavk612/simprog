@@ -20,6 +20,10 @@ const LEVEL_KEYS = [
 ];
 const GAME_KEYS = ['against', 'date', 'home', 'opponent', 'points', 'time', 'type', 'venue'];
 const OPPONENT_KEYS = ['players', 'real', 'schoolId'];
+// KingCo's schedule widget cuts a location at 20 characters ('Triangle Park Comple'): the script writes the ones it
+// knows whole (refresh-sport-data.py VENUE_NAMES) and warns of a new one, which this test keeps out of the game.
+const VENUE_WIDTH = 20;
+const WHOLE = { football: 'Triangle Park Complex', soccer: 'Renton Memorial Stadium' };
 const toTime = date => {
   const [m, d, y] = date.split('/').map(Number);
   return Date.UTC(y, m - 1, d);
@@ -70,6 +74,15 @@ for (const [sport, file] of Object.entries(SPORTS)) {
         }
       }
       assert.doesNotMatch(JSON.stringify(data), /"(name|number|height)"\s*:/);
+    });
+
+    test(`${sport} (${where}) names every venue whole: none is cut at the widget's 20 characters`, () => {
+      const venues = Object.values(data.levels).flatMap(level => level.games.map(g => g.venue));
+      assert.deepEqual(
+        venues.filter(v => v.length === VENUE_WIDTH),
+        [],
+      );
+      assert.ok(venues.includes(WHOLE[sport]), WHOLE[sport]);
     });
 
     test(`${sport} (${where}) dates parse and run in season order`, () => {

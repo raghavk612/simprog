@@ -18,6 +18,11 @@ export const SOUND_KEYS = [
   'groan',
   'crowd',
 ];
+// The sounds only basketball's game makes (a made basket, a three, the rim, a block, a steal, the crowd at a play, the
+// timeout huddle): Settings lists them only while basketball is played (soundKeysFor).
+const COURT_SOUNDS = ['swish', 'three', 'rim', 'block', 'steal', 'cheer', 'groan', 'timeout'];
+export const soundKeysFor = sport =>
+  sport === 'basketball' ? SOUND_KEYS : SOUND_KEYS.filter(k => !COURT_SOUNDS.includes(k));
 let ctx = null,
   volume = 0.35,
   muted = true,

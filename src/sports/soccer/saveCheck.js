@@ -2,10 +2,11 @@
 // and the last one's report (s.lastGame). Every field step() and result() read is there and of the right kind, so a
 // damaged save is refused when it loads and never fails in the middle of a game. season.js hands these to the shared
 // validator (../season.js validSeason). Pure; nothing here throws on its own (validSeason catches what does).
-import { SPORT, RULES, SIDES } from './rules.js';
+import { SPORT, RULES, SIDES, SHOT_KINDS } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS } from './players.js';
 import { GRID } from './grid.js';
+import { TEAM_KEYS } from './stats.js';
 
 export const num = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 export const int = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -16,7 +17,6 @@ const UINT32 = 4294967295;
 const PHASES = ['kickoff', 'play', 'shootout', 'over'];
 const NEXT_KINDS = ['restart', 'counter', 'corner', 'freekick', 'penalty'];
 const STOPPAGES = ['period', 'card', 'throwIn', 'goalKick', 'corner', 'goal'];
-const SHOT_KINDS = ['goal', 'save', 'miss', 'block'];
 const LAST_PERIOD = RULES.periods + RULES.overtime.periods + 1; // the kicks from the mark have a period of their own
 const MOST_SECONDS = RULES.periods * RULES.periodSec + RULES.overtime.periods * RULES.overtime.periodSec;
 const MOST_MINUTES = MOST_SECONDS / 60;
@@ -70,8 +70,12 @@ function lineupOk(lineup, size) {
     int(lineup.auto, 0, MOST_EVENTS)
   );
 }
-const teamLineOk = line =>
-  obj(line) && Object.keys(line).length <= 40 && Object.values(line).every(n => num(n, 0, 100000));
+/** A team's line of a box score: every key the engine keeps (stats.js TEAM_KEYS) and nothing but numbers. */
+export const teamLineOk = line =>
+  obj(line) &&
+  Object.keys(line).length <= 40 &&
+  Object.values(line).every(n => num(n, 0, 100000)) &&
+  TEAM_KEYS.every(key => Object.hasOwn(line, key));
 const playerLineOk = line =>
   obj(line) &&
   Object.keys(line).length <= 40 &&
@@ -110,17 +114,26 @@ function shootoutOk(s, m) {
     )
   );
 }
+const textOk = t => obj(t) && typeof t.key === 'string' && obj(t.params);
+const scoreOk = score => obj(score) && both(name => int(score[name], 0, MOST_GOALS));
+/** A key moment as a result keeps it (season.js finish): the Journal reads each of these. */
+export const keyMomentOk = e =>
+  obj(e) &&
+  int(e.n, 0, MOST_EVENTS) &&
+  int(e.minute, 1, MOST_MINUTES) &&
+  (e.side === null || side(e.side)) &&
+  typeof e.kind === 'string' &&
+  textOk(e.text) &&
+  (e.score === undefined || scoreOk(e.score));
 const eventOk = e =>
   obj(e) &&
   int(e.n, 0, MOST_EVENTS) &&
   obj(e.clock) &&
   int(e.clock.period, 1, LAST_PERIOD) &&
   int(e.minute, 1, MOST_MINUTES) &&
-  (e.side === null || side(e.side)) &&
+  (side(e.side) || (e.side === null && e.kind === 'period')) && // a shot or a card is a side's (ui/model.js tallyOf)
   typeof e.kind === 'string' &&
-  obj(e.text) &&
-  typeof e.text.key === 'string' &&
-  obj(e.text.params) &&
+  textOk(e.text) &&
   Array.isArray(e.players) &&
   obj(e.score) &&
   num(e.wp, 0, 1) &&
@@ -138,6 +151,7 @@ export function validMatch(match, s) {
     int(m.seed, 0, UINT32) &&
     int(m.seedStart, 0, UINT32) &&
     ['over', 'playoff', 'golden', 'dead'].every(key => typeof m[key] === 'boolean') &&
+    (m.abandoned === undefined || (m.over && side(m.abandoned))) &&
     PHASES.includes(m.phase) &&
     obj(m.clock) &&
     int(m.clock.period, 1, LAST_PERIOD) &&
@@ -168,6 +182,11 @@ export function validMatch(match, s) {
         Array.isArray(m.secs[name]) &&
         m.secs[name].length === sized(name) &&
         m.secs[name].every(secs => num(secs, 0, MOST_SECONDS)) &&
+        (m.inGoal === undefined ||
+          (obj(m.inGoal) &&
+            Array.isArray(m.inGoal[name]) &&
+            m.inGoal[name].length === sized(name) &&
+            m.inGoal[name].every(secs => num(secs, 0, MOST_SECONDS)))) &&
         list(m.threat[name], MOST_MINUTES + 1, value => num(value, 0, 1)) &&
         int(m.subsNow[name], 0, RULES.rosterMax),
     ) &&

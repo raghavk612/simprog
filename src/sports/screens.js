@@ -15,6 +15,14 @@ export function otherSport(s) {
   const entry = sportEntry(s);
   return entry.id === DEFAULT_SPORT ? null : entry;
 }
+/** The title's next game (title.js titleMatchup) before a season exists counts the level's published games, but
+ *  another sport's season adds its playoff rounds to them (season.js createSeason): its count is that of `preview`, the
+ *  season the title would start (landing.js titlePreview), as its hub counts once it has. A season under way, or
+ *  basketball's preview, gives `m` back as it is. */
+export function titleCount(m, preview) {
+  if (m.continuing || !otherSport(preview) || !preview.schedule?.length) return m;
+  return { ...m, games: preview.schedule.length };
+}
 /** A locale key in the sport's own block: nameKey(entry, 'pos', 'QB') is 'football.pos.QB'. */
 export const nameKey = (entry, kind, id) => `${entry.names}.${kind}.${id}`;
 /** The Roster's words a sport says its own way (<names>.chart.<word>, with <names>.chart.string.<i> for each string
@@ -39,6 +47,13 @@ export function pickBestChart(s) {
   const changed = otherSport(s).roster.setBest(s);
   if (shortRoster(s)) return { outcome: 'short', changed };
   return { outcome: changed ? 'set' : 'stands', changed };
+}
+
+/** A player the shared layer has just added (an inbox walk-on: engine.js addWalkOn) gets the sport's position and
+    attributes at once (its roster.adopt), so his profile and rating are the sport's before the next kickoff. The
+    depth chart is left as it stands (it is picked at kickoff). Basketball's players need nothing. */
+export function adoptNewcomers(s) {
+  otherSport(s)?.roster.adopt?.(s);
 }
 
 /** The pages the sport has no use for: { [route]: reason } (the reason is the sport's own: <names>.hidden.<reason>). */

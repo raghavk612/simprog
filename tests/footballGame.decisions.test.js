@@ -14,6 +14,7 @@ import {
   forSide,
   STAFF,
   FG_RANGE,
+  TOSS_UP,
 } from '../src/sports/football/ui/decisions.js';
 import { fgChance } from '../src/sports/football/kicks.js';
 
@@ -91,6 +92,37 @@ test('no fourth-down or defensive call is asked at 0:00 of the half or of regula
   F.placeBall(ot, { side: ot.ot.order[0], yardLine: 80, down: 4, toGo: 5 });
   assert.equal(decisionAt(ot, ot.ot.order[0])?.kind, 'fourth', 'overtime asks with the clock at 0');
 });
+test('no fourth-down call is asked when the running clock runs out before any snap', () => {
+  const lead = fourth(
+    { yardLine: 50, toGo: 6, period: F.RULES.periods, sec: 20 },
+    { score: { home: 21, away: 14 } },
+  );
+  lead.clock.running = true;
+  lead.timeouts.away = 0;
+  assert.equal(decisionAt(lead, 'home'), null, 'ahead, 0:20 left in the fourth, the clock running');
+  assert.equal(F.step(lead).period, 'final', 'the next event is the final whistle');
+  const half = fourth({ yardLine: 20, toGo: 6, period: 2, sec: 20 }, { score: { home: 7, away: 7 } });
+  half.clock.running = true;
+  assert.equal(
+    decisionAt(half, 'home'),
+    null,
+    'level at the own 20, 0:20 before the half, the clock running',
+  );
+  assert.equal(F.step(half).period, 'half');
+  const stopped = fourth({ yardLine: 20, toGo: 6, period: 2, sec: 20 }, { score: { home: 7, away: 7 } });
+  assert.equal(decisionAt(stopped, 'home')?.kind, 'fourth', 'the clock stopped: the snap comes');
+  const behind = fourth(
+    { yardLine: 60, toGo: 6, period: F.RULES.periods, sec: 30 },
+    { score: { home: 14, away: 21 } },
+  );
+  behind.clock.running = true;
+  assert.equal(decisionAt(behind, 'home')?.kind, 'fourth', 'behind: the hurry-up gets the snap off');
+  assert.equal(
+    F.simTo(behind, (_, e) => e.down > 0 || e.kind === 'period').at(-1).down,
+    F.RULES.downs,
+    'and the snap is played (after the staff’s timeout)',
+  );
+});
 test('each decision has a key of its own, so one answered is not asked again and the next one is', () => {
   const m = match(8),
     keys = new Set();
@@ -162,6 +194,21 @@ test('a field goal from the own half is never offered, however good the kicker',
   }
   F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine: 70, period: 2, sec: 500 });
   assert.equal(byId(fourthOptions(m, 'home').options, 'fg').available, true, 'a 47-yard kick is');
+});
+test('in the last minute a fourth down is weighed to the whistle: a punt that hands the ball over for good is never the call', () => {
+  const down1 = fourthOptions(
+      fourth({ yardLine: 70, toGo: 10, period: F.RULES.periods, sec: 20 }, { score: { home: 13, away: 14 } }),
+      'home',
+    ),
+    punt = byId(down1.options, 'punt');
+  assert.notEqual(down1.recommend, 'punt', `one behind, 0:20 left: ${down1.recommend}`);
+  assert.ok(punt.wp < 0.1, `a punt there almost always loses (${punt.wp})`);
+  const tied = fourthOptions(
+    fourth({ yardLine: 72, toGo: 8, period: F.RULES.periods, sec: 30 }, { score: { home: 14, away: 14 } }),
+    'home',
+  );
+  assert.notEqual(tied.recommend, 'punt', `tied, 0:30 left at the opponent's 28: ${tied.recommend}`);
+  assert.ok(byId(tied.options, 'punt').wp < 0.65, `a punt there (${byId(tied.options, 'punt').wp})`);
 });
 test('fourth down: the win probability is the Kangs’ whichever side they are', () => {
   const m = fourth({ yardLine: 60, toGo: 4 }, { score: { home: 20, away: 3 } });
@@ -260,6 +307,28 @@ test('the try that decides the game is weighed by the result: a win, a loss or a
     Math.abs(kick.wp - kick.p * nextOvertime(r, 'home')) < 1e-9,
     `kick at the final whistle (${kick.wp})`,
   );
+});
+
+test('a try in the first overtime series counts the other team’s series still to come', () => {
+  const m = match(4);
+  m.clock = { period: F.RULES.periods, sec: 0, running: false };
+  F.simTo(m, (_, e) => e.kind === 'period');
+  assert.ok(m.ot && m.ot.turn === 0, 'tied after four quarters, the first series');
+  const side = m.ot.order[0],
+    them = side === 'home' ? 'away' : 'home';
+  m.score = { [side]: 30, [them]: 24 };
+  m.phase = 'try';
+  m.ball = { side, yardLine: F.RULES.tryLine, down: 0, toGo: 3, y: 26 };
+  const t = tryOptions(m, side),
+    kick = byId(t.options, 'kick'),
+    two = byId(t.options, 'two');
+  assert.ok(
+    kick.wp < 0.9 && two.wp < 0.9,
+    `the other team still has its series (kick ${kick.wp}, two ${two.wp})`,
+  );
+  assert.ok(kick.wp - two.wp > TOSS_UP, `seven ahead beats eight or six (kick ${kick.wp}, two ${two.wp})`);
+  assert.deepEqual([t.recommend, t.tossUp], ['kick', false]);
+  assert.deepEqual(tryOptions(m, side), t, 'the same each time it is asked');
 });
 
 test('the try: kick and two are weighed by what each score is worth, with the engine’s own chances', () => {

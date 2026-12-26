@@ -54,7 +54,7 @@ function card(s, i, current) {
       ${state}
     </li>`;
 }
-/** The dialog's content: the heading, a line, the cards and the status line. */
+/** The dialog's content: the heading, a line, the cards, the status line and the place for a reload (below). */
 export function sportPickerHtml({ current, sports }) {
   return html`
     <div class="sp-pick">
@@ -62,5 +62,12 @@ export function sportPickerHtml({ current, sports }) {
       <p class="sp-line">${esc(t('sport.pickLine'))}</p>
       <ul class="sp-cards" role="list">${sports.map((s, i) => card(s, i, current)).join('')}</ul>
       <p class="sp-note" role="status" aria-live="polite"></p>
+      <div class="sp-retry"></div>
     </div>`;
+}
+/** Under the status line, after a sport's code could not be downloaded (ui/sport.js): "Reload and open Football", which
+ *  starts the page again into that sport. Nothing for null. */
+export function sportReloadHtml(id) {
+  if (!id) return '';
+  return html`<button type="button" class="secondary" data-action="sport-reload" data-sport="${esc(id)}">${esc(t('sport.reload', { sport: t(`sport.name.${id}`) }))}</button>`;
 }

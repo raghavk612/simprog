@@ -15,9 +15,17 @@
   height: 34px;
   font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
 }
-/* the crest carries the team's letters: the bug has no room for its full name too */
-:root[data-mode='compact'] .fbg-tname b {
-  display: none;
+/* the crest carries the team's letters: the bug has no room for its full name too, so the name is hidden as
+   .fbg-sr hides text (the crest is aria-hidden: a screen reader still hears whose score is whose); the drive summary's
+   number columns hide their full names the same way, under their short ones (below) */
+:root[data-mode='compact'] :is(.fbg-tname b, .fbr-drives .fbr-long) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 :root[data-mode='compact'] .fbg-tname small {
   flex-wrap: wrap;
@@ -112,6 +120,21 @@
 }
 :root[data-mode='compact'] :is(.fbr-cols, .fbr-leaders, .fbr .fbg-leaders) {
   grid-template-columns: minmax(0, 1fr);
+}
+/* the drive summary fits a phone's width with no sideways scroll, in every language: From and Plays go (the start, the
+   yards, the time, the result and the score stay), the number columns are headed by short names ('Marc.', not
+   'Marcador', over 7–0), the cells sit closer, and a long result takes a second line */
+:root[data-mode='compact'] .fbr-drives .fbr-short {
+  display: inline;
+}
+:root[data-mode='compact'] .fbr-drives :is(th, td) {
+  padding: 5px 4px;
+}
+:root[data-mode='compact'] .fbr-drives :is(.fbr-c-from, .fbr-c-plays) {
+  display: none;
+}
+:root[data-mode='compact'] .fbr-drives .fbr-res {
+  white-space: normal;
 }
 :root[data-mode='compact'] .fbr-foot .primary {
   width: 100%;

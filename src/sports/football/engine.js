@@ -15,7 +15,8 @@
 //   turnover                'int', 'fumble' or 'downs'
 //   scored { side, pts }    the points this event put on the board
 //   firstDown, touchback, onside   flags
-//   drive                   the number of the possession (a kickoff carries the number of the drive it starts)
+//   drive                   the number of the possession (a kickoff carries the number of the drive it starts; one
+//                           returned for a touchdown is a possession of its own, and its try carries that number)
 //   wp                      the home team's win probability after the event
 // A 'period' event has period: 'quarter' | 'half' | 'final' | 'overtime', and newBall when what follows is a
 // fresh start (the second-half kickoff, an overtime series) rather than the next snap of the same drive.
@@ -169,9 +170,10 @@ export function substitute(m, side, outId, inId) {
   lineup.pinned = [...new Set([...lineup.pinned, out, into])];
 }
 
-/** A charged timeout: the clock stops, and no time runs off before the next snap. Refused when none is left. */
+/** A charged timeout: the clock stops, and no time runs off before the next snap. Refused when none is left, and
+    once the clock has run out (the period is over; step() blows the whistle next). */
 export function callTimeout(m, side) {
-  if (m.over || !(m.timeouts[side] > 0)) return;
+  if (m.over || !(m.timeouts[side] > 0) || (!m.ot && m.clock.sec <= 0)) return;
   m.timeouts[side]--;
   m.clock.running = false;
   push(m, {
@@ -344,6 +346,7 @@ function play(m, side, start, resolve) {
   if (o.onside) e.onside = true;
   spend(m, o.sec, side);
   e.drive = o.kind === 'kickoff' ? m.drive + 1 : m.drive; // a kickoff belongs to the drive it starts
+  if (o.kind === 'kickoff' && o.td) m.drive = e.drive; // returned all the way: that is the drive, and its try's
   const next = settle(m, e, o);
   e.path = o.path;
   if (next) {

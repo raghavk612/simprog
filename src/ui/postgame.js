@@ -13,6 +13,7 @@ import { show } from './dialogs.js';
 import { modal } from './page.js';
 import { notify } from './toast.js';
 import { demoAfterResult } from './demo.js';
+import { adoptNewcomers } from '../sports/screens.js';
 
 export const PRESS_MAX = 2;
 let pressOpen = false; // the press room dialog is showing a question
@@ -92,6 +93,7 @@ export function showEvent() {
 export function chooseEvent(i) {
   try {
     const r = V.resolveEvent(state, i);
+    adoptNewcomers(state); // another sport's walk-on gets his position now, not at the next kickoff
     save();
     if (!r) {
       modal.close();

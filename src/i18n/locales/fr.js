@@ -79,6 +79,11 @@ export default {
     change: '{{stat}} de {{from}} à {{to}}',
     noChange: 'Aucun changement pour {{name}}',
     toInventory: 'Va dans l’inventaire',
+    sportItems: {
+      courtshoes: 'Crampons Pro',
+      speedshoes: 'Crampons vitesse',
+      shootingsleeve: 'Manchon de performance',
+    },
   },
   meta: {
     title: 'KANGS • La route vers le championnat',
@@ -771,6 +776,9 @@ export default {
     latest: 'Dernier match',
     tie: 'Match nul',
     tieShort: 'N',
+    sportIntro:
+      'Calendriers {{season}} publiés des équipes Varsity, Junior Varsity et C, séparés de votre simulation. Les joueurs sont fictifs.',
+    noRoster: 'Aucun nom de joueur n’est publié pour cette équipe : le jeu invente donc ses joueurs.',
   },
   flow: {
     doneBadge: 'Fait',
@@ -992,6 +1000,8 @@ export default {
     forfeitWhy:
       'Seuls {{n}} joueurs sur {{of}} pouvaient jouer. Il en faut {{need}} pour commencer : le match revient à {{opp}}.',
     forfeitFree: 'Personne n’a joué : ni feuille de match ni recette, et l’équipe s’est reposée.',
+    shootout: '{{score}} aux tirs au but',
+    pkShort: 'TAB {{score}}',
   },
   notify: {
     storage:
@@ -1004,7 +1014,7 @@ export default {
     badSave: 'Ce n’est pas un fichier de saison Kangs compatible.',
     saved: 'Enregistré.',
     wrongSport:
-      'Ce fichier contient une saison de {{file}} et tu entraînes en {{current}}. Choisis {{file}} sous Sport sur l’écran titre, puis importe-le.',
+      'Ce fichier contient une saison de {{file}} et vous entraînez actuellement : {{current}}. Choisissez {{file}} sous Sport sur l’écran titre, puis importez-le.',
   },
   confirm: {
     replace:
@@ -1239,6 +1249,7 @@ export default {
       'FORFAIT {{home}}–{{away}} contre {{opp}}. Seuls {{n}} joueurs pouvaient jouer ; il en faut {{need}} pour commencer.',
     kickoff: 'Coup d’envoi contre {{opp}}.',
     resultTie: 'MATCH NUL {{home}}–{{away}} contre {{opp}}.',
+    scoutOpp: 'Étude vidéo de {{opp}} : vos lectures tactiques se sont améliorées.',
   },
   error: {
     title: 'Le programme n’a pas pu se charger.',
@@ -1927,6 +1938,7 @@ export default {
       auto: 'Auto',
       save: 'sauvegarde après chaque action',
       note: 'Les compétences, la moyenne, la santé et les statistiques de match sont simulées. Utilisez « {{export}} » pour une sauvegarde en fichier et « {{import}} » sur l’écran-titre pour la charger.',
+      sportLead: 'Calendrier réel ; joueurs fictifs. Votre saison est une simulation.',
     },
     l: {
       lead: 'Revoyez n’importe quelle leçon. Celles de la boutique s’ouvrent tout de suite ; les autres attendent leur moment.',
@@ -2871,6 +2883,9 @@ export default {
     tokens: 'Dernier match : +{{n}} jetons',
     topic: 'Thème : {{topic}}',
     forfeit: 'Défaite par forfait {{h}}–{{a}}',
+    tied: 'Nul {{h}}–{{a}}',
+    drew: 'Nul {{h}}–{{a}}',
+    leader: 'En tête · {{stat}} : {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronze',
@@ -3122,13 +3137,15 @@ export default {
       soccer: 'Football',
     },
     title: 'Sport',
-    pick: 'Choisis un sport',
+    pick: 'Choisissez un sport',
     pickLine: 'Chaque sport garde sa propre saison : changer ne touche jamais aux autres.',
     current: 'En cours',
     soon: 'Arrive dans cette version',
-    soonNote: '{{sport}} arrive dans cette version. Tu entraînes toujours en {{current}}.',
-    switched: 'Tu entraînes maintenant en {{sport}}.',
-    dataFailed: 'Impossible de charger {{sport}}. Tu entraînes toujours en {{current}}.',
+    soonNote: '{{sport}} arrive dans cette version. Vous entraînez toujours : {{current}}.',
+    switched: 'Vous entraînez maintenant : {{sport}}.',
+    dataFailed: 'Impossible de charger {{sport}}. Vous entraînez toujours : {{current}}.',
+    loading: 'Chargement de {{sport}}…',
+    reload: 'Recharger et ouvrir {{sport}}',
   },
   football: {
     pbp: {
@@ -3501,7 +3518,6 @@ export default {
       live: {
         title: '{{home}} – {{away}}',
         lastNone: 'Le coup d’envoi arrive.',
-        keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · D : décision suivante · K : moments clés · F : jusqu’à la fin · 1–5 : votre choix',
         panels: 'Détails du match',
       },
       watch: '▶ Regarder',
@@ -3515,7 +3531,7 @@ export default {
       toFinal: 'Jusqu’à la fin',
       finalAsk: 'Simuler jusqu’au coup de sifflet final ? Le staff décide de tout à partir d’ici.',
       finalYes: 'Simuler jusqu’à la fin',
-      timeout: 'Temps mort · {{n}}',
+      timeout: 'Temps mort · restants : {{n}}',
       timeoutNone: 'Plus de temps mort.',
       timeoutStopped: 'Le chrono est arrêté.',
       calls: {
@@ -3548,7 +3564,7 @@ export default {
         go: 'Tenter le coup',
         punt: 'Punt',
         fg: 'Field goal',
-        kick: 'Tenter la transformation au pied',
+        kick: 'Botter la transformation',
         two: 'Tenter deux points',
         staff: 'Laisser le staff décider',
       },
@@ -3588,6 +3604,7 @@ export default {
           kick: 'Chance que le coup de pied soit réussi',
           two: 'Chance que la transformation à deux points réussisse',
         },
+        titleAt: 'Pourquoi cette action ? {{when}}',
       },
       box: {
         passing: 'Passe',
@@ -3649,6 +3666,11 @@ export default {
           half: 'Fin de mi-temps',
           end: 'Fin du match',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Durée',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'contre',
@@ -3674,6 +3696,17 @@ export default {
         box: 'Statistiques',
       },
       timeoutDecision: 'Faites d’abord votre choix.',
+      hint: {
+        space: 'Espace',
+        watch: '{{keys}} : regarder ou mettre en pause',
+        next: '{{keys}} : action suivante',
+        decision: '{{keys}} : décision suivante',
+        key: '{{keys}} : moments clés',
+        final: '{{keys}} : jusqu’à la fin',
+        timeout: '{{keys}} : temps mort',
+        speed: '{{keys}} : vitesse',
+        call: '1–5 : votre choix',
+      },
     },
     group: {
       offense: 'Attaque',
@@ -3699,48 +3732,48 @@ export default {
       awareness: 'Lecture du jeu',
     },
     stat: {
-      gp: 'GP',
+      gp: 'MJ',
       pts: 'PTS',
-      cmp: 'CMP/ATT',
-      passYds: 'PASS YDS',
-      passTd: 'PASS TD',
+      cmp: 'RÉU/TENT',
+      passYds: 'YDS PASSE',
+      passTd: 'TD PASSE',
       int: 'INT',
-      rushAtt: 'CAR',
-      rushYds: 'RUSH YDS',
-      rushTd: 'RUSH TD',
+      rushAtt: 'COU',
+      rushYds: 'YDS COURSE',
+      rushTd: 'TD COURSE',
       rec: 'REC',
-      recYds: 'REC YDS',
-      recTd: 'REC TD',
-      tackles: 'TKL',
+      recYds: 'YDS RÉC',
+      recTd: 'TD RÉC',
+      tackles: 'PLAQ',
       sacks: 'SACK',
-      defInt: 'DEF INT',
+      defInt: 'INT DÉF',
       fumRec: 'FR',
       fg: 'FG',
-      pat: 'XP',
+      pat: 'TR',
       punts: 'PUNTS',
-      puntAvg: 'PUNT AVG',
+      puntAvg: 'MOY PUNT',
     },
     col: {
-      gp: 'GP',
+      gp: 'MJ',
       pts: 'PTS',
-      cmp: 'C/A',
+      cmp: 'R/T',
       passYds: 'YDS',
       passTd: 'TD',
       int: 'INT',
-      rushAtt: 'CAR',
+      rushAtt: 'COU',
       rushYds: 'YDS',
       rushTd: 'TD',
       rec: 'REC',
       recYds: 'YDS',
       recTd: 'TD',
-      tackles: 'TKL',
+      tackles: 'PLAQ',
       sacks: 'SACK',
       defInt: 'INT',
       fumRec: 'FR',
       fg: 'FG',
-      pat: 'XP',
+      pat: 'TR',
       punts: 'PUNTS',
-      puntAvg: 'AVG',
+      puntAvg: 'MOY',
     },
     statFull: {
       gp: 'Matchs joués',
@@ -3812,9 +3845,9 @@ export default {
     chart: {
       best: 'Établir ma meilleure hiérarchie',
       set: 'Hiérarchie mise à jour',
-      stands: 'C’est déjà ta meilleure hiérarchie',
+      stands: 'C’est déjà votre meilleure hiérarchie',
       stale:
-        'La hiérarchie n’est plus à jour : un titulaire ne peut pas jouer, ou un meilleur joueur attend. Refais-la maintenant, sinon elle sera refaite au coup d’envoi.',
+        'La hiérarchie n’est plus à jour : un titulaire ne peut pas jouer, ou un meilleur joueur attend. Refaites-la maintenant, sinon elle sera refaite au coup d’envoi.',
       note: '{{n}} titulaires de chaque côté du ballon. La hiérarchie retient les meilleurs joueurs disponibles à chaque poste ; elle est refaite au coup d’envoi et après chaque match.',
       back: 'Retour à la hiérarchie',
       string: {
@@ -3832,7 +3865,7 @@ export default {
         'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
     help: {
-      note: 'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où tu les fais.',
+      note: 'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où vous les faites.',
     },
     press: {
       winwhy: {
@@ -3847,7 +3880,7 @@ export default {
         q: 'Défaite aujourd’hui. Qu’est-ce qui n’a pas marché ?',
         a: {
           own: 'Assumer la responsabilité',
-          execution: 'On s’est battus nous-mêmes',
+          execution: 'On s’est sabordés',
           deflect: 'Sans commentaire',
         },
       },
@@ -3860,7 +3893,7 @@ export default {
         },
       },
       comeback: {
-        q: 'Vous étiez menés de {{n}} et vous avez renversé le match. Qu’est-ce qui a changé ?',
+        q: 'Vous étiez menés de {{n}} points et vous avez renversé le match. Qu’est-ce qui a changé ?',
         a: {
           belief: 'Ils n’ont jamais cessé d’y croire',
           halftime: 'Nos ajustements à la mi-temps',
@@ -3940,7 +3973,7 @@ export default {
         },
       },
       fourthmade: {
-        q: 'Vous avez tenté le quatrième essai et réussi. Pourquoi ce pari ?',
+        q: 'Vous avez tenté le coup en 4e tentative et réussi. Pourquoi ce pari ?',
         a: {
           trust: 'Je fais confiance à cette attaque',
           numbers: 'Les chiffres disaient d’y aller',
@@ -3948,7 +3981,7 @@ export default {
         },
       },
       fourthfailed: {
-        q: 'Votre pari sur le quatrième essai a échoué. Le retenteriez-vous ?',
+        q: 'Votre pari en 4e tentative a échoué. Le retenteriez-vous ?',
         a: {
           own: 'Ma décision, ma faute',
           again: 'On le retenterait',
@@ -4056,7 +4089,7 @@ export default {
       incomplete: 'Passe incomplète',
       sack: 'Sack du QB, −{{n}} yd',
       interception: 'Interception',
-      fumble: 'Ballon échappé',
+      fumble: 'Fumble',
       turnover: 'Perte de balle',
       downs: 'Échec en 4e tentative',
       touchdown: 'Touchdown',
@@ -4067,7 +4100,7 @@ export default {
       touchback: 'Touchback',
       punt: 'Punt de {{n}} yd',
       kick: 'Coup de pied de {{n}} yd',
-      flag: 'Mouchoir',
+      flag: 'Flag',
     },
   },
   sportSeason: {
@@ -4092,7 +4125,7 @@ export default {
     teamRating: 'Note de l’équipe',
     rosterLead: 'Qui est titulaire, et qui le double.',
     statsLead: 'Totaux de la saison pour chaque joueur.',
-    statsNote: 'Totaux de tes matchs simulés. Un tiret signifie que rien n’a encore été compté.',
+    statsNote: 'Totaux de vos matchs simulés. Un tiret signifie que rien n’a encore été compté.',
     record: 'V–D–N {{w}}–{{l}}–{{t}} · Cohésion de l’équipe {{c}} %',
     string: {},
     playerAria:
@@ -4105,7 +4138,7 @@ export default {
     keyAttr: 'compte le plus à son poste',
     keyAttrNote: 'Marqué : ce qui compte le plus à son poste ({{pos}}).',
     noGames: 'Aucun match joué pour l’instant',
-    leadersNote: 'Totaux de la saison dans tes matchs simulés.',
+    leadersNote: 'Totaux de la saison dans vos matchs simulés.',
     tie: 'Match nul',
     col: {
       t: 'N',
@@ -4113,7 +4146,7 @@ export default {
     },
     notHere: 'Absent de ce sport',
     prepKeys: 'Touches 1–{{n}}',
-    prepHintPlay: 'Place une séance au Jour {{day}} : clique, fais-la glisser ou appuie sur 1–{{n}}.',
+    prepHintPlay: 'Placez une séance au Jour {{day}} : cliquez, faites-la glisser ou appuyez sur 1–{{n}}.',
     sessionDone: '{{name}} : fait. {{log}}',
     shortWhy: 'Il faut {{need}} joueurs disponibles, sinon ce match est perdu par forfait.',
     pace: {
@@ -4137,6 +4170,7 @@ export default {
     totalsAria: '{{n}} jours prévus sur {{cap}}. Énergie des titulaires : de {{from}} à {{to}}. {{changes}}',
     openResult: 'Résultat',
     leaderNoneYet: 'personne pour l’instant',
+    noPlayerAt: 'Personne au poste de {{slot}}',
   },
   soccer: {
     pbp: {
@@ -4284,7 +4318,7 @@ export default {
         },
         red: {
           1: 'Carton rouge ! {{name}} est expulsé.',
-          2: 'Rouge direct pour {{name}}. {{team}} est réduit à un joueur de moins.',
+          2: 'Rouge direct pour {{name}}. {{team}} joue en infériorité numérique.',
         },
       },
       sub: {
@@ -4333,6 +4367,10 @@ export default {
         final: {
           1: '{{team}} remporte la séance de tirs au but {{won}}–{{lost}}.',
           2: 'C’est fini : {{team}} se qualifie, {{won}}–{{lost}} aux tirs au but.',
+        },
+        abandoned: {
+          1: '{{team}} ne peut pas continuer à moins de sept. Match arrêté : {{home}}–{{away}}.',
+          2: 'Réduit à moins de sept joueurs, {{team}} perd sur tapis vert : {{home}}–{{away}}.',
         },
       },
       pk: {
@@ -4474,7 +4512,7 @@ export default {
           hint: 'Chaque attaque dure plus longtemps : les deux équipes en ont moins.',
         },
         hardTackling: {
-          name: 'Mettre le pied',
+          name: 'Jouer dur',
           hint: 'Gagne plus de duels ; concède plus de fautes et prend plus de cartons.',
         },
       },
@@ -4507,7 +4545,7 @@ export default {
         ot2: 'Prolongation 2',
         kicks: 'Tirs au but',
       },
-      minute: '{{min}}ᵉ',
+      minute: '{{min}}’',
       bug: {
         final: 'Terminé',
         golden: 'But en or',
@@ -4527,8 +4565,12 @@ export default {
         keys: 'Espace : regarder ou mettre en pause · N ou → : action suivante · C : occasion suivante · K : moments clés · F : jusqu’à la fin',
         panels: 'Détails du match',
         momentum: 'Dynamique',
-        momentumAria: 'Dynamique par minute : {{mine}} a dominé {{a}} minutes, {{theirs}} {{b}}.',
+        momentumAria: 'Dynamique par minute : {{mine}} a dominé pendant {{a}}, {{theirs}} pendant {{b}}.',
         momentumNone: 'Dynamique par minute : rien n’a encore été joué.',
+        minuteCount: {
+          one: '{{n}} minute de jeu',
+          other: '{{n}} minutes de jeu',
+        },
       },
       watch: '▶ Regarder',
       watchKey: '▶ Voir les moments clés',
@@ -4641,8 +4683,7 @@ export default {
         xgAria: 'Buts attendus au fil du match : {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Carte des tirs',
-        shotsAria:
-          'Carte des tirs : {{home}}, {{hs}} tirs et {{hg}} buts ; {{away}}, {{as}} tirs et {{ag}} buts.',
+        shotsAria: 'Carte des tirs : {{home}}, {{hs}} ; {{away}}, {{as}}.',
         shotKey: 'Chaque marque est un tir, à la taille de son xG ; pleine, c’est un but.',
         defends: 'défend ce côté',
         shot: {
@@ -4657,6 +4698,18 @@ export default {
           header: 'tête',
         },
         continue: 'Continuer',
+        tally: '{{shots}} et {{goals}}',
+        shotCount: {
+          one: '{{n}} tir',
+          other: '{{n}} tirs',
+        },
+        goalCount: {
+          one: '{{n}} but',
+          other: '{{n}} buts',
+        },
+        abandoned: 'Match arrêté',
+        abandonedNote:
+          '{{team}} est passé sous les sept joueurs à la {{min}} minute et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4704,10 +4757,11 @@ export default {
         final: 'Fin du match',
         xg: '{{xg}} xG',
         minute: 'Minute',
-        minuteValue: '{{min}}ᵉ',
+        minuteValue: '{{min}}’',
         shots: 'Tirs',
         onTarget: 'Cadrés',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Match arrêté',
       },
     },
     press: {
@@ -4787,7 +4841,7 @@ export default {
         q: 'Ils ont créé plus (buts attendus {{us}} contre {{them}}) et vous avez gagné quand même. De la chance ?',
         a: {
           honest: 'La chance était avec nous',
-          earned: 'On a mérité chaque minute',
+          earned: 'On l’a mérité en tout point',
           deflect: 'Sans commentaire',
         },
       },
@@ -4907,10 +4961,10 @@ export default {
     chart: {
       best: 'Choisir mon meilleur onze',
       set: 'Meilleur onze choisi',
-      stands: 'C’est déjà ton meilleur onze',
+      stands: 'C’est déjà votre meilleur onze',
       stale:
-        'Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisis-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.',
-      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de ton système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Change de système le Jour de match.',
+        'Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisissez-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.',
+      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système le Jour de match.',
       back: 'Retour au onze',
       weakUnit: 'Ligne la moins bien notée',
       offChart: 'hors du groupe',
@@ -5004,11 +5058,11 @@ export default {
       note: 'Les exercices de football ne sont pas dans cette version : une séance prévue se déroule telle quelle, avec les effets affichés.',
       shooting: {
         name: 'Circuits offensifs',
-        desc: 'Répète les mouvements qui finissent par un tir. Développe la compétence mais coûte de l’énergie.',
+        desc: 'Répétez les mouvements qui finissent par un tir. Fait progresser le niveau mais coûte de l’énergie.',
       },
       defense: {
         name: 'Bloc défensif',
-        desc: 'Tenez la ligne et pressez ensemble. Développe la compétence et la cohésion de l’équipe.',
+        desc: 'Tenez la ligne et pressez ensemble. Fait progresser le niveau et la cohésion.',
       },
     },
     award: {
@@ -5016,7 +5070,7 @@ export default {
       boot: 'Soulier d’or',
       glove: 'Gant d’or',
       improved: 'Meilleure progression',
-      pog: 'Le plus souvent Homme du match',
+      pog: 'Le plus souvent Joueur du match',
     },
     awardValue: {
       mvp: '{{v}} de note moyenne',
@@ -5040,7 +5094,7 @@ export default {
         'Le mur des maillots est celui du basket : le football n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
     help: {
-      note: 'Ce guide décrit le jeu de basket. En football, le Jour de match explique ses propres choix au moment où tu les fais.',
+      note: 'Ce guide décrit le jeu de basket. En football, le Jour de match explique ses propres choix au moment où vous les faites.',
     },
     table: {
       draw: 'Match nul',

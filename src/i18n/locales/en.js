@@ -371,6 +371,11 @@ export default {
     change: '{{stat}} {{from}} to {{to}}',
     noChange: 'No change for {{name}}',
     toInventory: 'Goes to inventory',
+    sportItems: {
+      courtshoes: 'Pro cleats',
+      speedshoes: 'Speed cleats',
+      shootingsleeve: 'Performance sleeve',
+    },
   },
   skills: {
     title: 'Skill tree',
@@ -761,6 +766,9 @@ export default {
     latest: 'Latest game',
     tie: 'Tie',
     tieShort: 'T',
+    sportIntro:
+      'Published {{season}} Varsity, Junior Varsity and C-Team schedules, kept separate from your simulation. The players are fictional.',
+    noRoster: 'No player names are published for this team, so the game makes up its players.',
   },
   flow: {
     doneBadge: 'Done',
@@ -974,6 +982,8 @@ export default {
     forfeitWhy:
       'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
     forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
+    shootout: '{{score}} on penalty kicks',
+    pkShort: 'PKs {{score}}',
   },
   notify: {
     storage: 'Browser storage is unavailable. Export your season to keep progress.',
@@ -1051,6 +1061,7 @@ export default {
       'FORFEIT {{home}}–{{away}} vs {{opp}}. Only {{n}} players could play; a team needs {{need}} to start.',
     kickoff: 'Kickoff vs {{opp}}.',
     resultTie: 'DRAW {{home}}–{{away}} vs {{opp}}.',
+    scoutOpp: 'Film study on {{opp}}: tactical reads improved.',
   },
   error: {
     title: 'The program could not load.',
@@ -1698,6 +1709,7 @@ export default {
       auto: 'Auto',
       save: 'save after every move',
       note: 'Skills, GPA, health and in-game stats are simulated. Use {{export}} for a file backup, and {{import}} on the title screen to load it.',
+      sportLead: 'Real schedule; fictional players. Your season is a simulation.',
     },
     l: {
       lead: 'Replay any lesson. Shop lessons open right away; the others wait for their moment.',
@@ -2586,6 +2598,9 @@ export default {
     tokens: 'Last game: +{{n}} tokens',
     topic: 'Topic: {{topic}}',
     forfeit: 'Forfeit loss {{h}}–{{a}}',
+    tied: 'Tied {{h}}–{{a}}',
+    drew: 'Drew {{h}}–{{a}}',
+    leader: '{{stat}} leader: {{name}}, {{value}}',
   },
   cardTier: {
     bronze: 'Bronze',
@@ -2844,6 +2859,8 @@ export default {
     soonNote: '{{sport}} is coming in this build. You are still coaching {{current}}.',
     switched: 'You are coaching {{sport}} now.',
     dataFailed: '{{sport}} could not be loaded. You are still coaching {{current}}.',
+    loading: 'Loading {{sport}}…',
+    reload: 'Reload and open {{sport}}',
   },
   football: {
     pbp: {
@@ -3216,7 +3233,6 @@ export default {
       live: {
         title: '{{home}} v. {{away}}',
         lastNone: 'The opening kickoff is next.',
-        keys: 'Space: watch or pause · N or →: next play · D: next decision · K: key moments · F: to the final · 1–5: your call',
         panels: 'Game details',
       },
       watch: '▶ Watch',
@@ -3303,6 +3319,7 @@ export default {
           kick: 'Chance the kick was good',
           two: 'Chance the two-point try scored',
         },
+        titleAt: 'Why that play? {{when}}',
       },
       box: {
         passing: 'Passing',
@@ -3364,6 +3381,11 @@ export default {
           half: 'End of half',
           end: 'End of game',
         },
+        short: {
+          yards: 'Yds',
+          time: 'Time',
+          score: 'Score',
+        },
       },
       pre: {
         versus: 'v.',
@@ -3389,6 +3411,17 @@ export default {
         box: 'Box score',
       },
       timeoutDecision: 'Make your call first.',
+      hint: {
+        space: 'Space',
+        watch: '{{keys}}: watch or pause',
+        next: '{{keys}}: next play',
+        decision: '{{keys}}: next decision',
+        key: '{{keys}}: key moments',
+        final: '{{keys}}: to the final',
+        timeout: '{{keys}}: timeout',
+        speed: '{{keys}}: speed',
+        call: '1–5: your call',
+      },
     },
     group: {
       offense: 'Offense',
@@ -3530,7 +3563,7 @@ export default {
       stands: 'Already your best depth chart',
       stale:
         'The depth chart is out of date: a starter cannot play, or a better player is waiting. Set it now, or it is set again at kickoff.',
-      note: '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is drawn again at kickoff and after every game.',
+      note: '{{n}} start on each side of the ball. The chart is the best who may play at each position; it is set again at kickoff and after every game.',
       back: 'Back to depth chart',
       string: {
         0: '1st string',
@@ -3544,7 +3577,7 @@ export default {
       noSkills:
         'The skill tree’s moves are basketball’s, so football has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
-        'The jersey wall is basketball’s, so football has no kit shop in this build. The captain is named from a player’s profile.',
+        'The jersey wall is basketball’s, so football has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
       note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
@@ -3851,6 +3884,7 @@ export default {
     totalsAria: '{{n}} of {{cap}} days planned. Starters’ energy {{from}} to {{to}}. {{changes}}',
     openResult: 'Result',
     leaderNoneYet: 'nobody yet',
+    noPlayerAt: 'No player at {{slot}}',
   },
   soccer: {
     pbp: {
@@ -3899,7 +3933,7 @@ export default {
         corner: {
           1: '{{keeper}} tips {{name}}’s shot behind. Corner.',
           2: '{{name}} forces a save from {{keeper}}: it goes out for a corner.',
-          3: '{{keeper}} pushes it round the post to deny {{name}}. Corner.',
+          3: '{{keeper}} pushes it around the post to deny {{name}}. Corner.',
         },
         penalty: {
           1: 'Saved! {{keeper}} stops {{name}}’s penalty.',
@@ -4006,7 +4040,7 @@ export default {
         2: '{{name}} comes on for {{off}}.',
         back: {
           1: '{{name}} comes back on for {{team}}.',
-          2: '{{name}} returns to the field for {{team}}.',
+          2: '{{name}} returns to the pitch for {{team}}.',
         },
       },
       tactic: {
@@ -4025,8 +4059,8 @@ export default {
       },
       period: {
         half: {
-          1: 'Half-time: {{home}}–{{away}}.',
-          2: 'The referee blows for half-time. {{home}}–{{away}}.',
+          1: 'Halftime: {{home}}–{{away}}.',
+          2: 'The referee blows for halftime. {{home}}–{{away}}.',
         },
         full: {
           1: 'Full time: {{home}}–{{away}}.',
@@ -4047,6 +4081,10 @@ export default {
         final: {
           1: '{{team}} win the shootout {{won}}–{{lost}}.',
           2: 'It is over: {{team}} go through, {{won}}–{{lost}} on penalties.',
+        },
+        abandoned: {
+          1: '{{team}} cannot go on with fewer than seven. The match is abandoned: {{home}}–{{away}}.',
+          2: 'Down to fewer than seven players, {{team}} forfeit the match. It goes down as {{home}}–{{away}}.',
         },
       },
       pk: {
@@ -4237,12 +4275,16 @@ export default {
       },
       live: {
         title: '{{home}} v. {{away}}',
-        lastNone: 'The kick-off is next.',
+        lastNone: 'The kickoff is next.',
         keys: 'Space: watch or pause · N or →: next play · C: next chance · K: key moments · F: to the final',
         panels: 'Match details',
         momentum: 'Momentum',
-        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}} minutes, {{theirs}} of {{b}}.',
+        momentumAria: 'Momentum by minute: {{mine}} had the better of {{a}}, {{theirs}} of {{b}}.',
         momentumNone: 'Momentum by minute: nothing has been played yet.',
+        minuteCount: {
+          one: '{{n}} minute',
+          other: '{{n}} minutes',
+        },
       },
       watch: '▶ Watch',
       watchKey: '▶ Watch key moments',
@@ -4333,7 +4375,7 @@ export default {
         elevenLine: '{{formation}} · {{n}} on the bench',
         note: 'All of this can be changed during the match. A league match that ends level is a draw.',
         notePlayoff:
-          'All of this can be changed during the match. A playoff level after 80 minutes goes to golden-goal overtime, then to kicks from the mark.',
+          'All of this can be changed during the match. A playoff match that is level after 80 minutes goes to golden-goal overtime, then to kicks from the mark.',
         kickoff: 'Kick off',
         versus: 'v.',
         none: 'No match is scheduled.',
@@ -4352,8 +4394,7 @@ export default {
         xgAria: 'Expected goals through the match: {{home}} {{hx}}, {{away}} {{ax}}.',
         xgValue: '{{xg}} xG',
         shots: 'Shot map',
-        shotsAria:
-          'Shot map: {{home}} {{hs}} shots and {{hg}} goals, {{away}} {{as}} shots and {{ag}} goals.',
+        shotsAria: 'Shot map: {{home}} {{hs}}, {{away}} {{as}}.',
         shotKey: 'A mark is a shot, sized by its xG; a filled one is a goal.',
         defends: 'defend this end',
         shot: {
@@ -4368,6 +4409,18 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        tally: '{{shots}} and {{goals}}',
+        shotCount: {
+          one: '{{n}} shot',
+          other: '{{n}} shots',
+        },
+        goalCount: {
+          one: '{{n}} goal',
+          other: '{{n}} goals',
+        },
+        abandoned: 'Abandoned',
+        abandonedNote:
+          '{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then.',
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
@@ -4407,7 +4460,7 @@ export default {
         sub: 'Substitution',
         subBack: 'Back on',
         tactic: 'Change of plan',
-        half: 'Half-time',
+        half: 'Halftime',
         full: 'Full time',
         overtime: 'Overtime',
         overtimeBreak: 'Overtime: the second period',
@@ -4419,6 +4472,7 @@ export default {
         shots: 'Shots',
         onTarget: 'On target',
         pair: '{{home}}–{{away}}',
+        abandoned: 'Abandoned',
       },
     },
     press: {
@@ -4447,7 +4501,7 @@ export default {
         },
       },
       hattrick: {
-        q: 'A hat trick for {{name}}: {{n}} goals! Is he your match-winner?',
+        q: 'A hat trick for {{name}}: {{n}} goals! Is he your player of the match?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4455,7 +4509,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}} scored twice. Is he your match-winner?',
+        q: '{{name}} scored twice. Is he your player of the match?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4463,7 +4517,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} got the goal. Is he your match-winner?',
+        q: '{{name}} got the goal. Is he your player of the match?',
         a: {
           praise: 'Praise him',
           team: 'It’s a team effort',
@@ -4591,7 +4645,7 @@ export default {
         },
       },
       streakl: {
-        q: '{{n}} losses in a row. Is the dressing room okay?',
+        q: '{{n}} losses in a row. Is the locker room okay?',
         a: {
           rally: 'Rally the group',
           honest: 'Be honest about the problems',
@@ -4620,8 +4674,8 @@ export default {
       set: 'Best eleven picked',
       stands: 'Already your best eleven',
       stale:
-        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kick-off.',
-      note: '{{n}} start. The eleven is the best who may play in each place of your formation; it is picked again at kick-off and after every match. Change the formation on Game day.',
+        'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
+      note: '{{n}} start: the best player who may play in each position of your formation. The eleven is picked again at kickoff and after every match. Change the formation on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4748,7 +4802,7 @@ export default {
       noSkills:
         'The skill tree’s moves are basketball’s, so soccer has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
-        'The jersey wall is basketball’s, so soccer has no kit shop in this build. The captain is named from a player’s profile.',
+        'The jersey wall is basketball’s, so soccer has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
       note: 'This guide describes the basketball game. In soccer, Game day explains its own choices as you make them.',

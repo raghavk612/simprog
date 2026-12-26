@@ -130,7 +130,7 @@ export function notify(msg, opt = {}) {
 // After a coaching action: the decision-trail line plus what it cost or gained.
 export function actionToast(a, was) {
   if (!state) return;
-  const msg = state.log[0] ? logText(state.log[0]) : t('notify.saved'),
+  const msg = state.log[0] ? logText(state.log[0], state) : t('notify.saved'),
     chips = [];
   if (was) {
     const dt = state.tokens - was.tokens,

@@ -18,8 +18,8 @@
 import { clamp } from './geometry.js';
 import { cleanPath, decidedAt } from './path.js';
 import { soccerKey } from './soccerLabels.js';
+import { SHOT_KINDS, other } from '../../sports/soccer/rules.js';
 
-export const SHOT_KINDS = Object.freeze(['goal', 'save', 'miss', 'block']);
 const DECIDING = new Set([
   ...['goal', 'save', 'miss', 'block', 'out', 'offside', 'foul'],
   ...['tackle', 'intercept', 'clear', 'claim'],
@@ -28,7 +28,6 @@ const LOFTED = new Set(['cross', 'long', 'clear', 'corner', 'goalkick', 'lob']);
 const LOFT_SHARE = 0.16; // how high a lofted ball goes, as a share of how far it flies
 const BESIDE = 2.4; // two players at one spot stand this far apart, in pitch units
 const GOAL_MOUTH = { near: 1.5, far: 98.5 };
-const other = side => (side === 'home' ? 'away' : 'home');
 
 /** How the ball gets from one path point to the next (path.js `travel`). */
 export const soccerTravel = (from, to, dist) =>
@@ -37,13 +36,16 @@ export const soccerTravel = (from, to, dist) =>
 /** When the play is decided, in seconds along its path: at the first point whose action ends it. */
 export const decided = event => decidedAt(cleanPath(event.path), DECIDING);
 
-export const isShot = event => SHOT_KINDS.includes(event?.kind) || event?.kind === 'pk';
+/** Anything struck at goal, which the pitch marks where it was struck: a shot in play or a kick of the shootout (the
+    report's isShot, its shots of the match, leaves the kicks out). */
+export const isStrike = event => SHOT_KINDS.includes(event?.kind) || event?.kind === 'pk';
+
+// The point a shot was struck from in a cleaned path: its last 'shot' point, else the one before the end.
+const struckIn = path => path.findLast(p => p.a === 'shot') ?? path.at(-2) ?? path.at(-1) ?? null;
 
 /** Where a shot was struck from and when: the path's last 'shot' point (null for an event that is no shot). */
 export function shotPoint(event) {
-  if (!isShot(event)) return null;
-  const path = cleanPath(event.path);
-  return path.findLast(p => p.a === 'shot') ?? path.at(-2) ?? path.at(-1) ?? null;
+  return isStrike(event) ? struckIn(cleanPath(event.path)) : null;
 }
 
 // The ids after the first, told apart by side: the first on the other team stopped it, the first on the shooter's
@@ -74,8 +76,9 @@ export function castOf(event, sideOf = () => null) {
       if (id == null || cast.some(c => c.id === id)) return;
       cast.push({ id, role, team: sideOf(id) ?? team, x: point.x, y: point.y, t: point.t ?? end.t, key });
     };
-  if (isShot(event)) {
-    const struck = shotPoint(event),
+  if (isStrike(event)) {
+    // found in this path, not in another cleaned copy (cleanPath returns new points), so the one before it is there
+    const struck = struckIn(path),
       setUp = path[path.indexOf(struck) - 1] ?? null,
       [stopper, maker] = helpers(event, sideOf),
       mouth = { x: end.x > 50 ? GOAL_MOUTH.far : GOAL_MOUTH.near, y: 50, t: end.t };

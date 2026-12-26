@@ -224,15 +224,20 @@ function playerOfGame(played) {
 const deficitOf = (events, us) =>
   events.reduce((most, e) => Math.max(most, e.score[other(us)] - e.score[us]), 0);
 /* The game's drives from its events: who had the ball, from where, for how many plays and yards, and how it ended
-   ('td', 'fg', 'missedFg', 'punt', 'int', 'fumble', 'downs', 'safety', or 'time' when a half ran out). */
+   ('td', 'fg', 'missedFg', 'punt', 'int', 'fumble', 'downs', 'safety', or 'time' when a half ran out). A kickoff is
+   no part of the drive it starts, unless it is returned for a touchdown: then it is the receiving side's whole drive,
+   from no snap (from: null). */
 function drivesOf(events) {
   const drives = [];
   for (const e of events) {
-    if (!e.drive || ['period', 'timeout', 'kickoff'].includes(e.kind)) continue;
+    const returned = e.kind === 'kickoff' && !!e.scored;
+    if (!e.drive || ['period', 'timeout'].includes(e.kind) || (e.kind === 'kickoff' && !returned)) continue;
     let d = drives.at(-1);
     if (d?.n !== e.drive)
       drives.push(
-        (d = { n: e.drive, side: e.side, from: e.yardLine, plays: 0, yards: 0, pts: 0, end: 'time' }),
+        (d = returned
+          ? { n: e.drive, side: e.scored.side, from: null, plays: 0, yards: 0, pts: 0, end: 'td' }
+          : { n: e.drive, side: e.side, from: e.yardLine, plays: 0, yards: 0, pts: 0, end: 'time' }),
       );
     if (e.scored?.side === d.side) d.pts += e.scored.pts;
     if (e.side !== d.side || !e.down) continue;
@@ -397,11 +402,13 @@ const overtimeOk = ot =>
     [0, 1].includes(ot.turn) &&
     num(ot.line, 1, 99) &&
     typeof ot.done === 'boolean');
+// every play is a team's (Game day draws it by its side); a quarter's start or end is of none
 const eventOk = e =>
   obj(e) &&
   int(e.n, 0, MOST_EVENTS) &&
   obj(e.clock) &&
   typeof e.kind === 'string' &&
+  (SIDES.includes(e.side) || (e.side === null && e.kind === 'period')) &&
   obj(e.text) &&
   typeof e.text.key === 'string' &&
   obj(e.score) &&
@@ -576,6 +583,7 @@ export const SPEC = {
   prospects,
   extras: () => ({ tactics: { ...STANDING_PLAN }, depth: null }),
   refresh,
+  adopt, // a player the shared layer added gets his position and attributes (the inbox, at once)
   validPlayer,
   validExtras,
   validMatch,

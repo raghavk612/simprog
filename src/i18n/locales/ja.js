@@ -78,6 +78,11 @@ export default {
     change: '{{stat}} {{from}}から{{to}}',
     noChange: '{{name}}の能力は変わりません',
     toInventory: '所持品に入ります',
+    sportItems: {
+      courtshoes: 'プロスパイク',
+      speedshoes: 'スピードスパイク',
+      shootingsleeve: 'パフォーマンススリーブ',
+    },
   },
   meta: {
     title: 'KANGS • チャンピオンシップへの道',
@@ -754,6 +759,9 @@ export default {
     latest: '直近の試合',
     tie: '引き分け',
     tieShort: '分',
+    sportIntro:
+      '公開されている{{season}}シーズンのバーシティ、ジュニアバーシティ、Cチームの日程です。シミュレーションとは別に管理されます。選手は架空です。',
+    noRoster: 'このチームの選手名は公表されていないため、選手はゲームが作ります。',
   },
   flow: {
     doneBadge: '完了',
@@ -966,6 +974,8 @@ export default {
     forfeitWhy:
       '{{of}}人のうち出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要なため、{{opp}}の勝ちになりました。',
     forfeitFree: '誰も出場していません。ボックススコアも入場収入もなく、チームは休養しました。',
+    shootout: 'PK戦 {{score}}',
+    pkShort: 'PK {{score}}',
   },
   notify: {
     storage: 'ブラウザのストレージを利用できません。進行状況を残すにはシーズンをエクスポートしてください。',
@@ -1205,7 +1215,8 @@ export default {
     forfeit:
       '没収試合 {{home}}–{{away}} 対 {{opp}}。出場できたのは{{n}}人だけでした。試合開始には{{need}}人必要です。',
     kickoff: '{{opp}} 戦のキックオフ。',
-    resultTie: '引き分け {{home}}–{{away}}、{{opp}} 戦。',
+    resultTie: '引き分け {{home}}–{{away}} 対 {{opp}}。',
+    scoutOpp: '{{opp}}の映像分析：戦術面の読みが向上しました。',
   },
   error: {
     title: 'プログラムを読み込めませんでした。',
@@ -1859,6 +1870,7 @@ export default {
       auto: '自動',
       save: '操作のたびに保存',
       note: 'スキル、GPA、健康状態、試合の成績はすべてシミュレーションです。「{{export}}」でファイルに保存し、タイトル画面の「{{import}}」で読み込めます。',
+      sportLead: '日程は実在、選手は架空です。シーズンはシミュレーションです。',
     },
     l: {
       lead: 'どのレッスンももう一度見られます。ショップのレッスンはすぐ開き、ほかはその場面を待ちます。',
@@ -2745,6 +2757,9 @@ export default {
     tokens: '前の試合：+{{n}} トークン',
     topic: 'テーマ：{{topic}}',
     forfeit: '没収試合で敗戦 {{h}}–{{a}}',
+    tied: '引き分け {{h}}–{{a}}',
+    drew: '引き分け {{h}}–{{a}}',
+    leader: '{{stat}}トップ：{{name}}、{{value}}',
   },
   cardTier: {
     bronze: 'ブロンズ',
@@ -3003,6 +3018,8 @@ export default {
     soonNote: '{{sport}}はこのバージョンで登場予定です。引き続き{{current}}を指導中です。',
     switched: '{{sport}}の指導を始めました。',
     dataFailed: '{{sport}}を読み込めませんでした。引き続き{{current}}を指導中です。',
+    loading: '{{sport}}を読み込み中…',
+    reload: '再読み込みして{{sport}}を開く',
   },
   football: {
     pbp: {
@@ -3089,7 +3106,7 @@ export default {
           2: '{{returner}}が{{name}}の{{yards}}ヤードのパントを{{ret}}ヤードリターン。',
         },
         downed: {
-          1: '{{name}}が{{yards}}ヤードのパントを10ヤード内に止めた。リターンなし。',
+          1: '{{name}}が{{yards}}ヤードのパントで敵陣10ヤード以内に封じ込めた。リターンなし。',
           2: '{{name}}の{{yards}}ヤードのパントは敵陣深くでサイドラインを割った。',
         },
         touchback: {
@@ -3208,15 +3225,15 @@ export default {
       runner: 'ランナー対ラインバッカー',
       protection: 'ライン対パスラッシュ',
       passing: 'クォーターバック対カバー',
-      hands: 'レシーバー対マークの選手',
+      hands: 'レシーバー対ディフェンダー',
       kicker: 'キッカーの脚力',
       blitz: 'ディフェンス：ブリッツ',
       zone: 'ディフェンス：ゾーン',
       prevent: 'ディフェンス：プリベント',
       goalLine: 'ゴール前はスペースが狭い',
       runGame: 'プレーアクションとランの効き',
-      fit: '本職でないポジション',
-      energy: 'スタミナ',
+      fit: '本来のポジション外',
+      energy: '体力',
       morale: '士気',
       limit: '絶対はない',
     },
@@ -3268,7 +3285,7 @@ export default {
         },
         balanced: {
           name: 'バランス',
-          hint: '自陣40ヤードを越えた短い距離ではギャンブル。',
+          hint: '自陣40ヤードより先で、残り距離が短ければギャンブル。',
         },
         aggressive: {
           name: '積極的',
@@ -3375,7 +3392,6 @@ export default {
       live: {
         title: '{{home}} 対 {{away}}',
         lastNone: 'まもなくキックオフ。',
-        keys: 'スペース：観戦または一時停止 · N または →：次のプレー · D：次の判断 · K：キーモーメント · F：試合終了まで · 1–5：あなたの判断',
         panels: '試合の詳細',
       },
       watch: '▶ 観戦',
@@ -3414,7 +3430,7 @@ export default {
         methodTry: '各選択肢は「成功確率 × その得点が勝利確率に与える価値」で評価しています。',
         current: '現在の指示',
         methodDefense:
-          '攻撃側のサック、ランの突破、ショートパス・ロングパス成功の各確率に加わるポイントです。ロングゲインは倍率です。',
+          '攻撃側のサック、ランの突破、ショートパス・ロングパス成功の各確率の増減（ポイント）。ロングゲインは倍率で示します。',
       },
       opt: {
         go: 'ギャンブル',
@@ -3425,7 +3441,7 @@ export default {
         staff: 'スタッフに任せる',
       },
       note: {
-        go: '約{{pct}}%の確率で更新に成功。',
+        go: '約{{pct}}%の確率でダウン更新に成功。',
         punt: '攻撃権を渡す代わりに陣地を挽回します。',
         fg: '{{yards}}ヤードのキック：成功率{{pct}}%。',
         kick: '1点。成功率{{pct}}%。',
@@ -3460,6 +3476,7 @@ export default {
           kick: 'キックが成功する確率',
           two: '2点コンバージョンが成功する確率',
         },
+        titleAt: 'なぜそのプレー？{{when}}',
       },
       box: {
         passing: 'パス',
@@ -3520,6 +3537,11 @@ export default {
           half: '前半終了',
           end: '試合終了',
         },
+        short: {
+          yards: 'ヤード',
+          time: '時間',
+          score: 'スコア',
+        },
       },
       pre: {
         versus: '対',
@@ -3545,6 +3567,17 @@ export default {
         box: 'スタッツ',
       },
       timeoutDecision: '先に判断を決めてください。',
+      hint: {
+        space: 'スペース',
+        watch: '{{keys}}：観戦または一時停止',
+        next: '{{keys}}：次のプレー',
+        decision: '{{keys}}：次の判断',
+        key: '{{keys}}：キーモーメント',
+        final: '{{keys}}：試合終了まで',
+        timeout: '{{keys}}：タイムアウト',
+        speed: '{{keys}}：速度',
+        call: '1–5：あなたの判断',
+      },
     },
     group: {
       offense: 'オフェンス',
@@ -3665,7 +3698,7 @@ export default {
       mvp: 'チームMVP',
       defense: '最優秀守備選手',
       improved: '最も成長した選手',
-      pog: '最多マン・オブ・ザ・マッチ',
+      pog: '最多の最優秀選手賞',
     },
     awardValue: {
       mvp: '1試合あたりの貢献度 {{v}}',
@@ -3986,15 +4019,15 @@ export default {
     prepKeys: 'キー 1–{{n}}',
     prepHintPlay: '{{day}}日目に練習を入れます：クリック、ドラッグ、または 1–{{n}} を押します。',
     sessionDone: '{{name}} 完了。{{log}}',
-    shortWhy: '{{need}} 人が出場できなければ、この試合は不戦敗になります。',
+    shortWhy: '{{need}} 人が出場できなければ、この試合は没収試合で負けになります。',
     pace: {
-      one: 'このペースでは、あと {{n}} 試合で出場できるのは {{able}} 人だけです。{{need}} 人が出場できなければ不戦敗になります。',
+      one: 'このペースでは、あと {{n}} 試合で出場できるのは {{able}} 人だけになります。{{need}} 人が出場できなければ没収試合で負けになります。',
       other:
-        'このペースでは、あと {{n}} 試合で出場できるのは {{able}} 人だけになります。{{need}} 人が出場できなければ不戦敗です。',
+        'このペースでは、あと {{n}} 試合で出場できるのは {{able}} 人だけになります。{{need}} 人が出場できなければ没収試合で負けになります。',
     },
     reportForfeits: {
-      one: '不戦敗 {{n}} 試合：出場できる選手が {{need}} 人未満でした',
-      other: '不戦敗 {{n}} 試合：出場可能な選手が {{need}} 人未満でした',
+      one: '没収試合 {{n}}：出場できる選手が {{need}} 人未満でした',
+      other: '没収試合 {{n}}：出場できる選手が {{need}} 人未満でした',
     },
     reportRecord: '成績 {{w}}–{{l}}–{{t}}',
     reportPractice: '練習を {{n}} 回実施',
@@ -4004,10 +4037,11 @@ export default {
     nowShort: '出場できる選手を{{need}}人そろえましょう。',
     watchWhy:
       '試合に出るたびにGPAが少し下がり、きつい練習メニューではさらに下がります。2.0未満の選手は出場できません。',
-    startersEnergy: '先発のエネルギー',
-    totalsAria: '{{cap}}日中{{n}}日を計画済み。先発のエネルギーは{{from}}から{{to}}。{{changes}}',
+    startersEnergy: '先発の体力',
+    totalsAria: '{{cap}}日中{{n}}日を計画済み。先発の体力は{{from}}から{{to}}。{{changes}}',
     openResult: '結果',
     leaderNoneYet: 'まだいません',
+    noPlayerAt: '{{slot}}は不在',
   },
   soccer: {
     pbp: {
@@ -4162,7 +4196,7 @@ export default {
         1: '{{team}}の選手交代：{{name}}が入り、{{off}}が下がる。',
         2: '{{off}}に代わって{{name}}が入る。',
         back: {
-          1: '{{name}}が{{team}}のピッチに戻る。',
+          1: '{{team}}、{{name}}がピッチに戻る。',
           2: '{{team}}、{{name}}が再び出場。',
         },
       },
@@ -4204,6 +4238,10 @@ export default {
         final: {
           1: '{{team}}がPK戦を{{won}}–{{lost}}で制した。',
           2: '決着。{{team}}がPK戦{{won}}–{{lost}}で勝ち上がり。',
+        },
+        abandoned: {
+          1: '{{team}}は7人を下回り、試合を続けられない。試合は打ち切り：{{home}}–{{away}}。',
+          2: '7人未満になった{{team}}は没収試合で敗戦。記録は{{home}}–{{away}}。',
         },
       },
       pk: {
@@ -4256,7 +4294,7 @@ export default {
         },
         f352: {
           name: '3-5-2',
-          hint: '中盤5人、ウイングバックはウイングの選手。中央を制するがサイドの裏が薄い。',
+          hint: '中盤5人で、ウイングがウイングバックを務める。中央を制するがサイドの裏が薄い。',
         },
         f4231: {
           name: '4-2-3-1',
@@ -4305,7 +4343,7 @@ export default {
           hint: '一定のペース。',
         },
         fast: {
-          name: 'ダイレクト',
+          name: '縦に速く',
           hint: '素早く前へ。攻撃回数は増えるがパスミスも増え、消耗も激しい。',
         },
       },
@@ -4398,8 +4436,12 @@ export default {
         keys: 'スペース：観戦または一時停止 · N または →：次のプレー · C：次のチャンス · K：キーモーメント · F：試合終了まで',
         panels: '試合の詳細',
         momentum: '試合の流れ',
-        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}分、{{theirs}}は{{b}}分。',
+        momentumAria: '1分ごとの流れ：{{mine}}が優勢だったのは{{a}}、{{theirs}}は{{b}}。',
         momentumNone: '1分ごとの流れ：まだ試合は始まっていません。',
+        minuteCount: {
+          one: '{{n}}分',
+          other: '{{n}}分',
+        },
       },
       watch: '▶ 観戦',
       watchKey: '▶ キーモーメントを見る',
@@ -4474,7 +4516,7 @@ export default {
           '下げる選手を選び、続けて代わりに入る選手を選びます。交代は次にプレーが止まったときに行われます。',
         bringHint:
           '{{name}}に代えて誰を入れますか？いま{{pos}}での評価は{{n}}。控えの各選手に、その位置での評価を表示します。',
-        energy: 'スタミナ{{n}}',
+        energy: '体力{{n}}',
         leaving: '交代で下がる',
         coming: '交代で入る',
         waits: '警告を受けた：次にプレーが止まれば戻れる',
@@ -4510,8 +4552,7 @@ export default {
         xgAria: '試合を通したゴール期待値：{{home}} {{hx}}、{{away}} {{ax}}。',
         xgValue: 'xG {{xg}}',
         shots: 'シュートマップ',
-        shotsAria:
-          'シュートマップ：{{home}}はシュート{{hs}}本で{{hg}}得点、{{away}}はシュート{{as}}本で{{ag}}得点。',
+        shotsAria: 'シュートマップ：{{home}}は{{hs}}、{{away}}は{{as}}。',
         shotKey: 'マークはシュート1本、大きさはそのxG。塗りつぶしはゴールです。',
         defends: 'こちら側を守る',
         shot: {
@@ -4526,6 +4567,18 @@ export default {
           header: 'ヘディング',
         },
         continue: '続ける',
+        tally: '{{shots}}で{{goals}}',
+        shotCount: {
+          one: 'シュート{{n}}本',
+          other: 'シュート{{n}}本',
+        },
+        goalCount: {
+          one: '{{n}}得点',
+          other: '{{n}}得点',
+        },
+        abandoned: '試合打ち切り',
+        abandonedNote:
+          '{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。',
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
@@ -4577,6 +4630,7 @@ export default {
         shots: 'シュート',
         onTarget: '枠内シュート',
         pair: '{{home}}–{{away}}',
+        abandoned: '試合打ち切り',
       },
     },
     press: {
@@ -4605,7 +4659,7 @@ export default {
         },
       },
       hattrick: {
-        q: '{{name}}がハットトリック、{{n}}ゴールです！彼が勝利の立役者ですか？',
+        q: '{{name}}がハットトリック、{{n}}ゴールです！彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           service: '彼へのパスのおかげ',
@@ -4613,7 +4667,7 @@ export default {
         },
       },
       brace: {
-        q: '{{name}}が2ゴール。彼が勝利の立役者ですか？',
+        q: '{{name}}が2ゴール。彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           service: '彼へのパスのおかげ',
@@ -4621,7 +4675,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}}がゴールを決めました。彼が勝利の立役者ですか？',
+        q: '{{name}}がゴールを決めました。彼がこの試合の最優秀選手ですか？',
         a: {
           praise: '彼を称える',
           team: 'チーム全員の力だ',

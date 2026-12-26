@@ -386,7 +386,7 @@ export const scenarios = [
       h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
       for (const [route, words] of [
         ['skills', /no skill tree in this build/],
-        ['locker', /no kit shop in this build/],
+        ['locker', /no jersey shop in this build/],
       ]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
@@ -558,6 +558,28 @@ export const scenarios = [
       );
     },
     { viewport: PHONE, touch: true },
+  ),
+  football(
+    'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
+    async (page, h) => {
+      for (const [sport, record] of [
+        [FOOTBALL, '1–3–0'],
+        [SOCCER, '1–2–1'],
+      ]) {
+        const save = buildSportSaves(root, sport).mid;
+        await page.evaluate(
+          ([key, s, id]) => {
+            localStorage.setItem(key, s);
+            localStorage.setItem('kangs-sport', id);
+          },
+          [sportById(sport).saveKey, JSON.stringify(save), sport],
+        );
+        await page.reload();
+        await page.waitForSelector('#app [data-action="continue"] .tt-lead-game');
+        const line = await text(page, '#app [data-action="continue"] .tt-lead-game');
+        h.check(line.endsWith(` · ${record}`), `${sport}’s Continue line reads ${line}, not … · ${record}`);
+      }
+    },
   ),
 ];
 
@@ -913,7 +935,7 @@ scenarios.push(
       h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
       for (const [route, words] of [
         ['skills', /soccer has no skill tree in this build/],
-        ['locker', /soccer has no kit shop in this build/],
+        ['locker', /soccer has no jersey shop in this build/],
       ]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);

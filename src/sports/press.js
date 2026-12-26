@@ -3,6 +3,7 @@
 // facts it reads from its result) and this module runs it as basketball's runs its own: the same save fields
 // (s.press), the same answers' effects (engine.js addMods, and a morale change for the player a question names), the
 // same log line and ripple when it is done (finishPress). src/press.js hands a save whose sport is set here (setSportPress).
+// A sport hands its bank as it registers (src/sports/football.js addPressBank): a basketball session never loads one.
 //
 // A bank (src/sports/football/press.js is the worked example):
 //
@@ -17,8 +18,6 @@
 //               of the same game (`last`, null when it is gone)
 import { cap, hashStr, seasonPlan, addMods } from '../engine.js';
 import { answerChips, finishPress, setSportPress } from '../press.js';
-import FOOTBALL from './football/press.js';
-import SOCCER from './soccer/press.js';
 
 const FIRST_EXTRA = 3; // basketball's sizes: 3 questions, 4 after a close game or a run of 3, 5 in the final run
 const CLOSE_EXTRA = 4;
@@ -111,8 +110,14 @@ export function pressRoom(bank) {
   }
   return { words: bank.words, questions: bank.questions, context, start, preview, answer };
 }
-const ROOMS = { football: pressRoom(FOOTBALL), soccer: pressRoom(SOCCER) };
-for (const [sport, room] of Object.entries(ROOMS)) setSportPress(sport, room);
+const ROOMS = new Map();
+/** A sport's bank, handed as the sport registers: its press room, which src/press.js runs for a save of that sport. */
+export function addPressBank(sport, bank) {
+  const room = pressRoom(bank);
+  ROOMS.set(sport, room);
+  setSportPress(sport, room);
+  return room;
+}
 
 /** The press room of a save's sport, or null for basketball (its own is src/press.js). */
-export const pressRoomOf = s => (s?.sport && s.sport !== 'basketball' ? (ROOMS[s.sport] ?? null) : null);
+export const pressRoomOf = s => (s?.sport && s.sport !== 'basketball' ? (ROOMS.get(s.sport) ?? null) : null);

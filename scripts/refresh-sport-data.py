@@ -10,6 +10,8 @@ the game generates fictional players. Opponents are keyed by school name with re
 * soccer: season 2025-26 (spring 2026, the most recent complete season; spring 2027 is not posted yet).
 * refPointsPerGame is the mean of this team's own scores over the played games (points / goals).
 * A duplicated date+opponent row where one copy has no score is dropped in favour of the played copy.
+* The widget cuts a location at 20 characters ('Triangle Park Comple'): VENUE_NAMES writes the ones met so far whole,
+  and a new 20-character venue is printed as a warning (tests/sportData.test.js refuses it in the data files).
 * On any network failure nothing is written (both datasets are built before either file is saved) and the script exits with status 1.
 
 Usage:
@@ -38,6 +40,21 @@ def team_page(sport, level_id):
     return rd.TEAM_PAGE.replace('sportid=3', f"sportid={sport['sport_id']}").format(year=sport['year'], level=level_id)
 
 
+# The widget's event_location is cut at VENUE_WIDTH characters; the venues it has cut so far, whole (Wenatchee School
+# District's fields at Triangle Park; Renton School District's Renton Memorial Stadium).
+VENUE_WIDTH = 20
+VENUE_NAMES = {'Triangle Park Comple': 'Triangle Park Complex', 'Renton Memorial Stad': 'Renton Memorial Stadium'}
+
+
+def whole_venue(row):
+    """The row with its venue whole; a venue cut at the widget's width that VENUE_NAMES does not know is reported."""
+    venue = VENUE_NAMES.get(row['venue'], row['venue'])
+    if len(venue) == VENUE_WIDTH:
+        print(f"warning: {row['date']} {row['opponent']}: venue '{venue}' may be cut at {VENUE_WIDTH} characters; "
+              f"add its whole name to VENUE_NAMES", file=sys.stderr)
+    return {**row, 'venue': venue}
+
+
 def dedupe(rows):
     """Drop an unscored row when the same date and opponent also has a played row."""
     played = {(r['date'], r['opponent']) for r in rows if r['points'] is not None}
@@ -49,7 +66,7 @@ def level_for(key, sport):
     widgets = rd.parse(rd.fetch(schedule_url(sport, meta['level_id']))).games
     rows, _ = rd.playable_rows(key, widgets)
     ids = {rd.clean_team(g['opponent']): g.get('school_id') for g in rows}
-    games = dedupe([rd.game_row(g, sport['year']) for g in rows])
+    games = dedupe([whole_venue(rd.game_row(g, sport['year'])) for g in rows])
     games.sort(key=lambda g: datetime.datetime.strptime(g['date'], '%m/%d/%Y'))
     scored = [g['points'] for g in games if g['points'] is not None]
     level = dict(label=meta['label'], levelId=meta['level_id'], difficulty=meta['difficulty'],

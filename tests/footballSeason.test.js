@@ -244,7 +244,7 @@ test('a game’s box score goes into the players’ season: games, points and to
 });
 
 // On the fixture's schedules the first seed of each pair wins the title and the second loses in the playoffs.
-const SEASONS = { rookie: [7, 5], standard: [6, 4], elite: [8, 9] };
+const SEASONS = { rookie: [4, 5], standard: [8, 4], elite: [8, 9] };
 for (const difficulty of DIFFICULTIES)
   for (const [seed, champion] of [
     [SEASONS[difficulty][0], true],
@@ -402,6 +402,29 @@ test('the press room and the inbox work on a football season, and leave it a val
     assert.ok(asked >= 3, `${difficulty}: ${asked} press questions answered`);
     assert.ok(events >= 1 && s.eventLog.length === events, `${difficulty}: ${events} inbox events`);
   }
+});
+
+// 'bench' (a player who has not played) reads a sport's games, not the shared minutes football keeps at 0 (events.js
+// sitsOut), and 'shots' (a scorer's complaint) is basketball's alone.
+test('basketball’s playing-time inbox events never misname football players: nobody who played “has not played”, nobody wants shots', () => {
+  const s = season('standard', 3);
+  for (let i = 0; i < 3; i++) playGame(s);
+  for (const p of s.players) p.morale = 60;
+  assert.ok(
+    s.players.some(p => p.starter && p.games > 0),
+    'starters have played (the shared minutes stay 0 in football)',
+  );
+  const event = id => V.EVENTS.find(e => e.id === id);
+  assert.equal(event('shots').when(s), false, 'shots is basketball’s');
+  for (const p of s.players) p.games = Math.max(p.games ?? 0, 1);
+  assert.equal(event('bench').when(s), false, 'everyone has played a game: nobody “has not played”');
+  const idle = s.players.find(p => !p.starter);
+  idle.games = 0;
+  assert.equal(event('bench').when(s), true, 'a bench player with no game has not played');
+  assert.equal(event('bench').params(s, 7).pid, idle.id, 'and he is the one named');
+  const b = E.createGame(kangs, 'Coach', 'standard', 5);
+  for (const p of b.players) Object.assign(p, { morale: 60, minutes: 0, starter: true });
+  for (const id of ['bench', 'shots']) assert.equal(event(id).when(b), true, `basketball still has ${id}`);
 });
 
 test('a walk-on the shared layer adds gets a position and attributes at the next kickoff', () => {
@@ -562,6 +585,29 @@ test('a damaged football save is refused, never thrown on', () => {
   }
   for (const junk of [null, undefined, 4, 'football', [], {}, { sport: 'football' }])
     assert.equal(F.validSave(junk), false);
+});
+
+// Game day draws every event of the live game on the field by its side (field2d/football.js reads the team of it): an
+// event whose side is not a team's would throw on every draw, so the save is refused as it loads. A quarter's start or
+// end is the one event of no side.
+test('a live game whose events name no team are refused; a period’s event has none', () => {
+  const live = season('standard', 5);
+  F.match.start(live);
+  for (let i = 0; i < 30; i++) FB.step(live.match.m);
+  assert.equal(F.validSave(roundTrip(live)), true);
+  const play = live.match.m.events.findIndex(e => e.kind !== 'period');
+  for (const side of ['x', null, undefined, 'constructor']) {
+    const s = roundTrip(live);
+    s.match.m.events[play].side = side;
+    assert.equal(F.validSave(s), false, `a play of side ${side}`);
+  }
+  const s = roundTrip(live);
+  s.match.m.events.forEach(e => (e.side = 'x'));
+  assert.equal(F.validSave(s), false, 'every event of a side that is no team');
+  const ended = season('standard', 6);
+  F.match.start(ended);
+  while (!ended.match.m.events.some(e => e.kind === 'period')) FB.step(ended.match.m);
+  assert.equal(F.validSave(roundTrip(ended)), true, 'a period’s event of no side is whole');
 });
 
 test('registered: football is a ready sport with its season layer, its own key and data file', () => {

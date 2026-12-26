@@ -71,6 +71,16 @@ export function setSportRoster(sport, { rosterMax, minPlayers, startMin = minPla
 }
 const otherSport = s => !!s?.sport && s.sport !== 'basketball';
 const sportRoster = s => (otherSport(s) ? SPORT_ROSTERS.get(s.sport) : undefined);
+/* What a published result's margin is worth in rating points (opponentRating), and the most it moves a rating:
+   basketball's points, and another sport's own scale where its season layer sets one (setSportRating: soccer's goals,
+   src/sports/soccer/season.js); a sport without one keeps basketball's. */
+const RESULT_SCALE = Object.freeze({ perPoint: 0.3, cap: 6 });
+const SPORT_SCALES = new Map();
+export function setSportRating(sport, { perPoint, cap: most }) {
+  SPORT_SCALES.set(sport, Object.freeze({ perPoint, cap: most }));
+}
+/* Whether a save's sport rates published results on its own scale. */
+export const ownResultScale = s => otherSport(s) && SPORT_SCALES.has(s.sport);
 export const rosterMax = s => sportRoster(s)?.rosterMax ?? ROSTER_MAX;
 export const rosterMin = s => sportRoster(s)?.minPlayers ?? MIN_PLAYERS;
 /* The fewest who must be able to play, or the game is a forfeit: basketball's five, another sport's own. */
@@ -495,6 +505,9 @@ export function scout(s) {
   if (s.scouted) throw Error('Opponent already scouted.');
   spend(s, filmCost(s));
   s.scouted = true;
+  // another sport has no opponent styles (src/sports): its log names the opponent studied
+  const opp = otherSport(s) ? s.schedule[s.week]?.opponent : null;
+  if (opp) return void log(s, `Film study on ${opp}: tactical reads improved.`, 'scout', { opp });
   log(s, 'Film study revealed the opponent’s preferred style. Tactical reads improved.', 'scout');
 }
 /* Token economy. Income per game = base + fans/10 (capped) + win bonus; costs per game = assistant upkeep + travel to away games. Program upgrades are bought once, in the Coach's office. Tokens never go below zero. */
@@ -677,6 +690,7 @@ export const kitUnlocked = (s, k) =>
   CORE_KITS.includes(k) || (SPECIAL_KITS.includes(k) && !!s.unlockedKits?.includes(k));
 /* Adds newly earned kits to s.unlockedKits and returns just the new ones. */
 export function updateKits(s) {
+  if (otherSport(s)) return []; // the jersey wall is basketball's: another sport hides it, so unlocks none (src/sports)
   const fresh = earnedKits(s).filter(k => !s.unlockedKits?.includes(k));
   if (fresh.length) {
     s.unlockedKits = [...(s.unlockedKits || []), ...fresh];
@@ -799,7 +813,10 @@ export function opponentRating(s, g = s.schedule[s.week], week = s.week) {
   if (otherSport(s) && Number.isFinite(g.standing))
     return Math.round((g.standing + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
   const real = Number.isInteger(g.points) && Number.isInteger(g.against),
-    spread = real ? cap((g.against - g.points) * 0.3, -6, 6) : ((hashStr(g.opponent) % 11) - 5) * 0.9;
+    scale = (otherSport(s) && SPORT_SCALES.get(s.sport)) || RESULT_SCALE,
+    spread = real
+      ? cap((g.against - g.points) * scale.perPoint, -scale.cap, scale.cap)
+      : ((hashStr(g.opponent) % 11) - 5) * 0.9;
   return Math.round((72 + spread + (week >= seasonPlan(s).cut ? TUNING.runEdge : 0)) * 10) / 10;
 }
 /* ---- Home court: the crowd is worth a little to the side it cheers for ----

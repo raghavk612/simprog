@@ -47,8 +47,9 @@ export function uiPicture(
 // every change, so a failure is remembered by asset name (failedGlyphs): later renders draw the SVG alone, with no
 // image to flash empty or request again.
 const failedGlyphs = new Set();
-export function glyphImage(name, svgPath, svgCls = '') {
-  const failed = failedGlyphs.has(name),
+// `plain` draws the SVG alone (the coin's render is a basketball: another sport's pages show the plain coin).
+export function glyphImage(name, svgPath, svgCls = '', plain = false) {
+  const failed = plain || failedGlyphs.has(name),
     icon = `<svg class="${svgCls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${svgPath}</svg>`;
   return `<span class="art-glyph${failed ? ' no-img' : ''}" data-glyph="${name}">${icon}${
     failed ? '' : uiPicture(name, { w: 24, h: 24, files: trio(name), blank: '(forced-colors: active)' })

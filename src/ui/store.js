@@ -11,17 +11,17 @@ import { ensureGoals } from '../goals.js';
 import { announceAch, notify } from './toast.js';
 import { nextSort, hasScore } from './lists.js';
 import { resetPerSeason } from './screenState.js';
-import '../sports/register.js'; // before `saveKey` below reads the current sport: a registered sport is a ready one
-import { currentSport, setCurrentSport } from '../sports/index.js';
-import { loadSeason, saveKeyOf, keepKits, takeKits } from '../sports/saves.js';
+import { setCurrentSport } from '../sports/index.js';
+import { loadSeason, saveKeyOf, keepKits, takeKits, pageSport, openSport } from '../sports/saves.js';
 
 export let data;
 export let state = null;
 export let view = 'home';
 export let keys = loadKeys(); // keyboard shortcuts, rebindable in Settings
 export const KEY = 'kangs-three-season-v2'; // basketball's (src/sports: each sport has its own)
-// the sport's (restoreSave sets it); the judge demo and the sheet save under their own
-export let saveKey = saveKeyOf(currentSport());
+// the sport's: basketball's until the page opens the sport it started into (main.js restoreSave, once that sport's code
+// is in: sports/saves.js pageSport); the judge demo and the sheet save under their own
+export let saveKey = saveKeyOf(pageSport());
 let lateKits = {}; // special jerseys a loaded save had earned, per sport, announced on that sport's Continue
 
 // The real team being coached and the names of the season's stages depend on the level (varsity, JV or C-team).
@@ -46,8 +46,10 @@ export function save() {
 }
 // On start: the sport's saved season, if there is a valid one, opened by src/sports/saves.js loadSeason (a basketball
 // season's goals, and the jerseys it has earned since it was saved, kept for Continue). From then on save() writes
-// under that sport's key, whenever the sport registered.
-export function restoreSave(sport = currentSport()) {
+// under that sport's key, whenever the sport registered. The page plays that sport from then on (pageSport), whatever
+// another tab picks.
+export function restoreSave(sport = pageSport()) {
+  openSport(sport);
   saveKey = saveKeyOf(sport);
   try {
     const opened = loadSeason(localStorage, sport);
@@ -67,7 +69,7 @@ export function switchSport(id) {
   restoreSave(id);
 }
 export function takeLateKits() {
-  const { kits, rest } = takeKits(lateKits, currentSport());
+  const { kits, rest } = takeKits(lateKits, pageSport());
   lateKits = rest;
   return kits;
 }

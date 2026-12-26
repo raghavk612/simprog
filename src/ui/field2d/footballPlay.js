@@ -21,7 +21,7 @@
 //   spot                      where the ball is put for the next snap: it is set down, not carried there
 import { FOOTBALL_FIELD, clamp, otherSide } from './geometry.js';
 import { ballAt, cleanPath, decidedAt, firstPoint } from './path.js';
-import { TRY_KINDS } from './driveChart.js';
+import { TRY_KINDS, gainOf } from './driveChart.js';
 
 export const DECIDING = new Set([
   'tackle',
@@ -191,7 +191,8 @@ export function playResult(event, bar) {
     has = a => !!firstPoint(path, [a]),
     result = (name, params = {}) => ({ key: `field2d.result.${name}`, params, tone: bar.tone }),
     kickedTo = firstPoint(path, ['field', 'touchback', 'faircatch', 'down', 'oob']),
-    kickYards = kickedTo ? yards(kickedTo.x - (event.yardLine ?? path[0].x)) : yards(event.gain ?? 0);
+    gain = gainOf(event),
+    kickYards = kickedTo ? yards(kickedTo.x - (event.yardLine ?? path[0].x)) : yards(gain);
   if (bar.penalty) return result('flag');
   if (has('intercept')) return result('interception');
   if (has('recover')) return result('fumble');
@@ -203,9 +204,9 @@ export function playResult(event, bar) {
   if (has('touchback')) return result('touchback');
   if (event.kind === 'punt') return result('punt', { n: kickYards });
   if (event.kind === 'kickoff') return result('kick', { n: kickYards });
-  if (event.kind === 'sack' || has('sack')) return result('sack', { n: yards(event.gain ?? 0) });
+  if (event.kind === 'sack' || has('sack')) return result('sack', { n: yards(gain) });
   if (has('incomplete')) return result('incomplete');
-  if (event.gain > 0) return result('gain', { n: yards(event.gain) });
-  if (event.gain < 0) return result('loss', { n: yards(event.gain) });
+  if (gain > 0) return result('gain', { n: yards(gain) });
+  if (gain < 0) return result('loss', { n: yards(gain) });
   return result('noGain');
 }

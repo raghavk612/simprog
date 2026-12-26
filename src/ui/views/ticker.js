@@ -14,6 +14,8 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
+import { shootoutText } from './gameTile.js';
+import { pointsTable, otherSport, nameKey } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
 export const TICKER_MAX_ITEMS = 12;
@@ -87,23 +89,27 @@ function liveItems(s, shown) {
 // ---- The season ----
 
 // "Won 53–45 at Bothell": the Kangs' score first, and where it was played by the schedule (a result's own `home` is
-// the Kangs' score).
+// the Kangs' score). Another sport's level game is a draw where its table counts points (soccer's), else a tie.
 function resultItem(s) {
   const r = rows(s.results).at(-1);
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
   const figures = { h: formatNumber(r.home), a: formatNumber(r.away) },
-    away = rows(s.schedule)[r.week]?.home === false;
+    away = rows(s.schedule)[r.week]?.home === false,
+    level = () => t(pointsTable(s) ? 'ticker.drew' : 'ticker.tied', figures);
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}${r.shootout ? ` · ${shootoutText(r.shootout)}` : ''}`,
   );
 }
-// "Won 3 in a row": how many of the latest results in a row ended the way the last one did.
+// A result's outcome: another sport's level game is neither a win nor a loss (basketball has none).
+const outcomeOf = r => (r?.tied ? 'tied' : r?.won ? 'won' : 'lost');
+// "Won 3 in a row": how many of the latest results in a row ended the way the last one did. A level game ends a run
+// of wins or losses, and starts none.
 function streakItem(s) {
   const results = rows(s.results),
     last = results.at(-1);
-  if (!last) return null;
-  const n = results.length - 1 - results.findLastIndex(r => !!r?.won !== !!last.won);
+  if (!last || last.tied) return null;
+  const n = results.length - 1 - results.findLastIndex(r => outcomeOf(r) !== outcomeOf(last));
   if (n < STREAK_FROM) return null;
   const count = { n: formatNumber(n) };
   return item('streak', last.won ? t('ticker.winStreak', count) : t('ticker.lossStreak', count));
@@ -159,11 +165,28 @@ function injuryItems(s) {
     );
 }
 // "Top scorer: Mitchell Balser, 18.0 PPG": the Season page's leader, once someone has played (before that the page
-// shows estimates, which are not the save's own figures).
+// shows estimates, which are not the save's own figures). Another sport's is its own first leader (leaderItem).
 function scorerItem(s) {
   if (!rows(s.players).some(p => p?.games > 0)) return null;
+  const sport = otherSport(s);
+  if (sport) return leaderItem(s, sport);
   const top = E.leaders(s).ppg;
   return top ? item('scorer', t('ticker.scorer', { name: top.name, value: perGame(top.value) })) : null;
+}
+// "Goals leader: Paolo Aziz, 3": another sport's first leader on its Standings page (its stats.leaders: soccer's goals,
+// football's passing yards), a season total in its own stat and its own figure, never basketball's points per game.
+function leaderItem(s, sport) {
+  const top = sport.stats.leaders(s)[0],
+    player = top?.id == null ? null : rows(s.players).find(p => p?.id === top.id);
+  if (!player?.name) return null;
+  return item(
+    'leader',
+    t('ticker.leader', {
+      stat: t(nameKey(sport, 'leader', top.stat)),
+      name: player.name,
+      value: top.text ?? formatNumber(top.value),
+    }),
+  );
 }
 // "Last game: +162 tokens": the last game's budget line in the decision trail, which the recap reads too.
 function tokensItem(s) {
@@ -204,8 +227,8 @@ function mixed(game, fbla) {
 
 // The ticker's headlines read from the save: { mode: 'live' | 'season', items: [{ id, text }] }.
 // `text` is plain text (not markup, not escaped: the caller escapes it). `id` names the kind of headline: 'score' and
-// 'play' during a game; 'record', 'result', 'streak', 'table', 'next', 'injury', 'scorer', 'tokens', 'fbla-event',
-// 'fbla-topic' and 'fbla-independent' otherwise. Plays and injuries can come more than once.
+// 'play' during a game; 'record', 'result', 'streak', 'table', 'next', 'injury', 'scorer' (another sport's 'leader'),
+// 'tokens', 'fbla-event', 'fbla-topic' and 'fbla-independent' otherwise. Plays and injuries can come more than once.
 // `shown` is what only the screen knows while a possession is being drawn, so the ticker never says a basket before
 // the gym shows it: `home` and `away` (the score on the scoreboard), `possession` (the possession being drawn, whose
 // quarter and clock go with that score) and `held` (how many of the newest plays the feed is holding back). Without

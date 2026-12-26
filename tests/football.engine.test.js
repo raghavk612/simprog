@@ -290,6 +290,27 @@ test('a kickoff follows every score, from the 40 (from the 20 after a safety)', 
   assert.ok(scores > GAMES * 4);
 });
 
+test('a kickoff returned for a touchdown is a possession of its own: its try shares its number, and no other does', () => {
+  let returns = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const events = played(seed).events;
+    for (const e of events) {
+      if (e.kind !== 'kickoff' || !e.scored || !e.next) continue; // (no try once regulation's clock is out)
+      returns++;
+      const rest = events.slice(e.n + 1).filter(x => x.drive),
+        [tried, ...after] = rest,
+        at = `seed ${seed}: kickoff ${e.n}, drive ${e.drive}`;
+      assert.ok(['pat', 'two'].includes(tried.kind) && tried.side === e.scored.side, at);
+      assert.equal(tried.drive, e.drive, `${at}: the try is the return's`);
+      assert.ok(
+        after.every(x => x.drive > e.drive),
+        `${at}: then ${after.slice(0, 3).map(x => `${x.kind}:${x.drive}`)}`,
+      );
+    }
+  }
+  assert.ok(returns >= 3, `${returns} kickoffs returned for a touchdown`);
+});
+
 test('a punt angled out or downed inside the 10 is dead there: never returned', () => {
   let punts = 0,
     downed = 0,
@@ -312,6 +333,23 @@ test('a punt angled out or downed inside the 10 is dead there: never returned', 
   }
   assert.ok(punts > 250 && downed > punts * 0.4, `${downed} of ${punts} punts downed inside the 10`);
   assert.ok(returned < punts * 0.08, `${returned} of ${punts} punts from the 25 returned`);
+});
+
+test('a punt from inside the 10 is never downed behind its line: it is pinned short of the goal or a touchback', () => {
+  for (const yardLine of [90, 92, 95, 97, 98, 99])
+    for (let seed = 1; seed <= 200; seed++) {
+      const m = match(seed);
+      F.placeBall(m, { side: 'home', yardLine, down: 4, toGo: 3, period: 1, sec: 600 });
+      F.decideFourth(m, 'home', 'punt');
+      const e = F.step(m),
+        at = `seed ${seed} from the ${yardLine}: ${e.text.key} to ${e.endLine}`;
+      assert.equal(e.kind, 'punt', at);
+      assert.ok(e.endLine > e.yardLine || e.endLine <= 0, at);
+      assert.ok(e.gain > 0 || e.endLine <= 0, at);
+      if (e.text.key.startsWith('football.pbp.punt.downed.')) assert.ok(e.endLine <= 98, at);
+      const line = m.stats.players[e.players[0]];
+      assert.ok(line.puntYds > 0, `${at}: ${line.puntYds} punt yards`);
+    }
 });
 
 test('overtime resolves every tie: series from the 25, the 25, then the 10, with no kicks-off or punts', () => {
@@ -350,6 +388,24 @@ test('overtime resolves every tie: series from the 25, the 25, then the 10, with
     assert.equal(m.events.length, start + ot.length);
   }
   assert.ok(deepest >= 2, `some games needed ${deepest} overtime periods`);
+});
+
+test('callTimeout is refused once the clock has run out: the period is over, the timeout is kept', () => {
+  let tried = 0;
+  for (const seed of [2, 3, 4, 7]) {
+    const m = match(seed);
+    F.simTo(m, x => x.clock.period === 1 && x.clock.sec <= 0 && x.clock.running);
+    if (m.clock.period !== 1 || m.clock.sec > 0) continue;
+    tried++;
+    const count = m.events.length,
+      left = m.timeouts.home;
+    F.callTimeout(m, 'home');
+    assert.equal(m.events.length, count, `seed ${seed}: no timeout at 0:00`);
+    assert.equal(m.timeouts.home, left);
+    assert.equal(F.step(m).period, 'quarter', 'the next event is the whistle');
+    assert.equal(m.timeouts.home, left, 'the second quarter starts with them all');
+  }
+  assert.ok(tried >= 3, `${tried} games reached 0:00 of the first quarter with the clock running`);
 });
 
 test('callTimeout stops the clock and uses one of three; setTactic and substitute act at once', () => {
