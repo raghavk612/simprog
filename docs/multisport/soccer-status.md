@@ -2,7 +2,7 @@
 
 Branch `references/multi-sport-soccer`. Nothing is pushed, and nothing is merged into `main`.
 
-**It holds all of `references/multi-sport` too**, at a1e54cc: the seven fix branches (football, basketball, soccer,
+**It holds all of `references/multi-sport` too**, at 9dc0965: the seven fix branches (football, basketball, soccer,
 shared, i18n, coverage, perf) and what was fixed after they were merged. So `references/multi-sport` fast-forwards to
 this branch. `-demo-merge` and `safari-zoom-cq` are in neither. Where both sessions had fixed the same thing, one answer
 is kept; the merge commit says which. The one bug that merging could have made (picking this tab's sport again after
