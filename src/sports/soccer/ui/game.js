@@ -1,4 +1,4 @@
-// Soccer's game-day page for the app: `game` is the registry's `pages.game` (src/sports/index.js register; pages.js
+// Soccer's game-day page for the app: `game` is the registry's `pages.game` (src/sports/index.js register; chunks/soccer.js
 // wires it, docs/multisport/season-api.md). Before the kick-off it is the matchup, the standing plan and the eleven it
 // starts, with one way forward, Kick off; while `s.match` is set it is the live match; at the final whistle it
 // settles the game through the season layer and opens the results dialog. live.js is the page itself and takes

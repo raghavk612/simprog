@@ -1,4 +1,4 @@
-// Scenarios for a football season in the real app (src/sports/pages.js registers football's live game page,
+// Scenarios for a football season in the real app (src/sports/chunks/football.js registers football's live game page,
 // src/sports/football/ui/game.js): from the title, the sport switch picks Football and a new season starts; the hub's
 // next step opens the preseason break; Game day kicks off (asking first about the prep days it skips), plays a few
 // snaps, takes a defensive call and a fourth-down decision, goes to the final and opens the results dialog with its

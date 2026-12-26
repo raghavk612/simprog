@@ -1,4 +1,4 @@
-// Football's game day in the real app (src/sports/pages.js, src/sports/football/ui/game.js): the results dialog's
+// Football's game day in the real app (src/sports/chunks/football.js, src/sports/football/ui/game.js): the results dialog's
 // report kept on s.lastGame so it can be opened again, the season validator that accepts it and refuses a damaged
 // one, the page before kickoff (a short roster's warning, the last game, the season's end) and the forfeit's recap,
 // which says the sport's own minimum.
