@@ -1,12 +1,12 @@
 # Soccer: status
 
-Branch `references/multi-sport-soccer`, built on `references/multi-sport` at 50ef9d0. Nothing is pushed and nothing is
-merged into `references/multi-sport` or `main`.
+Branch `references/multi-sport-soccer`. Nothing is pushed, and nothing is merged into `main`.
 
-**It holds four of the other session's branches too**, because both were fixing soccer at once: `multi-sport-fix-soccer`
-(d6ef968), `-fix-shared` (f7308cc), `-fix-i18n` (f04de6a) and `-fix-coverage` (9c51cb6). Every clash is settled, each
-merge commit says how, and all their tests run here. `-fix-football`, `-fix-basketball`, `-fix-perf` and `-demo-merge` are
-not in it. Merged in this order after the four, this branch brings nothing twice.
+**It holds all of `references/multi-sport` too**, at a1e54cc: the seven fix branches (football, basketball, soccer,
+shared, i18n, coverage, perf) and what was fixed after they were merged. So `references/multi-sport` fast-forwards to
+this branch. `-demo-merge` and `safari-zoom-cq` are in neither. Where both sessions had fixed the same thing, one answer
+is kept; the merge commit says which. The one bug that merging could have made (picking this tab's sport again after
+another tab picked another stored nothing) has a test that asks as the page does (`tests/sportSaves.test.js`).
 
 ## What happened to the two phases
 
@@ -112,8 +112,9 @@ still loads and plays on.
 
 ## Browsers
 
-16 match-page and 7 season scenarios pass in Chrome, in WebKit 26.6 (Safari's engine, on Linux) and in Firefox 155 on
-the final code. The same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on
+The match-page and season scenarios pass in Chrome on this code. In WebKit 26.6 (Safari's engine, on Linux) and in
+Firefox 155 they passed on the soccer branch before it was joined with `multi-sport` (b642920), and have not been run
+since. The same seed plays the same match in all three (60 of 60 seeds). What only WebKit showed (words low on
 the pitch, a chosen chip without its gold bar) is fixed.
 
 ## Not checked
