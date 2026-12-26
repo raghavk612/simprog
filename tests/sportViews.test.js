@@ -305,9 +305,20 @@ test('Tryouts: a position’s own attributes and the lower-rated side, never bas
 });
 
 test('Home, the hubs and Prep draw no basketball picture for football: its own, a shared one that fits, or none', () => {
-  const drawn = html => [...html.matchAll(/ka-key-(\w+)-(\w+)/g)].map(m => `${m[1]}.${m[2]}`);
-  // Home: only the Season panel's trophy fits every sport; the court, the jerseys and the ball rack are basketball's
-  assert.deepEqual(drawn(homeHtml(football.mid)), ['sections.season']);
+  const drawn = html => [...html.matchAll(/ka-key-(\w+)-([\w-]+)/g)].map(m => `${m[1]}.${m[2]}`);
+  // Home: the Season panel's trophy fits every sport; This week, Team and Shop are football's own scenes, with its
+  // field on the clipboard, its ball, its shoulder pads and its cleats where basketball's court, ball and kit are
+  assert.deepEqual(drawn(homeHtml(football.mid)), [
+    'sections.week-football',
+    'sections.team-football',
+    'sections.season',
+    'sections.shop-football',
+  ]);
+  const week = sportArt(football.mid, 'sections', 'week');
+  assert.match(week, /^<span class="ka-art ka-art-sections" aria-hidden="true"><svg class="ka ka-g-sc /);
+  assert.match(week, /id="ka-week-football-bg-\d+"/, 'its ids are its copy’s own');
+  assert.ok(!week.includes('#e8742a"/><circle cx='), 'no basketball in it');
+  assert.notEqual(week, sportArt(football.mid, 'sections', 'week'), 'each copy has its own ids');
   assert.deepEqual(drawn(homeHtml(hoops.mid)), [
     'sections.week',
     'sections.team',
@@ -334,7 +345,7 @@ test('Home, the hubs and Prep draw no basketball picture for football: its own, 
   assert.equal(count(board, 'class="ka-art sa-art"'), 3, 'the two cards and the day football draws itself');
   assert.equal(new Set(drawn(boardHtml(hoops.mid, [null, null, null], { opp: 'X' }))).size, 8);
   for (const [kind, key] of [
-    ['sections', 'week'],
+    ['pages', 'gear'],
     ['pages', 'locker'],
     ['sessions', 'film'],
   ])

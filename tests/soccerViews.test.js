@@ -26,7 +26,7 @@ import { trailHtml } from '../src/ui/views/journal.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { standingsRank, weekSnapshot, whatChanged } from '../src/recap.js';
 import { nowText } from '../src/ui/nav.js';
-import { homePanels } from '../src/ui/views/hub.js';
+import { homePanels, homeHtml } from '../src/ui/views/hub.js';
 import { sportArt } from '../src/ui/views/sportArt.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import { lastGame } from '../src/ui/sportGameDay.js';
@@ -423,6 +423,23 @@ test('Prep: soccer’s seven sessions in its words, and the note that its drills
   assert.match(sportArt(s, 'sessions', 'shooting'), /class="ka-art sa-art"/);
   assert.equal(sportArt(s, 'sessions', 'study'), '', 'a basketball picture is left out');
   assert.equal(sportArt(s, 'sessions', 'recovery'), null, 'a shared one that fits is kept');
+});
+
+test('Home draws soccer’s own This week, Team and Shop, and the shared trophy: nothing of basketball', () => {
+  // Arrange
+  const drawn = html => [...html.matchAll(/ka-key-(\w+)-([\w-]+)/g)].map(m => `${m[1]}.${m[2]}`);
+  // Act
+  const html = homeHtml(soccer.mid);
+  // Assert
+  assert.deepEqual(drawn(html), [
+    'sections.week-soccer',
+    'sections.team-soccer',
+    'sections.season',
+    'sections.shop-soccer',
+  ]);
+  for (const key of ['week', 'team', 'shop'])
+    assert.match(sportArt(soccer.mid, 'sections', key), new RegExp(`ka-key-sections-${key}-soccer`));
+  assert.equal(sportArt(soccer.mid, 'pages', 'gear'), '', 'the gear rack is basketball’s');
 });
 
 test('Tryouts: a position’s own attributes and the lower-rated line, never basketball’s ratings', () => {
