@@ -25,7 +25,7 @@ import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
 // Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
-import { sportById } from '../../sports/index.js';
+import { DEFAULT_SPORT, sportById } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
 import { sportSwitchHtml } from '../views/sportPicker.js';
 import { otherSport } from '../../sports/screens.js';
@@ -51,6 +51,9 @@ const bgPaused = () => {
 };
 /** Whether the title's gym is held still by its pause (titleReel.js plays nothing then). */
 export const titleBgPaused = () => bgPaused();
+// Multi-sport hook: another sport's title has a still field backdrop and no gym (shell.js stage), so nothing behind it
+// moves and its pause plate is not offered; neither is it with reduced motion, where the gym is already still.
+const noPause = () => !!getA11y().reducedMotion || pageSport() !== DEFAULT_SPORT;
 // The reference's school crest: a purple kangaroo in a clean white outline. Build the edge from the transparent
 // school mark so it stays sharp at any title size; the original art remains the high-contrast fallback.
 const CREST_SIZE = { w: 581, h: 433 }, // the picture's px
@@ -144,7 +147,7 @@ const PLATES = {
       t('landing.pauseBg'),
       'title-pause',
       cls,
-      `aria-pressed="${bgPaused()}"${getA11y().reducedMotion ? ' hidden' : ''}`,
+      `aria-pressed="${bgPaused()}"${noPause() ? ' hidden' : ''}`,
     ),
 };
 // A row of choice plates: real radio buttons, each drawn as a plate (the arrow keys move between them as in any radio
@@ -263,7 +266,7 @@ export function landing() {
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
 // once; they stop by themselves when the title is left), and the lead plate takes focus when the title has just opened.
 export function mountTitle(redrawn) {
-  if (!gymShown) menuFirst();
+  if (!gymShown && $('#arena')) menuFirst(); // multi-sport hook: another sport's title holds no gym to show
   syncTitlePause();
   startReel({ paused: bgPaused, opened: !redrawn });
   startPad({ close: closeStartForm, onQuit: quitTitle });
@@ -277,17 +280,17 @@ function menuFirst() {
   host.hidden = true;
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      if (document.body.dataset.view === 'landing') host.hidden = false;
+      if (document.body.dataset.view === 'landing' && $('#arena')) host.hidden = false;
       performance.mark('kangs-title-gym');
     }),
   );
 }
 export function syncTitlePause() {
   arena.setTitlePaused(bgPaused());
-  const rm = !!getA11y().reducedMotion;
+  const off = noPause();
   document.querySelectorAll('[data-action="title-pause"]').forEach(b => {
     b.setAttribute('aria-pressed', String(bgPaused()));
-    b.hidden = rm; // with reduced motion the gym is already still: no pause button
+    b.hidden = off; // the gym is already still (reduced motion), or there is none (another sport): no pause button
   });
 }
 export function toggleTitlePause() {
