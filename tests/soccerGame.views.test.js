@@ -207,6 +207,25 @@ test('before the kick-off: the matchup, the plan’s five groups, the eleven in 
   assert.match(clean(pregameHtml(base, { game: null, plan: {}, eleven: null })), /No match is scheduled/);
 });
 
+test('before the kick-off, two of the squad with one surname are told apart under the eleven by an initial', () => {
+  // Arrange: a starter and a substitute share a surname; another starter's is his own
+  const s = K.createGame(data, 'Coach', 'standard', 7),
+    [first, lone] = elevenOf(s).players.map(p => s.players.find(x => x.id === p.id)),
+    sub = s.players.find(p => !elevenOf(s).players.some(x => x.id === p.id));
+  first.name = 'Zeno Quark';
+  sub.name = 'Yuri Quark';
+  lone.name = 'Grant Quillfeather'; // no name in the pool
+  // Act
+  const markup = clean(
+      pregameHtml(base, { game: nextGameOf(s, K.match.team(s)), plan: planOf(s), eleven: elevenOf(s) }),
+    ),
+    names = [...markup.matchAll(/<span class="scp-name" aria-hidden="true">([^<]*)</g)].map(m => m[1]);
+  // Assert: the board's name is the whole squad's, so the substitute's surname counts though he is on the bench
+  assert.ok(names.includes('Z. Quark'), names.join());
+  assert.ok(names.includes('Quillfeather'), names.join());
+  assert.match(markup, /Zeno Quark, /, 'the hidden line still says the whole name');
+});
+
 test('the season over: its record, the last match and the one way on, the Journal; never a dead end', () => {
   const over = { title: 'The season is over.', record: 'Record 12–4–4', next: 'Open the season journal' },
     last = { label: 'Last game', text: 'Final: Lake Washington 0, Woodinville 1', results: true },

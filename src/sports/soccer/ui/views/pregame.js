@@ -30,9 +30,8 @@ const teamHtml = (c, team, cls) => html`
 
 // The pitch's markings for the eleven's picture (pitch.js): drawn once, under the players.
 const PITCH_LINES = `<svg class="scp-lines" viewBox="${PITCH_VIEW}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${pitchMarks()}</svg>`;
-const lastName = name => String(name).trim().split(/\s+/).at(-1);
 /** The eleven in its shape, attacking left to right: each player's number on his team's colour with his name under
-    it; one out of his position is marked and said in a line under the picture. */
+    it (adapters.js elevenOf `label`: his surname, with his initial where the squad has it twice); one out of his position is marked and said in a line under the picture. */
 function elevenHtml(c, eleven) {
   if (!eleven) return `<p class="fbg-hint" role="status">${esc(ui(c, 'pre.short'))}</p>`;
   const out = eleven.players.filter(p => !p.fit);
@@ -46,7 +45,7 @@ function elevenHtml(c, eleven) {
             p => html`
               <li class="scp-spot${p.fit ? '' : ' out'}" style="left:${p.x}%;top:${p.y}%">
                 <span class="scp-num" aria-hidden="true">${esc(p.number)}</span>
-                <span class="scp-name" aria-hidden="true">${esc(lastName(p.name))}</span>
+                <span class="scp-name" aria-hidden="true">${esc(p.label)}</span>
                 <span class="fbg-sr">${esc(`${p.number} ${p.name}, ${posName(c, p.role)}`)}</span>
               </li>`,
           )
