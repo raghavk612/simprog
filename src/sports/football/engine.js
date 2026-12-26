@@ -30,9 +30,9 @@ import { cast, runPlay, passPlay, kneel, twoPoint, point } from './plays.js';
 import { kickoff, punt, placeKick } from './kicks.js';
 import * as calls from './calls.js';
 import { say } from './text.js';
-import { newStats, creditTeam, result, winProb } from './stats.js';
+import { newStats, creditTeam, result, winProb, kickoffWinProb } from './stats.js';
 
-export { SPORT, RULES, TACTICS, makeOpponent, result, winProb };
+export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, kickoffWinProb };
 
 const SIDES = ['home', 'away'];
 const MIDDLE = RULES.fieldWidth / 2;

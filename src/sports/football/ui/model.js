@@ -5,7 +5,7 @@
 //                                  timeouts left and the win probability, as far as the field has drawn the game
 //   feedLines(events, count)       the latest plays, newest first, each with its clock and its tone
 //   whyModel(event)                the chance a play was decided by: the base and the named factors that sum to it
-import { RULES, TACTICS, winProb } from '../engine.js';
+import { RULES, TACTICS, winProb, kickoffWinProb } from '../engine.js';
 import { forSide } from './decisions.js';
 import { situationOf } from './fieldEvent.js';
 
@@ -40,7 +40,7 @@ export function bugModel({ m, side, shown = null }) {
   const drawing = shown && !shown.done && shown.event?.path ? shown : null,
     event = drawing?.event,
     before = event ? m.events[event.n - 1] : null,
-    wpHome = !drawing ? winProb(m) : drawing.resolved ? event.wp : (before?.wp ?? 0.5),
+    wpHome = !drawing ? winProb(m) : drawing.resolved ? event.wp : (before?.wp ?? kickoffWinProb(m)),
     situation = drawing ? snapOf(event) : situationOf(m),
     clock = drawing ? event.clock : m.clock;
   return {

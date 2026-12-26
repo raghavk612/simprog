@@ -66,6 +66,19 @@ export function winProb(m) {
   return phi((lead + edge + fieldValue(m)) / (WP.sigma * Math.sqrt(left)));
 }
 
+/** The home team's chance of winning at kickoff, before a play: the two teams' strengths alone (they are fixed when
+ *  the match is made), so a finished match still gives the number its first snap was played from. */
+export const kickoffWinProb = m =>
+  winProb({
+    score: { home: 0, away: 0 },
+    clock: { period: 1, sec: RULES.periodSec },
+    strength: m.strength,
+    phase: 'kickoff',
+    ball: null,
+    ot: null,
+    over: false,
+  });
+
 const KEY_SWINGS = 3;
 /* The key moments: every score, every turnover, and the plays that moved the win probability most. */
 function keyMoments(m) {
