@@ -17,8 +17,14 @@ async function openPreview(page, query = '') {
   page.on('console', m => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  page.on('requestfailed', r => errors.push(`request failed: ${r.url()}`));
+  // A download the title page started (a gym model) is cancelled when the page goes to the preview: that one is not
+  // this page's failure. From the preview's arrival on, every failed request counts.
+  let arrived = false;
+  page.on('requestfailed', r => {
+    if (arrived || r.failure()?.errorText !== 'net::ERR_ABORTED') errors.push(`request failed: ${r.url()}`);
+  });
   await page.goto(new URL(`field-preview.html${query}`, page.url()).href);
+  arrived = true;
   await page.waitForFunction(() => window.__field2d);
   await page.evaluate(() => document.fonts.ready.then(() => null));
   return errors;
