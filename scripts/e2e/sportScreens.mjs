@@ -222,6 +222,39 @@ const longestChart = page =>
     for (const p of mid.players) p.name = `${p.name.split(' ')[0]} Tuiasosopo`;
     return mid;
   });
+// The mid season with players who start nowhere moved to other positions, as many as `moves` says: { CB: 3 } gives
+// the cornerbacks three more, so the first cornerback's slot has a third string.
+const sparesMoved =
+  moves =>
+  ({ mid }) => {
+    const d = mid.depth,
+      starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]),
+      spare = mid.players.filter(p => !starting.has(p.id) && !(p.pos in moves)),
+      to = Object.entries(moves).flatMap(([pos, n]) => Array(n).fill(pos)),
+      moved = new Map(spare.slice(0, to.length).map((p, i) => [p.id, to[i]]));
+    return { ...mid, players: mid.players.map(p => (moved.has(p.id) ? { ...p, pos: moved.get(p.id) } : p)) };
+  };
+// The chart's grid as the page lays it out: each group (and the list of everyone else) with its box, and those that
+// stand alone in part of a row, with nothing beside them, other than the last (the special teams may end the chart
+// beside an empty half, as they stand beside the list of everyone else).
+const chartRows = page =>
+  page.evaluate(() => {
+    const grid = document.querySelector('#app .dc-units-grid'),
+      width = grid.getBoundingClientRect().width,
+      kids = [...grid.children].map(el => ({ name: el.className, box: el.getBoundingClientRect() })),
+      place = ({ name, box }) => `${name} ${Math.round(box.width)}×${Math.round(box.height)} px`;
+    return {
+      groups: kids.map(place),
+      alone: kids
+        .filter(
+          ({ box }, i) =>
+            i < kids.length - 1 &&
+            box.width < width - 1 &&
+            !kids.some(k => k.box !== box && Math.abs(k.box.top - box.top) < 1),
+        )
+        .map(k => `${place(k)} of ${Math.round(width)} px`),
+    };
+  });
 // Opens the Roster in each window ([width, height, text sizes]) at each of its text sizes, with `settings` besides
 // (a font), and checks that no surname on the chart is cut. Returns the strings the offence showed each time.
 async function wholeSurnames(page, h, windows, settings = {}) {
@@ -635,6 +668,34 @@ export const scenarios = [
       );
     },
     { lang: 'fr' },
+  ),
+  // A group with a third string takes the grid's whole row (sportpages.full.css), so the group before it, which would
+  // otherwise stand alone in its row, takes the whole row too, rather than leave half the chart's width empty.
+  football(
+    'sport screens: a third string on the defence or the special teams leaves no half row empty beside another group',
+    async (page, h) => {
+      for (const [label, moves, deep] of [
+        ['five cornerbacks', { CB: 3 }, ['defense']],
+        ['three backs and three kickers', { RB: 2, K: 2 }, ['offense', 'special']],
+        ['five cornerbacks and three kickers', { CB: 3, K: 2 }, ['defense', 'special']],
+      ]) {
+        await enter(page, sparesMoved(moves));
+        for (const [width, height] of [DESKTOP, [1607, 904]]) {
+          await page.setViewportSize({ width, height });
+          await h.open('roster');
+          const { groups, alone } = await chartRows(page),
+            { cut } = await cutSurnames(page),
+            where = `with ${label} at ${width}×${height}`;
+          h.log(`${where}: ${groups.join(' | ')}`);
+          h.check(
+            deep.every(id => groups.some(g => g.includes(`dc-${id} dc-deep`))),
+            `${where} the ${deep.join(' and ')} should have a third string: ${groups.join(' | ')}`,
+          );
+          h.check(!alone.length, `${where} a group stands alone in half a row: ${alone.join('; ')}`);
+          h.check(!cut.length, `${where} surnames are cut: ${cut.join('; ')}`);
+        }
+      }
+    },
   ),
   football(
     'sport screens: Full stats’ column labels end where the figures under them end',

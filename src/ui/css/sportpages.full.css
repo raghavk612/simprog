@@ -33,6 +33,12 @@
 :root[data-mode='full'] .dc-deep {
   grid-column: 1 / -1;
 }
+/* The group before one with a third string would stand alone in its row (the first, or the defence between two deep
+   groups), with half the chart's width empty beside it: it takes the whole row too. */
+:root[data-mode='full'] .dc-unit:first-child:has(+ .dc-deep),
+:root[data-mode='full'] .dc-deep + .dc-unit:has(+ .dc-deep) {
+  grid-column: 1 / -1;
+}
 @container dc-unit (max-width: 56em) {
   :root[data-mode='full'] .dc-deep .dc-table {
     display: block;
