@@ -174,11 +174,15 @@
   min-width: 0;
 }
 /* A player's name, his given name small before his surname. Where the plate is narrow the given name gives way
-   first (it shrinks to an ellipsis, then to nothing), so the surname, the part a coach reads, is cut only once the
-   given name is gone. */
+   (it shrinks to an ellipsis, then to nothing) and the surname, the part a coach reads, never shrinks: it is cut only
+   where it is wider than the whole name's room. (Had it any share of the shrinking, the ellipsis would take its last
+   two letters for a fraction of a pixel.) While the name fits, the surname's auto end margin takes the room left over,
+   so the name stands at the start; once the surname alone is wider than the room beside the given name, the end
+   alignment lets the given name, gone to nothing, and the gap hang off the start, so the surname has the whole room. */
 .dc-name {
   display: flex;
   align-items: baseline;
+  justify-content: flex-end;
   gap: 0.3em;
   min-width: 0;
 }
@@ -190,13 +194,15 @@
   white-space: nowrap;
 }
 .dc-name > i {
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
   color: var(--ink-2);
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   font-style: normal;
 }
 .dc-name > b {
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 100%;
+  margin-inline-end: auto;
   font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   letter-spacing: 0.03em;
   text-transform: uppercase;

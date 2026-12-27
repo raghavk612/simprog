@@ -183,21 +183,72 @@ async function standingChecks(page, h, formations, { surname = null, where = '' 
     );
   }
 }
-// The chart's players whose surname is cut (its box runs past the name's, or it is cut itself), and how many players
-// there are: the given name is the part that gives way.
+// The chart's players whose surname is cut, and how many players there are: the given name is the part that gives way.
+// A surname is cut where its box is narrower than the surname set whole, or runs past the name's. An ellipsis takes a
+// surname's last two letters however little room it lacks, so this is measured to a fraction of a pixel: the whole
+// surname is a copy of it set beside it, out of the flow and as wide as its letters, and the slack is under one of the
+// layout's units (1/64 px), so only a surname that fits exactly passes.
+const CUT_SLACK_PX = 0.01;
 const cutSurnames = (page, names = '#app .dc-name') =>
-  page.evaluate(selector => {
-    const all = [...document.querySelectorAll(selector)],
-      cut = all.filter(n => {
-        const b = n.querySelector('b');
-        return (
-          b.getBoundingClientRect().right > n.getBoundingClientRect().right + 1 ||
-          b.scrollWidth > b.clientWidth + 1
-        );
-      });
-    return { cut: cut.map(n => n.textContent.trim()), of: all.length };
-  }, names);
+  page.evaluate(
+    ([selector, slack]) => {
+      const whole = b => {
+        const copy = b.cloneNode(true);
+        copy.style.cssText = 'position: absolute; visibility: hidden; width: max-content; max-width: none';
+        b.after(copy);
+        const width = copy.getBoundingClientRect().width;
+        copy.remove();
+        return width;
+      };
+      const all = [...document.querySelectorAll(selector)],
+        cut = all.filter(n => {
+          const b = n.querySelector('b'),
+            box = b.getBoundingClientRect();
+          return whole(b) > box.width + slack || box.right > n.getBoundingClientRect().right + slack;
+        });
+      return { cut: cut.map(n => n.textContent.trim()), of: all.length };
+    },
+    [names, CUT_SLACK_PX],
+  );
 const TEXT_SIZES = [1, 1.2, 1.4, 1.6, 1.8];
+// The hardest chart a season holds: two players who start nowhere are running backs now, so the running back's slot
+// has two behind its starter (a season with more players at a position than its slots has a third string: 37
+// players, three backs), and every surname is the longest a season's names have (sports/football/names.js).
+const longestChart = page =>
+  enter(page, ({ mid }) => {
+    const d = mid.depth,
+      starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]);
+    for (const p of mid.players.filter(p => !starting.has(p.id) && p.pos !== 'RB').slice(0, 2)) p.pos = 'RB';
+    for (const p of mid.players) p.name = `${p.name.split(' ')[0]} Tuiasosopo`;
+    return mid;
+  });
+// Opens the Roster in each window ([width, height, text sizes]) at each of its text sizes, with `settings` besides
+// (a font), and checks that no surname on the chart is cut. Returns the strings the offence showed each time.
+async function wholeSurnames(page, h, windows, settings = {}) {
+  const strings = [];
+  for (const [width, height, sizes] of windows) {
+    await page.setViewportSize({ width, height });
+    for (const textScale of sizes) {
+      await h.settings({ ...settings, textScale });
+      await h.open('roster');
+      strings.push(
+        await page.evaluate(
+          () =>
+            document.querySelector('#app .dc-offense .dc-table')?.style.getPropertyValue('--dc-strings') ??
+            '',
+        ),
+      );
+      const { cut, of } = await cutSurnames(page),
+        where = `${width}×${height}${settings.fontFamily ? ` in the ${settings.fontFamily} font` : ''}`;
+      h.log(`${where} text ${textScale}: ${cut.length} of ${of} surnames cut`);
+      h.check(
+        of > 0 && !cut.length,
+        `at ${where} and text size ${textScale} surnames are cut: ${cut.join('; ')}`,
+      );
+    }
+  }
+  return strings;
+}
 
 export const scenarios = [
   football(
@@ -499,55 +550,34 @@ export const scenarios = [
   football(
     'sport screens: a chart with a third string keeps each surname whole on a laptop and a tablet, at every text size',
     async (page, h) => {
-      // two players who start nowhere are running backs now, so the running back's slot has two behind its starter
-      // (a season with more players at a position than its slots has a third string: 37 players, three backs), and
-      // every surname is the longest a season's names have (sports/football/names.js)
-      await enter(page, ({ mid }) => {
-        const d = mid.depth,
-          starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]);
-        for (const p of mid.players.filter(p => !starting.has(p.id) && p.pos !== 'RB').slice(0, 2))
-          p.pos = 'RB';
-        for (const p of mid.players) p.name = `${p.name.split(' ')[0]} Tuiasosopo`;
-        return mid;
-      });
-      const windows = [
+      await longestChart(page);
+      const strings = await wholeSurnames(page, h, [
         [1366, 768, TEXT_SIZES],
         [1607, 904, [1]], // the user's Safari at 85% on a 1366 px laptop
         [1100, 768, [1, 1.2]],
-        [820, 1180, [1, 1.4]], // a tablet standing up, still the laptop layout
-      ];
-      for (const [width, height, sizes] of windows) {
-        await page.setViewportSize({ width, height });
-        for (const textScale of sizes) {
-          await h.settings({ textScale });
-          await h.open('roster');
-          const strings = await page.evaluate(
-            () =>
-              document.querySelector('#app .dc-offense .dc-table')?.style.getPropertyValue('--dc-strings') ??
-              '',
-          );
-          const { cut, of } = await cutSurnames(page);
-          h.log(`${width}×${height} text ${textScale}: ${cut.length} of ${of} surnames cut`);
-          h.check(strings === '3', `the offense shows ${strings || 'no'} strings, not three`);
-          h.check(
-            of > 0 && !cut.length,
-            `at ${width}×${height} and text size ${textScale} surnames are cut: ${cut.join('; ')}`,
-          );
-        }
-      }
+        [960, 800, [0.7, 0.85]], // the smallest text sizes: a plate's portrait and gaps keep their px
+        // tablets standing up (an iPad Pro 11", an iPad Air, an iPad, an iPad mini), still the laptop layout
+        [834, 1194, TEXT_SIZES],
+        [820, 1180, TEXT_SIZES],
+        [768, 1024, TEXT_SIZES],
+        [744, 1133, TEXT_SIZES],
+      ]);
+      h.check(
+        strings.every(n => n === '3'),
+        `the offense shows ${strings.join(', ')} strings, not three each time`,
+      );
     },
   ),
   football(
     'sport screens: on a phone at every text size the depth chart keeps each player’s surname whole',
     async (page, h) => {
-      await enter(page);
-      for (const textScale of TEXT_SIZES) {
-        await h.settings({ textScale });
-        await h.open('roster');
-        const { cut, of } = await cutSurnames(page);
-        h.log(`text ${textScale}: ${cut.length} of ${of} surnames cut`);
-        h.check(of > 0 && !cut.length, `at text size ${textScale} surnames are cut: ${cut.join('; ')}`);
-      }
+      await longestChart(page);
+      await wholeSurnames(page, h, [
+        [360, 780, TEXT_SIZES],
+        [375, 812, TEXT_SIZES],
+        [390, 844, TEXT_SIZES],
+        [430, 932, TEXT_SIZES],
+      ]);
     },
     { viewport: PHONE, touch: true },
   ),

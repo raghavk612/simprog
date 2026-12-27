@@ -2,27 +2,38 @@
    layouts share. Every selector here starts with :root[data-mode='full'] (tests/theme.test.js checks).
 
    The depth chart: the offence and the defence stand side by side where each has room for its slots and two strings
-   at the chosen text size (--dc-unit-min, which grows with it), and under them the special teams beside everyone the
-   chart has no place for; narrower, or at a larger text size, the groups stand one under another, so a bigger name
-   gets a wider plate rather than being cut. */
+   (--dc-unit-min: 40 of a group's ems, below), and under them the special teams beside everyone the chart has no place
+   for; narrower, or at a larger text size, the groups stand one under another, so a bigger name gets a wider plate
+   rather than being cut. */
 :root[data-mode='full'] .dc-units-grid {
-  --dc-unit-min: calc(600px * var(--ts, 1) * var(--ls, 1));
+  --dc-unit-min: calc(600px * max(var(--ts, 1), 1) * var(--ls, 1));
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dc-unit-min)), 1fr));
 }
 :root[data-mode='full'] .dc-unit-h {
   padding-inline: 16px;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
-/* A group with a third string (views/depthChart.js dc-deep) takes the grid's whole row: in half a laptop's window its
-   first string's plate, which has the portrait and the larger name, was left too narrow for any surname. Where even
-   the whole row is narrower than three strings need (under 56 of the group's ems, which grow with the text size: a
-   tablet standing up, or a large text size), its slots are laid out as on a phone (sportpages.compact.css), the first
-   string across the row and the others side by side under it, so each plate has room for its name. The group's box
-   is sized by its layout, so Safari reads the em threshold right at any page zoom (tests/zoomSafe.test.js). */
+/* Each group lays its strings out by its own width, asked in ems of a size of its own that sets no words: the page's
+   type size, never under the text size 1's, as a plate's portrait, number and gaps keep their px at a smaller text and
+   need as much room there (the group's head takes the page's size back above, its table has its own in style.css).
+   The group's box is sized by its layout, so Safari reads an em threshold right at any page zoom
+   (tests/zoomSafe.test.js).
+
+   A group with a third string (views/depthChart.js dc-deep) takes the grid's whole row: in half a laptop's window its
+   first string's plate, which has the portrait and the larger name, was left too narrow for any surname. Where a group
+   is narrower than its strings need side by side (56 of its ems for three, 40 for two: the longest generated surname
+   in every plate at the text size 1, with room to spare; past it the ems grow faster than the room the names need), its
+   slots are laid out as on a phone (sportpages.compact.css), the first string across the row and the others side by
+   side under it. Under 30 ems, where those two would be too narrow, each string has the row to itself and the slot's
+   name stands over its players. */
+:root[data-mode='full'] .dc-unit {
+  container: dc-unit / inline-size;
+  font-size: calc(15px * max(var(--ts, 1), 1) * var(--ls, 1));
+}
 :root[data-mode='full'] .dc-deep {
   grid-column: 1 / -1;
-  container: dc-deep / inline-size;
 }
-@container dc-deep (max-width: 56em) {
+@container dc-unit (max-width: 56em) {
   :root[data-mode='full'] .dc-deep .dc-table {
     display: block;
   }
@@ -57,5 +68,58 @@
   :root[data-mode='full'] .dc-deep .dc-table td {
     display: block;
     min-width: 0;
+  }
+}
+@container dc-unit (max-width: 40em) {
+  :root[data-mode='full'] .dc-unit .dc-table {
+    display: block;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-mode='full'] .dc-unit .dc-table > .dc-rows {
+    display: grid;
+    gap: 8px;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table tbody tr {
+    display: grid;
+    grid-template-columns: calc(108px * var(--ts, 1) * var(--ls, 1)) repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table tbody .dc-slot {
+    grid-row: 1 / span 2;
+    display: grid;
+    width: auto;
+    align-content: center;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table .dc-cell-none:not(.dc-cell-first) {
+    display: none;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table .dc-cell-first {
+    grid-column: 2 / -1;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table td {
+    display: block;
+    min-width: 0;
+  }
+}
+@container dc-unit (max-width: 30em) {
+  :root[data-mode='full'] .dc-unit .dc-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-mode='full'] .dc-unit .dc-table tbody .dc-slot {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  :root[data-mode='full'] .dc-unit .dc-table .dc-cell-first {
+    grid-row: auto;
+    grid-column: 1 / -1;
   }
 }
