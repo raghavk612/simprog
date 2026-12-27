@@ -119,12 +119,7 @@ export function notify(msg, opt = {}) {
     kill();
     opt.action.run();
   });
-  if (opt.key)
-    for (const old of [...box.children])
-      if (old.toast?.opt.key === opt.key) {
-        old.dataset.out = 1; // its timer's kill() now returns
-        old.remove();
-      }
+  if (opt.key) dismissToasts(opt.key);
   box.prepend(card);
   [...box.children].slice(3).forEach(c => c.remove());
   if (box.showPopover) {
@@ -133,6 +128,16 @@ export function notify(msg, opt = {}) {
       box.showPopover();
     } catch {}
   }
+}
+// Takes notices that no longer apply off the screen at once: those with the key `key` (as a newer notice with the same
+// key does, above), or with no key every one (the judge demo opening or moving to another chapter, demo.js).
+export function dismissToasts(key) {
+  const box = $('#toast');
+  for (const card of [...(box?.children ?? [])])
+    if (card.toast && (key === undefined || card.toast.opt.key === key)) {
+      card.dataset.out = 1; // its timer's kill() now returns
+      card.remove();
+    }
 }
 // After a coaching action: the decision-trail line plus what it cost or gained.
 export function actionToast(a, was) {

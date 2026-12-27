@@ -162,7 +162,8 @@ async function walkClose(page, at) {
   await press(page, '#modal .demo-target');
   await until('toLast');
   await page.waitForFunction(() => !document.querySelector('#modal[open]'));
-  await page.waitForSelector('#toast .toast-card'); // "Adjustment made" is up: it must not land on the guide
+  // what the timeout changed is in the guide, with no "Adjustment made" notice to say it again (demoClear.mjs)
+  await page.waitForSelector('#app .demo-guide .demo-decision li');
   await at('the huddle closed after the timeout');
   await press(page, '#app [data-action="fast-decision"]');
   await until('watch');

@@ -170,6 +170,14 @@
   pointer-events: auto;
 }
 
+/* The next action's key cap: none on a touch screen or in a window 620px wide or less, where no button shows its key
+   either (style.css button kbd.key). */
+@media (hover: none), (max-width: 620px) {
+  .demo-next-do kbd.key {
+    display: none;
+  }
+}
+
 /* ---- Wider than a phone ----
    On the pages the compact guide stands at the bottom left. The bottom right, where the full guide stands, is where a
    page keeps its way forward and its buy or unlock button (Tip off, Prep's next step, the Skill tree's "Hold to
@@ -206,6 +214,15 @@
 }
 
 /* ---- A phone ---- */
+/* Notices stand on the guide's sheet (demo.js measures its height, as for the page's foot) instead of covering its
+   heading or Back and Next, as they rise above the coach's card and a docked way forward (theme.css). The sheet, or
+   the hidden guide's button, stands 12px above the foot and reaches higher than a docked way forward there
+   (style.css), so the notices clear that too. */
+@media (max-width: 620px) {
+  :root.demo-on body:not(.live-match) #toast {
+    bottom: calc(var(--tabh) + var(--demo-sheet-h, 0px) + 24px) !important;
+  }
+}
 @media (max-width: 760px) {
   /* the page keeps the guide's sheet's height free under its end (demo.js watchSheet), so its foot scrolls up above it */
   :root.demo-on body:not(.live-match) .shell {
