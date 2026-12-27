@@ -194,6 +194,7 @@ export function leaveDemo() {
 export function exitDemo() {
   leaveDemo();
   go('landing');
+  dismissToasts(); // what the demo said was about its season, not the one put back
   notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
 }
 // The same season again, at chapter 1; the talk clock keeps running (a restart mid-talk is a recovery, not a new talk).

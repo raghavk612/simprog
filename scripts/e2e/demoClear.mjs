@@ -2,7 +2,7 @@
 // a 390x844 touch phone, in Chrome and WebKit:
 // - notices: as the demo opens (from basketball's title, again just after Exit, and from football's and soccer's
 //   titles with "Switch and open") and as it moves to another chapter, no notice covers the guide's heading or any of
-//   its buttons, and what was said before it opened is gone; a notice the page raises covers neither the guide (on a
+//   its buttons, and what was said before it opened is gone, as what it said is once it is closed; a notice the page raises covers neither the guide (on a
 //   phone, hidden too) nor a phone's docked way forward;
 // - the close finish: the guide says what the assistant's advice changed, so no "Adjustment made" notice opens over
 //   the huddle or the court (a screen reader still hears it); outside the demo the notice answers the advice as before;
@@ -119,6 +119,17 @@ async function opened(page, h, moment, before) {
     `${moment}: what was said before it opened is gone (${before}); its own notice shows (${said.join(' | ')})`,
   );
 }
+// Exit, just after the demo opened: the title says the demo closed, and nothing the demo said is left with it.
+async function closed(page, h) {
+  await page.waitForTimeout(SETTLE_MS);
+  const said = await page.evaluate(() =>
+    [...document.querySelectorAll('#toast .toast-card p')].map(p => p.textContent.trim()),
+  );
+  h.check(
+    said.length === 1 && /^Demo closed/.test(said[0]),
+    `after Exit the title has only its own notice (${said.join(' | ') || 'none'})`,
+  );
+}
 // The title's sport switch, then a sport's card: its season is loaded and the title says so in a notice.
 async function pickSport(page, sport) {
   await press(page, '#sport-switch');
@@ -153,6 +164,7 @@ const noticesClear = ([w, hpx], browser, phone = w < 761) => ({
     await switchAndOpen(page);
     await opened(page, h, 'opened from football’s title', '“You are coaching Football now.”');
     await exitDemo(page);
+    await closed(page, h);
     await press(page, '#app [data-action="demo-start"]');
     await opened(page, h, 'opened again just after Exit', '“Demo closed.”');
     // Next at once, with the demo's own notice still up (chapter 2's guide stands at the top on a laptop)
