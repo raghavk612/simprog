@@ -3277,8 +3277,8 @@ export default {
         2: '{{name}} se arrodilla para gastar el reloj.',
       },
       timeout: {
-        1: 'Tiempo muerto, {{team}}. Le quedan {{left}}.',
-        2: '{{team}} pide tiempo muerto (le quedan {{left}}).',
+        1: 'Tiempo muerto, {{team}}. Tiempos muertos restantes: {{left}}.',
+        2: '{{team}} pide tiempo muerto (tiempos muertos restantes: {{left}}).',
       },
       period: {
         quarter: {
@@ -3488,7 +3488,7 @@ export default {
       toFinal: 'Al final',
       finalAsk: '¿Simular hasta el pitido final? Desde aquí decide todo el cuerpo técnico.',
       finalYes: 'Simular hasta el final',
-      timeout: 'Tiempo muerto · quedan {{n}}',
+      timeout: 'Tiempo muerto · restantes: {{n}}',
       timeoutNone: 'No quedan tiempos muertos.',
       timeoutStopped: 'El reloj está parado.',
       calls: {

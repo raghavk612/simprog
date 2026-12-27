@@ -3297,8 +3297,8 @@ export default {
         2: '{{name}} si inginocchia per far scorrere il tempo.',
       },
       timeout: {
-        1: 'Timeout, {{team}}. Ne restano {{left}}.',
-        2: '{{team}} chiama timeout (ne restano {{left}}).',
+        1: 'Timeout, {{team}}. Timeout rimasti: {{left}}.',
+        2: '{{team}} chiama timeout (timeout rimasti: {{left}}).',
       },
       period: {
         quarter: {
@@ -3508,7 +3508,7 @@ export default {
       toFinal: 'Fino alla fine',
       finalAsk: 'Simulare fino al fischio finale? Da qui decide tutto lo staff.',
       finalYes: 'Simula fino alla fine',
-      timeout: 'Timeout · {{n}} rimasti',
+      timeout: 'Timeout · rimasti: {{n}}',
       timeoutNone: 'Nessun timeout rimasto.',
       timeoutStopped: 'Il cronometro è fermo.',
       calls: {
