@@ -5,9 +5,10 @@
 // saved season (store.js switchSport) and redraws the title, whose tag then names the sport. The sport this page plays
 // (sports/saves.js pageSport) only closes the dialog, remembered again as the shared choice in case another tab picked
 // another since. A sport not ready yet does nothing but say why in the dialog's status line. A pick that fails says so.
-// When the sport's code did not come it also offers to reload into the sport: a page may never ask for a failed
-// download again (Safari keeps the failed module; a deploy replaces the file), and the next page loads the remembered
-// sport as it starts (main.js bootSport). When only its data file did not, pressing the card again fetches it again
+// When the sport's code did not come, though the loader asked for it twice (sports/load.js: the second time under a
+// URL of its own, as a browser may keep a failure under the file's), it also offers to reload into the sport: after a
+// deploy the page's file is gone, and the next page loads the remembered sport as it starts (main.js bootSport).
+// Pressing the card again asks again. When only its data file did not, pressing the card again fetches it again
 // (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the title left) ends quietly. The
 // judge demo on another sport's title switches to basketball the same way (switchToBasketball), once its coach says yes.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to

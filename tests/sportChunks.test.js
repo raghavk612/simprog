@@ -18,7 +18,15 @@ import {
   forgetSport,
   setCurrentSport,
 } from '../src/sports/index.js';
-import { SPORT_CHUNKS, loadSport, loadPick, preloadSport, bootSport } from '../src/sports/load.js';
+import {
+  SPORT_CHUNKS,
+  loadSport,
+  loadPick,
+  preloadSport,
+  bootSport,
+  chunkUrl,
+  loadAgain,
+} from '../src/sports/load.js';
 import { importProblem, loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
 import { parseAst } from 'rollup/parseAst';
@@ -205,9 +213,9 @@ test('the sports the build ships are offered before their code is downloaded, bu
   assert.equal(chosenSport(memory()), 'basketball');
 });
 
-// A download that failed may never be asked for again in that page (Safari keeps the failed module; a deploy removes
-// the file), so a failed pick offers a reload into the sport (ui/sport.js): the sport is remembered before its code is
-// in, and the next page loads it as it starts (bootSport).
+// A download that failed, asked for again too, may be a file a deploy removed: only a fresh page knows the new one, so a
+// failed pick offers a reload into the sport (ui/sport.js): the sport is remembered before its code is in, and the next
+// page loads it as it starts (bootSport).
 test('a sport offered but not downloaded can be remembered for the next page, which loads it', async () => {
   const st = memory();
   assert.throws(() => setCurrentSport('soccer', st), /not loaded/, 'not played before its code is in');
@@ -284,6 +292,91 @@ test('a download is shared while it runs; a failed one rejects and the loader as
   assert.equal(x, y);
   assert.equal(tries, 2, 'one download for the two asks and the hover');
   assert.equal(currentSport(memory({ [SPORT_KEY]: 'soccer' })), 'soccer');
+});
+
+// A browser may keep a download that failed under its URL and answer every later ask with it, never asking the server
+// again: Safari's engine does, for the page's life and across a reload (scripts/e2e/sportLoad.mjs, on the built game).
+// So a chunk that did not come is asked for once more under a URL of its own, read from its loader as the build wrote it.
+test('a chunk’s URL is the one its loader imports, as the build and the dev server wrote it', () => {
+  const page = 'https://kangs.example/app/assets/index-CTRMnbk0.js';
+  // vite build's loader: its preload around an import of the hashed file, which sits beside the page's own bundle
+  const built = () => vitePreload(() => import('./football-DSP1lNSv.js'), ['assets/words-DQbUlHQb.js'], page);
+  assert.equal(chunkUrl(built, page), 'https://kangs.example/app/assets/football-DSP1lNSv.js');
+  // the dev server's: the module's path, with its own query
+  const dev = () => import('/src/sports/chunks/football.js?t=1798352154861');
+  assert.equal(
+    chunkUrl(dev, 'http://127.0.0.1:5173/src/sports/load.js'),
+    'http://127.0.0.1:5173/src/sports/chunks/football.js?t=1798352154861',
+  );
+  // load.js's own, beside it
+  assert.equal(
+    chunkUrl(SPORT_CHUNKS.soccer),
+    new URL('../src/sports/chunks/soccer.js', import.meta.url).href,
+  );
+  assert.equal(
+    chunkUrl(() => Promise.reject(Error('offline'))),
+    null,
+    'a stand-in that names no file',
+  );
+});
+
+test('a chunk that did not come is asked for once more, each time under a URL of its own; that failing too is the first failure', async () => {
+  const asked = [],
+    served = url => (asked.push(url), Promise.resolve({})),
+    refused = url => (asked.push(url), Promise.reject(Error('refused again')));
+  await loadAgain(SPORT_CHUNKS.football, Error('offline'), served);
+  await loadAgain(SPORT_CHUNKS.football, Error('offline'), served);
+  const [a, b] = asked.map(url => new URL(url));
+  assert.equal(
+    a.pathname,
+    new URL('../src/sports/chunks/football.js', import.meta.url).pathname,
+    'the same file',
+  );
+  assert.match(
+    a.search,
+    /^\?retry=[\da-z]+-\d+$/,
+    'the time and the count: never a URL an earlier page asked for',
+  );
+  assert.notEqual(a.search, b.search, 'each time a URL of its own');
+  await loadAgain(() => import('./chunks/football.js?t=7'), Error('offline'), served);
+  assert.match(asked[2], /\?t=7&retry=[\da-z]+-\d+$/, 'a query the URL had is kept');
+  await assert.rejects(loadAgain(SPORT_CHUNKS.football, Error('offline'), refused), /offline/);
+  let calls = 0;
+  await assert.rejects(
+    loadAgain(
+      () => Promise.reject(Error('offline')),
+      Error('offline'),
+      () => (calls++, Promise.resolve({})),
+    ),
+    /offline/,
+  );
+  assert.equal(calls, 0, 'a loader that names no file is not asked again');
+});
+
+test('a sport whose download failed comes in when the ask made again is served', async () => {
+  const { register } = await import('../src/sports/index.js');
+  const before = sportById('soccer');
+  register('soccer', { validSave: undefined, createGame: undefined }); // its code not in yet, for this check alone
+  let tries = 0;
+  // the failure a browser kept under the file's URL, from a loader that names soccer's season layer (beside load.js)
+  const kept = Object.assign(() => (tries++, Promise.reject(Error('refused'))), {
+    toString: () => "() => import('./soccer.js')",
+  });
+  try {
+    assert.equal(await loadSport('soccer', { soccer: kept }), sportById('soccer'));
+    assert.equal(sportLoaded('soccer'), true, 'registered by the file asked for again');
+    assert.equal(tries, 1, 'its loader was asked once');
+    // asked again and refused again: the pick hears the first failure
+    register('soccer', { validSave: undefined, createGame: undefined });
+    const gone = Object.assign(() => Promise.reject(Error('refused')), {
+      toString: () => "() => import('./chunks/no-such-sport.js')",
+    });
+    await assert.rejects(loadSport('soccer', { soccer: gone }), /refused/);
+    assert.equal(sportLoaded('soccer'), false);
+  } finally {
+    register('soccer', { validSave: before.validSave, createGame: before.createGame });
+  }
+  assert.equal(sportLoaded('soccer'), true);
 });
 
 test('a preload is quiet: it never throws, and a sport not offered is not downloaded', async () => {

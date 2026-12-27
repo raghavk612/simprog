@@ -16,11 +16,38 @@ export const SPORT_CHUNKS = Object.freeze({
 for (const id of Object.keys(SPORT_CHUNKS)) register(id, { ready: true });
 
 const loading = new Map(); // a download under way, by sport: every ask meanwhile shares it
+let retries = 0; // each download asked for again has a URL of its own (loadAgain)
+
+/** The URL a chunk's loader imports, as this page has it: read from the loader's own source, where the build wrote the
+ *  chunk's file (`import("./football-<hash>.js")`, beside the bundle this module is part of) and the dev server its
+ *  path. A bundler offers no other way to a chunk's name at run time. null when the loader names none. */
+export function chunkUrl(load, base = import.meta.url) {
+  const named = /\bimport\(\s*(["'`])([^"'`]+)\1\s*\)/.exec(String(load));
+  return named ? new URL(named[2], base).href : null;
+}
+
+/** A chunk that did not come (`failure`), asked for once more under a URL of its own (`?retry=<time>-<n>`, one no page
+ *  has asked for before): a browser may keep a failed download under the file's URL and answer every later ask with
+ *  it without asking the server (Safari's engine does, for the page's life and even across a reload), so the same URL
+ *  would only fail again. The chunk's own imports keep their URLs, so the page's modules are the ones it shares.
+ *  Rejects with `failure` when this fails too or the loader names no file. `importer` is for node's tests. */
+export function loadAgain(load, failure, importer = url => import(/* @vite-ignore */ url)) {
+  const url = chunkUrl(load);
+  if (!url) return Promise.reject(failure);
+  const fresh = new URL(url);
+  fresh.searchParams.set('retry', `${Date.now().toString(36)}-${++retries}`);
+  return Promise.resolve()
+    .then(() => importer(fresh.href))
+    .catch(() => {
+      throw failure;
+    });
+}
 
 /** Loads a sport's code once and resolves with its registry entry when it is registered. Basketball (built in) and a
- *  sport already in resolve at once. A failed download rejects, and the next ask imports again, though the browser may
- *  not fetch the file again (Safari keeps a failed module; a deploy removes the file): a pick whose code failed
- *  therefore offers a reload (loadPick, ui/sport.js). `chunks` is for node's tests. */
+ *  sport already in resolve at once. A failed download is asked for once more under a URL of its own (loadAgain), and
+ *  rejects when that fails too; the next ask downloads again. A pick whose code failed still offers a reload (loadPick,
+ *  ui/sport.js): after a deploy the server no longer has the page's file, and only a fresh page knows the new one.
+ *  `chunks` is for node's tests. */
 export function loadSport(id, chunks = SPORT_CHUNKS) {
   if (!sportById(id)) return Promise.reject(Error(`unknown sport: ${id}`));
   if (sportLoaded(id)) return Promise.resolve(sportById(id));
@@ -28,6 +55,7 @@ export function loadSport(id, chunks = SPORT_CHUNKS) {
   if (!loading.has(id)) {
     const download = Promise.resolve()
       .then(chunks[id])
+      .catch(failure => loadAgain(chunks[id], failure))
       .then(() => {
         if (!sportLoaded(id)) throw Error(`${id}: its chunk loaded but did not register it`);
         return sportById(id);
@@ -51,9 +79,10 @@ export function preloadSport(id, chunks = SPORT_CHUNKS) {
 }
 
 /** A pick's downloads (ui/sport.js pickSport): the sport's code and its data (`fetchData(id)`), together, each left to
- *  finish. Resolves { data } once both are in; else { failed: 'code' } when the code did not come (with or without the
- *  data: only a fresh page may fetch it again, so the pick offers a reload), or { failed: 'data' } when only the data
- *  did not (the next press fetches it again; a reload would only fail as the page starts). Never rejects. */
+ *  finish. Resolves { data } once both are in; else { failed: 'code' } when the code did not come, asked for again too
+ *  (with or without the data: the next press asks again, and the pick offers a reload, for a file a deploy replaced),
+ *  or { failed: 'data' } when only the data did not (the next press fetches it again; a reload would only fail as the
+ *  page starts). Never rejects. */
 export async function loadPick(id, fetchData, chunks = SPORT_CHUNKS) {
   const data = new Promise(done => done(fetchData(id))); // a fetch that throws fails like one that rejects
   const [file, code] = await Promise.allSettled([data, loadSport(id, chunks)]);

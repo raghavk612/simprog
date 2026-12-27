@@ -72,12 +72,16 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   download under way is shared, not repeated); the card is `aria-busy` meanwhile, and after 300 ms still waiting the
   status line says "Loading Football…". A failed pick says the existing "could not be loaded, you are still coaching
   …". When the chunk failed it also offers "Reload and open Football" under it: the open season is saved, football is
-  remembered (`rememberSport`, though its code is not in) and the page starts again into it (bootSport). The loader
-  asks again on the next press, but the page may not: Safari (WebKit) keeps a module that failed to download for the
-  page's life and never requests it again, and after a deploy the server no longer has the old file (the worker serves
-  its copy while it holds one: below), so only a fresh page can load the sport. Chrome requests it again, so there the
-  next press can work. When only the data file failed nothing is offered: the next press fetches it again, and a
-  reload into the sport would only fail as the page starts (Start, above).
+  remembered (`rememberSport`, though its code is not in) and the page starts again into it (bootSport). A chunk that
+  did not come is asked for once more at once, under a URL of its own (`load.js loadAgain`: `?retry=<time>-<n>` on the
+  file its loader imports, read from the loader as the build wrote it): a browser may keep a failed download under the
+  file's URL and answer every later ask with it, and Safari (WebKit) does, for the page's life and even across a
+  reload, never asking the server again. So once the file is served again the next press works in every browser, and
+  so does the reload into the sport. After a deploy the server no longer has the old file (the worker serves its copy
+  while it holds one: below), so only a fresh page can load the sport: that is what the reload is for. When only the
+  data file failed nothing is offered: the next press fetches it again, and a reload into the sport would only fail as
+  the page starts (Start, above). `scripts/e2e/sportLoad.mjs` checks both in WebKit on the built game, its server
+  refusing the chunk with a 404 or a dropped connection.
   A press on any card while a pick loads is ignored. A pick given up while it loads (the dialog closed, or the title
   left for the season) ends quietly when the download arrives: switching then would change the sport under the page on
   screen. A press after that is a pick of its own.
@@ -131,16 +135,20 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   (their folders, `<sport>.js`, `chunks/`, `register.js`, their field views); each sport's chunk holds its whole sport's
   code and nothing of the other's but the four helpers soccer borrows from football; the sports' stylesheets load from
   `main.js` before `a11y.css` and no chunk brings one; the loader (a basketball start downloads nothing; a reload into a
-  football save opens it once its chunk is in; no module the page loads awaits at its top level; a download shared while it runs; a failed one asked for again by the
-  loader (the browser may not fetch it again: the pick then offers a reload); a sport remembered for the next page
+  football save opens it once its chunk is in; no module the page loads awaits at its top level; a download shared while it runs; a failed one asked for once more at
+  once under a URL of its own, read from its loader as the build and the dev server write it (when that fails too the
+  first failure is the one reported, and the pick offers a reload); a sport remembered for the next page
   before its code is in; a preload quiet;
   a chunk that does not register is an error; a pick tells a failed chunk, which offers the reload, from a failed data
   file, which does not; a start that fails forgets a sport other than basketball, and writes nothing for basketball).
 - `scripts/e2e/sportLoad.mjs`: in the browser, a basketball title, Home, Roster and Game day request no sport module;
   hovering football's card fetches its chunk before the press, the press switches at once and a reload opens football;
   soccer focused by the keyboard is fetched early, a pick that has to wait says it is loading, and one download serves
-  both; football's download refused (in WebKit once, the quiet early one, which fails every press in that page; in
-  Chrome twice) makes the pick say so and offer the reload, which opens football with basketball's season kept;
+  both; football's download refused while its card is focused and pressed makes the pick say so and offer the
+  reload, and once it is served the next press opens football on that page (WebKit) and the reload opens it (Chrome),
+  with basketball's season kept; the built game in WebKit, served by the scenario's own server, which refuses
+  football's chunk with a 404 or a dropped connection and then serves it, opens football through the reload (404) and
+  through the next press (the dropped connection), the server asked for the chunk again each time;
   football's pick given up while its download is held back (the dialog closed, then the season entered or the title
   kept) changes nothing when it arrives, and the Team hub and the Roster open; pressed again in the dialog opened
   again, it switches. Football's data file refused for good (503): the pick offers no reload and the next press asks
