@@ -15,7 +15,9 @@
 //   chapter 9) and Overview's next step (chapter 8) are whole in view and never under the guide, with Larger text too,
 //   nor under the season's end's notice (at 1024x768 too, never under the guide);
 // - key caps: on a touch screen and in a window 620 px wide or less the guide's next action shows no key cap, as no
-//   button there does; a laptop shows it.
+//   button there does; a laptop shows it. Nor do its buttons' words for their keys show (Compact · G, Help · H, Close
+//   4th quarter · C, Jump to the final run · J, Settings · O), in the full guide or the compact one, and their names
+//   have no key in them then; a laptop shows them all.
 import { DESKTOP, PHONE, LOW, at, press, enterDemo, CLIP_TIMEOUT_MS } from './demo.mjs';
 
 const GUIDE = '#app .demo-guide';
@@ -494,7 +496,97 @@ const keyCap = async page => {
   });
 };
 
+// The key hints the guide shows: its key caps, and its buttons' words for their keys (“Help · H”), as on screen (a
+// small button's capitals are its look; a line break in them, the key laid out apart from the words); and the names a
+// screen reader hears for the buttons that have a key.
+const HINT_WORDS = /·\s*\S$/,
+  ONE_RUN = /\S · (\S)$/; // the words and the key one run of text, a laptop's look: its key
+async function keyHints(page) {
+  const shown = await page.evaluate(
+    ([g, hint]) => {
+      const guide = document.querySelector(g),
+        seen = el => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
+      return {
+        caps: [...(guide?.querySelectorAll('kbd') ?? [])].filter(seen).map(k => k.textContent.trim()),
+        words: [...(guide?.querySelectorAll('button') ?? [])]
+          .filter(seen)
+          .map(b => b.innerText.trim())
+          .filter(x => new RegExp(hint).test(x)),
+      };
+    },
+    [GUIDE, HINT_WORDS.source],
+  );
+  const names = [];
+  for (const b of await page.locator(`${GUIDE} button[aria-keyshortcuts]`).all())
+    if (await b.isVisible()) names.push((await b.ariaSnapshot()).match(/^- button "(.*)"/m)?.[1] ?? '?');
+  return { ...shown, names };
+}
+const toSize = async (page, size) => {
+  await press(page, `${GUIDE} [data-action="demo-size"]`);
+  await page.waitForSelector(`${GUIDE}.${size}`);
+};
+const toChapter = async (page, id) => {
+  await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at(id)}"]`);
+  await onStep(page, at(id));
+};
+// The walk: the chapters whose guide has a button with a key (and the first), each in the full guide and then the
+// compact one; last the close finish, live, in its compact guide and then its full one. With each, the hints a laptop
+// shows there: the keys of the words, and the caps.
+const HINT_WALK = [
+  { id: 'opening', full: ['G'], compact: [] },
+  { id: 'rules', full: ['H', 'G'], compact: ['H'] },
+  { id: 'outcomes', full: ['J', 'G'], compact: [] },
+  { id: 'access', full: ['O', 'G'], compact: ['O'] },
+];
+const LIVE_HINTS = { compact: { caps: ['D'], words: [] }, full: { caps: ['D'], words: ['C', 'G'] } };
+const keyHintsSeen = (laptop, browser) => ({
+  name: laptop
+    ? `demo: at 1366×768 with a mouse in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} the guide shows its key hints, caps and words, full and compact`
+    : `demo: at 390×844 on a touch screen in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} the guide shows no key hint, cap or word, full or compact, and names its buttons without them`,
+  viewport: laptop ? DESKTOP : PHONE,
+  touch: !laptop,
+  browser,
+  settings: LOW,
+  run: async (page, h) => {
+    const look = async (where, want) => {
+      const k = await keyHints(page),
+        words = k.words.map(x => x.match(ONE_RUN)?.[1]),
+        missing = [
+          ...want.caps.filter(c => !k.caps.includes(c)),
+          ...want.words.filter(w => !words.includes(w)),
+        ];
+      if (laptop) h.check(!missing.length, `${where}: shows ${JSON.stringify(want)} (${JSON.stringify(k)})`);
+      else {
+        h.check(!k.caps.length && !k.words.length, `${where}: no key hint (${JSON.stringify(k)})`);
+        h.check(
+          k.names.every(n => !HINT_WORDS.test(n)),
+          `${where}: its buttons with a key are named without it (${k.names.join(' | ') || 'none'})`,
+        );
+      }
+    };
+    await enterDemo(page, h);
+    for (const { id, full, compact } of HINT_WALK) {
+      if (id !== 'opening') await toChapter(page, id);
+      await look(`chapter ${at(id) + 1}, full guide`, { caps: [], words: full });
+      await toSize(page, 'compact');
+      await look(`chapter ${at(id) + 1}, compact guide`, { caps: [], words: compact });
+      await toSize(page, 'full');
+    }
+    await toChapter(page, 'close');
+    await until(page, 'toLate');
+    await look('the close finish live, compact guide', LIVE_HINTS.compact);
+    await toSize(page, 'full');
+    await look('the close finish live, full guide', LIVE_HINTS.full);
+  },
+});
+
 export const scenarios = [
+  ...[
+    [false, 'chrome'],
+    [false, 'webkit'],
+    [true, 'chrome'],
+    [true, 'webkit'],
+  ].map(([laptop, browser]) => keyHintsSeen(laptop, browser)),
   {
     name: 'demo: on a touch phone the guide’s next action shows no key cap, as no button there does',
     viewport: PHONE,
