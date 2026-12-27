@@ -199,21 +199,24 @@ export function depthChart(s) {
   };
 }
 /* A player the shared coaching layer added (an inbox walk-on: engine.js addWalkOn) has no soccer position: he gets
-   an outfield one by his name, with the attributes it is played with at his skill and the rest well under. */
+   an outfield one by his name, with the attributes it is played with at his skill and the rest well under, and a
+   height for it (as does a prospect signed in a save from before prospects kept theirs). */
 function adopt(s) {
   for (const p of s.players) {
-    if (p.pos && p.attrs) continue;
-    const pos = WALK_ON_POSITIONS[E.hashStr(p.name) % WALK_ON_POSITIONS.length],
-      at = clamp(Math.round(p.skill), 1, 99),
-      attrs = Object.fromEntries(
-        ATTRS.map(key => [key, ROLE_WEIGHTS[pos][key] ? at : Math.min(at, WALK_ON.other)]),
-      );
-    Object.assign(p, {
-      pos,
-      position: pos,
-      attrs: { ...attrs, goalkeeping: Math.min(at, WALK_ON.keeping) },
-      stats: p.stats ?? {},
-    });
+    if (!(p.pos && p.attrs)) {
+      const pos = WALK_ON_POSITIONS[E.hashStr(p.name) % WALK_ON_POSITIONS.length],
+        at = clamp(Math.round(p.skill), 1, 99),
+        attrs = Object.fromEntries(
+          ATTRS.map(key => [key, ROLE_WEIGHTS[pos][key] ? at : Math.min(at, WALK_ON.other)]),
+        );
+      Object.assign(p, {
+        pos,
+        position: pos,
+        attrs: { ...attrs, goalkeeping: Math.min(at, WALK_ON.keeping) },
+        stats: p.stats ?? {},
+      });
+    }
+    if (!S.hasHeight(p.height)) p.height = heightOf(p.name, p.pos);
   }
 }
 /* The save's derived fields: the starting eleven and each player's `starter`. */

@@ -141,10 +141,13 @@ const savePlayer = (p, id) => ({
   games: 0,
   stats: {},
 });
+/** Whether `height` is one ("6' 1\""): the shared layer writes "Tryout" for a player whose height it does not know
+    (engine.js addWalkOn), and a sport gives such a player one (its adopt). */
+export const hasHeight = height => /\d/.test(height ?? '');
 const poolPlayer = (p, i) => ({
   ...savePlayer(p, POOL.firstId + i),
   year: 'Fictional prospect',
-  height: 'Tryout',
+  height: hasHeight(p.height) ? p.height : 'Tryout', // the height the sport gave the prospect, kept when he signs
   energy: POOL.energy,
   gpa: POOL.gpa,
   cost: POOL.cost + i * POOL.costStep,

@@ -48,6 +48,8 @@ import { gearBody, gearCard } from '../src/gearView.js';
 import { createSettingsDialog } from '../src/settingsDialog.js';
 import { openSport } from '../src/sports/saves.js';
 import { glyphImage } from '../src/ui/art.js';
+import { sportChipsHtml } from '../src/ui/views/sportProfile.js';
+import { esc } from '../src/ui/html.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -464,6 +466,50 @@ test('a walk-on signed from the inbox has the sport’s position and attributes 
     /resolveEvent\(state, i\);\s*adoptNewcomers\(state\);[^\n]*\n\s*save\(\);/,
     'the inbox adopts him as it closes',
   );
+});
+
+// The shared layer marks a player whose height it does not know with the word "Tryout" (engine.js addWalkOn, and a
+// prospect in sports/season.js): basketball's profile estimates one (engine.js bio), and another sport's showed the
+// word as his height ("HEIGHT TRYOUT", untranslated). A signed prospect keeps the height his sport gave him, a walk-on
+// gets one with his position, and the profile names no height it does not have.
+test('a signed tryout and an inbox walk-on have a height, and the profile never shows the placeholder as one', () => {
+  const HEIGHT = /^\d' \d{1,2}"$/;
+  for (const sport of ['football', 'soccer']) {
+    // Arrange
+    const s = structuredClone(buildSportSaves(root, sport).new),
+      spec = sportById(sport),
+      prospect = s.pool[0];
+    s.tokens = 5000;
+
+    // Act: a prospect signs; a walk-on joins from the inbox; an older save's signing still has the placeholder
+    E.recruit(s, prospect.id);
+    s.pendingEvent = { id: 'walkon', params: { name: 'Eli Navarro', cost: 120 } };
+    resolveEvent(s, 0);
+    adoptNewcomers(s);
+    const signed = s.players.find(p => p.id === prospect.id),
+      walkOn = s.players.find(p => p.name === 'Eli Navarro'),
+      old = structuredClone(s);
+    old.players.find(p => p.id === prospect.id).height = 'Tryout';
+    const before = sportChipsHtml(
+      spec,
+      old.players.find(p => p.id === prospect.id),
+      false,
+    );
+    adoptNewcomers(old);
+
+    // Assert
+    assert.match(signed.height, HEIGHT, `${sport}: the prospect's own height`);
+    assert.match(walkOn.height, HEIGHT, `${sport}: the walk-on's`);
+    assert.ok(spec.validSave(JSON.parse(JSON.stringify(s))), `${sport}: still a valid save`);
+    assert.ok(sportChipsHtml(spec, signed, false).includes(`${t('rv.height')}</small>${esc(signed.height)}`));
+    assert.doesNotMatch(before, /Tryout/, `${sport}: no "Tryout" as a height`);
+    assert.ok(!before.includes(t('rv.height')), `${sport}: no height chip for a height not known`);
+    assert.match(
+      old.players.find(p => p.id === prospect.id).height,
+      HEIGHT,
+      `${sport}: an old save's, at once`,
+    );
+  }
 });
 
 // Film study in another sport: it has no opponent styles (its rail shows a rating), so its log says what was studied,
