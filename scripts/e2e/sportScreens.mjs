@@ -629,9 +629,17 @@ export const scenarios = [
             [1100, 768, [1, 1.2]],
             [900, 1180, TEXT_SIZES],
             [820, 1180, [1, 1.4, 1.8]],
+            // the smallest text sizes: the groups stand one under another, so the list of everyone the chart has no
+            // place for spans the row in as many columns as fit, and a plate's number, gaps and edge keep their px
+            [1472, 900, [0.7, 0.75, 0.8]],
+            [1136, 800, [0.7, 0.75, 0.8]],
           ],
           { fontFamily },
         );
+      h.check(
+        (await count(page, '#app .dc-rest .dc-name')) > 0,
+        'nobody is off the chart, so no surname in the list of everyone else was measured',
+      );
     },
   ),
   // Up to the text size 1.4: from 1.6 the longest surname in these fonts is wider than a phone's whole row.

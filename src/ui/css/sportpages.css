@@ -13,11 +13,11 @@
   gap: 14px;
 }
 /* The Modern and Readable fonts set a name wider than the game's condensed capitals, so the chart's layouts ask for
-   this much more room in them (sportpages.full.css and sportpages.compact.css scale their ems by it): what a phone's
-   two strings side by side need over the game's face for the longest generated surname, measured in Chrome on a Mac
-   (Readable with Verdana, as Atkinson Hyperlegible is not installed there), with a little to spare. A laptop's
-   tables need less: they give way to the phone's layout a little early in these fonts. In every language, as a
-   surname is in Latin letters. */
+   this much more room in them (sportpages.full.css and sportpages.compact.css scale their ems by it, and the list of
+   everyone off the chart below scales its places): what a phone's two strings side by side need over the game's face
+   for the longest generated surname, measured in Chrome on a Mac (Readable with Verdana, as Atkinson Hyperlegible is
+   not installed there), with a little to spare. A laptop's tables need less: they give way to the phone's layout a
+   little early in these fonts. In every language, as a surname is in Latin letters. */
 .a11y-font-modern .dc {
   --dc-face: 1.2;
 }
@@ -327,9 +327,16 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+/* A place is never narrower than at the text size 1, as a plate's number, gaps and edge keep their px at a smaller
+   text, and it is wider in a wider font (--dc-face, above). Where the groups stand one under another, the list spans
+   the chart's row in as many places as fit; sized by the text size alone, at 0.7 they were too narrow for a long
+   surname in the Readable font. */
 .dc-rest-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(240px * var(--ts, 1) * var(--ls, 1))), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(240px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1))), 1fr)
+  );
   gap: 6px;
   margin: 0;
   padding: 0;
