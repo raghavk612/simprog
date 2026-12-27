@@ -26,6 +26,7 @@ import { notify } from './toast.js';
 import { clearPreviews } from './screens/landing.js';
 import { sportPickerHtml, sportReloadHtml } from './views/sportPicker.js';
 
+const SPORT_NOTICE = 'sport'; // one sport notice at a time: a newer one replaces the older
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
 let picking = null; // the card whose pick is loading its sport: another press waits for it, unless it was given up
@@ -80,6 +81,7 @@ export async function switchToBasketball() {
     notify(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), {
       type: 'error',
       title: t('sport.title'),
+      key: SPORT_NOTICE,
     });
     return false;
   }
@@ -134,7 +136,11 @@ export async function pickSport(el) {
   render();
   for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;
   $('#sport-switch')?.focus({ preventScroll: true });
-  notify(t('sport.switched', { sport: sportName(id) }), { type: 'success', title: t('sport.title') });
+  notify(t('sport.switched', { sport: sportName(id) }), {
+    type: 'success',
+    title: t('sport.title'),
+    key: SPORT_NOTICE,
+  });
 }
 /** The dialog's keys (a keydown on #modal): the arrows move between the cards in the order they are laid out and stop
  *  at the ends; Home and End go to the first and the last. */

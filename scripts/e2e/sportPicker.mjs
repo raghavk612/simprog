@@ -777,4 +777,26 @@ export const scenarios = [
       }
     },
   },
+  {
+    // A sport notice is true only until the next switch: picking Soccer right after Football leaves one card, naming Soccer.
+    name: 'sportPicker: a second sport switch replaces the first notice instead of stacking under it',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      for (const sport of ['football', 'soccer']) {
+        h.check(await openPicker(page), `the dialog opens for ${sport}`);
+        await pressCard(page, sport);
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      }
+      const cards = await page.evaluate(() =>
+        [...document.querySelectorAll('#toast .toast-card')].map(c => c.textContent),
+      );
+      h.check(cards.length === 1, `#toast holds exactly one card from the switches (${cards.length})`);
+      h.check(
+        /soccer/i.test(cards[0] || '') && !/football/i.test(cards[0] || ''),
+        `it names Soccer (${cards[0]})`,
+      );
+    },
+  },
 ];

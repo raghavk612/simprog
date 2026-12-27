@@ -42,6 +42,7 @@ export function releaseToasts() {
 
 // Notification cards: a few at a time, each dismissable, paused while hovered. The text and the title are already in the player's language.
 // opt.action = { label, run } adds a button (e.g. Undo) that runs once and closes the card; such a card stays longer.
+// opt.key names a notice a newer one replaces: a card with the same key already showing is removed at once.
 export function notify(msg, opt = {}) {
   const box = $('#toast');
   if (!box || !hold.offer({ msg, opt }, isLive())) return;
@@ -112,6 +113,12 @@ export function notify(msg, opt = {}) {
     kill();
     opt.action.run();
   });
+  if (opt.key)
+    for (const old of [...box.children])
+      if (old.toast?.opt.key === opt.key) {
+        old.dataset.out = 1; // its timer's kill() now returns
+        old.remove();
+      }
   box.prepend(card);
   [...box.children].slice(3).forEach(c => c.remove());
   if (box.showPopover) {
