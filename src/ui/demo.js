@@ -208,10 +208,17 @@ export function leaveDemo() {
   setState(realState);
   realState = null;
 }
+/* Every way out of the demo: the guide's Exit, and whatever else opens the title while it is on (Settings' Back to
+   title screen, the Season journal's Start a new season), which shell.js show hands here. The player's season is put
+   back and the title opens; what the demo said was about its season, not the one put back, so it goes with it, on
+   screen or set aside for a live game's break (toast.js lets those out once the game is off screen), and the title says
+   only that the demo closed. */
 export function exitDemo() {
+  if (!demo) return;
   leaveDemo();
   go('landing');
-  dismissToasts(); // what the demo said was about its season, not the one put back
+  dropHeldToasts();
+  dismissToasts();
   notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
 }
 // The same season again, at chapter 1; the talk clock keeps running (a restart mid-talk is a recovery, not a new talk).

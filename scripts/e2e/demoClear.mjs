@@ -4,6 +4,9 @@
 //   titles with "Switch and open") and as it moves to another chapter, no notice covers the guide's heading or any of
 //   its buttons, and what was said before it opened is gone, as what it said is once it is closed; a notice the page
 //   raises covers neither the guide (on a phone, hidden too) nor a phone's docked way forward;
+// - every way out: left by the Season journal's "Start a new season" (chapter 5's season's end, its notice up), by
+//   Settings' "Back to title screen" or by the guide's Exit from the live game (what was said there waiting for a
+//   break), the title says only that the demo closed, as after Exit;
 // - a phone's docked way forward: on the chapters whose page docks it at the window's foot, the guide stands above it,
 //   whole (its sheet, the compact guide and the hidden guide's button), and its notices on the sheet;
 // - the close finish: the guide says what the assistant's advice changed, so no "Adjustment made" notice opens over
@@ -121,15 +124,18 @@ async function opened(page, h, moment, before) {
     `${moment}: what was said before it opened is gone (${before}); its own notice shows (${said.join(' | ')})`,
   );
 }
-// Exit, just after the demo opened: the title says the demo closed, and nothing the demo said is left with it.
-async function closed(page, h) {
+// The words of the notices on screen.
+const said = page =>
+  page.evaluate(() => [...document.querySelectorAll('#toast .toast-card p')].map(p => p.textContent.trim()));
+// The demo was left (by Exit, unless `how` says another way): the title says the demo closed, and nothing the demo said
+// is left with it, on screen or set aside for a live game's break (toast.js lets those out once the game is off screen).
+async function closed(page, h, how = 'Exit') {
+  await page.waitForSelector('#app [data-action="demo-start"]', { state: 'attached' });
   await page.waitForTimeout(SETTLE_MS);
-  const said = await page.evaluate(() =>
-    [...document.querySelectorAll('#toast .toast-card p')].map(p => p.textContent.trim()),
-  );
+  const left = await said(page);
   h.check(
-    said.length === 1 && /^Demo closed/.test(said[0]),
-    `after Exit the title has only its own notice (${said.join(' | ') || 'none'})`,
+    left.length === 1 && /^Demo closed/.test(left[0]),
+    `after ${how} the title has only its own notice (${left.join(' | ') || 'none'})`,
   );
 }
 // The title's sport switch, then a sport's card: its season is loaded and the title says so in a notice.
@@ -202,6 +208,72 @@ const noticesClear = ([w, hpx], browser, phone = w < 761) => ({
     await pickSport(page, 'soccer');
     await switchAndOpen(page);
     await opened(page, h, 'opened from soccer’s title', '“Demo closed.”, “You are coaching Soccer now.”');
+  },
+});
+
+// ---- Every way out ----
+// The live close game (chapter 4), with something said there: during a live game a notice waits for the next break
+// (toast.js), so none is on screen.
+async function liveWithNotice(page, h, moment) {
+  await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at('close')}"]`);
+  await until(page, 'toLate');
+  await notice(page, 'Something the close game said.');
+  const up = await said(page);
+  h.check(
+    (await page.evaluate(() => document.body.classList.contains('live-match'))) &&
+      !up.includes('Something the close game said.'),
+    `${moment}: the live game sets the notice aside for its next break (${up.join(' | ') || 'none on screen'})`,
+  );
+}
+// Settings' way out, on its Game tab, asks first: Yes.
+async function backToTitle(page) {
+  await press(page, '#app .gbar [data-action="settings"]');
+  await page.waitForSelector('#modal[open] [data-s-tab="game"]');
+  await press(page, '#modal [data-s-tab="game"]');
+  await page.waitForSelector('#modal[open] [data-action="title"]');
+  await press(page, '#modal [data-action="title"]');
+  await page.waitForSelector('.confirm-dlg[open] [data-yes]', { timeout: 5000 });
+  await press(page, '.confirm-dlg[open] [data-yes]');
+}
+const waysOut = browser => ({
+  name: `demo: in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} left by Settings’ Back to title screen or Exit from the live game, or by the Season journal’s Start a new season, the title says only that the demo closed`,
+  viewport: DESKTOP,
+  browser,
+  settings: LOW,
+  run: async (page, h) => {
+    await enterDemo(page, h);
+    await liveWithNotice(page, h, 'Settings');
+    await backToTitle(page);
+    await closed(page, h, 'Settings’ Back to title screen from the live game');
+
+    await press(page, '#app [data-action="demo-start"]');
+    await page.waitForSelector(`${GUIDE} h3`);
+    await liveWithNotice(page, h, 'Exit');
+    await press(page, `${GUIDE} [data-action="demo-size"]`); // the full guide, whose foot has Exit
+    await exitDemo(page);
+    await closed(page, h, 'Exit from the live game');
+
+    // chapter 5's season's end: the Season journal, with its notice of how the season ended still up
+    await press(page, '#app [data-action="demo-start"]');
+    await page.waitForSelector(`${GUIDE} h3`);
+    await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at('outcomes')}"]`);
+    await onView(page, 'bracket');
+    await stepIs(page, 'play');
+    await act(page); // the close game, played to its end: its result opens
+    await page.waitForSelector('#modal[open] .result-charts', { timeout: 30_000 });
+    await press(page, '#modal [data-action="close"]');
+    await onView(page, 'bracket');
+    await stepIs(page, 'season');
+    await act(page);
+    await onView(page, 'season');
+    await notice(page, 'Something the journal’s page said.');
+    const up = await said(page);
+    h.check(
+      up.length >= 2 && !up.some(x => /^Demo closed/.test(x)),
+      `the season’s end has its notices up as the journal opens (${up.join(' | ')})`,
+    );
+    await press(page, '#app [data-action="new-season"]');
+    await closed(page, h, 'the Season journal’s Start a new season');
   },
 });
 
@@ -459,6 +531,8 @@ export const scenarios = [
     [PHONE, 'chrome'],
     [PHONE, 'webkit'],
   ].map(([size, browser]) => noticesClear(size, browser)),
+  waysOut('chrome'),
+  waysOut('webkit'),
   barClear('chrome'),
   barClear('webkit'),
   {
