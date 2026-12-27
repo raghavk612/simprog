@@ -241,25 +241,42 @@ async function serveBuilt() {
     },
   };
 }
+// The built game's page, seeded as the harness seeds its own (screens-e2e.mjs seedStorage): tips off, English, once per
+// tab, so a reload keeps what the game saved since.
+function seedBuilt() {
+  if (sessionStorage.getItem('e2e-seeded')) return;
+  sessionStorage.setItem('e2e-seeded', '1');
+  localStorage.setItem('kangs_accessibility', '{}');
+  localStorage.setItem('kangs_prefs', JSON.stringify({ tips: 'off' }));
+  localStorage.setItem('kangs-language', 'en');
+}
 // The built game in Safari's engine, football's chunk refused by its server (`how`) as its card is hovered and pressed,
 // then served: the failed pick says so and offers the reload into football, and then football pressed again opens on
 // that page ('press'), or the reload opens it on the fresh one ('reload'). Before the page asked again under a URL of
 // its own, WebKit answered both with the failure it kept and never asked the server: the press failed again, and the
-// reload ended on the error screen with football forgotten.
+// reload ended on the error screen with football forgotten. The built game opens in a page of its own, with its own
+// check for script errors: the harness's title (the dev server's) is left as it is, as its gym may still be downloading
+// its models one after another, and WebKit reports a download that leaving the page cuts off as a script error, which
+// failed the scenario at random.
 const builtRefusal = (how, next) => async (page, h) => {
-  const site = await serveBuilt();
+  const site = await serveBuilt(),
+    harness = page.url(),
+    built = await page.context().newPage(),
+    errors = [];
+  built.on('pageerror', e => errors.push(e.message));
   try {
+    await built.addInitScript(seedBuilt);
     site.refuse(how);
-    await page.goto(site.url);
-    await page.waitForSelector('#app .landing', { timeout: 30000 });
+    await built.goto(site.url);
+    await built.waitForSelector('#app .landing', { timeout: 30000 });
     h.check(
-      /basketball/i.test(await tag(page)),
-      `the built game opens on basketball’s title (${await tag(page)})`,
+      /basketball/i.test(await tag(built)),
+      `the built game opens on basketball’s title (${await tag(built)})`,
     );
     h.check(await waitFor(site.paths, '/sw.js'), 'it registers the offline worker, as the live site does');
-    h.check(await openPicker(page), 'the dialog opens');
-    await page.click('#modal .sp-card[data-sport="football"]'); // hovered (its early download), then pressed
-    await footballFailed(page, h, 20000);
+    h.check(await openPicker(built), 'the dialog opens');
+    await built.click('#modal .sp-card[data-sport="football"]'); // hovered (its early download), then pressed
+    await footballFailed(built, h, 20000);
     const refused = site.asks.length;
     h.check(
       refused > 0 && site.asks.every(a => a.refused),
@@ -267,15 +284,21 @@ const builtRefusal = (how, next) => async (page, h) => {
     );
     site.refuse(null);
     if (next === 'press')
-      await opensOnThisPage(page, h, () => page.click('#modal .sp-card[data-sport="football"]'));
-    else await reloadsIntoFootball(page, h);
-    h.check((await remembered(page)) === 'football', 'football is remembered');
+      await opensOnThisPage(built, h, () => built.click('#modal .sp-card[data-sport="football"]'));
+    else await reloadsIntoFootball(built, h);
+    h.check((await remembered(built)) === 'football', 'football is remembered');
     const again = site.asks.slice(refused);
     h.check(
       again.some(a => !a.refused && a.dest === 'script'),
       `the page asked the server for football’s chunk again (${JSON.stringify(again)})`,
     );
+    h.check(!errors.length, `the built game had no script error (${errors.join('; ')})`);
+    h.check(
+      page.url() === harness && !!(await page.$('#app .landing')),
+      `the harness’s title is left as it was (${page.url()})`,
+    );
   } finally {
+    await built.close();
     await site.close();
   }
 };

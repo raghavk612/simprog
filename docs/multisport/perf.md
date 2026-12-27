@@ -147,7 +147,9 @@ bytes. main is b7e6bac (basketball only), before is `references/multi-sport` at 
   both; football's download refused while its card is focused and pressed makes the pick say so and offer the
   reload, and once it is served the next press opens football on that page (WebKit) and the reload opens it (Chrome),
   with basketball's season kept; the built game in WebKit (built for production as `npm run build` builds it, in a
-  process of its own, so its offline worker registers as on the live site), served by the scenario's own server,
+  process of its own, so its offline worker registers as on the live site; opened in a page of its own, so the
+  harness's title, whose gym may still be downloading its models, is never left mid-download), served by the
+  scenario's own server,
   which refuses football's chunk with a 404 or a dropped connection and then serves it, opens football through the
   reload (404) and through the next press (the dropped connection), the server asked for the chunk again each time;
   football's pick given up while its download is held back (the dialog closed, then the season entered or the title
