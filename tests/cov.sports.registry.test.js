@@ -208,10 +208,14 @@ test('a failed fetch rejects, and nothing is taken', async () => {
 // ---- saves.js ----
 
 test('loadSeason: jerseys earned while the season was away are still announced when storage refuses the write-back', () => {
-  // Arrange: a season past its senior night, saved before that jersey was given out, in a storage that refuses writes
+  // Arrange: a season past its senior night, saved before that jersey was given out, in a storage that refuses writes.
+  // Which jerseys it has earned follows the snapshot (a published result sets that opponent's strength, so a refresh
+  // can give it five wins in a row and the throwback too): expected is what the engine's rules give it.
   const s = E.createGame(kangs, 'Kits test', 'standard', 8);
   E.playTo(s, E.lastHomeGame(s));
   delete s.unlockedKits;
+  const earned = E.earnedKits(s);
+  assert.ok(earned.includes('seniornight'), 'the season is past its senior night');
   const store = memory({ [BASKETBALL_KEY]: JSON.stringify(s) });
   store.setItem = () => {
     throw Error('quota');
@@ -222,8 +226,8 @@ test('loadSeason: jerseys earned while the season was away are still announced w
 
   // Assert
   assert.ok(loaded.state, 'the season still opens');
-  assert.deepEqual(loaded.kits, ['seniornight']);
-  assert.deepEqual(loaded.state.unlockedKits, ['seniornight']);
+  assert.deepEqual(loaded.kits, earned);
+  assert.deepEqual(loaded.state.unlockedKits, earned);
   assert.equal(store.getItem(BASKETBALL_KEY), JSON.stringify(s), 'the stored season is as it was');
 });
 
