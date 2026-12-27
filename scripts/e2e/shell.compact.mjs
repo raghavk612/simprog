@@ -2,6 +2,7 @@
 // and lockers.compact.css): where the strip, the panels, the header and the way forward sit upright and sideways, that
 // nothing is too small, under the docked bar or under a notch, and that a page says its name once. Each starts in the
 // middle of a season on a touch screen. What these screens do at any size is in shell.mjs.
+import { tapThrough } from '../e2e-touch.mjs';
 
 const UPRIGHT = [390, 844],
   SIDEWAYS = [844, 390];
@@ -292,6 +293,19 @@ export const scenarios = [
       fitsWindow(h, at, 'Home sideways');
       await noSmallTargets(h, 'Home sideways');
     },
+  ),
+  // Safari's engine told the Team hub's panels of their size, then the docked way forward's height moved them in the
+  // same frame (shell.js once wrote it there): a ResizeObserver loop, reported as a script error.
+  onPhone(
+    'hubs: in Safari’s engine a phone reaches the Roster by touch, through Home’s Team panel, with no ResizeObserver loop',
+    UPRIGHT,
+    async (page, h) => {
+      await h.idle(); // Home's panels arrive after Continue
+      const loops = await tapThrough(page, ['hubTeam', 'roster']);
+      h.check((await page.locator('#app .pc').count()) > 0, 'the Roster shows no player cards');
+      h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+    },
+    { browser: 'webkit' },
   ),
   onPhone(
     'hubs layout: phone: rows upright and columns sideways, with titles the size of titles',

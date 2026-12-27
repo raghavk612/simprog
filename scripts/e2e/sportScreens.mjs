@@ -6,6 +6,7 @@
 // the rail's draws, Prep and the pages it hides. Each starts on the title screen, puts the sport's save in the page's
 // storage and continues.
 import { buildSportSaves } from '../fixtures.mjs';
+import { tapThrough } from '../e2e-touch.mjs';
 import { sportById } from '../../src/sports/index.js';
 
 const DESKTOP = [1366, 768],
@@ -29,6 +30,10 @@ async function enter(page, build = saves => saves.mid, sport = FOOTBALL) {
   await page.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'landing');
   return save;
 }
+// The title's gym models still loading, left to arrive before enter() reloads the page: Safari's engine reports a
+// download a reload cuts off as a script error (as in sportLoad.mjs).
+const MODELS_MS = 30_000;
+const modelsLoaded = page => page.waitForLoadState('networkidle', { timeout: MODELS_MS }).catch(() => {});
 const saved = (page, sport = FOOTBALL) =>
   page.evaluate(key => JSON.parse(localStorage.getItem(key)), sportById(sport).saveKey);
 const text = (page, selector) =>
@@ -787,6 +792,19 @@ export const scenarios = [
     },
     { viewport: PHONE, touch: true },
   ),
+  // Safari's engine told the hub's panels of their size, then the docked way forward's height moved them in the same
+  // frame (shell.js once wrote it there): a ResizeObserver loop, reported as a script error on the way to the chart.
+  football(
+    'sport screens: in Safari’s engine a phone reaches the depth chart by touch, through Home’s Team panel, with no ResizeObserver loop',
+    async (page, h) => {
+      await modelsLoaded(page);
+      await enter(page);
+      const loops = await tapThrough(page, ['hubTeam', 'roster']);
+      h.check((await count(page, '#app .dc-p')) > 0, 'the Roster shows no depth chart');
+      h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+    },
+    { viewport: PHONE, touch: true, browser: 'webkit' },
+  ),
   football(
     'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
     async (page, h) => {
@@ -1268,5 +1286,17 @@ scenarios.push(
       }
     },
     { viewport: PHONE, touch: true },
+  ),
+  // As football's, on the way to the pitch.
+  soccer(
+    'in Safari’s engine a phone reaches the pitch by touch, through Home’s Team panel, with no ResizeObserver loop',
+    async (page, h) => {
+      await modelsLoaded(page);
+      await h.enter();
+      const loops = await tapThrough(page, ['hubTeam', 'roster']);
+      h.check((await count(page, '#app .pt-slot')) > 0, 'the Roster shows no pitch');
+      h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+    },
+    { viewport: PHONE, touch: true, browser: 'webkit' },
   ),
 );
