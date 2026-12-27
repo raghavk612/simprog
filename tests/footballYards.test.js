@@ -91,3 +91,23 @@ test('the play-by-play, what a screen reader hears of a play and a past game’s
     'what the live page announces and its Why say the line as the feed does',
   );
 });
+
+// The timeout lines count timeouts left, and a count other than yards is not picked by lineText: no word in a line may
+// have to agree with it. Spanish and Italian read as labels ("…restantes: 1", "…rimasti: 1"), never "le quedan 1".
+test('a timeout line with one timeout left has no word that must agree with the number, in every language', async () => {
+  const strings = JSON.parse(read('../src/sports/football/strings.json'));
+  const PLURAL_VERB = { es: /quedan|queda/i, it: /restano|resta\b/i };
+  const KEYS = ['football.pbp.timeout.1', 'football.pbp.timeout.2'];
+  try {
+    for (const lang of Object.keys(strings)) {
+      await setLanguage(lang, { persist: false });
+      for (const key of KEYS) {
+        const text = t(key, { team: 'LW', left: 1 });
+        assert.match(text, /1/, `${lang} ${key} shows the number: ${text}`);
+        if (PLURAL_VERB[lang]) assert.doesNotMatch(text, PLURAL_VERB[lang], `${lang} ${key}: ${text}`);
+      }
+    }
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+});

@@ -3277,8 +3277,8 @@ export default {
         2: '{{name}} se arrodilla para gastar el reloj.',
       },
       timeout: {
-        1: 'Tiempo muerto, {{team}}. Le quedan {{left}}.',
-        2: '{{team}} pide tiempo muerto (le quedan {{left}}).',
+        1: 'Tiempo muerto, {{team}}. Tiempos muertos restantes: {{left}}.',
+        2: '{{team}} pide tiempo muerto (tiempos muertos restantes: {{left}}).',
       },
       period: {
         quarter: {
