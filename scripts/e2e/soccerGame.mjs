@@ -3,8 +3,10 @@
 // sees it made at a stoppage, opens Why on a shot, watches at 4x, sims to the final and reads the results dialog,
 // with nothing in the console; the pitch survives a redraw of the page; key moments pass over quiet play; a playoff
 // level after overtime goes to kicks from the mark, shown kick by kick; and on a phone nothing overflows and every
-// control is a finger wide.
+// control is a finger wide, and at a larger text size the results dialog still never scrolls sideways.
 // The harness opens the title screen first; each scenario then goes to the preview page.
+
+import { LAST_NAMES } from '../../src/sports/soccer/names.js';
 
 const LAPTOP = [1366, 768],
   TABLET = [768, 1024],
@@ -1149,6 +1151,102 @@ export const scenarios = [
         });
         const where = `${width} px, ${lang}, text ${textScale}`;
         h.check(!out.length, `${where}: ${out.map(o => o.join(' ')).join('; ') || 'nothing past the edge'}`);
+        h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
+      }
+      await h.settings({ textScale: 1 });
+    },
+  },
+  // A team's marks are as wide as their headings and their longest name. In Hindi, whose headings are single words,
+  // they are wider than a phone's column from text 1.5 (355 px in 276 at 1.8): the whole dialog scrolled sideways, the
+  // score, the charts and Continue with it, and on a tablet the first team's table ran over the second's. Each team's
+  // marks scroll in a frame of their own, which reaches a little into the dialog's margin, so a table only a little
+  // too wide (Hindi at text 1.4 with the longest surname a squad is given) still shows whole, its ratings uncut. That
+  // name in the goals under the score (Japanese at text 1.8) took its side past the dialog's edge too: it breaks.
+  {
+    name: 'soccerGame: at a larger text size the results dialog never scrolls sideways: marks too wide scroll in their own frame',
+    viewport: PHONE,
+    touch: true,
+    run: async (page, h) => {
+      const longest = LAST_NAMES.reduce((a, b) => (b.length > a.length ? b : a));
+      // [width, language, text size, every player given the longest surname, the marks show whole unscrolled]
+      for (const [width, lang, textScale, renamed, whole] of [
+        [390, 'hi', 1.8, false, false],
+        [768, 'hi', 1.8, false, false],
+        [390, 'hi', 1.4, true, true],
+        [390, 'ja', 1.8, true, true],
+      ]) {
+        await page.setViewportSize({ width, height: 844 });
+        const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
+        await h.settings({ textScale });
+        await kickOff(page);
+        if (renamed)
+          await page.evaluate(name => {
+            for (const side of ['home', 'away'])
+              for (const p of window.__soccer.game.live.m.teams[side].players)
+                p.name = `${p.name.split(' ')[0]} ${name}`;
+          }, longest);
+        await page.click('[data-sc="final"]');
+        await page.click('.confirm-dlg [data-yes]');
+        await page.waitForSelector('#modal[open] .scr');
+        await page.evaluate(() => document.fonts.ready.then(() => null));
+        const out = await page.evaluate(() => {
+          const dialog = document.querySelector('#modal'),
+            box = dialog.getBoundingClientRect(),
+            scr = dialog.querySelector('.scr').getBoundingClientRect(),
+            // what is in view: the dialog shows its padding box, and a frame that clips its own
+            inView = frame =>
+              Math.min(
+                box.left + dialog.clientLeft + dialog.clientWidth,
+                getComputedStyle(frame).overflowX === 'visible'
+                  ? Infinity
+                  : frame.getBoundingClientRect().left + frame.clientLeft + frame.clientWidth,
+              ),
+            marks = [...dialog.querySelectorAll('.scr .scg-marks')].map(frame => {
+              const rating = frame.querySelector('thead th:last-child'),
+                // how far inside what is in view the ratings' column ends
+                inside = () => Math.round(inView(frame) - rating.getBoundingClientRect().right),
+                start = inside();
+              frame.scrollLeft = frame.scrollWidth;
+              const end = inside();
+              frame.scrollLeft = 0;
+              return {
+                start,
+                end,
+                left: frame.getBoundingClientRect().left,
+                right: Math.min(inView(frame), frame.querySelector('table').getBoundingClientRect().right),
+              };
+            });
+          return {
+            sideways: dialog.scrollWidth - dialog.clientWidth,
+            marks,
+            // a team's marks beside the other's (two columns): how far the first's in view runs over the second's frame
+            over:
+              marks.length === 2 && marks[1].left > marks[0].left
+                ? Math.round(marks[0].right - marks[1].left)
+                : 0,
+            score: Math.max(
+              ...[...dialog.querySelectorAll('.scr-side > *')].map(el =>
+                Math.round(el.getBoundingClientRect().right - scr.right),
+              ),
+            ),
+          };
+        });
+        const where = `${width} px, ${lang}, text ${textScale}${renamed ? `, every surname ${longest}` : ''}`;
+        h.check(out.sideways <= 0, `${where}: the dialog scrolls sideways by ${out.sideways} px`);
+        h.check(
+          out.marks.every(m => m.end >= 0),
+          `${where}: each team's ratings come into view, scrolled to the end of their marks (ending ${out.marks.map(m => m.end).join(', ')} px inside)`,
+        );
+        if (whole)
+          h.check(
+            out.marks.every(m => m.start >= 0),
+            `${where}: each team's marks show whole without scrolling (the ratings end ${out.marks.map(m => m.start).join(', ')} px inside)`,
+          );
+        h.check(out.over <= 0, `${where}: the first team's marks run ${out.over} px over the second's`);
+        h.check(
+          out.score <= 1,
+          `${where}: the goals under the score run ${out.score} px past the dialog's column`,
+        );
         h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
       }
       await h.settings({ textScale: 1 });

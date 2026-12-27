@@ -837,3 +837,26 @@ test('on a phone two quick taps on a button are two presses, not a double-tap zo
   const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
   assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
 });
+
+test('the results’ marks scroll sideways in a frame of their own and a long name under the score breaks, so the dialog never scrolls sideways', () => {
+  // In Hindi, whose headings are single words, a team's marks are wider than a phone's column from text 1.5, and a
+  // long surname in the goals took its side of the score past the dialog's edge at text 1.8: the whole dialog
+  // scrolled sideways (scripts/e2e/soccerGame.mjs checks it, and that marks only a little too wide still show whole)
+  // Arrange
+  const rules = [
+      ...read('../src/ui/css/soccerresult.css')
+        .replace(/\/\*[^]*?\*\//g, '')
+        .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+    ].map(([, selector, body]) => ({ selector: selector.trim(), body })),
+    declared = (selector, prop) =>
+      rules
+        .filter(r => r.selector.split(',').some(s => s.trim() === selector))
+        .flatMap(r => [...r.body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))])
+        .map(m => m[1].trim());
+  // Act
+  const frame = declared('.scr .scg-marks', 'overflow-x'),
+    goals = declared('.scr-goals', 'overflow-wrap');
+  // Assert
+  assert.deepEqual(frame, ['auto'], 'a team’s marks are a frame of their own that scrolls sideways');
+  assert.deepEqual(goals, ['anywhere'], 'a name in the goals breaks where it must');
+});
