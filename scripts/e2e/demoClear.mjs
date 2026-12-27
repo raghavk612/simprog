@@ -2,8 +2,10 @@
 // a 390x844 touch phone, in Chrome and WebKit:
 // - notices: as the demo opens (from basketball's title, again just after Exit, and from football's and soccer's
 //   titles with "Switch and open") and as it moves to another chapter, no notice covers the guide's heading or any of
-//   its buttons, and what was said before it opened is gone, as what it said is once it is closed; a notice the page raises covers neither the guide (on a
-//   phone, hidden too) nor a phone's docked way forward;
+//   its buttons, and what was said before it opened is gone, as what it said is once it is closed; a notice the page
+//   raises covers neither the guide (on a phone, hidden too) nor a phone's docked way forward;
+// - a phone's docked way forward: on the chapters whose page docks it at the window's foot, the guide stands above it,
+//   whole (its sheet, the compact guide and the hidden guide's button), and its notices on the sheet;
 // - the close finish: the guide says what the assistant's advice changed, so no "Adjustment made" notice opens over
 //   the huddle or the court (a screen reader still hears it); outside the demo the notice answers the advice as before;
 // - the page: the report card's scores on the Season journal (chapter 5's season's end and the other seeded season,
@@ -203,6 +205,72 @@ const noticesClear = ([w, hpx], browser, phone = w < 761) => ({
   },
 });
 
+// ---- A phone's docked way forward ----
+// How far a docked way forward's bar reaches over the guide (its sheet, the compact guide or the hidden guide's
+// button), and which of the guide's buttons, as much of each as the guide shows, it covers.
+const barOverGuide = page =>
+  page.evaluate(g => {
+    const guide = document.querySelector(g),
+      bar = [...document.querySelectorAll('.page-action')].find(
+        el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().height > 0,
+      );
+    if (!guide || !bar) return { docked: !!bar, over: 0, covered: [] };
+    const b = bar.getBoundingClientRect(),
+      gb = guide.getBoundingClientRect(),
+      covered = [...guide.querySelectorAll('button')]
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          return Math.min(r.bottom, gb.bottom) - Math.max(r.top, b.top) > 0.5 && r.height > 0;
+        })
+        .map(el => `“${(el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' ')}”`);
+    return { docked: true, over: Math.round(gb.bottom - b.top), covered };
+  }, GUIDE);
+async function clearOfBar(page, h, moment) {
+  await page.waitForTimeout(SETTLE_MS);
+  const w = await barOverGuide(page);
+  h.check(
+    w.docked && w.over <= 0 && w.covered.length === 0,
+    `${moment}: the docked way forward stands under the guide, not over it (${w.docked ? `its bar reaches ${w.over}px over the guide${w.covered.length ? `, over ${w.covered.join(', ')}` : ''}` : 'none docked'})`,
+  );
+}
+// the chapters whose page docks its way forward on a phone
+const DOCKED = ['topic', 'rules', 'built', 'closing'];
+// Chapter 3: a notice the page raises, the compact guide, and the hidden guide's button; then the full guide again.
+async function rulesForms(page, h) {
+  await notice(page, 'Something chapter 3’s page said.');
+  await noneOver(page, h, 'a notice on chapter 3’s page');
+  await clearOfWay(page, h, 'a notice on chapter 3’s page');
+  await press(page, `${GUIDE} [data-action="demo-size"]`);
+  await page.waitForSelector(`${GUIDE}.compact`);
+  await clearOfBar(page, h, 'chapter 3, the compact guide');
+  await press(page, `${GUIDE} [data-action="demo-size"]`); // the full guide again: the compact one has no Hide
+  await page.waitForSelector(`${GUIDE}:not(.compact) [data-action="demo-hide"]`);
+  await press(page, `${GUIDE} [data-action="demo-hide"]`);
+  await page.waitForSelector(`${GUIDE}.collapsed [data-action="demo-show"]`);
+  await clearOfBar(page, h, 'chapter 3, the guide hidden');
+  await notice(page, 'Something said with the guide hidden.');
+  await noneOver(page, h, 'a notice with the guide hidden');
+  await clearOfWay(page, h, 'a notice with the guide hidden');
+  await press(page, `${GUIDE} [data-action="demo-show"]`);
+  await page.waitForSelector(`${GUIDE} h3`);
+}
+const barClear = browser => ({
+  name: `demo: at 390×844 in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} a page’s docked way forward covers none of the guide, its sheet, compact or hidden, and a notice stands above both`,
+  viewport: PHONE,
+  touch: true,
+  browser,
+  settings: LOW,
+  run: async (page, h) => {
+    await enterDemo(page, h);
+    for (const id of DOCKED) {
+      await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at(id)}"]`);
+      await onStep(page, at(id));
+      await clearOfBar(page, h, `chapter ${at(id) + 1}`);
+      if (id === 'rules') await rulesForms(page, h);
+    }
+  },
+});
+
 // ---- The close finish's advice ----
 const until = (page, id) =>
   page.waitForFunction(x => document.querySelector('.demo-next-action')?.dataset.step === x, id);
@@ -391,6 +459,8 @@ export const scenarios = [
     [PHONE, 'chrome'],
     [PHONE, 'webkit'],
   ].map(([size, browser]) => noticesClear(size, browser)),
+  barClear('chrome'),
+  barClear('webkit'),
   {
     name: 'demo: in the close finish the guide says what the advice changed, with no “Adjustment made” notice over the huddle or the court; a screen reader still hears it',
     viewport: DESKTOP,

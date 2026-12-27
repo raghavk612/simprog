@@ -215,12 +215,19 @@
 
 /* ---- A phone ---- */
 /* Notices stand on the guide's sheet (demo.js measures its height, as for the page's foot) instead of covering its
-   heading or Back and Next, as they rise above the coach's card and a docked way forward (theme.css). The sheet, or
-   the hidden guide's button, stands 12px above the foot and reaches higher than a docked way forward there
-   (style.css), so the notices clear that too. */
+   heading or Back and Next, as they rise above the coach's card and a docked way forward (theme.css). The guide (its
+   sheet, the compact guide or the hidden guide's button) stands 12px above the foot, or above a docked way forward, as
+   theme.css means it to: style.css keeps every card (.tutorial) at the foot, which had put the bar over the guide's
+   last 49px, its Back and Next, chapter numbers, Hide and Exit. */
 @media (max-width: 620px) {
   :root.demo-on body:not(.live-match) #toast {
     bottom: calc(var(--tabh) + var(--demo-sheet-h, 0px) + 24px) !important;
+  }
+  :root.demo-on body:not(.live-match):has(.page-action) .tutorial.demo-guide {
+    bottom: calc(var(--tabh) + var(--action-bar-h, 64px) + 12px) !important;
+  }
+  :root.demo-on body:not(.live-match):has(.page-action) #toast {
+    bottom: calc(var(--tabh) + var(--action-bar-h, 64px) + var(--demo-sheet-h, 0px) + 24px) !important;
   }
 }
 @media (max-width: 760px) {
