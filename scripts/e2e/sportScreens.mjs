@@ -464,6 +464,47 @@ export const scenarios = [
     },
   ),
   football(
+    'sport screens: a chart with a third string keeps each surname whole on a laptop and a tablet, at every text size',
+    async (page, h) => {
+      // two players who start nowhere are running backs now, so the running back's slot has two behind its starter
+      // (a season with more players at a position than its slots has a third string: 37 players, three backs), and
+      // every surname is the longest a season's names have (sports/football/names.js)
+      await enter(page, ({ mid }) => {
+        const d = mid.depth,
+          starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]);
+        for (const p of mid.players.filter(p => !starting.has(p.id) && p.pos !== 'RB').slice(0, 2))
+          p.pos = 'RB';
+        for (const p of mid.players) p.name = `${p.name.split(' ')[0]} Tuiasosopo`;
+        return mid;
+      });
+      const windows = [
+        [1366, 768, TEXT_SIZES],
+        [1607, 904, [1]], // the user's Safari at 85% on a 1366 px laptop
+        [1100, 768, [1, 1.2]],
+        [820, 1180, [1, 1.4]], // a tablet standing up, still the laptop layout
+      ];
+      for (const [width, height, sizes] of windows) {
+        await page.setViewportSize({ width, height });
+        for (const textScale of sizes) {
+          await h.settings({ textScale });
+          await h.open('roster');
+          const strings = await page.evaluate(
+            () =>
+              document.querySelector('#app .dc-offense .dc-table')?.style.getPropertyValue('--dc-strings') ??
+              '',
+          );
+          const { cut, of } = await cutSurnames(page);
+          h.log(`${width}×${height} text ${textScale}: ${cut.length} of ${of} surnames cut`);
+          h.check(strings === '3', `the offense shows ${strings || 'no'} strings, not three`);
+          h.check(
+            of > 0 && !cut.length,
+            `at ${width}×${height} and text size ${textScale} surnames are cut: ${cut.join('; ')}`,
+          );
+        }
+      }
+    },
+  ),
+  football(
     'sport screens: on a phone at every text size the depth chart keeps each player’s surname whole',
     async (page, h) => {
       await enter(page);

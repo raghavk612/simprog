@@ -114,6 +114,23 @@ test('a player the chart has no place for is said to be off it, never a string h
   );
 });
 
+test('a group with a third string is marked deep, for the laptop layout gives it the whole row (sportpages.full.css)', () => {
+  // Arrange: two more quarterbacks put a third string under the one quarterback's slot
+  const s = structuredClone(football.mid),
+    qb = s.players.find(p => p.id === s.depth.off[0]),
+    top = Math.max(...s.players.map(p => p.id));
+  const before = depthChartHtml(s, entry, { avatar });
+  for (let i = 1; i <= 2; i++) s.players.push({ ...structuredClone(qb), id: top + i, name: `Extra Qb${i}` });
+
+  // Act
+  const html = depthChartHtml(s, entry, { avatar });
+
+  // Assert
+  assert.equal(count(before, 'dc-deep'), 0, 'two strings in every group');
+  assert.match(html, /<section class="dc-unit dc-offense dc-deep"[^>]*>[\s\S]*?style="--dc-strings:3"/);
+  assert.equal(count(html, 'dc-deep'), 1, 'the defense and the special teams still show two');
+});
+
 test('profiles flip down the chart: every player once, the starting quarterback first', () => {
   const order = chartOrder(football.mid, entry);
   assert.equal(order[0], football.mid.depth.off[0]);

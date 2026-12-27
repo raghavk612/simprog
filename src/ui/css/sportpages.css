@@ -296,7 +296,7 @@
   color: var(--ink-3);
 }
 
-/* ---- Everyone the chart has no place for ---- */
+/* ---- Everyone the chart has no place for: each player's place grows with the text, so a long surname stays whole ---- */
 .dc-rest {
   padding: 10px 14px 12px;
   border: 1px solid var(--line);
@@ -311,7 +311,7 @@
 }
 .dc-rest-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(240px * var(--ts, 1) * var(--ls, 1))), 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;

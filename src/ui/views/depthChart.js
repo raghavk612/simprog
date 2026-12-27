@@ -160,7 +160,8 @@ const emptyHtml = () =>
 
 // ---- A group's table ----
 
-/* The strings a group shows: the first and second always, a later one only where somebody stands in it. */
+/* The strings a group shows: the first and second always, a later one only where somebody stands in it. A group
+   with a third (`dc-deep`) needs a wider table than two: css/sportpages.full.css gives it one. */
 const lastString = row => row.ids.reduce((last, id, i) => (id === null ? last : i + 1), 0);
 const stringsShown = (group, most) => Math.min(most, Math.max(2, ...group.rows.map(lastString)));
 
@@ -185,7 +186,7 @@ function groupHtml(group, ctx, rating) {
       </tr>`;
   };
   return html`
-    <section class="dc-unit dc-${group.id}" aria-labelledby="${id}">
+    <section class="dc-unit dc-${group.id}${strings > 2 ? ' dc-deep' : ''}" aria-labelledby="${id}">
       <header class="dc-unit-h">
         <h2 id="${id}">${t(nameKey(entry, 'group', group.id))}</h2>
         ${unit === null ? '' : `<span class="dc-unit-r"><span class="sr-only">${t('sportScreens.teamRating')} </span><b>${oneDecimal(unit)}</b></span>`}
