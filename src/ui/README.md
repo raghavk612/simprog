@@ -348,8 +348,9 @@ for it.
   and the answers the press room ends on) and `off` (a dashed rim and "Not available right now", with no tone, since its effects are not on show). A held number key picks once. A choice never has a
   clock. **A notification** (`toast.js`) is a dark plate with a cut corner and an edge in its kind's colour; its
   Undo is the shared small plate, its time stops under the pointer and while the keyboard's focus is in it, the stack
-  grows with the text size, and reduced motion and Fewer flashes show it without its slide or its time bar.
-  `scripts/e2e/dialogs.mjs` checks all of it; `tests/optionPlate.test.js` the plate.
+  grows with the text size, and reduced motion and Fewer flashes show it without its slide or its time bar. On a
+  phone's title the stack stands where the title has no button (`style.css`): from the top held upright, at the bottom
+  right on its side. `scripts/e2e/dialogs.mjs` checks all of it; `tests/optionPlate.test.js` the plate.
 - **The shared plates** (`css/plates.css`, loaded right after `card.css`): what a game page is built from.
   `.primary` is the purple chevron slab (one a screen); `.secondary` is a dark slanted plate with italic capitals,
   `.secondary.small` a smaller one; a button that cannot be pressed keeps its shape, dimmed (a dashed rim on a
