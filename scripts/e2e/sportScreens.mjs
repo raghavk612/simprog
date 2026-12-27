@@ -581,6 +581,61 @@ export const scenarios = [
     },
     { viewport: PHONE, touch: true },
   ),
+  // The Modern and Readable fonts set a surname wider than the game's own condensed face (Readable with Verdana where
+  // Atkinson Hyperlegible is not installed), so the chart needs more room for the same strings in them.
+  football(
+    'sport screens: in the Modern and Readable fonts the depth chart keeps each surname whole on a laptop and a tablet',
+    async (page, h) => {
+      await longestChart(page);
+      for (const fontFamily of ['modern', 'readable'])
+        await wholeSurnames(
+          page,
+          h,
+          [
+            [1366, 768, TEXT_SIZES],
+            [1100, 768, [1, 1.2]],
+            [900, 1180, TEXT_SIZES],
+            [820, 1180, [1, 1.4, 1.8]],
+          ],
+          { fontFamily },
+        );
+    },
+  ),
+  // Up to the text size 1.4: from 1.6 the longest surname in these fonts is wider than a phone's whole row.
+  football(
+    'sport screens: on a phone in the Modern and Readable fonts the depth chart keeps each surname whole',
+    async (page, h) => {
+      await longestChart(page);
+      for (const fontFamily of ['modern', 'readable'])
+        await wholeSurnames(
+          page,
+          h,
+          [
+            [360, 780, [1, 1.2, 1.4]],
+            [390, 844, [1, 1.2, 1.4]],
+            [430, 932, [1, 1.2, 1.4]],
+          ],
+          { fontFamily },
+        );
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  football(
+    'sport screens: in French and the Readable font the depth chart keeps each surname whole on a laptop',
+    async (page, h) => {
+      await longestChart(page);
+      await wholeSurnames(
+        page,
+        h,
+        [
+          [1366, 768, [1, 1.2]],
+          [1100, 768, [1]],
+        ],
+        { fontFamily: 'readable' },
+      );
+    },
+    { lang: 'fr' },
+  ),
   football(
     'sport screens: Full stats’ column labels end where the figures under them end',
     async (page, h) => {

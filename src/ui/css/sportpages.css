@@ -12,6 +12,18 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
+/* The Modern and Readable fonts set a name wider than the game's condensed capitals, so the chart's layouts ask for
+   this much more room in them (sportpages.full.css and sportpages.compact.css scale their ems by it): what a phone's
+   two strings side by side need over the game's face for the longest generated surname, measured in Chrome on a Mac
+   (Readable with Verdana, as Atkinson Hyperlegible is not installed there), with a little to spare. A laptop's
+   tables need less: they give way to the phone's layout a little early in these fonts. In every language, as a
+   surname is in Latin letters. */
+.a11y-font-modern .dc {
+  --dc-face: 1.2;
+}
+.a11y-font-readable .dc {
+  --dc-face: 1.27;
+}
 /* The team's rating meter (the court's .ct-meter): each eleven's own rating stands where the court says "Best". */
 .dc-meter .dc-units {
   display: grid;

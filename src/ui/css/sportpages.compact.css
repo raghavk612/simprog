@@ -60,12 +60,13 @@
    name stands over its players instead of beside them, and its strings one under another, so each plate has the row's
    whole width and no surname is cut: from the text size 1.2 on a 390 px phone, at any text size on a narrower one.
    The ems are a size of the rows' own that sets no words: the table's type size, never under the text size 1's, as
-   a plate's portrait, number and gaps keep their px at a smaller text and need as much room there (each row takes the
-   table's size back above). The rows' box (.dc-rows, the table's tbody) is sized by its layout, so Safari reads an em
-   threshold right at any page zoom (tests/zoomSafe.test.js). */
+   a plate's portrait, number and gaps keep their px at a smaller text and need as much room there, and wider in a
+   wider font (--dc-face, sportpages.css). Each row takes the table's size back above. The rows' box (.dc-rows, the
+   table's tbody) is sized by its layout, so Safari reads an em threshold right at any page zoom
+   (tests/zoomSafe.test.js). */
 :root[data-mode='compact'] .dc-table > .dc-rows {
   container: dc-rows / inline-size;
-  font-size: calc(14px * max(var(--ts, 1), 1) * var(--ls, 1));
+  font-size: calc(14px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1));
 }
 @container dc-rows (max-width: 24.5em) {
   :root[data-mode='compact'] .dc-table tbody tr {

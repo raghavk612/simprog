@@ -3,10 +3,10 @@
 
    The depth chart: the offence and the defence stand side by side where each has room for its slots and two strings
    (--dc-unit-min: 40 of a group's ems, below), and under them the special teams beside everyone the chart has no place
-   for; narrower, or at a larger text size, the groups stand one under another, so a bigger name gets a wider plate
-   rather than being cut. */
+   for; narrower, at a larger text size or in a wider font, the groups stand one under another, so a bigger name gets
+   a wider plate rather than being cut. */
 :root[data-mode='full'] .dc-units-grid {
-  --dc-unit-min: calc(600px * max(var(--ts, 1), 1) * var(--ls, 1));
+  --dc-unit-min: calc(600px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1));
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dc-unit-min)), 1fr));
 }
 :root[data-mode='full'] .dc-unit-h {
@@ -15,9 +15,9 @@
 }
 /* Each group lays its strings out by its own width, asked in ems of a size of its own that sets no words: the page's
    type size, never under the text size 1's, as a plate's portrait, number and gaps keep their px at a smaller text and
-   need as much room there (the group's head takes the page's size back above, its table has its own in style.css).
-   The group's box is sized by its layout, so Safari reads an em threshold right at any page zoom
-   (tests/zoomSafe.test.js).
+   need as much room there, and wider in a wider font (--dc-face, sportpages.css). The group's head takes the page's
+   size back above; its table has its own in style.css. The group's box is sized by its layout, so Safari reads an em
+   threshold right at any page zoom (tests/zoomSafe.test.js).
 
    A group with a third string (views/depthChart.js dc-deep) takes the grid's whole row: in half a laptop's window its
    first string's plate, which has the portrait and the larger name, was left too narrow for any surname. Where a group
@@ -28,7 +28,7 @@
    name stands over its players. */
 :root[data-mode='full'] .dc-unit {
   container: dc-unit / inline-size;
-  font-size: calc(15px * max(var(--ts, 1), 1) * var(--ls, 1));
+  font-size: calc(15px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1));
 }
 :root[data-mode='full'] .dc-deep {
   grid-column: 1 / -1;
