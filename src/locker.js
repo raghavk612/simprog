@@ -8,6 +8,7 @@ import * as E from './engine.js';
 import { tv } from './narrative.js';
 import { ALL_KITS, CORE_KITS } from './kits.js';
 import { lastName } from './ui/views/playerCard.js';
+import { boardLabel, boardNames } from './ui/views/boardName.js';
 import { tierOf, weekTrend } from './tiers.js';
 import { tierChipHtml, tierName, trendMark, trendWords } from './ui/views/tier.js';
 import { dropdownHtml } from './ui/views/picker.js';
@@ -26,7 +27,7 @@ const LOCK = '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V
 
 /* ---- pure helpers (also used by the tests) ---- */
 export const byNumber = players => [...players].sort((a, b) => a.number - b.number || a.id - b.id);
-/* The name shown on the back of a jersey and in the mood strip's flags: the last name, unless the player has a custom plate. */
+/* The name shown on the back of a jersey: the last name, unless the player has a custom plate. */
 export const plateName = p => String(p.plate || String(p.name).trim().split(/\s+/).at(-1) || p.name);
 export const moodFace = m => (m >= 70 ? 'happy' : m >= 50 ? 'neutral' : 'upset');
 /* The face drawn on a locker: the player's mood, but level for an injured player, so it never smiles beside "Injured". */
@@ -229,10 +230,14 @@ function sparkline(values) {
 function moodBoard(s) {
   const chem = Math.round(s.chemistry),
     flags = moodFlags(s),
+    nameOf = boardNames(s.players.map(p => p.name)),
     cur = s.players.find(p => p.id === s.captain),
     avg = Math.round(s.players.reduce((a, p) => a + p.morale, 0) / Math.max(1, s.players.length));
+  // A flag names a player as his jersey does (his own plate, or his surname), but where another player of the squad
+  // has his surname too, with what tells them apart, as the formation boards do ("W. Sato": views/boardName.js).
+  const flagName = p => String(p.plate || boardLabel(nameOf(p.name)) || p.name);
   const flag = f =>
-    `<li class="${f.kind}"><b>${t(`lk.flag.${f.kind}`)}</b> ${f.list.map(x => `<span>${esc(plateName(x.p))}${f.kind === 'injured' ? '' : ` <em>${x.v}</em>`}</span>`).join('')}</li>`;
+    `<li class="${f.kind}"><b>${t(`lk.flag.${f.kind}`)}</b> ${f.list.map(x => `<span>${esc(flagName(x.p))}${f.kind === 'injured' ? '' : ` <em>${x.v}</em>`}</span>`).join('')}</li>`;
   return `<section class="lr-mood" aria-labelledby="lr-mood"><div class="lr-board">
   <h2 class="lr-h" id="lr-mood">${t('lk.boardTitle')}</h2>
   <div class="lr-tiles">

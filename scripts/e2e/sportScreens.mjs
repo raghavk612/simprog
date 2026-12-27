@@ -239,6 +239,36 @@ const sparesMoved =
       moved = new Map(spare.slice(0, to.length).map((p, i) => [p.id, to[i]]));
     return { ...mid, players: mid.players.map(p => (moved.has(p.id) ? { ...p, pos: moved.get(p.id) } : p)) };
   };
+// The mid season with three players named Chen, the quarterback and two who start nowhere, and every other surname a
+// player's own: a phone's chart shows a later string's surname alone, which three Chens would share.
+const CHENS = { 'Tobias Chen': 'T.', 'Isaiah Chen': 'Is.', 'Ivan Chen': 'Iv.' }; // each with what tells him apart
+const threeChens = ({ mid }) => {
+  const d = mid.depth,
+    starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]),
+    [isaiah, ivan] = mid.players.filter(p => !starting.has(p.id)).map(p => p.id),
+    named = new Map([
+      [d.off[0], 'Tobias Chen'],
+      [isaiah, 'Isaiah Chen'],
+      [ivan, 'Ivan Chen'],
+    ]);
+  return {
+    ...mid,
+    players: mid.players.map((p, i) => ({ ...p, name: named.get(p.id) ?? `Kai Player${i}` })),
+  };
+};
+// Each plate on the chart as the page draws it: whose it is, whether it is a first string's, and the parts of his
+// name it shows (not hidden, and not given way to nothing).
+const platesShown = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#app .dc-p')].map(b => ({
+      id: Number(b.dataset.id),
+      first: b.classList.contains('dc-first'),
+      shown: [...b.querySelectorAll('.dc-name > *')]
+        .filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width >= 1)
+        .map(e => e.textContent.trim())
+        .join(' '),
+    })),
+  );
 // The chart's grid as the page lays it out: each group (and the list of everyone else) with its box, and those that
 // stand alone in part of a row, with nothing beside them, other than the last (the special teams may end the chart
 // beside an empty half, as they stand beside the list of everyone else).
@@ -616,6 +646,38 @@ export const scenarios = [
         [390, 844, TEXT_SIZES],
         [430, 932, TEXT_SIZES],
       ]);
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  football(
+    'sport screens: on a phone three players named Chen are told apart where a later string shows a surname alone, and a laptop shows their given names',
+    async (page, h) => {
+      const save = await enter(page, threeChens),
+        nameOf = new Map(save.players.map(p => [p.id, p.name])),
+        chens = async () => (await platesShown(page)).filter(x => nameOf.get(x.id) in CHENS);
+      await h.open('roster');
+      const phone = await chens();
+      h.log(phone.map(x => `${x.first ? '1st' : 'later'}: ${x.shown}`).join('; '));
+      h.check(
+        phone.some(x => !x.first),
+        'no Chen stands in a later string: this scenario looks at nothing',
+      );
+      for (const x of phone.filter(x => !x.first))
+        h.check(
+          x.shown === `${CHENS[nameOf.get(x.id)]} Chen`,
+          `${nameOf.get(x.id)}’s later string reads “${x.shown}”`,
+        );
+      h.check(
+        phone.every(x => x.shown !== 'Chen'),
+        `a Chen’s plate shows his surname alone: ${phone.map(x => x.shown).join('; ')}`,
+      );
+      await page.setViewportSize({ width: DESKTOP[0], height: DESKTOP[1] });
+      await h.open('roster');
+      const laptop = await chens();
+      h.check(
+        laptop.length > 0 && laptop.every(x => x.shown === nameOf.get(x.id)),
+        `on a laptop the Chens read ${laptop.map(x => x.shown).join('; ')}`,
+      );
     },
     { viewport: PHONE, touch: true },
   ),
