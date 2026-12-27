@@ -90,3 +90,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* The results' marks (soccerresult.css): the second team's, beside the dialog's 35px margin, and the foot's plate
+   reach 33px into it; the first team's, beside the 18px between the two teams, keep soccerresult.css's 16px. */
+:root[data-mode='full'] .scr :is(.scg-marks:last-child, .fbr-foot) {
+  --scr-reach: 33px;
+}
