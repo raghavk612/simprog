@@ -7,7 +7,8 @@
    11 to 14; on the sideline "System" and "Tempo" and their lines 12 to 14, "Viewing speed" and "Fast forward" 10 to
    14, the fast-forward buttons 14 to 15 with their key caps 11 to 13, Watch live, Next play, Timeout and Skip quarter
    13 to 15, the tokens' line 11 to 14; the drawers' summaries 13 to 15 and the play line 15 to 16. Colours are as
-   they were. The file's last part is the topic chapter's column of plates beside Tryouts (demoTopic.js). */
+   they were. The file's last parts are the topic chapter's column of plates beside Tryouts (demoTopic.js), and the
+   room the Season journal and Overview give the full guide. */
 
 /* ---- The score bug: 3px lower, so the night's taller line still stands under the bar; its middle a little wider
    for the larger shot clock; the plates under it start where they did ---- */
@@ -151,5 +152,23 @@
   }
   :root[data-mode='full'] .demo-guide.board .dp-where {
     font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  }
+}
+
+/* ---- The Season journal and Overview: from 1000px wide (a 1024 x 768 projector too) the page gives the full guide its
+   room, as Tryouts gives the topic's column, so nothing the talk shows there is under it, with Larger text too: the
+   report card's scores (chapters 5 and 9) stand left of the guide at the bottom right, and Overview's gym and next
+   step (chapter 8) right of it at the left. Narrower, the guide still floats over the page. ---- */
+@media (min-width: 1000px) {
+  :root[data-mode='full'] body[data-view='season']:not(.live-match):has(.demo-guide.full) main.content {
+    --demo-room: 368px; /* past the page's own 28px: the guide's 360px, the 20px it stands in, and a 16px gap */
+    padding-right: calc(28px + var(--demo-room));
+  }
+  /* the page head's band still runs to the window's edge (theme.css centres its bleed on the narrower head) */
+  :root[data-mode='full'] body[data-view='season']:not(.live-match):has(.demo-guide.full) .page-head::before {
+    margin-right: calc(50% - 50vw - var(--demo-room) / 2);
+  }
+  :root[data-mode='full'] body[data-view='home']:not(.live-match):has(.demo-guide.full) main.content {
+    padding-left: 392px; /* the guide's 360px, the 16px it stands in from the edge, and a 16px gap */
   }
 }

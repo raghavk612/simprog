@@ -769,14 +769,16 @@ function huddle(redraw = false) {
 export function adviceTap(key, at) {
   const was = state.match && { tactic: state.match.tactic, pace: state.match.pace };
   const e = applyAdvice(state, key, { at });
-  if (at !== 'break') demoAdviceTaken(was); // the judge demo's guide tells what the decision changed
+  const told = at !== 'break' && demoAdviceTaken(was); // the judge demo's guide tells what the decision changed
   save();
   play('confirm');
   if (at === 'break') {
     modal.close();
     endBreak();
   }
-  notify(logText(e), { type: 'success', title: t('break.applied'), now: true }); // the answer to the coach's choice
+  // the answer to the coach's choice; where the demo's guide tells it, it is only read out
+  if (told) announce(`${t('break.applied')}: ${logText(e)}`);
+  else notify(logText(e), { type: 'success', title: t('break.applied'), now: true });
   render();
   if (at !== 'break' && modal.open) huddle(true);
   else maybeTimeout();

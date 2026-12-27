@@ -42,9 +42,10 @@ function weekLine(s, planned) {
   if (n.id === 'tipoff') return t(E.opponent(s).home ? 'home.line.gameHome' : 'home.line.gameAway', { opp });
   return step;
 }
-// Team: the players out of the most a team may carry and the starters, or who in the rotation cannot play and why.
+// Team: the players out of the most a team may carry and the starters, or who in the rotation cannot play and why. Once
+// the season is over there is no game left to fix the lineup for, so a finished season always has the first.
 function teamLine(s) {
-  const bad = E.lineupIssues(s);
+  const bad = s.finished ? [] : E.lineupIssues(s);
   if (bad.length) return sentence(issueText(bad));
   const starters = s.players.filter(p => p.starter).length,
     players = t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.rosterMax(s)) });

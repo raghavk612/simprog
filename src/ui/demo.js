@@ -6,7 +6,7 @@ import { demoData, loadDemoData } from './demoData.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
 import { go, render } from './shell.js';
-import { notify, dropHeldToasts } from './toast.js';
+import { notify, dropHeldToasts, dismissToasts } from './toast.js';
 import { announce } from '../a11y.js';
 import { arena, app, modal } from './page.js';
 import { btn, html, esc } from './markup.js';
@@ -189,6 +189,7 @@ export async function enterDemo() {
   startTicker();
   startReady(); // before the guide is first drawn, which shows its check
   go(CHAPTERS[0].view);
+  dismissToasts(); // what was said before (the title's, a sport switched, Demo closed) is not about the demo's season
   notify(t('demo.entered', { w: state.wins, l: state.losses }), {
     type: 'success',
     title: t('demo.jumpedTitle'),
@@ -210,6 +211,7 @@ export function leaveDemo() {
 export function exitDemo() {
   leaveDemo();
   go('landing');
+  dismissToasts(); // what the demo said was about its season, not the one put back
   notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
 }
 // The same season again, at chapter 1; the talk clock keeps running (a restart mid-talk is a recovery, not a new talk).
@@ -219,6 +221,7 @@ export function restartDemo() {
   freshSeason();
   demo.step = 0;
   go(CHAPTERS[0].view);
+  dismissToasts(); // as a chapter's number does (demoGo)
   notify(t('demo.restarted'), { type: 'success', title: t('demo.jumpedTitle') });
 }
 export function demoStep(delta) {
@@ -229,6 +232,7 @@ export function demoStep(delta) {
 // Opens chapter `i`: its screen, and what the talk needs there.
 export function demoGo(i) {
   if (!demo || modal.open) return;
+  dismissToasts(); // what the chapter left said was about its own screen, and must not stand over the next one's guide
   leaveOther(); // any chapter is the demo's own season again
   demo.step = Math.max(0, Math.min(CHAPTERS.length - 1, i));
   const c = CHAPTERS[demo.step];
@@ -444,13 +448,16 @@ const factsNow = (message, preview) =>
     preview,
     style: E.opponent(state).style,
   });
-/* One of the assistant's adjustments was applied in a timeout (playback.js adviceTap); `was`: the plan before it. */
+/* One of the assistant's adjustments was applied in a timeout (playback.js adviceTap); `was`: the plan before it.
+   Returns whether the guide is telling what it changed (the close finish's game on screen, the guide shown), so the
+   adjustment's own notice is not shown over the huddle as well: it would say it twice, over the advice. */
 export function demoAdviceTaken(was) {
-  if (!demo || !state?.match || !was) return;
+  if (!demo || !state?.match || !was) return false;
   const n = notes();
   n.before ??= was;
   n.advised = true;
   n.facts = factsNow(null, null);
+  return closeOnScreen() && !demo.hidden;
 }
 /* A huddle message is about to be given (actions.js huddle, before engine.js timeout): the rotation's energy and
    morale are read now, so the guide can say what the message moved. */
@@ -829,9 +836,31 @@ function boardHtml(i, mode) {
     <div class="demo-nav">${navHtml(i)}</div>
     ${full ? chaptersHtml(i) + footHtml(i, false) : ''}`;
 }
-// Arriving on the Season journal on a phone: the season's end and its report card scrolled up, above the guide.
-function reportInView() {
-  if (tallPage()) app.querySelector('#main .card.purple, #main .report')?.scrollIntoView({ block: 'start' });
+/* On a phone the guide over a page is a sheet along its foot, and what the talk shows on two pages is kept above it
+   and the notices standing on it (CLEAR_OF_SHEET): the report card's scores on the Season journal (chapters 5 and 9;
+   arriving there, the season's end is first scrolled to the top, and says how it ended in a notice) and Overview's
+   next step (chapter 8). The page is scrolled as the guide arrives and each time it is drawn in another form there
+   (another chapter or step, its size, Larger text, the other seeded season), never further than puts the part's top
+   at the window's. */
+const CLEAR_OF_SHEET = { [JOURNAL]: '#main .report-parts', home: '#main .home-next' },
+  SHEET_GAP = 12,
+  NOTICES_ON_SHEET = '(max-width: 620px)'; // in a window this narrow css/demo.css stands the notices on the sheet
+function clearOfSheet(arrived) {
+  const sheet = app.querySelector('.demo-guide');
+  if (!demo || !sheet || isLive() || !onPhone() || !CLEAR_OF_SHEET[view]) return;
+  if (getComputedStyle(sheet).position !== 'fixed') return;
+  if (arrived && view === JOURNAL)
+    app.querySelector('#main .card.purple, #main .report')?.scrollIntoView({ block: 'start' });
+  const part = app.querySelector(CLEAR_OF_SHEET[view])?.getBoundingClientRect(),
+    over = part ? part.bottom - (footTop(sheet) - SHEET_GAP) : 0;
+  if (over > 0) window.scrollBy(0, Math.min(over, part.top));
+}
+// The top of what stands along the window's foot: the sheet, or the notices on it.
+function footTop(sheet) {
+  const top = sheet.getBoundingClientRect().top,
+    notices =
+      matchMedia(NOTICES_ON_SHEET).matches && document.querySelector('#toast')?.getBoundingClientRect();
+  return notices?.height ? Math.min(top, notices.top) : top;
 }
 export function renderDemoGuide() {
   const el = document.createElement('div'),
@@ -852,8 +881,11 @@ export function renderDemoGuide() {
         ? compactHtml(demo.step)
         : fullHtml(demo.step);
   placeGuide(el, live && (demo.hidden || mode === 'compact'));
-  if (view !== demo.drawnOn && tallPage()) requestAnimationFrame(reportInView);
+  const arrived = view !== demo.drawnOn,
+    drawn = [view, el.className, demo.step, getA11y().textScale, !!demo.aside].join();
+  if (drawn !== demo.drawn) requestAnimationFrame(() => clearOfSheet(arrived)); // once the page has its scroll back
   demo.drawnOn = view;
+  demo.drawn = drawn;
   syncOutcome(); // the banner shot belongs to its step's screen, framed beside the guide as it now stands
   if (!demo.hidden) queueMicrotask(refreshNext); // once the redraw has opened the drawers again
 }

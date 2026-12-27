@@ -587,6 +587,31 @@ test('Game day after the season: the last game and the season over, for football
   assert.equal(lastGame(soccer.new), null, 'no last game before the first');
 });
 
+// Home after the season, on the same path as basketball's (views/hub.js): Team says its players and starters, never
+// asks to fix a lineup there is no game left for, even with a starter hurt; Season's Journal holds the next step.
+test('Home after a football or soccer season: Team’s players and starters, Season over, the Journal next', () => {
+  const soccer = buildSportSaves(root, 'soccer');
+  for (const save of [football.finished, soccer.finished]) {
+    const s = structuredClone(save);
+    s.players.find(p => p.starter).injury = 2;
+    const p = Object.fromEntries(homePanels(s).map(x => [x.group, x])),
+      starters = s.players.filter(x => x.starter).length;
+    assert.equal(
+      p.team.line,
+      `${s.players.length}/${E.rosterMax(s)} players · ${starters} starters`,
+      `${s.sport}: its players and starters`,
+    );
+    assert.equal(p.season.line, `${recordText(s)} · Season over`, `${s.sport}: the season is over`);
+    assert.equal(p.week.line, 'See how your season ended');
+    assert.deepEqual(
+      [p.season.view, p.season.next, p.team.next],
+      ['season', true, false],
+      'the Journal is next',
+    );
+    assert.doesNotMatch(homeHtml(s), /can’t play|Fix the lineup/);
+  }
+});
+
 // A Journal row already says its game: the kick-off and a draw's result are not repeated among its other entries, as
 // basketball's tip-off and result are not.
 test('the Journal’s rows do not repeat a sport game’s kick-off or its draw in their other entries', () => {
