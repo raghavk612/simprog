@@ -153,7 +153,8 @@ most improved and the most players of the match.
 
 - Football's hub panels have no pictures of their own yet (the Locker room and Gear; Home's This week, Team and
   Shop are its own scenes, `art.scenes`), and its Gear and coin are still basketball's: the optional `art.*` and
-  `gear` above, which soccer registers, are how to bring them. The Locker room's room is basketball's in every sport.
+  `gear` above, which soccer registers, are how to bring them. The Locker room's room is the sport's own plate (`art.lockerRoom`, a render of the same room
+  with its ball in the trophy case: `scripts/art/README.md`).
 - The skill tree is hidden for football, not mapped to its attributes as `plan.md` T5 asks (recorded there, for
   the controller to accept): a sport's tree needs a `skills` key here (moves with a cost, a prerequisite and a boost
   to one of its `ATTRS`, read by `skillsView`) and the season layer adding the learned boosts to the engine's player.

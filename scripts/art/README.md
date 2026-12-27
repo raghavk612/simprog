@@ -31,6 +31,15 @@ right) show the trophy case, the back wall and the rug. The page's own SVG hangs
     node scripts/art/locker-room.mjs /tmp/locker-room.png
     python3 -c "from PIL import Image; Image.open('/tmp/locker-room.png').convert('RGB').resize((2559, 1250), Image.LANCZOS).save('public/images/ui/locker-room.webp', quality=80, method=6)"
 
+Football and soccer have a plate each, the same room with their ball in the trophy case (the case shows left of
+the page on a wide window): `locker-room-football.webp` and `locker-room-soccer.webp`, which a sport's registry entry
+names as `art.lockerRoom` (`tests/lockerScene.test.js`). They are the same render with `ball` set, saved the same way:
+
+    node scripts/art/locker-room.mjs /tmp/locker-room-football.png '{"ball":"football"}'
+    node scripts/art/locker-room.mjs /tmp/locker-room-soccer.png '{"ball":"soccer"}'
+
+With no `ball` the render is basketball's, byte for byte the plate that ships.
+
 The picture is 2559 × 1250: its middle 1671 × 867 is the view the page was laid out against, and the rest is more
 of the room for wider and taller windows (the page draws it at its own size, centred on its column). It renders at
 1.5 times that size and is scaled down. Options go as JSON in the second argument (`'{"pitch":18}'`), over

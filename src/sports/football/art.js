@@ -41,6 +41,8 @@ const emptyJournal = `<span class="empty-art journal-art" aria-hidden="true"><sv
 export const art = {
   staff: true, // the Staff cards show football's own sessions, as Prep's do (src/ui/views/staff.js)
   office: false, // the coaches' office stands over a basketball court (src/ui/screens/breaks.js)
+  // the Locker room's room with footballs in its trophy case (images/ui, src/ui/views/lockerScene.js)
+  lockerRoom: 'locker-room-football',
   // the ball on an achievement's and an inbox event's icon, a line drawing in 24 x 24 (src/ui/markup.js toastIcon):
   // the ball tipped up, its seam and two laces
   ball: '<path d="M3.6 20.4C1.4 10.3 10.3 1.4 20.4 3.6C22.6 13.7 13.7 22.6 3.6 20.4Z"/><path d="M8.9 15.1l6.2-6.2M9.8 12l2.2 2.2M12 9.8l2.2 2.2"/>',
