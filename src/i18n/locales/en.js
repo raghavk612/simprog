@@ -3605,7 +3605,26 @@ export default {
         'The jersey wall is basketball’s, so football has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
+      chart: 'Depth chart',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Games cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      chartPick:
+        '“{{button}}”, on the Roster, sets the chart again at once, after an injury or a week’s practice.',
+      chartForfeit:
+        'If fewer than {{need}} players can play, the game is a forfeit: a loss, recorded 0–{{points}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      gameLead: 'Set the game plan, kick off, then coach from the sideline.',
+      gameMinutes: 'minutes a game',
+      gameTimeouts: 'timeouts a half',
+      gameCalls:
+        'The game stops for your call on a fourth down, after a touchdown (one point or two?) and before the other team’s drive. With the ball, each choice shows its chance to win and the best is marked “{{rec}}”; a defensive call shows what it changes.',
+      gamePlan:
+        'Before kickoff, “{{plan}}” sets your offense, your defense and how you play fourth downs. In the game, under “{{calls}}”, you change the offense, the next play and the tempo while you have the ball, and the defense while they do.',
+      gameTie:
+        'A tie after four quarters goes to overtime, with no clock: each team has a series from the opponent’s {{line}}-yard line, and overtimes go on until one team leads. From the third, each series starts at the {{later}}. A game never ends in a tie.',
+      timeoutKey: 'Call a timeout',
+      callKeys: 'Pick a choice when the game stops for your call',
     },
     press: {
       winwhy: {

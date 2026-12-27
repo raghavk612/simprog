@@ -1,6 +1,7 @@
 // Help and Settings in a soccer season: the handbook's topics are soccer's own (src/sports/soccer/help.js, drawn by
 // src/ui/views/sportHelp.js), with the engine's and the season's numbers and the pages' own words, and Settings lists
-// the keys a soccer match answers. Basketball's and football's Help are the handbook's as they were.
+// the keys a soccer match answers. Basketball's Help is the handbook's as it was; football's is its own
+// (tests/football.screens.help.test.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -110,8 +111,9 @@ test('the keys Help and Settings show are the ones a soccer match answers', () =
   for (const code of ['KeyC', 'KeyK', 'KeyF', 'ArrowRight']) assert.ok(live.includes(`'${code}'`), code);
 });
 
-test('basketball’s and football’s Help is the handbook’s; basketball’s Settings list every key, football’s its own', () => {
-  for (const id of ['basketball', 'football']) assert.equal(sportById(id).help, undefined, id);
+test('basketball’s Help is the handbook’s and football’s its own; basketball’s Settings list every key, football’s its own', () => {
+  assert.equal(sportById('basketball').help, undefined);
+  assert.notEqual(sportById('football').help, help, 'football’s topics are not soccer’s');
   assert.equal(sportById('basketball').keys, undefined);
   assert.ok(sportById('football').keys.length < ACTIONS.length);
 });

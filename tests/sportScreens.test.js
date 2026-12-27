@@ -381,11 +381,13 @@ test('the screens’ strings: seven languages with the same keys and placeholder
     'statFull',
     'statGroup',
   ]);
-  // the chart's words, a string's name for each string it shows, Help's note and each hidden page's reason
+  // the chart's words, a string's name for each string it shows, Help's own tab and each hidden page's reason; Help
+  // is football's own (tests/football.screens.help.test.js), so it has no note that its guide is basketball's
   for (const word of CHART_WORDS) assert.ok(keys.includes(nameKey(entry, 'chart', word)), word);
   for (let i = 0; i < entry.roster.strings; i++)
     assert.ok(keys.includes(nameKey(entry, 'chart', `string.${i}`)), `string ${i}`);
-  assert.ok(keys.includes(nameKey(entry, 'help', 'note')));
+  assert.ok(keys.includes(entry.help.tabName('chart')));
+  assert.ok(!keys.includes(nameKey(entry, 'help', 'note')), 'no note that Help is basketball’s');
   for (const reason of Object.values(entry.hidden))
     assert.ok(keys.includes(nameKey(entry, 'hidden', reason)), reason);
   for (const attr of ATTRS) assert.ok(keys.includes(`football.attr.${attr}`), attr);

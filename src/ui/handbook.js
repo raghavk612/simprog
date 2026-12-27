@@ -54,8 +54,8 @@ const RULE_TABS = [
   'data',
   'lessons',
 ];
-// A sport with a Help of its own (its registry entry's `help`: soccer's, src/sports/soccer/help.js) has its own topics,
-// drawn by views/sportHelp.js; one it leaves null is the page of that name here. null for basketball and football.
+// A sport with a Help of its own (its registry entry's `help`: football's and soccer's, src/sports/<sport>/help.js) has
+// its own topics, drawn by views/sportHelp.js; one it leaves null is the page of that name here. null for basketball.
 const ownHelp = () => sportById(pageSport()).help ?? null;
 // Help's tabs for the sport being played: the Lessons tab is basketball's (the registry's `lessons`).
 const ruleTabs = () =>

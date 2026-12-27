@@ -3826,7 +3826,26 @@ export default {
         'El muro de camisetas es de baloncesto, así que el fútbol americano no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     },
     help: {
-      note: 'Esta guía describe el juego de baloncesto. En fútbol americano, el Día de partido explica sus propias decisiones a medida que las tomas.',
+      chart: 'Alineación',
+      weekNote:
+        'Pon una sesión en cada día de la semana y luego empieza la semana. Cada carta muestra lo que hace su sesión, y cada una se usa una vez por semana. Entrenar mejora la habilidad pero gasta energía, Recuperación la devuelve y Sala de estudio protege las notas.',
+      weekCosts:
+        'Los partidos también cuestan fichas: {{upkeep}} por el asistente y {{travel}} por cada viaje. Pruebas, cuerpo técnico, mejoras y equipamiento están en la Tienda en todo momento.',
+      chartPick:
+        '«{{button}}», en la Plantilla, rehace la alineación al momento, tras una lesión o una semana de entrenamiento.',
+      chartForfeit:
+        'Si pueden jugar menos de {{need}} jugadores, el partido se pierde por incomparecencia: una derrota, registrada 0–{{points}}. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
+      gameLead: 'Prepara el plan de juego, haz la patada de salida y dirige desde la banda.',
+      gameMinutes: 'minutos por partido',
+      gameTimeouts: 'tiempos muertos por mitad',
+      gameCalls:
+        'El partido se detiene para tu decisión en un cuarto down, tras un touchdown (¿uno o dos puntos?) y antes de cada serie del rival. Con el balón, cada opción muestra su probabilidad de ganar y la mejor lleva la marca «{{rec}}»; una decisión defensiva muestra lo que cambia.',
+      gamePlan:
+        'Antes de la patada de salida, «{{plan}}» fija tu ataque, tu defensa y cómo juegas los cuartos downs. Durante el partido, en «{{calls}}» cambias el ataque, la siguiente jugada y el ritmo cuando tienes el balón, y la defensa cuando lo tiene el rival.',
+      gameTie:
+        'Un empate tras cuatro cuartos va a la prórroga, sin reloj: cada equipo tiene una serie desde la yarda {{line}} del rival, y las prórrogas siguen hasta que uno va por delante. Desde la tercera, cada serie empieza en la yarda {{later}}. Un partido nunca acaba en empate.',
+      timeoutKey: 'Pedir un tiempo muerto',
+      callKeys: 'Elegir una opción cuando el partido se detiene para tu decisión',
     },
     press: {
       winwhy: {

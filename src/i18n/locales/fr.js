@@ -3893,7 +3893,26 @@ export default {
         'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
     help: {
-      note: 'Ce guide décrit le jeu de basket. En football américain, le Jour de match explique ses propres choix au moment où vous les faites.',
+      chart: 'Hiérarchie',
+      weekNote:
+        'Placez une séance chaque jour de la semaine, puis lancez la semaine. Chaque carte montre l’effet de sa séance, utilisable une fois par semaine. L’entraînement développe la compétence mais coûte de l’énergie, Récupération en rend et Salle d’étude protège les notes.',
+      weekCosts:
+        'Les matchs coûtent aussi des jetons : {{upkeep}} pour l’adjoint et {{travel}} par déplacement. Détections, staff, améliorations et équipement sont à la Boutique à tout moment.',
+      chartPick:
+        '« {{button}} », dans Effectif, refait la hiérarchie tout de suite, après une blessure ou une semaine d’entraînement.',
+      chartForfeit:
+        'Si moins de {{need}} joueurs peuvent jouer, le match est perdu par forfait : une défaite, enregistrée 0–{{points}}. Le suivi des notes, dans Aperçu et Préparation, prévient des semaines à l’avance ; Salle d’étude et Récupération ramènent des joueurs.',
+      gameLead: 'Préparez le plan de jeu, donnez le coup d’envoi, puis dirigez depuis la ligne de touche.',
+      gameMinutes: 'minutes par match',
+      gameTimeouts: 'temps morts par mi-temps',
+      gameCalls:
+        'Le match s’arrête pour votre choix sur une 4e tentative, après un touchdown (un point ou deux ?) et avant chaque série adverse. Avec le ballon, chaque option montre sa chance de gagner et la meilleure porte la mention « {{rec}} » ; un choix défensif montre ce qu’il change.',
+      gamePlan:
+        'Avant le coup d’envoi, « {{plan}} » fixe votre attaque, votre défense et votre façon de jouer les 4es tentatives. Pendant le match, dans « {{calls}} », vous changez l’attaque, la prochaine action et le tempo quand vous avez le ballon, et la défense quand l’adversaire l’a.',
+      gameTie:
+        'Une égalité après quatre quarts-temps mène à la prolongation, sans chronomètre : chaque équipe a une série depuis la ligne des {{line}} yards adverse, et les prolongations continuent jusqu’à ce qu’une équipe mène. À partir de la troisième, chaque série part de la ligne des {{later}} yards. Un match ne se termine jamais sur une égalité.',
+      timeoutKey: 'Demander un temps mort',
+      callKeys: 'Choisir une option quand le match s’arrête pour votre choix',
     },
     press: {
       winwhy: {

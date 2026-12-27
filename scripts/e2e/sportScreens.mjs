@@ -408,8 +408,10 @@ export const scenarios = [
     },
     { tips: 'lessons' },
   ),
+  // Help is football's own (src/sports/football/help.js): its topics, no basketball rotation, court rules or gym keys,
+  // and no note that the guide is basketball's
   football(
-    'sport screens: Help’s arrow, Home and End keys walk football’s tabs, the Lessons tab left out',
+    'sport screens: Help shows football’s own topics, and its arrow, Home and End keys walk them',
     async (page, h) => {
       await enter(page);
       const selected = () =>
@@ -419,10 +421,22 @@ export const scenarios = [
         });
       await page.click('#app [data-action="rules"]');
       await page.waitForSelector('#modal[open] [role="tab"]');
+      const names = await page.$$eval('#modal [role="tab"]', tabs => tabs.map(x => x.textContent.trim()));
+      const OWN = [
+        'Goal',
+        'Prep & tokens',
+        'Depth chart',
+        'Game day',
+        'Difficulty',
+        'Controls',
+        'Data & saves',
+      ];
+      h.check(names.join() === OWN.join(), `football’s own topics: ${names.join(', ')}`);
+      h.check(!(await page.$('#modal .rule-sport')), 'no note that the guide is basketball’s');
       const first = await selected();
       h.check(
-        first.at === 0 && first.of === 8,
-        `Help opens on the first of eight tabs: ${JSON.stringify(first)}`,
+        first.at === 0 && first.of === 7,
+        `Help opens on the first of seven tabs: ${JSON.stringify(first)}`,
       );
       const press = async key => {
         await page.focus('#modal [role="tab"][aria-selected="true"]');
@@ -430,11 +444,30 @@ export const scenarios = [
         await page.waitForFunction(() => !!document.querySelector('#modal[open] [role="tab"]'));
         return (await selected()).at;
       };
-      h.check((await press('ArrowLeft')) === 7, 'ArrowLeft on the first tab does not wrap to the last');
+      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft on the first tab does not wrap to the last');
       h.check((await press('ArrowRight')) === 0, 'ArrowRight on the last tab does not wrap to the first');
-      h.check((await press('End')) === 7, 'End does not go to the last tab');
-      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft does not step back one tab');
+      h.check((await press('End')) === 6, 'End does not go to the last tab');
+      h.check((await press('ArrowLeft')) === 5, 'ArrowLeft does not step back one tab');
       h.check((await press('Home')) === 0, 'Home does not go to the first tab');
+      const open = async i => {
+        await (await page.$$('#modal [role="tab"]'))[i].click();
+        await page.waitForFunction(
+          at =>
+            document.querySelectorAll('#modal [role="tab"]')[at]?.getAttribute('aria-selected') === 'true',
+          i,
+        );
+        return page.$eval('#modal .handbook', el => el.textContent.replace(/\s+/g, ' '));
+      };
+      const chart = await open(OWN.indexOf('Depth chart'));
+      h.check(
+        chart.includes('“Set my best depth chart”') && chart.includes('Quarterback'),
+        'the Depth chart topic names the Roster’s button and the positions',
+      );
+      const controls = await open(OWN.indexOf('Controls'));
+      h.check(
+        controls.includes('Call a timeout') && !/huddle|camera|orbit/i.test(controls),
+        `the keys are Game day’s, none of the gym’s: ${controls.slice(0, 160)}`,
+      );
       await closeDialog(page);
     },
   ),

@@ -3846,7 +3846,27 @@ export default {
         'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
     help: {
-      note: 'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
+      chart: 'Formazione',
+      weekNote:
+        'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
+      weekCosts:
+        'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
+      chartPick:
+        '«{{button}}», nella Rosa, rifà subito la formazione, dopo un infortunio o una settimana di allenamento.',
+      chartForfeit:
+        'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{points}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
+      gameLead:
+        'Prepara il piano partita, dai il calcio d’inizio, poi guida la squadra dalla linea laterale.',
+      gameMinutes: 'minuti a partita',
+      gameTimeouts: 'timeout per tempo',
+      gameCalls:
+        'La partita si ferma per la tua scelta a un quarto down, dopo un touchdown (uno o due punti?) e prima di ogni serie avversaria. Con la palla, ogni opzione mostra la sua probabilità di vittoria e la migliore è segnata «{{rec}}»; una scelta difensiva mostra che cosa cambia.',
+      gamePlan:
+        'Prima del calcio d’inizio, «{{plan}}» fissa il tuo attacco, la tua difesa e come giochi i quarti down. In partita, in «{{calls}}», cambi l’attacco, la prossima azione e il ritmo quando hai la palla, e la difesa quando ce l’hanno gli avversari.',
+      gameTie:
+        'Un pareggio dopo quattro quarti porta ai supplementari, senza cronometro: ogni squadra ha una serie dalla linea delle {{line}} yard avversaria, e i supplementari continuano finché una squadra non è in vantaggio. Dal terzo, ogni serie parte dalla linea delle {{later}} yard. Una partita non finisce mai in parità.',
+      timeoutKey: 'Chiama un timeout',
+      callKeys: 'Scegli un’opzione quando la partita si ferma per la tua scelta',
     },
     press: {
       winwhy: {
