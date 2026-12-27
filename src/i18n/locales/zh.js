@@ -1838,7 +1838,8 @@ export default {
     contrast: '高对比度',
     bigText: '大号文字',
     clockIdle: '按下开始',
-    basketballOnly: '评委演示是一个篮球赛季：请把运动切换为篮球后再打开。',
+    basketballOnly: '评委演示是一个篮球赛季。要切换为篮球并打开它吗？你现在执教的赛季会原样保存。',
+    switchYes: '切换并打开',
   },
   report: {
     kicker: '赛季成绩单',

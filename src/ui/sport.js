@@ -8,7 +8,8 @@
 // When the sport's code did not come it also offers to reload into the sport: a page may never ask for a failed
 // download again (Safari keeps the failed module; a deploy replaces the file), and the next page loads the remembered
 // sport as it starts (main.js bootSport). When only its data file did not, pressing the card again fetches it again
-// (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the title left) ends quietly.
+// (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the title left) ends quietly. The
+// judge demo on another sport's title switches to basketball the same way (switchToBasketball), once its coach says yes.
 // The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
 // the switch (dialogs.js).
 import { t } from '../i18n/index.js';
@@ -59,6 +60,33 @@ export function reloadIntoSport(id) {
   rememberSport(id);
   location.reload();
 }
+// The sport's code and data are in: the open season is saved under its own key and the sport's own takes over
+// (store.js switchSport), with its data, and the title's previews of the old sport's season are dropped.
+function takeSport(id, data) {
+  switchSport(id);
+  setData(data);
+  clearPreviews();
+}
+/** Basketball for the judge demo, asked for on another sport's title (ui/demo.js): it becomes the page's sport as a
+ *  press of its card makes it, and the title is drawn again. Resolves whether it is the sport now: not when its data
+ *  file did not come (a toast says so) or the title was left while it loaded. */
+export async function switchToBasketball() {
+  const id = 'basketball',
+    now = pageSport(),
+    got = await loadPick(id, loadSportData);
+  if (got.failed) {
+    play('error');
+    notify(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), {
+      type: 'error',
+      title: t('sport.title'),
+    });
+    return false;
+  }
+  if (view !== 'landing' || pageSport() !== now) return false;
+  takeSport(id, got.data);
+  render();
+  return true;
+}
 // A pick given up while its sport loaded: the dialog closed (or holds another picker), or the title left for the
 // season. Switching then would change the sport under the page on screen.
 const givenUp = card => !modal.open || !modal.contains(card) || view !== 'landing';
@@ -100,9 +128,7 @@ export async function pickSport(el) {
   play('confirm');
   // the start form's typed fields live only in the page (its team is landing.js's own): carried over the redraw
   const typed = TYPED.map(sel => [sel, $(sel)?.value ?? '']);
-  switchSport(id);
-  setData(got.data);
-  clearPreviews();
+  takeSport(id, got.data);
   modal.close();
   render();
   for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;

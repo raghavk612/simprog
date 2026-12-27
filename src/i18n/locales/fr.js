@@ -2037,7 +2037,8 @@ export default {
     bigText: 'Texte plus grand',
     clockIdle: 'appuyez pour lancer',
     basketballOnly:
-      'La démo pour les juges est une saison de basket-ball : passez au basket-ball pour l’ouvrir.',
+      'La démo pour les juges est une saison de basket-ball. Passer au basket-ball et l’ouvrir ? La saison que vous entraînez maintenant reste enregistrée telle quelle.',
+    switchYes: 'Changer et ouvrir',
   },
   report: {
     kicker: 'Bulletin de la saison',

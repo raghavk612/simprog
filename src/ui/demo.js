@@ -1,5 +1,5 @@
 import * as E from '../engine.js';
-import { t } from '../i18n/index.js';
+import { t, translateError } from '../i18n/index.js';
 import { state, data, save, view, plan, setSaveKey, setState, ui } from './store.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
@@ -11,6 +11,9 @@ import { noteWeek } from './screens/results.js';
 import { resetFast, simFast } from './playback.js';
 import { showEvent } from './postgame.js';
 import { saveKeyOf, pageSport } from '../sports/saves.js';
+import { switchToBasketball } from './sport.js';
+import { confirmDialog } from './confirm.js';
+import { play } from '../audio.js';
 import { getA11y, setA11y, reloadA11y } from '../settings.js';
 import { demoClose as closeGame, clockText, liveClock } from './fastsim.js';
 import {
@@ -65,13 +68,22 @@ function freshSeason() {
   clearPlan();
   save();
 }
+// The demo season is basketball's (engine.js demoSeason). Another sport's title asks to switch to basketball first:
+// No changes nothing; Yes makes basketball the sport (sport.js, as a pick of its card does) and opens the demo, which
+// ends on basketball's title.
+async function demoInBasketball() {
+  if (!(await confirmDialog(t('demo.basketballOnly'), { yes: t('demo.switchYes') }))) return;
+  if (!(await switchToBasketball())) return;
+  try {
+    enterDemo();
+  } catch (err) {
+    play('error');
+    notify(translateError(err.message), { type: 'error' });
+  }
+}
 export function enterDemo() {
   if (demo) return;
-  // the demo season is basketball's (engine.js demoSeason): another sport's title says so and changes nothing
-  if (pageSport() !== 'basketball') {
-    notify(t('demo.basketballOnly'), { type: 'info', title: t('demo.jumpedTitle') });
-    return;
-  }
+  if (pageSport() !== 'basketball') return void demoInBasketball();
   realState = state;
   setSaveKey(DEMOKEY);
   const a = getA11y();

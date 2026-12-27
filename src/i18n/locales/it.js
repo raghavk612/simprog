@@ -2015,7 +2015,9 @@ export default {
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
     clockIdle: 'premi per iniziare',
-    basketballOnly: 'La demo per i giudici è una stagione di basket: passa al basket per aprirla.',
+    basketballOnly:
+      'La demo per i giudici è una stagione di basket. Passare al basket e aprirla? La stagione che alleni ora resta salvata così com’è.',
+    switchYes: 'Passa e apri',
   },
   report: {
     kicker: 'Pagella della stagione',

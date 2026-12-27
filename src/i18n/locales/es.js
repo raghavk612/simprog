@@ -2002,7 +2002,8 @@ export default {
     bigText: 'Texto más grande',
     clockIdle: 'pulsa para empezar',
     basketballOnly:
-      'La demo para jueces es una temporada de baloncesto: cambia el deporte a baloncesto para abrirla.',
+      'La demo para jueces es una temporada de baloncesto. ¿Cambiar a baloncesto y abrirla? La temporada que entrenas ahora queda guardada tal como está.',
+    switchYes: 'Cambiar y abrir',
   },
   report: {
     kicker: 'Boletín de la temporada',

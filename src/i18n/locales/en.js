@@ -1806,7 +1806,9 @@ export default {
     contrast: 'High contrast',
     bigText: 'Larger text',
     clockIdle: 'press to start',
-    basketballOnly: 'The judge demo is a basketball season: switch the sport to basketball to open it.',
+    basketballOnly:
+      'The judge demo is a basketball season. Switch to basketball and open it? The season you are coaching now stays saved as it is.',
+    switchYes: 'Switch and open',
   },
   report: {
     kicker: 'Season report card',
