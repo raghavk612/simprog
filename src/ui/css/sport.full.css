@@ -6,3 +6,7 @@
 :root[data-mode='full'] #modal .sp-pick {
   min-width: min(640px, 80vw);
 }
+/* The title's field stands right of the menu, its middle at 70% of the window (sport.css .sport-field). */
+:root[data-mode='full'] .sport-field.title-arena {
+  --sf-x: 70%;
+}

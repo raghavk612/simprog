@@ -28,7 +28,6 @@ import { YOU, leagueRound } from '../league.js';
 import { validGear } from '../gear.js';
 import { validSkills } from '../skills.js';
 import { pickGoals, validGoals } from '../goals.js';
-import './press.js'; // the press room asks each sport's own questions (src/press.js runs it for a sport's save)
 
 export const SAVE_VERSION = 1;
 /* A new season starts where basketball's does (engine.js createGame). */
@@ -41,8 +40,14 @@ export const ROUND_IDS = ['round16', 'quarter', 'semi', 'final'];
 const PLAYOFF_FIELD = 6; // the bracket's opponents are drawn from this many of the schedule's strongest schools
 const WEEK_DAYS = 7;
 /* What the week's off-field choices are worth on the field, in rating points on the opponent: film study (s.scouted),
-   and the press room's and the inbox's one-game edges (nextMods offense and defense, each worth half a point a step). */
+   and the press room's and the inbox's one-game edges (nextMods offense and defense, each worth half a point a step).
+   A sport where film study is worth something else says how much for a save as its season loads (setScoutEdge:
+   soccer's SPEC.scoutEdge, a number a level); every reader asks scoutEdge(s). */
 export const SCOUT_EDGE = 1;
+const SCOUT_EDGES = new Map();
+export const setScoutEdge = (sport, edgeOf) => void SCOUT_EDGES.set(sport, edgeOf);
+/** The rating points a week's film study takes off the opponent, for a save of any sport on this layer. */
+export const scoutEdge = s => SCOUT_EDGES.get(s?.sport)?.(s) ?? SCOUT_EDGE;
 export const MOD_EDGE = 0.5;
 const TIE_FANS = 20;
 const BENCH_MORALE = -2; // a player who did not get on the field minds (basketball's bench does too)
@@ -135,10 +140,13 @@ const savePlayer = (p, id) => ({
   games: 0,
   stats: {},
 });
+/** Whether `height` is one ("6' 1\""): the shared layer writes "Tryout" for a player whose height it does not know
+    (engine.js addWalkOn), and a sport gives such a player one (its adopt). */
+export const hasHeight = height => /\d/.test(height ?? '');
 const poolPlayer = (p, i) => ({
   ...savePlayer(p, POOL.firstId + i),
   year: 'Fictional prospect',
-  height: 'Tryout',
+  height: hasHeight(p.height) ? p.height : 'Tryout', // the height the sport gave the prospect, kept when he signs
   energy: POOL.energy,
   gpa: POOL.gpa,
   cost: POOL.cost + i * POOL.costStep,
@@ -234,7 +242,7 @@ export function matchRating(s, mods = s.nextMods) {
     nextOpponent(s).rating +
       (m.oppRating || 0) -
       ((m.offense || 0) + (m.defense || 0)) * MOD_EDGE -
-      (s.scouted ? SCOUT_EDGE : 0),
+      (s.scouted ? scoutEdge(s) : 0),
   );
 }
 const moraleMark = s => {

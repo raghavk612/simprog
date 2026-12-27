@@ -265,8 +265,8 @@ const pageLink = ({ lv, team }) => html`
   <p class="dk-note">
     <a href="${esc(lv.source)}" target="_blank" rel="noreferrer">${t('data.openPage', { team: esc(team) })}<span class="sr-only"> (${t('a11y.newTab')})</span></a>
   </p>`;
-function rosterHtml({ lv, team, season, sort, ownId }) {
-  if (!lv.players.length) return emptyRosterHtml({ lv, team }); // a sport whose snapshot publishes no names
+function rosterHtml({ lv, team, season, sort, ownId, sport }) {
+  if (!lv.players.length) return emptyRosterHtml({ lv, team, sport }); // a sport whose snapshot publishes no names
   // the roles are written out, so the table stays one where a narrow card lays its rows out as a grid (css/data.css)
   const head = (key, label, first) =>
       sortHead('data', sort, key, label, { first }).replace('<th ', '<th role="columnheader" '),
@@ -298,17 +298,18 @@ function rosterHtml({ lv, team, season, sort, ownId }) {
     </section>`;
 }
 
-// A team with no published names (football's and soccer's snapshots): a line that says so, and the KingCo page.
-const emptyRosterHtml = ({ lv, team }) => html`
+// A team with no published names (football's and soccer's snapshots): a line that says so, in the sport's own words
+// where it has some (its entry's `realData.noRoster`: soccer), and the KingCo page.
+const emptyRosterHtml = ({ lv, team, sport }) => html`
   <section class="card dk-roster" aria-labelledby="dk-roster-h">
     <h2 id="dk-roster-h">${t('nav.roster')}</h2>
-    <p class="dk-note">${t('data.noRoster')}</p>
+    <p class="dk-note">${t(sport?.realData?.noRoster ?? 'data.noRoster')}</p>
     ${pageLink({ lv, team })}
   </section>`;
 
 // ---- The opponents' rosters ----
 
-function opponentsHtml({ lv, team }) {
+function opponentsHtml({ lv, team, sport }) {
   const teams = Object.entries(lv.opponents || {});
   if (!teams.some(([, v]) => v.players?.length)) return ''; // none, or none with a name to list
   const real = teams.filter(([, v]) => v.real).length,
@@ -360,7 +361,7 @@ export function dataHtml({
       <div class="dk-cols">
         ${seasonHtml({ lv, team, season: data.season, today, sport })}
         <div class="dk-side">
-          ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours })}
+          ${rosterHtml({ lv, team, season: data.season, sort, ownId: ours, sport })}
           ${opponentsHtml({ lv, team })}
         </div>
       </div>

@@ -15,7 +15,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-:root[data-mode='compact'] .dc-table tbody {
+:root[data-mode='compact'] .dc-table > .dc-rows {
   display: grid;
   gap: 8px;
 }
@@ -23,6 +23,7 @@
   display: grid;
   grid-template-columns: calc(52px * var(--ts, 1) * var(--ls, 1)) repeat(2, minmax(0, 1fr));
   gap: 4px;
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
 }
 :root[data-mode='compact'] .dc-table tbody .dc-slot {
   grid-row: 1 / span 2;
@@ -54,13 +55,20 @@
 :root[data-mode='compact'] .dc-meter {
   flex: 1 1 100%;
 }
-/* At a large text size on a narrow phone (the chart narrower than 21 of its own ems: from about 1.2 on a 390 px
-   phone) a slot's name stands over its players instead of beside them, and its strings one under another, so each
-   plate has the row's whole width and no surname is cut. The ems are the table's, which grow with the text size. */
-:root[data-mode='compact'] .dc-table tbody {
-  container-type: inline-size;
+/* Where the rows are narrower than two strings side by side need (24.5 of their ems: the longest generated surname
+   in both at the text size 1, with room to spare; past it the ems grow faster than the room the names need), a slot's
+   name stands over its players instead of beside them, and its strings one under another, so each plate has the row's
+   whole width and no surname is cut: from the text size 1.2 on a 390 px phone, at any text size on a narrower one.
+   The ems are a size of the rows' own that sets no words: the table's type size, never under the text size 1's, as
+   a plate's portrait, number and gaps keep their px at a smaller text and need as much room there, and wider in a
+   wider font (--dc-face, sportpages.css). Each row takes the table's size back above. The rows' box (.dc-rows, the
+   table's tbody) is sized by its layout, so Safari reads an em threshold right at any page zoom
+   (tests/zoomSafe.test.js). */
+:root[data-mode='compact'] .dc-table > .dc-rows {
+  container: dc-rows / inline-size;
+  font-size: calc(14px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1));
 }
-@container (max-width: 21em) {
+@container dc-rows (max-width: 24.5em) {
   :root[data-mode='compact'] .dc-table tbody tr {
     grid-template-columns: minmax(0, 1fr);
   }

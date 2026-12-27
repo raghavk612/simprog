@@ -46,6 +46,7 @@
    not shares of its width. */
 :root[data-mode='compact'] body[data-view='roster'] .pc-small[data-role='bench'] {
   --pc-u: calc(1px * var(--ts, 1) * var(--ls, 1));
+  --pc-tu: calc(1px * var(--ts, 1) * var(--ls, 1));
   --pc-k: var(--slant);
   --bn-port: calc(42 * var(--pc-u));
   width: 100%;
@@ -266,6 +267,7 @@
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] {
     --pc-w: 100%;
     --pc-u: calc(100cqw / 100);
+    --pc-tu: calc(var(--pc-cw, 100cqw) / 100);
     --pc-lit: 2px; /* the lit rim (card.css), slimmer on a card this small */
     --pc-tier-up: calc(6 * var(--pc-u) + 1em); /* the tier's chip, as on the mini card (card.css) */
     aspect-ratio: 25 / 27;
@@ -292,7 +294,7 @@
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-ovr b {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(26 * var(--pc-u)),
+      calc(26 * var(--pc-tu)),
       calc(26px * var(--ts, 1) * var(--ls, 1))
     );
   }
@@ -323,7 +325,7 @@
   :root[data-mode='compact'] body[data-view='roster'] .pc-big[data-role='starter'] .pc-last {
     font-size: clamp(
       calc(12px * var(--ts, 1) * var(--ls, 1)),
-      calc(14 * var(--pc-u)),
+      calc(14 * var(--pc-tu)),
       calc(14px * var(--ts, 1) * var(--ls, 1))
     );
   }

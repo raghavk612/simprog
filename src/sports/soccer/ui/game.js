@@ -8,9 +8,7 @@
 // Around the match it is basketball's game day: Kick off waits for the inbox, and asks first when it would skip prep
 // days, the press room or an open break; a forfeit's recap opens as basketball's does; after the results dialog it is
 // basketball's post-game flow (ui/postgame.js): the press room, then maybe the inbox, over Home. Once the season is over
-// it is basketball's ending card (ui/screens/season.js endscreen); while the last match's result is still open over
-// it, the page behind is the season's end, its last match and the way on to the Journal (ui/sportGameDay.js, as
-// football's).
+// it is basketball's ending card.
 import * as E from '../../../engine.js';
 import { t, up, localeTag, formatDate, translateError } from '../../../i18n/index.js';
 import { getA11y } from '../../../settings.js';
@@ -26,7 +24,6 @@ import { skipWords } from '../../../ui/views/tipoff.js';
 import { result } from '../../../ui/screens/results.js';
 import { endscreen } from '../../../ui/screens/season.js';
 import { postGame } from '../../../ui/postgame.js';
-import { lastGame, seasonOver } from '../../../ui/sportGameDay.js';
 import { createSoccerGame } from './live.js';
 import { nextGameOf, planOf, setPlanOf, elevenOf } from './adapters.js';
 
@@ -88,8 +85,6 @@ const host = {
   setPlan: setPlanOf,
   eleven: elevenOf,
   blocked,
-  last: lastGame,
-  over: seasonOver,
   confirmKickoff,
   forfeited,
   resultClosed,

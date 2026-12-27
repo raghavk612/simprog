@@ -133,10 +133,22 @@
 
 /* ---- The result's board: the player of the game beside "Keys to the game" ----
    One column in a narrow dialog (a phone upright); from 540px the player of the game is a narrow column, his card over
-   his line, and the panel has the rest. */
+   his line, and the panel has the rest.
+   The board is a query box with a type size of its own, 16px whatever the text size, under which every breakpoint
+   is written in em (540px is 33.75em): Safari at a page zoom other than 100% (⌘− / ⌘+) compares a px threshold with
+   a box sized by its layout at the box's zoomed width (at 85% the board needed 636px for 540), but an em one right.
+   16px keeps the px breakpoint exactly, at every text size, and its contents (.post-in) take back the page's type
+   size, calc(15px * var(--ts, 1) * var(--ls, 1)) as on :root (style.css). Keys to the game (.keys) is another.
+   These boxes' 16px is the one font size in src/ui/css written in px without the text size, on purpose: it sets no
+   words, and in the text size's form it would move every breakpoint with the text size at 100% too.
+   tests/zoomSafe.test.js (QUERY_BOXES) lists every such box and keeps each at 16px and its contents at the page's size. */
 .post-board {
   container: post-board / inline-size;
   margin: 14px 0;
+  font-size: 16px;
+}
+.post-in {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .post-in > .pog-card,
 .post-in > .keys {
@@ -145,7 +157,7 @@
 .post-in > .keys {
   margin-top: 14px;
 }
-@container post-board (min-width: 540px) {
+@container post-board (min-width: 33.75em) {
   .post-two {
     display: grid;
     grid-template-columns: minmax(0, calc(196px * var(--ts, 1) * var(--ls, 1))) minmax(0, 1fr);
@@ -205,6 +217,7 @@
 .pog-pc .pc {
   --pc-w: calc(124px * var(--ts, 1) * var(--ls, 1));
   --pc-u: calc(100cqw / 143);
+  --pc-tu: calc(var(--pc-cw, 100cqw) / 143);
 }
 /* The card in a dialog is still: a Legend's halo (card.css .pc-aura) plays on the pages only, so its layer is not
    drawn here at all. */
@@ -237,7 +250,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-@container post-board (max-width: 539.98px) {
+@container post-board (max-width: 33.74875em) {
   .pog-pc .pc {
     --pc-w: calc(100px * var(--ts, 1) * var(--ls, 1));
   }
@@ -248,10 +261,13 @@
    run outwards, scaled against each other (--v, from 0 to 1), so the better side's is the longer; the side that leads
    also has the brighter number and the full-strength bar. In a narrow box the numbers and the stat stand over the
    bars, which then share the whole width and meet in the middle. The bars are decoration: the numbers say it all, and a screen reader gets a table. They grow once,
-   each row --t-stagger after the one before (.keys-grow, played once). */
+   each row --t-stagger after the one before (.keys-grow, played once).
+   A query box like the board (.post-board): 16px type of its own and its breakpoint in em (380px is 23.75em); the
+   table takes back the page's type size, and the heading has its own. */
 .keys {
   container: keys / inline-size;
   margin: 14px 0;
+  font-size: 16px;
 }
 .keys > h3 {
   margin: 0 0 8px;
@@ -261,6 +277,7 @@
   --k-label: calc(104px * var(--ts, 1) * var(--ls, 1));
   display: grid;
   gap: 7px;
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .keys-head {
   display: flex;
@@ -363,7 +380,7 @@
 .keys-grow .keys-bar > i {
   animation: keys-bar-in var(--t-feedback) var(--ease-game) calc(var(--i, 0) * var(--t-stagger)) backwards;
 }
-@container keys (max-width: 379.98px) {
+@container keys (max-width: 23.74875em) {
   .keys-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 3px 2px;

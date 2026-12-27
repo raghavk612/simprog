@@ -39,8 +39,8 @@ foundation makes the one small, flagged hook for the picker).
 - **High-school rules (WIAA / NFHS).** Football: four 12-minute quarters, 11 a side, 4 downs to make 10 yards,
   kickoffs, punts, field goals, PAT kick (1) or run/pass (2), safeties, 3 timeouts per half. Soccer: two 40-minute
   halves, 11 a side, substitutions at stoppages, yellow/red cards, corners, free kicks, penalties; a playoff tie goes
-  to two 10-minute golden-goal overtime periods, then penalty kicks. Cite the rule in a comment where a number comes
-  from one.
+  to two 5-minute golden-goal overtime periods (WIAA's postseason; the owner's decision of 2026-12-25, ten before),
+  then penalty kicks. Cite the rule in a comment where a number comes from one.
 - **No pay-to-win.** Every edge in a match comes from ratings, fitness, morale and the coach's choices.
 
 ## The interface each sport exports (`src/sports/<sport>/engine.js`)
@@ -101,4 +101,6 @@ snap's line of scrimmage is (a test checks it).
 - Upsets stay believable over 1,000 seeded seasons: a team rated 15 below wins 10–25% of meetings.
 - Every tactic measurably changes what it says it changes (a test per tactic).
 - Every `chance` satisfies `p = base + Σ pp / 100` (within 1e-9) and `0 < p < 1`.
-- Every `text.key` exists in `src/sports/<sport>/strings.json` with all 7 locales and the same placeholders.
+- Every `text.key` exists in `src/sports/<sport>/strings.json` with all 7 locales and the same placeholders. A line
+  whose words change with a number (football's yards: "from 1 yard", "from 2 yards") is a block of plural forms,
+  `<key>.one` and `<key>.other`, picked by that number when it is shown (`src/i18n` `lineText`).

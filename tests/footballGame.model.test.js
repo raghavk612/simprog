@@ -161,12 +161,12 @@ test('the drive summary: every drive has its side, its plays and yards, how it e
     assert.equal(rows.filter(r => r.result === 'half').length <= 1, true);
   }
 });
-test('the win-probability line starts level, runs left to right to the end and finishes on the winner', () => {
+test('the win-probability line starts at kickoff, runs left to right to the end and finishes on the winner', () => {
   for (const m of GAMES) {
-    const home = wpSeries(m.events, 'home'),
-      away = wpSeries(m.events, 'away'),
+    const home = wpSeries(m, 'home'),
+      away = wpSeries(m, 'away'),
       overtime = m.clock.period > F.RULES.periods;
-    assert.deepEqual(home.points[0], { x: 0, wp: 0.5 });
+    assert.deepEqual(home.points[0], { x: 0, wp: F.kickoffWinProb(m) });
     assert.equal(home.total, REGULATION + (overtime ? OVERTIME_SPAN : 0));
     assert.equal(home.overtime, overtime);
     assert.equal(home.points.at(-1).x, home.total);
@@ -183,6 +183,25 @@ test('the win-probability line starts level, runs left to right to the end and f
   }
   assert.equal(elapsedOf({ period: 2, sec: 700 }), 740);
   assert.equal(elapsedOf({ period: 6, sec: 0 }), REGULATION);
+});
+test('the win-probability line of a mismatch starts where the engine has it at kickoff, not at 50%', () => {
+  // Arrange: a strong team against a weak one
+  const m = game(7, 84, 60),
+    fresh = F.createMatch({
+      home: F.makeOpponent('Lake Washington', 84, 15),
+      away: F.makeOpponent('Juanita', 60, 16),
+      seed: 7,
+    });
+  // Act
+  const home = wpSeries(m, 'home'),
+    away = wpSeries(m, 'away');
+  // Assert
+  const kickoff = F.kickoffWinProb(m);
+  assert.ok(kickoff > 0.8, `the favourite is a favourite before a snap (${kickoff})`);
+  assert.equal(kickoff, F.kickoffWinProb(fresh), 'the strengths alone, whatever the game did since');
+  assert.ok(Math.abs(kickoff - F.winProb(fresh)) < 1e-9, 'the engine’s own number before the first play');
+  assert.deepEqual(home.points[0], { x: 0, wp: kickoff });
+  assert.ok(Math.abs(away.points[0].wp - (1 - kickoff)) < 1e-9);
 });
 test('the box score: leaders come from the engine’s own lines and the team rows from its team stats', () => {
   for (const m of GAMES.slice(0, 12)) {
@@ -216,6 +235,16 @@ test('the score bug stays with the play being drawn and moves on when it is done
   const m = F.createMatch({ home: F.makeOpponent('A', 70, 1), away: F.makeOpponent('B', 70, 2), seed: 9 });
   const start = bugModel({ m, side: 'home' });
   assert.deepEqual([start.period, start.clock, start.score], [1, '12:00', { home: 0, away: 0 }]);
+  F.step(m);
+  const kickoff = bugModel({
+    m,
+    side: 'away',
+    shown: { event: m.events[0], resolved: false, done: false, home: 0, away: 0 },
+  });
+  assert.ok(
+    Math.abs(kickoff.wp - (1 - F.kickoffWinProb(m))) < 1e-9,
+    'the opening kickoff, before it resolves, shows the chance at kickoff, not 50%',
+  );
   assert.equal(start.situation.phase, 'kickoff');
   assert.equal(start.possession, null, 'nobody has the ball before the kickoff');
   assert.deepEqual(start.timeouts, { home: 3, away: 3 });

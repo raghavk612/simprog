@@ -141,3 +141,18 @@ test('Low graphics holds the drawings still wherever Auto steps down: the class 
     assert.match(body(shell, f), /\bsyncGfxClass\(\);/, f);
   assert.match(/setInterval\(\(\) => \{([\s\S]*?)\}, 100\);/.exec(main)[1], /\bsyncGfxClass\(\);/);
 });
+
+test('another sport’s section scenes are basketball’s with its own pieces: none given draws basketball’s, byte for byte', async () => {
+  // Arrange
+  const { sectionScenes, sections } = await import('../src/ui/drawings/scenes.js');
+  // Act
+  const same = sectionScenes(),
+    other = sectionScenes({ key: 'x', ball: () => '<i-ball/>', board: '<i-board/>' });
+  // Assert
+  for (const k of ['week', 'team', 'shop']) assert.equal(same[k], sections[k], k);
+  assert.match(other.week, /class="ka ka-g-sc ka-key-sections-week-x"/);
+  assert.match(other.week, /id="ka-week-x-bg"/);
+  assert.ok(other.week.includes('<i-board/>') && other.week.includes('<i-ball/>'));
+  assert.ok(!other.week.includes('<circle cx="200" cy="140" r="6"'), 'no hoop on the board');
+  assert.equal(other.shop.split('<i-ball/>').length - 1, 6, 'the crate holds six of its balls');
+});

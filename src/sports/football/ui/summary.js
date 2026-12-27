@@ -2,11 +2,12 @@
 // win-probability line and the box score. All from the one event record and the engine's own stats. Pure.
 //
 //   driveSummary(events)        a row per drive: who, when, from where, plays, yards, time, how it ended, the score
-//   wpSeries(events, side)      the game's win probability as `side` sees it, for the graph, with a mark per score
+//   wpSeries(m, side)           the game's win probability as `side` sees it, for the graph, with a mark per score
 //   boxScore(stats)             per side: the passing, rushing, receiving and defensive leaders, and the team rows
 import { segmentDrives } from '../../../ui/field2d/driveChart.js';
 import { onField } from '../../../ui/field2d/path.js';
 import { RULES } from '../rules.js';
+import { kickoffWinProb } from '../stats.js';
 import { toFieldEvents } from './fieldEvent.js';
 import { forSide } from './decisions.js';
 
@@ -65,12 +66,14 @@ export function driveSummary(events) {
 }
 
 /**
- * The win probability through the game as `side` sees it: { points: [{ x, wp }], marks: [{ x, wp, side, pts }],
+ * The win probability through match `m` as `side` sees it: { points: [{ x, wp }], marks: [{ x, wp, side, pts }],
  * total, overtime }. x is in seconds of game played, 0 to `total` (regulation, plus OVERTIME_SPAN when the game went
- * to overtime, its untimed plays spread evenly across that); a point is where the game stood once its play was over.
+ * to overtime, its untimed plays spread evenly across that); the first point is the chance at kickoff (the two teams'
+ * strengths), and every other one is where the game stood once its play was over.
  */
-export function wpSeries(events, side) {
-  const extra = events.filter(e => e.clock.period > RULES.periods),
+export function wpSeries(m, side) {
+  const { events } = m,
+    extra = events.filter(e => e.clock.period > RULES.periods),
     overtime = extra.length > 0,
     total = REGULATION + (overtime ? OVERTIME_SPAN : 0),
     step = overtime ? OVERTIME_SPAN / extra.length : 0;
@@ -80,7 +83,7 @@ export function wpSeries(events, side) {
     const next = events[i + 1];
     return next ? elapsedOf(next.clock) : total;
   };
-  const points = [{ x: 0, wp: 0.5 }],
+  const points = [{ x: 0, wp: forSide(kickoffWinProb(m), side) }],
     marks = [];
   events.forEach((event, i) => {
     const x = Math.max(points.at(-1).x, xAfter(event, i)),

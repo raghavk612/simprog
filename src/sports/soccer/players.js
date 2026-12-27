@@ -89,9 +89,11 @@ export const moraleMult = morale => 1 + CONDITION.moraleSwing * (morale / 100 - 
 /** A player's rating in a role with his fit applied: what the eleven is picked by. Worked out from the attributes
     as they are now, never cached: a player on the save is trained in place. */
 export const rated = (player, role) => roleRating(player, role) * fit(player.pos, role);
-/** The same as he stands on the pitch: with his energy and his morale. */
-export const ratedNow = (player, role) =>
-  rated(player, role) * energyMult(player.energy) * moraleMult(player.morale);
+/** A rating as the player stands on the pitch: with his energy and his morale. */
+export const withCondition = (rating, player) =>
+  rating * energyMult(player.energy) * moraleMult(player.morale);
+/** A player's rating in a role as he stands on the pitch. */
+export const ratedNow = (player, role) => withCondition(rated(player, role), player);
 
 /**
  * A rating at four levels that build on each other: [attributes only, with fit, with energy, with morale]. The
@@ -107,11 +109,42 @@ export function levels(player, role, skill) {
 
 /** Every player's rating in every role (with fit): what picking an eleven compares. */
 export const ratingTable = players =>
-  players.map(p => Object.fromEntries(POSITIONS.map(role => [role, rated(p, role)])));
+  players.map(p => {
+    const row = {};
+    for (const role of POSITIONS) row[role] = rated(p, role);
+    return row;
+  });
+
+/* The same table for the squad of a match, remembered: a match reads a rating about 9,000 times, and nearly every
+   time only the player's energy has changed. That is safe for a match and only for one. createMatch copies every
+   squad (engine.js copyTeam) and a loaded save gets new lists from JSON; the engine never adds, drops or reorders
+   the players of its copy, and never writes to their attributes or positions, only to their energy and morale
+   (which `withCondition` reads afresh every time). So a remembered table can never be out of date, and it goes
+   when the match does: a WeakMap keeps nothing alive. A squad on the save is trained in place: for it use
+   `ratingTable`, `rated` and `ratedNow`, which always work from the attributes as they are. */
+const MATCH_TABLES = new WeakMap();
+function keptFor(players) {
+  let kept = MATCH_TABLES.get(players);
+  if (!kept) MATCH_TABLES.set(players, (kept = { table: ratingTable(players), bySlot: {} }));
+  return kept;
+}
+/** `ratingTable(players)` for a match's own list of players (m.teams[side].players). */
+export const ratingsInMatch = players => keptFor(players).table;
+
+/** A rating table turned for a formation: list[s][i] is player i in the role of slot s. The eleven's ratings are
+    read 44 times for every event of a match, and a list read by number is several times quicker than a row read
+    by the name of a role. */
+export const bySlot = (table, formation) =>
+  TACTICS.formation[formation].slots.map(({ role }) => table.map(row => row[role]));
+/** `bySlot` of a match's remembered table, remembered with it (one for each formation the squad has played in). */
+export function slotRatingsInMatch(players, formation) {
+  const kept = keptFor(players);
+  return (kept.bySlot[formation] ??= bySlot(kept.table, formation));
+}
 
 /**
  * Puts the players `pool` (indexes into `players`) into the formation's slots: the best pairing of a player and a
- * slot first (rating × fit), then the next among those left. With fewer than eleven the last slots (the forwards)
+ * slot first (rating × fit), then the next among those left; the goal before any. With fewer than eleven the last slots (the forwards)
  * stay empty (`null`). Returns the eleven slots as indexes into `players`. `table` is `ratingTable(players)` when
  * the caller already has it (the AI compares five formations).
  */
@@ -119,17 +152,32 @@ export function assign(players, formation, pool, table = ratingTable(players)) {
   const { slots } = TACTICS.formation[formation],
     used = Math.min(slots.length, pool.length),
     out = slots.map(() => null),
-    taken = pool.map(() => false);
-  for (let round = 0; round < used; round++) {
+    taken = pool.map(() => false),
+    // the scores the rounds below compare, read from the table once: for each slot, the list of the pool's ratings
+    // in its role (two slots with the same role share one list)
+    byRole = {},
+    scores = slots.map(({ role }) => (byRole[role] ??= pool.map(i => table[i][role])));
+  // the goal first: whoever of them keeps goal best. With a keeper among them that is what the pairing below
+  // comes to anyway; without one (he was sent off) it is the best pair of hands, not whoever is left over
+  if (used > 0 && slots[0].role === 'GK') {
+    let pick = 0;
+    for (let k = 1; k < pool.length; k++) if (table[pool[k]].GK > table[pool[pick]].GK) pick = k;
+    out[0] = pool[pick];
+    taken[pick] = true;
+  }
+  for (let round = out[0] === null ? 0 : 1; round < used; round++) {
     let best = -1,
       slot = -1,
       pick = -1;
     for (let s = 0; s < used; s++) {
       if (out[s] !== null) continue;
-      const { role } = slots[s];
+      const list = scores[s];
       for (let k = 0; k < pool.length; k++) {
-        const score = table[pool[k]][role];
-        if (!taken[k] && score > best) [best, slot, pick] = [score, s, k];
+        if (!taken[k] && list[k] > best) {
+          best = list[k];
+          slot = s;
+          pick = k;
+        }
       }
     }
     out[slot] = pool[pick];

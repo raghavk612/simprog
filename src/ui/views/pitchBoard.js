@@ -6,14 +6,15 @@
 //
 // The head (the roster's count, the eleven's rating, the captain, Full stats, "Pick my best eleven") is the depth
 // chart's own (views/depthChart.js headHtml). Every player is one button that opens his profile; nothing is dragged,
-// because the eleven is the sport's own to pick (the best who may play, picked again at kick-off).
+// because the eleven is the sport's own to pick (the best who may play, picked again at kick-off). Under the board a
+// key spells out the positions' codes (a player's button already says his in full, so it is for the eye alone).
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { nameKey } from '../../sports/screens.js';
 import { tierOf, weekTrend } from '../../tiers.js';
 import { esc, html } from '../html.js';
 import { chartTools, headHtml, posName } from './depthChart.js';
-import { lastName } from './playerCard.js';
+import { boardNames } from './boardName.js';
 import { tierName, trendMark, trendWords } from './tier.js';
 
 const PORTRAIT_PX = 48;
@@ -107,12 +108,13 @@ export function boardModel(s, entry) {
   };
 }
 
-/* One player on the board: his portrait and number, his surname, the place's role (or, off the pitch, his own
-   position), his overall in its tier's colour with the week's trend, his energy, and what a coach must know at a
+/* One player on the board: his portrait and number, his surname (with the start of his first name small over it
+   where the squad has it twice: views/boardName.js), the place's role (or, off the pitch, his own position), his overall in its tier's colour with the week's trend, his energy, and what a coach must know at a
    glance: the captain's C, the position he has left to fill in here, and why he cannot play. `where` is the chart's
    word for where he is (the eleven, the bench, out of the squad). The button's name says all of it. */
-function playerHtml(p, { s, entry, avatar }, { role, where, away = null }) {
-  const ovr = ovrOf(p),
+function playerHtml(p, { s, entry, avatar, nameOf }, { role, where, away = null }) {
+  const shown = nameOf(p.name),
+    ovr = ovrOf(p),
     tier = tierOf(ovr),
     trend = weekTrend(p),
     out = !E.eligible(p),
@@ -137,7 +139,7 @@ function playerHtml(p, { s, entry, avatar }, { role, where, away = null }) {
         ${captain ? `<b class="pt-cap">${t('captain.c')}</b>` : ''}
       </span>
       <span class="pt-who" aria-hidden="true">
-        <b class="pt-name">${esc(lastName(p.name))}</b>
+        ${shown.first ? `<small class="pt-first">${esc(shown.first)}</small>` : ''}<b class="pt-name">${esc(shown.last)}</b>
         <span class="pt-line2">
           <b class="pt-role">${esc(known ? role : NONE)}</b>
           ${away ? `<b class="pt-away">${esc(away)}</b>` : ''}
@@ -204,7 +206,7 @@ function shortHtml(s, entry, model) {
 export function pitchBoardHtml(s, entry, ctx) {
   const tools = chartTools(s, entry),
     model = boardModel(s, entry),
-    each = { s, entry, avatar: ctx.avatar };
+    each = { s, entry, avatar: ctx.avatar, nameOf: boardNames(s.players.map(p => p.name)) };
   return html`
     <div class="dc pt${tools.locked ? ' dc-locked' : ''}">
       ${headHtml(s, entry, tools)}
@@ -223,6 +225,7 @@ export function pitchBoardHtml(s, entry, ctx) {
           ${listHtml(model.out, each, { id: 'pt-out-h', title: t('sportScreens.rest'), where: 'offChart' })}
         </div>
       </div>
+      <p class="footnote pt-key" aria-hidden="true">${entry.positions.map(pos => `<span><b>${esc(pos)}</b> ${esc(posName(entry, pos))}</span>`).join(' ')}</p>
       <p class="footnote dc-note">${t(nameKey(entry, 'chart', 'note'), { n: formatNumber(entry.roster.starters) })}</p>
     </div>`;
 }

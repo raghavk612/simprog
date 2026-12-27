@@ -124,35 +124,37 @@ const fig = (x, y, s, skin, top, pants, o = {}) => {
 const headset = `<path d="M-12 -103A12 12 0 0 1 12 -103" fill="none" stroke="#d7dae6" stroke-width="2.4"/><rect x="-15" y="-107" width="5" height="10" rx="2.5" fill="#2a2d3a" stroke="#8dffc9" stroke-width="1"/><rect x="10" y="-107" width="5" height="10" rx="2.5" fill="#2a2d3a" stroke="#8dffc9" stroke-width="1"/><path d="M-12 -98Q-13 -90 -5 -91" fill="none" stroke="#d7dae6" stroke-width="1.6"/><circle cx="-5" cy="-91" r="1.8" fill="#f5b82e"/>`;
 
 /* ---------- SECTIONS ---------- */
-const week = S('sections', 'week', P, (id, u) => [
-  `<linearGradient id="${id('fr')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a49b4"/><stop offset="1" stop-color="#2a2060"/></linearGradient><mask id="${id('m')}"><path class="ka-sc-draw" pathLength="100" d="M200 268C150 250 140 205 176 172L196 148" fill="none" stroke="#fff" stroke-width="12"/></mask>`,
-  `<g fill="none" stroke="${P}" stroke-opacity=".3" stroke-width="2"><circle cx="38" cy="318" r="70"/><circle cx="372" cy="84" r="58"/><path d="M0 214H70M330 232H400"/></g><g stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" fill="none"><path d="M30 130l14 14m0-14l-14 14M340 270l14 14m0-14l-14 14"/><circle cx="62" cy="248" r="8"/><circle cx="352" cy="170" r="8"/></g>
+const weekScene = kit =>
+  S('sections', kit.key('week'), P, (id, u) => [
+    `<linearGradient id="${id('fr')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a49b4"/><stop offset="1" stop-color="#2a2060"/></linearGradient><mask id="${id('m')}"><path class="ka-sc-draw" pathLength="100" d="M200 268C150 250 140 205 176 172L196 148" fill="none" stroke="#fff" stroke-width="12"/></mask>`,
+    `<g fill="none" stroke="${P}" stroke-opacity=".3" stroke-width="2"><circle cx="38" cy="318" r="70"/><circle cx="372" cy="84" r="58"/><path d="M0 214H70M330 232H400"/></g><g stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" fill="none"><path d="M30 130l14 14m0-14l-14 14M340 270l14 14m0-14l-14 14"/><circle cx="62" cy="248" r="8"/><circle cx="352" cy="170" r="8"/></g>
 <g transform="translate(200 204) scale(.86) translate(-200 -204)"><g transform="rotate(-5 200 204)"><rect x="114" y="104" width="188" height="216" rx="16" fill="#000" opacity=".4"/><rect x="106" y="94" width="188" height="216" rx="16" fill="${u('fr')}" stroke="${P}" stroke-width="2.5"/><rect x="118" y="118" width="164" height="180" rx="6" fill="#f1eeff"/>
-<g fill="none" stroke="${P}" stroke-width="2.2"><path d="M130 124H270V296H130Z"/><rect x="172" y="124" width="56" height="62"/><circle cx="200" cy="186" r="22"/><path d="M136 124V150A64 64 0 0 0 264 150V124"/><path d="M176 296A24 24 0 0 1 224 296"/><path d="M188 130H212" stroke-width="3.5"/></g><circle cx="200" cy="140" r="6" fill="none" stroke="#e8742a" stroke-width="2.6"/>
+${kit.board}
 <g fill="#fff" stroke="${PD}" stroke-width="3"><circle cx="146" cy="172" r="7"/><circle cx="256" cy="178" r="7"/><circle cx="200" cy="268" r="7"/></g><g stroke="#2a2060" stroke-width="3" stroke-linecap="round"><path d="M154 230l12 12m0-12l-12 12M216 218l12 12m0-12l-12 12M232 148l12 12m0-12l-12 12"/></g>
-<path d="M200 268C150 250 140 205 176 172L196 148" fill="none" stroke="${P}" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round" mask="${u('m')}"/><polygon class="ka-sc-ah" points="197,146 193.5,159 185.7,152.5" fill="${P}"/><g class="ka-sc-wb">${ball(196, 148, 9)}</g>
+<path d="M200 268C150 250 140 205 176 172L196 148" fill="none" stroke="${P}" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round" mask="${u('m')}"/><polygon class="ka-sc-ah" points="197,146 193.5,159 185.7,152.5" fill="${P}"/><g class="ka-sc-wb">${kit.ball(196, 148, 9)}</g>
 <rect x="168" y="84" width="64" height="26" rx="6" fill="${G}"/><rect x="180" y="91" width="40" height="8" rx="3" fill="#7a5200"/></g>
 <g transform="translate(246 82) rotate(9)"><g class="ka-sc-sway" style="animation-duration:5s"><path d="M3 5H57V62L50 66L43 62L36 66L30 62L23 66L16 62L9 66L3 62Z" fill="#000" opacity=".3"/><path d="M0 0H54V58L47 62L40 58L33 62L27 58L20 62L13 58L6 62L0 58Z" fill="#fff"/><rect width="54" height="19" fill="${P}"/><circle cx="14" cy="2" r="3.5" fill="${G}"/><circle cx="40" cy="2" r="3.5" fill="${G}"/>${T(27, 51, 32, '#2a2060', '14')}</g></g></g>${sp(82, 150, 7, '#fff', 0.5)}${sp(330, 244, 9, G, 1.6)}${sp(310, 130, 5, '#fff', 2)}`,
-]);
+  ]);
 
-const team = S(
-  'sections',
-  'team',
-  G,
-  (id, u) => [
-    `<linearGradient id="${id('jg')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c4dff"/><stop offset="1" stop-color="#4a22b8"/></linearGradient><linearGradient id="${id('sl')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c8" stop-opacity=".3"/><stop offset="1" stop-color="#fff2c8" stop-opacity=".03"/></linearGradient><linearGradient id="${id('fd')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0f13" stop-opacity="0"/><stop offset=".6" stop-color="#0e0f13" stop-opacity=".96"/></linearGradient>${glowRect(id('fg'), G)}`,
-    (() => {
-      const bust = (sk, hair, num, spin) => {
-        const arm = ax => `<rect x="${ax}" y="24" width="16" height="86" rx="8" fill="${sk}"/>`;
-        return `${arm(-46)}${spin ? '' : arm(30)}${spin ? `<path d="M32 34L26 -48" stroke="${sk}" stroke-width="15" stroke-linecap="round"/><circle cx="26" cy="-50" r="8" fill="${sk}"/><g class="ka-sc-spin">${ball(26, -70, 17)}</g>` : ''}<path d="M-26 22H26Q36 60 33 270H-33Q-36 60 -26 22Z" fill="${u('jg')}"/><path d="M-26 22Q-35 60 -33 160M26 22Q35 60 33 160M-14 20Q0 40 14 20" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round"/><rect x="-6" y="10" width="12" height="14" fill="${sk}"/><circle r="17" fill="${sk}"/><path d="M-17 -2A17 17 0 0 1 17 -2Q0 -12 -17 -2Z" fill="${hair}"/><path d="M13 -10A17 17 0 0 1 15 8M45 30V100" fill="none" stroke="#ffe08a" stroke-width="2.4" stroke-linecap="round"/>${T(0, 92, 34, G, num)}`;
-      };
-      const at = (x, y, s, d, ...a) =>
-        `<g transform="translate(${x} ${y}) scale(${s})"><g class="ka-sc-br" style="animation-delay:${-d}s">${bust(...a)}</g></g>`;
-      return `<polygon class="ka-sc-pulse" points="166,-10 234,-10 396,410 4,410" fill="${u('sl')}"/><path d="M0 40L80 400M400 40L320 400" stroke="${G}" stroke-opacity=".18" stroke-width="3"/>${at(118, 150, 0.56, 1, skinPal[0], '#2a1d12', 3)}${at(282, 150, 0.56, 2, skinPal[4], '#0d0907', 34)}${at(146, 172, 0.72, 0.5, skinPal[1], '#1a1410', 11)}${at(254, 172, 0.72, 1.6, skinPal[3], '#3a2414', 24, 1)}${at(200, 192, 0.9, 0, skinPal[2], '#0d0907', 15)}<rect y="290" width="400" height="110" fill="${u('fd')}"/><ellipse cx="200" cy="352" rx="190" ry="30" fill="${u('fg')}"/><path d="M0 372Q200 330 400 372" fill="none" stroke="${G}" stroke-opacity=".5" stroke-width="3"/>${sp(60, 150, 8, '#ffe08a', 0.3)}${sp(346, 112, 6, '#fff', 1.4)}${sp(330, 250, 9, '#ffe08a', 2.2)}${sp(46, 270, 5, '#fff', 0.9)}`;
-    })(),
-  ],
-  { gy: 210 },
-);
+const teamScene = kit =>
+  S(
+    'sections',
+    kit.key('team'),
+    G,
+    (id, u) => [
+      `<linearGradient id="${id('jg')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c4dff"/><stop offset="1" stop-color="#4a22b8"/></linearGradient><linearGradient id="${id('sl')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c8" stop-opacity=".3"/><stop offset="1" stop-color="#fff2c8" stop-opacity=".03"/></linearGradient><linearGradient id="${id('fd')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0f13" stop-opacity="0"/><stop offset=".6" stop-color="#0e0f13" stop-opacity=".96"/></linearGradient>${glowRect(id('fg'), G)}`,
+      (() => {
+        const bust = (sk, hair, num, spin) => {
+          const arm = ax => `<rect x="${ax}" y="24" width="16" height="86" rx="8" fill="${sk}"/>`;
+          return `${arm(-46)}${spin ? '' : arm(30)}${spin ? `<path d="M32 34L26 -48" stroke="${sk}" stroke-width="15" stroke-linecap="round"/><circle cx="26" cy="-50" r="8" fill="${sk}"/><g class="${kit.trick}">${kit.ball(26, -70, 17)}</g>` : ''}${kit.top(u('jg'), spin)}<rect x="-6" y="10" width="12" height="14" fill="${sk}"/><circle r="17" fill="${sk}"/><path d="M-17 -2A17 17 0 0 1 17 -2Q0 -12 -17 -2Z" fill="${hair}"/><path d="M13 -10A17 17 0 0 1 15 8M45 30V100" fill="none" stroke="#ffe08a" stroke-width="2.4" stroke-linecap="round"/>${T(0, 92, 34, G, num)}`;
+        };
+        const at = (x, y, s, d, ...a) =>
+          `<g transform="translate(${x} ${y}) scale(${s})"><g class="ka-sc-br" style="animation-delay:${-d}s">${bust(...a)}</g></g>`;
+        return `<polygon class="ka-sc-pulse" points="166,-10 234,-10 396,410 4,410" fill="${u('sl')}"/><path d="M0 40L80 400M400 40L320 400" stroke="${G}" stroke-opacity=".18" stroke-width="3"/>${at(118, 150, 0.56, 1, skinPal[0], '#2a1d12', 3)}${at(282, 150, 0.56, 2, skinPal[4], '#0d0907', 34)}${at(146, 172, 0.72, 0.5, skinPal[1], '#1a1410', 11)}${at(254, 172, 0.72, 1.6, skinPal[3], '#3a2414', 24, 1)}${at(200, 192, 0.9, 0, skinPal[2], '#0d0907', 15)}<rect y="290" width="400" height="110" fill="${u('fd')}"/><ellipse cx="200" cy="352" rx="190" ry="30" fill="${u('fg')}"/><path d="M0 372Q200 330 400 372" fill="none" stroke="${G}" stroke-opacity=".5" stroke-width="3"/>${sp(60, 150, 8, '#ffe08a', 0.3)}${sp(346, 112, 6, '#fff', 1.4)}${sp(330, 250, 9, '#ffe08a', 2.2)}${sp(46, 270, 5, '#fff', 0.9)}`;
+      })(),
+    ],
+    { gy: 210 },
+  );
 
 const season = S(
   'sections',
@@ -172,23 +174,24 @@ ${sp(120, 110, 9, '#fff', 0)}${sp(286, 96, 7, '#cfe2ff', 1.2)}${sp(262, 232, 10,
   { gy: 190 },
 );
 
-const shop = S('sections', 'shop', GR, (id, u) => [
-  glowRect(id('cg'), '#ffe08a'),
-  `<path d="M40 100H360" stroke="${GR}" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/><path d="M40 100H360" stroke="#8dffc9" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="${GR}" stroke-width="3" stroke-linecap="round"><path d="M30 140L44 120M366 150L352 168" stroke-opacity=".5"/><path d="M40 296H360" stroke-opacity=".4"/></g><g transform="translate(150 108) scale(.8)"><g class="ka-sc-sway" style="animation-duration:3.6s">${hanger}${jersey(PD, G, 11)}</g></g>
-<g><rect x="102" y="224" width="104" height="70" rx="5" fill="#0b2018" stroke="#8dffc9" stroke-width="3"/><path d="M102 260H206" stroke="${GR}" stroke-width="3"/>${[124, 154, 184].map(x => ball(x, 246, 13) + ball(x, 279, 13)).join('')}</g>
-<g transform="translate(214 250) scale(.84)">${shoe('#f4f4f8', G)}</g><g transform="translate(246 148)">${[
-    [0, 0, 0],
-    [28, 36, 1.1],
-    [-6, 74, 2.1],
-  ]
-    .map(
-      ([x, y, d]) =>
-        `<g transform="translate(${x} ${y})"><circle class="ka-sc-pulse" r="22" fill="${u('cg')}" opacity=".6"/><g class="ka-sc-flt" style="animation-delay:${-d}s"><g class="ka-sc-flip" style="animation-delay:${-d * 0.8}s"><circle r="13" fill="#b97d0a"/><circle r="11" fill="${G}"/><circle r="7.5" fill="none" stroke="#b97d0a" stroke-width="1.6"/><path d="M-7 -5Q-3 -9 2 -9" stroke="#fff" stroke-opacity=".7" fill="none" stroke-width="2"/></g></g></g>`,
-    )
-    .join(
-      '',
-    )}</g>${sp(70, 190, 7, '#8dffc9', 0.4)}${sp(338, 250, 8, '#fff', 1.5)}${sp(96, 130, 5, '#fff', 2.1)}`,
-]);
+const shopScene = kit =>
+  S('sections', kit.key('shop'), GR, (id, u) => [
+    glowRect(id('cg'), '#ffe08a'),
+    `<path d="M40 100H360" stroke="${GR}" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/><path d="M40 100H360" stroke="#8dffc9" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="${GR}" stroke-width="3" stroke-linecap="round"><path d="M30 140L44 120M366 150L352 168" stroke-opacity=".5"/><path d="M40 296H360" stroke-opacity=".4"/></g><g transform="translate(150 108) scale(.8)"><g class="ka-sc-sway" style="animation-duration:3.6s">${hanger}${kit.shirt(PD, G, 11)}</g></g>
+<g><rect x="102" y="224" width="104" height="70" rx="5" fill="#0b2018" stroke="#8dffc9" stroke-width="3"/><path d="M102 260H206" stroke="${GR}" stroke-width="3"/>${[124, 154, 184].map(x => kit.ball(x, 246, 13) + kit.ball(x, 279, 13)).join('')}</g>
+<g transform="translate(214 250) scale(.84)">${kit.shoe('#f4f4f8', G)}</g><g transform="translate(246 148)">${[
+      [0, 0, 0],
+      [28, 36, 1.1],
+      [-6, 74, 2.1],
+    ]
+      .map(
+        ([x, y, d]) =>
+          `<g transform="translate(${x} ${y})"><circle class="ka-sc-pulse" r="22" fill="${u('cg')}" opacity=".6"/><g class="ka-sc-flt" style="animation-delay:${-d}s"><g class="ka-sc-flip" style="animation-delay:${-d * 0.8}s"><circle r="13" fill="#b97d0a"/><circle r="11" fill="${G}"/><circle r="7.5" fill="none" stroke="#b97d0a" stroke-width="1.6"/><path d="M-7 -5Q-3 -9 2 -9" stroke="#fff" stroke-opacity=".7" fill="none" stroke-width="2"/></g></g></g>`,
+      )
+      .join(
+        '',
+      )}</g>${sp(70, 190, 7, '#8dffc9', 0.4)}${sp(338, 250, 8, '#fff', 1.5)}${sp(96, 130, 5, '#fff', 2.1)}`,
+  ]);
 
 /* ---------- PAGES ---------- */
 const overview = S('pages', 'overview', P, (id, u) => [
@@ -427,6 +430,59 @@ const jerseys = S('pages', 'jerseys', GR, (id, u) => [
     )}${sp(64, 190, 7, '#8dffc9', 0.5)}${sp(338, 240, 8, '#fff', 1.2)}${sp(80, 290, 5, '#8dffc9', 2)}${sp(330, 150, 5, '#fff', 0.2)}`,
 ]);
 
+/* The pieces of the Week, Team and Shop scenes that are basketball's: the clipboard's court and its hoop, the ball
+   (run up the play, held up on a finger, racked in the shop's crate), the sleeveless top on the busts and the hanger,
+   and the shoe. Another sport's pictures (views/sportArt.js) build the same three scenes with its own ball, field and
+   kit in their place (sectionScenes). */
+const HOOPS = {
+  board: `<g fill="none" stroke="${P}" stroke-width="2.2"><path d="M130 124H270V296H130Z"/><rect x="172" y="124" width="56" height="62"/><circle cx="200" cy="186" r="22"/><path d="M136 124V150A64 64 0 0 0 264 150V124"/><path d="M176 296A24 24 0 0 1 224 296"/><path d="M188 130H212" stroke-width="3.5"/></g><circle cx="200" cy="140" r="6" fill="none" stroke="#e8742a" stroke-width="2.6"/>`,
+  ball,
+  trick: 'ka-sc-spin',
+  top: fill =>
+    `<path d="M-26 22H26Q36 60 33 270H-33Q-36 60 -26 22Z" fill="${fill}"/><path d="M-26 22Q-35 60 -33 160M26 22Q35 60 33 160M-14 20Q0 40 14 20" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round"/>`,
+  shirt: jersey,
+  shoe: (c1, c2) => shoe(c1, c2),
+};
+
+/* What the other sports wear where basketball wears a sleeveless top and sneakers: a shirt with sleeves on the Team
+   busts (over shoulder pads, striped at the arm, for football) and on the Shop's hanger, and a cleat. */
+// A bust's shirt with sleeves over his arms, the right one raised where he holds the ball up.
+const sleevedTop = pads => (fill, raised) => {
+  const out = pads ? 56 : 50,
+    foot = pads ? 64 : 60,
+    sleeve = side =>
+      `<path d="M${side * 26} 21Q${side * (out - 8)} 18 ${side * out} 40L${side * (out - 2)} ${foot}H${side * 28}Z" fill="${fill}"/>`,
+    cuff = side => `<path d="M${side * (out - 3)} ${foot - 3}H${side * 29}" stroke="${G}" stroke-width="4"/>`,
+    stripes = side =>
+      pads
+        ? `<path d="M${side * (out - 2)} ${foot - 16}H${side * 30}M${side * (out - 2)} ${foot - 9}H${side * 30}" stroke="${G}" stroke-width="3"/>`
+        : '',
+    held = `<path d="M31 40L29 12" stroke="${fill}" stroke-width="${pads ? 28 : 22}" stroke-linecap="round"/><path d="M${pads ? 16 : 19} 16H${pads ? 42 : 39}" stroke="${G}" stroke-width="4"/>`,
+    right = raised ? held : `${sleeve(1)}${cuff(1)}${stripes(1)}`;
+  return `${sleeve(-1)}${cuff(-1)}${stripes(-1)}${right}<path d="M-26 22H26Q36 60 33 270H-33Q-36 60 -26 22Z" fill="${fill}"/><path d="M-14 20Q0 ${pads ? 40 : 32} 14 20" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round"/>`;
+};
+// The shirt on the hanger with sleeves: football's striped at the arm and numbered large, the plain one with a round collar.
+const sleevedShirt =
+  stripes =>
+  (fill, trim, num, fs = 36) =>
+    `<path d="M-32 0L-18 0Q0 ${stripes ? 24 : 16} 18 0L32 0L64 20L54 46L42 38L42 118L-42 118L-42 38L-54 46L-64 20Z" fill="${fill}"/><path d="M-30 6Q-12 60 -8 118M30 6Q12 60 8 118" stroke="#000" stroke-opacity=".12" stroke-width="10" fill="none"/><path d="M-18 0Q0 ${stripes ? 24 : 16} 18 0M64 20L54 46M-64 20L-54 46" fill="none" stroke="${trim}" stroke-width="4" stroke-linecap="round"/>${stripes ? `<path d="M48 11L39 33M56 15L47 38M-48 11L-39 33M-56 15L-47 38" stroke="${trim}" stroke-width="3"/>` : ''}<path d="M-42 116H42" stroke="${trim}" stroke-width="5"/>${T(0, 78, stripes ? fs + 6 : fs, trim, num)}`;
+// The shoe with studs under it.
+const cleat = (c1, c2) =>
+  `${shoe(c1, c2)}<path d="M14 48V53M32 48V53M64 48V53M86 48V53" stroke="#c9ccd6" stroke-width="5" stroke-linecap="round"/>`;
+const WEAR = {
+  pads: { top: sleevedTop(true), shirt: sleevedShirt(true), shoe: cleat },
+  sleeves: { top: sleevedTop(false), shirt: sleevedShirt(false), shoe: cleat },
+};
+
+/** The Week, Team and Shop scenes with a sport's pieces in basketball's place: `key` (each scene's key gets it as a
+ *  suffix, in its root's class and its ids), `board` (the clipboard's field, markup), `ball(x, y, r)` (markup),
+ *  `trick` (the class that moves the ball held up) and `wear` ('pads' or 'sleeves': its kit). Given none of them, it
+ *  draws basketball's. */
+export const sectionScenes = ({ key, wear, ...pieces } = {}) => {
+  const kit = { ...HOOPS, ...WEAR[wear], ...pieces, key: k => (key ? `${k}-${key}` : k) };
+  return { week: weekScene(kit), team: teamScene(kit), shop: shopScene(kit) };
+};
+const { week, team, shop } = sectionScenes();
 export const sections = { week, team, season, shop };
 export const pages = {
   overview,

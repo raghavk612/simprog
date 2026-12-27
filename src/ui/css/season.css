@@ -165,11 +165,6 @@ button.gt-face:hover {
   border: 1px solid var(--bad);
   color: var(--bad);
 }
-/* the kicks that decided a level playoff match: a plain note, neither side's colour (a forfeit's tag is the red one) */
-.gt-tag.gt-pk {
-  border-color: var(--ink-2);
-  color: var(--ink-2);
-}
 .gt-meta {
   display: flex;
   flex-wrap: wrap;

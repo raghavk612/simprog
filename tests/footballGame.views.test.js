@@ -140,6 +140,59 @@ test('every key built at run time resolves', () => {
   for (const k of need) assert.equal(typeof flat[k], 'string', k);
 });
 
+test('the boost line says what going for it adds or costs, never a minus boost, and a toss-up only beside a gap', () => {
+  // Arrange: fourth and 10 at the own 18 (out of field-goal range), and a try after a touchdown
+  const { m, c } = match(3);
+  F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine: 18, period: 1, sec: 30 });
+  const situation = situationOf(m),
+    fourth = [
+      { id: 'go', available: true, wp: 0.94, rate: 0.29 },
+      { id: 'punt', available: true, wp: 0.949 },
+      { id: 'fg', available: false, reason: 'range', yards: 99, p: 0 },
+    ],
+    tries = [
+      { id: 'kick', available: true, wp: 0.6, p: 0.94 },
+      { id: 'two', available: true, wp: 0.58, p: 0.45 },
+    ],
+    line = (kind, options, weighed) =>
+      clean(
+        decisionHtml(c, {
+          decision: { kind, key: kind },
+          weighed: { options, recommend: options[1].id, samples: 200, ...weighed },
+          situation,
+        }),
+      ).match(/class="fbg-boost">([^<]*)</)[1];
+  // Act / Assert
+  assert.equal(
+    line('fourth', fourth, { goBoost: -0.9, tossUp: false }),
+    'Going for it costs 0.9 points of win probability against the best kick.',
+  );
+  assert.equal(
+    line('fourth', fourth, { goBoost: 1.24, tossUp: false }),
+    'Going for it adds 1.2 points of win probability over the best kick.',
+  );
+  assert.equal(
+    line('fourth', fourth, { goBoost: -0.4, tossUp: true }),
+    'Going for it costs 0.4 points of win probability against the best kick. It is a toss-up: the calls are within a point of each other.',
+  );
+  assert.equal(
+    line('fourth', fourth, { goBoost: 0.03, tossUp: true }),
+    'Going for it and the best kick leave the same win probability.',
+    'a gap that rounds to nothing is said once, as even',
+  );
+  assert.equal(
+    line('try', tries, { goBoost: -2, tossUp: false }),
+    'Going for two costs 2.0 points of win probability against the kick.',
+  );
+  assert.equal(
+    line('try', tries, { goBoost: 0.6, tossUp: true }),
+    'Going for two adds 0.6 points of win probability over the kick. It is a toss-up: the calls are within a point of each other.',
+  );
+  assert.equal(
+    line('try', tries, { goBoost: -0.01, tossUp: true }),
+    'Going for two and the kick leave the same win probability.',
+  );
+});
 test('a whole game draws: the bug, the calls, each decision, the panels and the page, with every word found', () => {
   const kinds = new Set();
   for (const [seed, side] of [
@@ -241,6 +294,41 @@ test('on a phone the drive summary heads its number columns by short names; a sc
         words[`football.ui.drv.short.${k}`].length <= words[`football.ui.drv.${k}`].length,
         `${code} ${k}: the short name is no longer than the full one`,
       );
+});
+test('on a phone the drive summary’s hidden full names are placed in its own frame, so only the frame scrolls sideways', () => {
+  // At a larger text size the drive table is wider than its frame, which scrolls it. The phone hides the number
+  // columns' full names as .fbg-sr hides text, absolutely placed, so against the nearest positioned box: were that the
+  // dialog, they stood past its edge ('Punteggio' 134 px past it at text 1.8) and the whole dialog scrolled sideways
+  // (scripts/e2e/footballGame.mjs checks it in every language).
+  // Arrange
+  const rules = file =>
+      [
+        ...read(file)
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+      ].map(([, selector, body]) => ({ selector: selector.trim(), body })),
+    declared = (list, part, prop) =>
+      list
+        .filter(r => r.selector.includes(part))
+        .flatMap(r => [...r.body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))])
+        .map(m => m[1].trim());
+  // Act
+  const phone = rules('../src/ui/css/footballgame.compact.css'),
+    frame = rules('../src/ui/css/footballresult.css').filter(r =>
+      r.selector.split(',').some(s => s.trim() === '.fbr-drives-wrap'),
+    );
+  // Assert
+  assert.deepEqual(
+    declared(phone, '.fbr-drives .fbr-long', 'position'),
+    ['absolute'],
+    'the phone hides them',
+  );
+  assert.deepEqual(
+    declared(frame, '.fbr-drives-wrap', 'overflow-x'),
+    ['auto'],
+    'the frame scrolls the table',
+  );
+  assert.deepEqual(declared(frame, '.fbr-drives-wrap', 'position'), ['relative'], 'the frame places them');
 });
 test('each Why button in the play-by-play is named for its play, not all alike', () => {
   const { m, c } = match(3);

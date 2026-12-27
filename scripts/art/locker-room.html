@@ -170,6 +170,56 @@ function ballTex() {
   for (const x0 of [0, 512]) { g.beginPath(); for (let y = 0; y <= 512; y += 8) { const x = x0 + 256 + Math.cos((y / 512) * Math.PI * 2) * 150; y ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
   return c;
 }
+// The other sports' balls. Their grain is drawn from a sequence of their own, so the room's other textures (which
+// share `rnd`) come out as in basketball's plate.
+const grain = (g, w, h, n, tones, alpha) => {
+  let s = 11;
+  const own = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${tones[own() > 0.5 ? 0 : 1]},${own() * alpha})`; g.fillRect(own() * w, own() * h, 2, 2); }
+};
+// A football's leather, across the lathe's turn (x) and from point to point (y): four seams, the laces on one of them,
+// and a white stripe near each point on the laces' half.
+function footballTex() {
+  const c = canvas(1024, 1024), g = c.getContext('2d');
+  g.fillStyle = '#7d4021'; g.fillRect(0, 0, 1024, 1024);
+  grain(g, 1024, 1024, 60000, ['255,190,130', '50,18,4'], 0.22);
+  g.strokeStyle = 'rgba(30,12,4,.75)'; g.lineWidth = 6;
+  for (const x of [0, 256, 512, 768, 1024]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1024); g.stroke(); }
+  g.fillStyle = '#efe9e2';
+  for (const y of [150, 874]) g.fillRect(0, y - 26, 512, 52);
+  g.fillRect(256 - 7, 372, 14, 280); // the lace, and its eight stitches across the seam
+  for (let i = 0; i < 8; i++) g.fillRect(256 - 30, 384 + i * 36, 60, 11);
+  return c;
+}
+// A soccer ball's thirty-two panels: each point of the sphere belongs to the nearest of an icosahedron's twelve corners
+// (the black pentagons) and twenty face centres (the white hexagons), with a seam where two panels meet.
+function soccerTex() {
+  const W0 = 2048, H0 = 1024, c = canvas(W0, H0), g = c.getContext('2d');
+  const t = (1 + Math.sqrt(5)) / 2, unit = v => { const l = Math.hypot(...v); return v.map(k => k / l); };
+  const corners = [];
+  for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) corners.push(unit([0, s1, s2 * t]), unit([s1, s2 * t, 0]), unit([s2 * t, 0, s1]));
+  const near = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const faces = [];
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) {
+    const [p, q, s] = [corners[i], corners[j], corners[k]];
+    if (near(p, q) > 0.4 && near(q, s) > 0.4 && near(p, s) > 0.4) faces.push(unit([p[0] + q[0] + s[0], p[1] + q[1] + s[1], p[2] + q[2] + s[2]]));
+  }
+  const panels = [...corners, ...faces], img = g.createImageData(W0, H0), d = img.data;
+  for (let y = 0; y < H0; y++) {
+    const th = ((y + 0.5) / H0) * Math.PI, sy = Math.sin(th), cy = Math.cos(th);
+    for (let x = 0; x < W0; x++) {
+      const ph = ((x + 0.5) / W0) * Math.PI * 2, p = [-Math.cos(ph) * sy, cy, Math.sin(ph) * sy];
+      let best = -2, next = -2, at = 0;
+      for (let i = 0; i < 32; i++) { const k = near(p, panels[i]); if (k > best) { next = best; best = k; at = i; } else if (k > next) next = k; }
+      const seam = Math.acos(Math.min(1, next)) - Math.acos(Math.min(1, best)) < 0.022;
+      const [cr, cg, cb] = seam ? [70, 64, 78] : at < 12 ? [26, 22, 30] : [206, 202, 212];
+      const o = (y * W0 + x) * 4; d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  grain(g, W0, H0, 40000, ['255,255,255', '40,30,50'], 0.08);
+  return c;
+}
 function towelTex() {
   const c = canvas(256, 256), g = c.getContext('2d');
   g.fillStyle = '#cfc8d2'; g.fillRect(0, 0, 256, 256);
@@ -335,7 +385,8 @@ for (const y of [1.05]) { const s = box(caseD - 0.06, 0.02, caseLen - 0.06, shel
   const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, caseLen - 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9b0').multiplyScalar(2) }));
   strip.position.set(-RW + caseD - 0.06, caseTop - 0.035, caseMid); scene.add(strip);
 }
-// a gold trophy on the upper shelf, a basketball on the floor of the case
+// a gold trophy on the upper shelf, the sport's balls on the floor of the case (P.ball: basketball's two balls, or
+// football's or soccer's for those sports' plates, locker-room-football.webp and locker-room-soccer.webp)
 const gold = std({ color: '#e2ad45', metalness: 1, roughness: 0.26, envMapIntensity: 2.5 });
 const cup = new THREE.Group();
 const prof = [[0, 0], [0.11, 0], [0.11, 0.04], [0.06, 0.05], [0.05, 0.08], [0.025, 0.1], [0.022, 0.16], [0.05, 0.19], [0.14, 0.23], [0.19, 0.3], [0.21, 0.4], [0.215, 0.42], [0.2, 0.42], [0.18, 0.3], [0.0, 0.25]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -344,9 +395,35 @@ for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.07
 const plinth = box(0.24, 0.12, 0.24, std({ color: '#140a10', roughness: 0.4 }), 0, -0.06, 0, cup);
 box(0.1, 0.03, 0.005, gold, 0.121, -0.06, 0, cup);
 cup.position.set(cx - 0.02, 1.06 + 0.12, P.cupZ ?? -2.6); cup.scale.setScalar(1.05); scene.add(cup);
-const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 64, 32), std({ map: tex(ballTex()), roughness: 0.75 }));
-ball.position.set(cx + 0.04, caseBottom + 0.12, P.ballZ ?? -2.3); ball.rotation.set(0.4, 1.2, 0.2); ball.castShadow = true; scene.add(ball);
-const ball2 = ball.clone(); ball2.position.set(cx - 0.05, caseBottom + 0.12, P.ball2Z ?? 0.3); ball2.rotation.set(1.2, 0.3, 0); scene.add(ball2);
+const caseFloor = caseBottom + 0.02; // the top of the case's floor board
+if (P.ball === 'football') {
+  // an arc of a circle spun about the ball's long axis: 28 cm point to point, 17 cm through the middle
+  const a = 0.14, b = 0.085, R = (a * a + b * b) / (2 * b);
+  const arc = Array.from({ length: 49 }, (_, i) => { const y = -a + (i / 48) * 2 * a; return new THREE.Vector2(Math.max(0.0005, Math.sqrt(R * R - y * y) - (R - b)), y); });
+  const leather = std({ map: tex(footballTex()), roughness: 0.62 });
+  const football = () => { const m = new THREE.Mesh(new THREE.LatheGeometry(arc, 64), leather); m.castShadow = true; return m; };
+  // both stand in the bay between the case's posts, as the camera sees it: one lies across the case, its laces up and
+  // out to the room
+  const lying = new THREE.Group(), l = football();
+  l.rotation.set(Math.PI / 2, 0.75, 0); lying.add(l);
+  lying.position.set(cx + 0.06, caseFloor + b, -0.03); lying.rotation.y = -0.9; scene.add(lying);
+  // one stood on a kicking tee, leaning a little, its laces to the room
+  const stood = new THREE.Group(), t = football();
+  t.position.y = 0.025 + a - 0.012; stood.add(t);
+  const tee = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.062, 0.03, 32), std({ color: '#100a14', roughness: 0.45 }));
+  tee.position.y = 0.015; tee.castShadow = true; stood.add(tee);
+  stood.position.set(cx - 0.06, caseFloor, 0.24); stood.rotation.set(0, 0.5, 0.1); scene.add(stood);
+} else if (P.ball === 'soccer') {
+  const r0 = 0.11; // a size 5 ball, 22 cm; both in the bay between the case's posts, as the camera sees it
+  const mat = std({ map: tex(soccerTex()), roughness: 0.5 });
+  const soccer = (x, z, rot) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r0, 64, 32), mat); m.position.set(x, caseFloor + r0, z); m.rotation.set(...rot); m.castShadow = true; scene.add(m); };
+  soccer(cx + 0.05, -0.01, [0.4, 1.2, 0.2]);
+  soccer(cx - 0.07, 0.24, [1.2, 0.3, 0]);
+} else {
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 64, 32), std({ map: tex(ballTex()), roughness: 0.75 }));
+  ball.position.set(cx + 0.04, caseBottom + 0.12, P.ballZ ?? -2.3); ball.rotation.set(0.4, 1.2, 0.2); ball.castShadow = true; scene.add(ball);
+  const ball2 = ball.clone(); ball2.position.set(cx - 0.05, caseBottom + 0.12, P.ball2Z ?? 0.3); ball2.rotation.set(1.2, 0.3, 0); scene.add(ball2);
+}
 
 
 // ---------- benches and a towel, along the back ----------

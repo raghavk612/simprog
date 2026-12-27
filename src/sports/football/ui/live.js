@@ -53,7 +53,7 @@ import { boxScore } from './summary.js';
 import { toFieldEvent, toFieldEvents, situationOf, rosterOf } from './fieldEvent.js';
 import { bugHtml } from './views/bug.js';
 import { callsHtml, decisionHtml } from './views/calls.js';
-import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS } from './views/panels.js';
+import { panelsHtml, feedHtml, whyHtml, boxHtml, TABS, playLine } from './views/panels.js';
 import { liveHtml, transportHtml, lastHtml, SPEEDS } from './views/live.js';
 import { keyAction } from './shortcuts.js';
 import { pregameHtml } from './views/pregame.js';
@@ -142,7 +142,7 @@ export function createFootballGame(host) {
   });
   const drawing = () => !!live.view?.isPlaying();
   const shownEvents = () => live.m.events.slice(0, live.said + 1);
-  const describe = event => host.t(event.text.key, event.text.params);
+  const describe = event => playLine(host, event.text);
 
   /* ---- markup of each part, from the match as the field has drawn it ---- */
 

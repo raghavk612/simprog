@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import * as F from '../src/sports/football/season.js';
 import {
   SPORT_KEY,
@@ -18,35 +19,27 @@ import {
   forgetSport,
   setCurrentSport,
 } from '../src/sports/index.js';
-import { SPORT_CHUNKS, loadSport, loadPick, preloadSport, bootSport } from '../src/sports/load.js';
+import {
+  SPORT_CHUNKS,
+  loadSport,
+  loadPick,
+  preloadSport,
+  bootSport,
+  chunkUrl,
+  loadAgain,
+} from '../src/sports/load.js';
 import { importProblem, loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
+import { staticGraph as walk, staticImports } from '../scripts/staticGraph.mjs';
 import { parseAst } from 'rollup/parseAst';
 
 const SRC = new URL('../src/', import.meta.url);
 const read = url => fs.readFileSync(url, 'utf8');
 const rel = url => url.href.slice(SRC.href.length);
 
-// The modules a file loads with it: `import … from`, `import '…'` and `export … from`, each at the start of a line as
-// the formatter writes them; not `import()`, which loads later. Comments are dropped first.
-const STATIC = /^(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]/gm;
-const code = url =>
-  read(url)
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-/** Every file `entry` loads with it, by its path under src/. */
-function staticGraph(entry) {
-  const seen = new Set(),
-    todo = [new URL(entry, SRC)];
-  while (todo.length) {
-    const url = todo.pop();
-    if (seen.has(rel(url))) continue;
-    seen.add(rel(url));
-    if (!url.pathname.endsWith('.js')) continue; // a stylesheet or a data file loads nothing more
-    for (const m of code(url).matchAll(STATIC)) todo.push(new URL(m[1], url));
-  }
-  return seen;
-}
+/** Every file `entry` loads with it, by its path under src/ (scripts/staticGraph.mjs: the same walk decides what the
+ *  build copies into each sport's chunk, scripts/sportCopies.mjs). */
+const staticGraph = entry => new Set([...walk(new URL(entry, SRC))].map(file => rel(pathToFileURL(file))));
 // What only football or soccer run: their folders, their entries in the registry and their field views.
 const SPORT_ONLY =
   /^sports\/(football|soccer)\/|^sports\/(football|soccer|register)\.js$|^sports\/chunks\/|^ui\/field2d\/(football|soccer)/;
@@ -106,8 +99,9 @@ test('no module the page loads with it awaits at its top level, so the page’s 
   assert.deepEqual(waiting, []);
 });
 
-// Soccer borrows four small helpers of football's (its seed scrambler, the name lists and two number formats); Vite
-// puts them in a chunk the two share. Nothing else of one sport is in the other's chunk.
+// Soccer borrows four small helpers of football's (its seed scrambler, the name lists and two number formats); the build
+// copies them, with the rest of what the two share, into each one's chunk (scripts/sportCopies.mjs), so a pick downloads
+// one file (tests/sportBuild.test.js). Nothing else of one sport is in the other's chunk.
 const BORROWED = {
   football: [],
   soccer: [
@@ -157,7 +151,9 @@ test('each sport’s chunk holds its whole sport and nothing of the other’s bu
 // sports' stylesheets stay in main.js where they were, between theme.css and a11y.css, and no chunk brings one.
 test('the sports’ stylesheets load with the page, before a11y.css; no chunk brings a stylesheet', () => {
   const imported = url =>
-    [...code(url).matchAll(STATIC)].map(m => rel(new URL(m[1], url))).filter(f => f.endsWith('.css'));
+    staticImports(url)
+      .map(spec => rel(new URL(spec, url)))
+      .filter(f => f.endsWith('.css'));
   const main = imported(new URL('main.js', SRC));
   assert.deepEqual(
     main.filter(f => SPORT_CSS.includes(f)),
@@ -205,9 +201,9 @@ test('the sports the build ships are offered before their code is downloaded, bu
   assert.equal(chosenSport(memory()), 'basketball');
 });
 
-// A download that failed may never be asked for again in that page (Safari keeps the failed module; a deploy removes
-// the file), so a failed pick offers a reload into the sport (ui/sport.js): the sport is remembered before its code is
-// in, and the next page loads it as it starts (bootSport).
+// A download that failed, asked for again too, may be a file a deploy removed: only a fresh page knows the new one, so a
+// failed pick offers a reload into the sport (ui/sport.js): the sport is remembered before its code is in, and the next
+// page loads it as it starts (bootSport).
 test('a sport offered but not downloaded can be remembered for the next page, which loads it', async () => {
   const st = memory();
   assert.throws(() => setCurrentSport('soccer', st), /not loaded/, 'not played before its code is in');
@@ -284,6 +280,91 @@ test('a download is shared while it runs; a failed one rejects and the loader as
   assert.equal(x, y);
   assert.equal(tries, 2, 'one download for the two asks and the hover');
   assert.equal(currentSport(memory({ [SPORT_KEY]: 'soccer' })), 'soccer');
+});
+
+// A browser may keep a download that failed under its URL and answer every later ask with it, never asking the server
+// again: Safari's engine does, for the page's life and across a reload (scripts/e2e/sportLoad.mjs, on the built game).
+// So a chunk that did not come is asked for once more under a URL of its own, read from its loader as the build wrote it.
+test('a chunk’s URL is the one its loader imports, as the build and the dev server wrote it', () => {
+  const page = 'https://kangs.example/app/assets/index-CTRMnbk0.js';
+  // vite build's loader: its preload around an import of the hashed file, which sits beside the page's own bundle
+  const built = () => vitePreload(() => import('./football-DSP1lNSv.js'), [], page);
+  assert.equal(chunkUrl(built, page), 'https://kangs.example/app/assets/football-DSP1lNSv.js');
+  // the dev server's: the module's path, with its own query
+  const dev = () => import('/src/sports/chunks/football.js?t=1798352154861');
+  assert.equal(
+    chunkUrl(dev, 'http://127.0.0.1:5173/src/sports/load.js'),
+    'http://127.0.0.1:5173/src/sports/chunks/football.js?t=1798352154861',
+  );
+  // load.js's own, beside it
+  assert.equal(
+    chunkUrl(SPORT_CHUNKS.soccer),
+    new URL('../src/sports/chunks/soccer.js', import.meta.url).href,
+  );
+  assert.equal(
+    chunkUrl(() => Promise.reject(Error('offline'))),
+    null,
+    'a stand-in that names no file',
+  );
+});
+
+test('a chunk that did not come is asked for once more, each time under a URL of its own; that failing too is the first failure', async () => {
+  const asked = [],
+    served = url => (asked.push(url), Promise.resolve({})),
+    refused = url => (asked.push(url), Promise.reject(Error('refused again')));
+  await loadAgain(SPORT_CHUNKS.football, Error('offline'), served);
+  await loadAgain(SPORT_CHUNKS.football, Error('offline'), served);
+  const [a, b] = asked.map(url => new URL(url));
+  assert.equal(
+    a.pathname,
+    new URL('../src/sports/chunks/football.js', import.meta.url).pathname,
+    'the same file',
+  );
+  assert.match(
+    a.search,
+    /^\?retry=[\da-z]+-\d+$/,
+    'the time and the count: never a URL an earlier page asked for',
+  );
+  assert.notEqual(a.search, b.search, 'each time a URL of its own');
+  await loadAgain(() => import('./chunks/football.js?t=7'), Error('offline'), served);
+  assert.match(asked[2], /\?t=7&retry=[\da-z]+-\d+$/, 'a query the URL had is kept');
+  await assert.rejects(loadAgain(SPORT_CHUNKS.football, Error('offline'), refused), /offline/);
+  let calls = 0;
+  await assert.rejects(
+    loadAgain(
+      () => Promise.reject(Error('offline')),
+      Error('offline'),
+      () => (calls++, Promise.resolve({})),
+    ),
+    /offline/,
+  );
+  assert.equal(calls, 0, 'a loader that names no file is not asked again');
+});
+
+test('a sport whose download failed comes in when the ask made again is served', async () => {
+  const { register } = await import('../src/sports/index.js');
+  const before = sportById('soccer');
+  register('soccer', { validSave: undefined, createGame: undefined }); // its code not in yet, for this check alone
+  let tries = 0;
+  // the failure a browser kept under the file's URL, from a loader that names soccer's season layer (beside load.js)
+  const kept = Object.assign(() => (tries++, Promise.reject(Error('refused'))), {
+    toString: () => "() => import('./soccer.js')",
+  });
+  try {
+    assert.equal(await loadSport('soccer', { soccer: kept }), sportById('soccer'));
+    assert.equal(sportLoaded('soccer'), true, 'registered by the file asked for again');
+    assert.equal(tries, 1, 'its loader was asked once');
+    // asked again and refused again: the pick hears the first failure
+    register('soccer', { validSave: undefined, createGame: undefined });
+    const gone = Object.assign(() => Promise.reject(Error('refused')), {
+      toString: () => "() => import('./chunks/no-such-sport.js')",
+    });
+    await assert.rejects(loadSport('soccer', { soccer: gone }), /refused/);
+    assert.equal(sportLoaded('soccer'), false);
+  } finally {
+    register('soccer', { validSave: before.validSave, createGame: before.createGame });
+  }
+  assert.equal(sportLoaded('soccer'), true);
 });
 
 test('a preload is quiet: it never throws, and a sport not offered is not downloaded', async () => {

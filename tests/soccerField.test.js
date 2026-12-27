@@ -25,11 +25,18 @@ const match = (seed, options = {}) =>
     ...options,
   });
 // A match played to its end, with every event as the page hands it to the view (its shape as it stood then).
-function played(seed, options) {
+function playOut(seed, options) {
   const m = match(seed, options),
     events = [];
   while (!m.over) events.push(toFieldEvent(m, SC.step(m)));
   return { m, events };
+}
+/* A match played to its end, once: the tests read the same ones, and nobody changes one. */
+const kept = new Map();
+function played(seed, options = {}) {
+  const key = `${seed} ${!!options.playoff}`;
+  if (!kept.has(key)) kept.set(key, playOut(seed, options));
+  return kept.get(key);
 }
 const envOf = m => {
   const roster = rosterOf(m);
@@ -60,6 +67,12 @@ const frameOf = (env, events, i, patch = {}) => {
   };
 };
 const find = (events, want) => events.findIndex(want);
+// The first match from `seed` on that has an event of every kind a test shows.
+function playedWith(seed, ...wants) {
+  while (wants.some(want => find(played(seed).events, want) < 0)) seed++;
+  return played(seed);
+}
+const isKind = (kind, card) => e => e.kind === kind && e.card === card;
 
 // A 2D context that keeps what was painted: { op, fillStyle, strokeStyle, globalAlpha, text?, at? }.
 function recorder() {
@@ -155,7 +168,7 @@ test('every result and every banner is a word the renderer has, in English here 
     ),
     said = new Set();
   for (let seed = 1; seed <= 12; seed++)
-    for (const event of played(seed, { playoff: seed % 2 === 0 }).events) {
+    for (const event of played(seed, { playoff: seed % 3 === 0 }).events) {
       const word = onField(event) ? playResult(event) : bannerOf(event);
       if (event.kind === 'kickoff') assert.equal(word, null);
       else assert.ok(word, `${event.kind} says something`);
@@ -173,7 +186,7 @@ test('every result and every banner is a word the renderer has, in English here 
 });
 
 test('a shot’s ring appears when it is struck, its area the chance’s xG, and turns to a goal’s only when decided', () => {
-  const { m, events } = played(3),
+  const { m, events } = playedWith(3, isKind('goal')),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     goal = events[i],
@@ -200,9 +213,10 @@ test('a shot’s ring appears when it is struck, its area the chance’s xG, and
 });
 
 test('the two elevens follow the ball, and a named player leaves his place for it as it reaches him', () => {
-  const { m, events } = played(5),
+  const longSave = e => e.kind === 'save' && cleanPath(e.path).length >= 4,
+    { m, events } = playedWith(5, longSave),
     env = envOf(m),
-    i = find(events, e => e.kind === 'save' && cleanPath(e.path).length >= 4),
+    i = find(events, longSave),
     event = events[i],
     path = cleanPath(event.path),
     scene = time => soccerScene(frameOf(env, events, i, { pathTime: time, resolved: time >= path.at(-1).t }));
@@ -265,10 +279,79 @@ test('the two elevens follow the ball, and a named player leaves his place for i
   );
 });
 
+test('between two events nobody jumps: an event opens with both elevens where the last one left them, and they walk to their places', () => {
+  // The engine's events are phases with play between them that is not told: the next one starts 12 m from where the
+  // last ended on average, and after an interception about 37 m. Drawn as given, 20 players jumped at every event.
+  const SETTLED_S = 1.2,
+    NEAR = 0.6,
+    byId = dots => new Map(dots.map(d => [d.id, d])),
+    reach = (a, b) => Math.hypot((a.x - b.x) * 1.05, (a.y - b.y) * 0.68);
+  let pairs = 0,
+    worst = 0,
+    moved = 0;
+  for (const seed of [3, 5, 8]) {
+    const { m, events } = played(seed),
+      env = envOf(m);
+    let last = -1;
+    for (const [i, event] of events.entries()) {
+      if (!onField(event)) continue;
+      const before = last;
+      last = i;
+      if (before < 0 || !event.shape) continue;
+      if (JSON.stringify(events[before].shape) !== JSON.stringify(event.shape)) continue; // a change was made between
+      const left = byId(soccerScene(frameOf(env, events, before)).dots),
+        open = soccerScene(frameOf(env, events, i, { pathTime: 0, resolved: false, sinceResolved: 0 })).dots,
+        duration = pathDuration(cleanPath(event.path)),
+        own = byId(soccerScene({ ...frameOf(env, events, i), model: soccer.model([event]) }).dots),
+        end = byId(soccerScene(frameOf(env, events, i)).dots),
+        still = byId(
+          soccerScene(frameOf(env, events, i, { pathTime: 0, resolved: true, reduced: true })).dots,
+        );
+      for (const dot of open) {
+        const was = left.get(dot.id);
+        if (!was) continue;
+        pairs++;
+        worst = Math.max(worst, reach(was, dot));
+        assert.ok(
+          reach(was, dot) <= NEAR,
+          `seed ${seed} event ${event.n}: ${dot.id} jumps ${reach(was, dot).toFixed(1)} m`,
+        );
+        moved += reach(was, end.get(dot.id)) > 3 ? 1 : 0;
+      }
+      // by the end of the event (and by SETTLED_S of a long one) everybody is where the event itself puts him
+      for (const [id, dot] of end)
+        assert.ok(reach(dot, own.get(id)) < 0.01, `event ${event.n}: ${id} never arrives`);
+      if (duration >= SETTLED_S + 0.1) {
+        const mid = byId(soccerScene(frameOf(env, events, i, { pathTime: SETTLED_S, resolved: false })).dots),
+          alone = byId(
+            soccerScene({
+              ...frameOf(env, events, i, { pathTime: SETTLED_S, resolved: false }),
+              model: soccer.model([event]),
+            }).dots,
+          );
+        for (const [id, dot] of mid)
+          assert.ok(reach(dot, alone.get(id)) < 0.01, `event ${event.n}: ${id} still walking`);
+      }
+      // reduced motion: nothing travels, so nobody walks either
+      const stillAlone = byId(
+        soccerScene({
+          ...frameOf(env, events, i, { pathTime: 0, resolved: true, reduced: true }),
+          model: soccer.model([event]),
+        }).dots,
+      );
+      for (const [id, dot] of still)
+        assert.ok(reach(dot, stillAlone.get(id)) < 0.01, `event ${event.n}: ${id} walks in reduced motion`);
+    }
+  }
+  assert.ok(pairs > 5000, `${pairs} players compared`);
+  assert.ok(moved > pairs / 4, 'the comparison is of events that do move the elevens');
+  assert.ok(worst <= NEAR);
+});
+
 test('an event with no place on the pitch leaves the ball where it stopped and says its word across the middle', () => {
-  const { m, events } = played(7),
+  const { m, events } = playedWith(7, isKind('card', 'yellow')),
     env = envOf(m),
-    i = find(events, e => e.kind === 'card'),
+    i = find(events, isKind('card', 'yellow')),
     card = events[i],
     scene = soccerScene(frameOf(env, events, i)),
     foul = events.slice(0, i).findLast(onField),
@@ -308,7 +391,7 @@ test('a kick of the shootout shows the kicker and the keeper alone, and is no sh
 });
 
 test('painting: the pitch, both shapes of dot, a gold ring and the word for a goal, on a laptop and on a phone', () => {
-  const { m, events } = played(3),
+  const { m, events } = playedWith(3, isKind('goal'), isKind('save'), isKind('card', 'yellow')),
     env = envOf(m),
     i = find(events, e => e.kind === 'goal'),
     scorer = env.playerOf(events[i].players[0]);
@@ -353,15 +436,60 @@ test('painting: the pitch, both shapes of dot, a gold ring and the word for a go
     const numbered = said.filter(w => /^\d{1,2}$/.test(w)).length;
     assert.equal(numbered > 0, width > 700, `${width}: shirt numbers only where a dot has room`);
   }
+  // a goal is a moment: its word is written half as large again as any other result's
+  const sizeOf = (drawn, word) => Number(/([\d.]+)px/.exec(drawn.find(call => call.text === word).font)[1]),
+    saved = find(events, e => e.kind === 'save');
+  assert.ok(
+    sizeOf(paint(frameOf(env, events, i)), 'GOAL') >=
+      1.5 * sizeOf(paint(frameOf(env, events, saved)), 'SAVED'),
+    'GOAL is the largest word on the pitch',
+  );
   // reduced motion: the play fades in, the pitch does not
   const faded = paint(frameOf(env, events, i, { fade: 0.25, reduced: true }));
   assert.ok(faded.some(call => call.fillStyle === 'turf' && call.globalAlpha === 1));
   assert.ok(faded.filter(call => call.text === 'GOAL').every(call => call.globalAlpha <= 0.25));
   // a card is the card's own shape in its colour, beside its word
-  const card = find(events, e => e.kind === 'card'),
+  const card = find(events, isKind('card', 'yellow')),
     drawn = paint(frameOf(env, events, card));
   assert.ok(words(drawn).some(w => w.startsWith('YELLOW CARD · ')));
   assert.ok(drawn.some(call => call.op === 'fill' && call.fillStyle === 'flag'));
+});
+
+/* Browsers do not agree on the canvas's 'middle' baseline. Measured with the game's fonts: Chrome and Firefox put the
+   letters' own baseline a third of the type's size under the point they are given, WebKit (Safari) 0.4 of it, so there
+   every word sat low on its plate and the letters on the grass 6 px under the middle of the pitch. */
+const MIDDLE_EM = { 'Chrome and Firefox': 1 / 3, WebKit: 0.4 };
+test('painting: every word sits at the same height in every browser, the letters on the grass in the middle of it', () => {
+  const { m, events } = played(3),
+    env = envOf(m),
+    layout = soccerLayout(900, soccer.heightFor(900)),
+    middle = layout.scale.y(50);
+  for (const kind of ['goal', 'card']) {
+    const texts = paint(
+      frameOf(
+        env,
+        events,
+        find(events, e => e.kind === kind),
+      ),
+    ).filter(call => call.op === 'text');
+    assert.ok(texts.length >= 4, `${kind}: ${texts.length} words`);
+    for (const call of texts) {
+      const px = Number(/([\d.]+)px/.exec(call.font)[1]),
+        [chrome, webkit] = Object.values(MIDDLE_EM).map(
+          em => call.at[1] + (call.textBaseline === 'middle' ? em * px : 0),
+        );
+      assert.ok(
+        Math.abs(chrome - webkit) < 0.01,
+        `${kind}: "${call.text}" is ${(webkit - chrome).toFixed(1)} px lower in WebKit`,
+      );
+      // a capital is 0.7 of the type's size tall: half of that over its baseline is where the eye reads the word
+      if (['LW', 'JUA'].includes(call.text))
+        assert.ok(
+          Math.abs(chrome - 0.35 * px - middle) < 0.04 * px,
+          `"${call.text}" is ${(chrome - 0.35 * px - middle).toFixed(1)} px off the middle`,
+        );
+    }
+  }
 });
 
 test('the adapter: an event with its shape as it stood, in pitch units, and never a change to the engine’s record', () => {

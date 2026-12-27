@@ -2,7 +2,7 @@
 import { random } from '../../engine.js';
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, roleRating } from './players.js';
-import { FIRST_NAMES, LAST_NAMES } from './names.js';
+import { FIRST_NAMES, LAST_NAMES, REAL_NAMES } from './names.js';
 import { scramble } from './seed.js';
 
 /* The first 18 are an eleven that can line up in any of the five formations, a second keeper and cover for each
@@ -32,6 +32,8 @@ const GEN = {
   deeper: -2,
   noise: 3,
   offRole: [30, 58],
+  untrained: [8, 30],
+  weak: 49, // no player of a squad the season makes is rated under this (season.js LEVEL, the deepest backup)
   energy: [92, 100],
   morale: [55, 75],
 };
@@ -57,22 +59,33 @@ function numberFor(s, pos, used) {
 function nameFor(s, used) {
   for (;;) {
     const name = `${FIRST_NAMES[Math.floor(random(s) * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(random(s) * LAST_NAMES.length)]}`;
-    if (used.has(name)) continue;
+    if (used.has(name) || REAL_NAMES.includes(name)) continue; // never a real player's name
     used.add(name);
     return name;
   }
 }
 /* Attributes for a position at a target rating: the ones the position is played with sit near the target, the
    rest well below (stamina, which every outfield player needs, in between), then the important ones are shifted
-   so the rating at the position is the target exactly. */
+   so the rating at the position is the target exactly. Under `GEN.weak` the rest shrink with the player: a weak
+   player is still more at home in his own position than anywhere else (and a weak keeper still the one in goal). */
 function attrsFor(s, pos, target) {
   const weights = ROLE_WEIGHTS[pos],
+    scale = Math.min(1, target / GEN.weak),
     attrs = {};
   for (const key of ATTRS) {
-    const low = key === 'stamina' && pos !== 'GK' ? [target - 14, target - 2] : GEN.offRole;
-    attrs[key] = weights[key] ? target + between(s, -GEN.noise, GEN.noise) : between(s, ...low);
+    // a keeper has not trained shooting any more than the others have trained in goal (drawn in the same place of
+    // the stream as before, so every other number of the squad is what it was)
+    const untrained = pos === 'GK' && key === 'finishing',
+      low = untrained
+        ? GEN.untrained
+        : key === 'stamina' && pos !== 'GK'
+          ? [target - 14, target - 2]
+          : GEN.offRole;
+    attrs[key] = weights[key]
+      ? target + between(s, -GEN.noise, GEN.noise)
+      : between(s, ...low) * (low === GEN.offRole ? scale : 1);
   }
-  if (pos !== 'GK') attrs.goalkeeping = between(s, 8, 30); // nobody but a keeper has trained in goal
+  if (pos !== 'GK') attrs.goalkeeping = between(s, ...GEN.untrained) * scale; // nobody but a keeper has trained in goal
   const shift = target - roleRating({ attrs }, pos);
   for (const key of ATTRS) attrs[key] = Math.round(clamp(attrs[key] + (weights[key] ? shift : 0), 1, 99));
   return attrs;

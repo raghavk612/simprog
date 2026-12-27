@@ -344,8 +344,11 @@ export const scenarios = [
       h.check(!!(await page.$('#app .tt-menu [data-action="continue"]')), 'and Continue is there for it');
     },
   },
+  // The judge demo is a basketball season (engine.js demoSeason). On another sport's title its plate asks to switch to
+  // basketball: No leaves everything as it was, Yes makes basketball the sport and opens the demo, which ends on
+  // basketball's title with its season as it was left.
   {
-    name: 'sportPicker: the judge demo on the football title says it is basketball’s and changes nothing',
+    name: 'sportPicker: the judge demo on the football title asks to switch to basketball; No changes nothing',
     viewport: DESKTOP,
     at: 'title',
     save: 'mid',
@@ -357,17 +360,13 @@ export const scenarios = [
       const keys = () => page.evaluate(() => Object.keys(localStorage).sort().join());
       const before = await keys();
       await page.click('#app [data-action="demo-start"]');
-      const said = await page
-        .waitForFunction(() => document.querySelector('#toast .toast-card')?.textContent, null, {
-          timeout: 4000,
-        })
-        .then(r => r.jsonValue())
+      const asked = await page
+        .waitForSelector('.confirm-dlg[open] #confirm-msg', { timeout: 4000 })
+        .then(el => el.textContent())
         .catch(() => '');
-      h.check(
-        /basketball/i.test(said),
-        `a toast says the demo is basketball’s (${said.replace(/\s+/g, ' ')})`,
-      );
-      h.check(!/can.t do that/i.test(said), 'and it is no error');
+      h.check(/basketball/i.test(asked), `it asks to switch to basketball (${asked})`);
+      await page.click('.confirm-dlg[open] [data-no]');
+      await page.waitForFunction(() => !document.querySelector('.confirm-dlg'), null, { timeout: 4000 });
       h.check(
         await page.evaluate(
           () => document.body.dataset.view === 'landing' && !document.querySelector('.demo-guide'),
@@ -389,6 +388,41 @@ export const scenarios = [
         saved.football === 'After the demo' && !saved.demo,
         `the new season is saved as football’s (${JSON.stringify(saved)})`,
       );
+    },
+  },
+  {
+    name: 'sportPicker: the judge demo on the football title switches to basketball on Yes and opens the demo',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      h.check(await openPicker(page), 'the dialog opens');
+      await pressCard(page, 'football');
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+      const before = await stored(page);
+      await page.click('#app [data-action="demo-start"]');
+      await page.waitForSelector('.confirm-dlg[open] [data-yes]', { timeout: 4000 });
+      await page.click('.confirm-dlg[open] [data-yes]');
+      h.check(
+        !!(await page.waitForSelector('#app .demo-guide h3', { timeout: 8000 }).catch(() => null)),
+        'the demo guide shows',
+      );
+      const during = await stored(page);
+      h.check(during.sport === 'basketball', `basketball is the sport now (${during.sport})`);
+      h.check(during.save === before.save, 'the basketball season is not touched by the demo');
+      h.check(
+        await page.evaluate(() => localStorage.getItem('kangs-demo-season-v1') !== null),
+        'the demo plays its own season',
+      );
+      await page.click('#app .demo-guide [data-action="demo-exit"]');
+      await page.waitForFunction(() => document.body.dataset.view === 'landing', null, { timeout: 8000 });
+      h.check(
+        /basketball/i.test(await tag(page)),
+        `the demo ends on basketball’s title (${await tag(page)})`,
+      );
+      h.check((await stored(page)).save === before.save, 'with its season as it was left');
+      h.check(!!(await page.$('#app .tt-menu [data-action="continue"]')), 'and Continue is there for it');
     },
   },
   {
@@ -741,6 +775,28 @@ export const scenarios = [
         h.check(after.team === 'elite', `${sport}: the team is kept (${after.team})`);
         h.check(after.code === 'KANGS42', `${sport}: the season code is kept (${after.code})`);
       }
+    },
+  },
+  {
+    // A sport notice is true only until the next switch: picking Soccer right after Football leaves one card, naming Soccer.
+    name: 'sportPicker: a second sport switch replaces the first notice instead of stacking under it',
+    viewport: DESKTOP,
+    at: 'title',
+    save: 'mid',
+    run: async (page, h) => {
+      for (const sport of ['football', 'soccer']) {
+        h.check(await openPicker(page), `the dialog opens for ${sport}`);
+        await pressCard(page, sport);
+        await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
+      }
+      const cards = await page.evaluate(() =>
+        [...document.querySelectorAll('#toast .toast-card')].map(c => c.textContent),
+      );
+      h.check(cards.length === 1, `#toast holds exactly one card from the switches (${cards.length})`);
+      h.check(
+        /soccer/i.test(cards[0] || '') && !/football/i.test(cards[0] || ''),
+        `it names Soccer (${cards[0]})`,
+      );
     },
   },
 ];

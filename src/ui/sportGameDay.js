@@ -5,7 +5,6 @@ import { YOU } from '../league.js';
 import { t } from '../i18n/index.js';
 import { nextStepLabel } from './nav.js';
 import { recordParams } from './record.js';
-import { shootoutText } from './views/gameTile.js';
 
 /** The last game: { label, text, results } (`results`: its report was kept, so its results dialog can open again), or
     null before the first. */
@@ -15,9 +14,7 @@ export function lastGame(s) {
   const text = g.forfeit
     ? t('sportSeason.game.forfeited', { opp: g.opp })
     : t('sportSeason.game.final', { team: YOU, us: g.score.us, opp: g.opp, them: g.score.them });
-  // a level playoff match decided by kicks from the mark says so (views/gameTile.js shootoutText)
-  const kicks = g.shootout ? ` · ${shootoutText(g.shootout)}` : '';
-  return { label: t('sportSeason.game.last'), text: text + kicks, results: !g.forfeit && !!g.report };
+  return { label: t('sportSeason.game.last'), text, results: !g.forfeit && !!g.report };
 }
 /** The season is over: { title, record, next } (next: the way on's label), else null. The record counts the ties or
     draws as every other record line does ("Record 5–4–0", "Record 12–4–4": record.js recordParams). */

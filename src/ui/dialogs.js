@@ -9,6 +9,9 @@ import { html, esc, btn, link } from './markup.js';
 import { arena, modal } from './page.js';
 import { notify } from './toast.js';
 import { data, setKeys } from './store.js';
+import { sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
+import { sportCreditsHtml } from './views/sportCredits.js';
 import { render } from './shell.js';
 
 export { confirmDialog } from './confirm.js';
@@ -114,7 +117,7 @@ export function credits() {
           ${t('credits.fbla', { event: link('https://www.fbla.org/competitive-events/computer-game-simulation-programming/', 'FBLA event'), guidelines: link('https://greektrack-fbla-public.s3.us-east-1.amazonaws.com/files/1/High%20School%20Competitive%20Events%20Resources/Individual%20Guidelines/Presentation%20Events/Computer-Game-Simulation-Programming.pdf', '2026–27') })}
         </li>
         <li>${t('credits.rivalry')}</li>
-        <li>${t('credits.ecoquest', { link: link('https://github.com/Rishboy39/EcoQuest', 'EcoQuest') })}</li>
+        <li>${t('credits.ecoquest', { link: link('https://github.com/Rishboy39/EcoQuest', 'EcoQuest') })}</li>${sportCreditsHtml(sportById(pageSport()).credits, link)}
       </ul>
       <p>${t('credits.generated')}</p>
       <p>${t('credits.render')}</p>`,

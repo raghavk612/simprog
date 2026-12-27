@@ -999,8 +999,6 @@ export default {
     forfeitWhy:
       'Solo {{n}} giocatori su {{of}} potevano giocare. Ne servono {{need}} per iniziare: la partita va a {{opp}}.',
     forfeitFree: 'Nessuno ha giocato: niente tabellino né incasso, e la squadra ha riposato.',
-    shootout: '{{score}} ai rigori',
-    pkShort: 'Rig. {{score}}',
   },
   notify: {
     storage: 'L’archiviazione del browser non è disponibile. Esporta la stagione per conservare i progressi.',
@@ -2011,7 +2009,9 @@ export default {
     contrast: 'Contrasto elevato',
     bigText: 'Testo più grande',
     clockIdle: 'premi per iniziare',
-    basketballOnly: 'La demo per i giudici è una stagione di basket: passa al basket per aprirla.',
+    basketballOnly:
+      'La demo per i giudici è una stagione di basket. Passare al basket e aprirla? La stagione che alleni ora resta salvata così com’è.',
+    switchYes: 'Passa e apri',
     closeStep: {
       label: 'Prossima azione',
       toLate: 'Vai agli ultimi due minuti',
@@ -3105,46 +3105,100 @@ export default {
     pbp: {
       run: {
         inside: {
-          1: '{{name}} corre al centro: guadagno di {{yards}}.',
-          2: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
-          3: '{{name}} sfonda la linea: {{yards}} yard guadagnate.',
+          1: {
+            one: '{{name}} corre al centro: guadagno di {{yards}}.',
+            other: '{{name}} corre al centro: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
+            other: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
+          },
+          3: {
+            one: '{{name}} sfonda la linea: {{yards}} yard guadagnata.',
+            other: '{{name}} sfonda la linea: {{yards}} yard guadagnate.',
+          },
         },
         outside: {
-          1: '{{name}} corre all’esterno: guadagno di {{yards}}.',
-          2: '{{name}} gira l’angolo e guadagna {{yards}}.',
-          3: '{{name}} corre largo: {{yards}} yard guadagnate.',
+          1: {
+            one: '{{name}} corre all’esterno: guadagno di {{yards}}.',
+            other: '{{name}} corre all’esterno: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} gira l’angolo e guadagna {{yards}}.',
+            other: '{{name}} gira l’angolo e guadagna {{yards}}.',
+          },
+          3: {
+            one: '{{name}} corre largo: {{yards}} yard guadagnata.',
+            other: '{{name}} corre largo: {{yards}} yard guadagnate.',
+          },
         },
         none: {
           1: '{{name}} è fermato sulla linea da {{def}}.',
           2: 'Nessun guadagno: {{def}} ferma {{name}} sulla linea.',
         },
         loss: {
-          1: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
-          2: '{{def}} passa e ferma {{name}}: {{yards}} yard perse.',
+          1: {
+            one: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
+            other: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
+          },
+          2: {
+            one: '{{def}} passa e ferma {{name}}: {{yards}} yard persa.',
+            other: '{{def}} passa e ferma {{name}}: {{yards}} yard perse.',
+          },
         },
       },
       pass: {
         short: {
-          1: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
-          2: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
-          3: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+          1: {
+            one: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
+            other: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
+            other: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
+          },
+          3: {
+            one: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+            other: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+          },
         },
         deep: {
-          1: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
-          2: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
-          3: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+          1: {
+            one: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
+            other: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
+          },
+          2: {
+            one: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
+            other: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
+          },
+          3: {
+            one: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+            other: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+          },
         },
         screen: {
-          1: 'Screen per {{name}}: guadagno di {{yards}}.',
-          2: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+          1: {
+            one: 'Screen per {{name}}: guadagno di {{yards}}.',
+            other: 'Screen per {{name}}: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+            other: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+          },
         },
         none: {
           1: '{{qb}} trova {{name}}, ma {{def}} chiude subito.',
           2: '{{name}} riceve ma non avanza: c’è {{def}}.',
         },
         loss: {
-          1: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
-          2: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard perse.',
+          1: {
+            one: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
+            other: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard persa.',
+            other: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard perse.',
+          },
         },
       },
       incomplete: {
@@ -3159,9 +3213,18 @@ export default {
         },
       },
       sack: {
-        1: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
-        2: '{{name}} arriva su {{qb}}: {{yards}} yard perse.',
-        3: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+        1: {
+          one: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
+          other: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
+        },
+        2: {
+          one: '{{name}} arriva su {{qb}}: {{yards}} yard persa.',
+          other: '{{name}} arriva su {{qb}}: {{yards}} yard perse.',
+        },
+        3: {
+          one: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+          other: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+        },
       },
       int: {
         1: 'Intercetto! {{name}} ruba il passaggio di {{qb}}.',
@@ -3178,31 +3241,61 @@ export default {
       },
       punt: {
         away: {
-          1: '{{name}} calcia un punt di {{yards}} yard.',
-          2: 'Il punt di {{name}} copre {{yards}} yard.',
+          1: {
+            one: '{{name}} calcia un punt di {{yards}} yard.',
+            other: '{{name}} calcia un punt di {{yards}} yard.',
+          },
+          2: {
+            one: 'Il punt di {{name}} copre {{yards}} yard.',
+            other: 'Il punt di {{name}} copre {{yards}} yard.',
+          },
         },
         return: {
-          1: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
-          2: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+          1: {
+            one: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
+            other: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
+          },
+          2: {
+            one: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+            other: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+          },
         },
         downed: {
-          1: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
-          2: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+          1: {
+            one: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
+            other: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
+          },
+          2: {
+            one: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+            other: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+          },
         },
         touchback: {
           1: 'Il punt di {{name}} rotola in end zone: touchback.',
           2: 'Touchback. {{name}} calcia il punt in end zone.',
         },
         td: {
-          1: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
           2: 'Touchdown! {{name}} riporta il punt fino in fondo.',
+          1: {
+            one: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
+            other: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
+          },
         },
       },
       kickoff: {
         return: {
-          1: '{{name}} riporta il kickoff per {{yards}} yard.',
-          2: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
-          3: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+          1: {
+            one: '{{name}} riporta il kickoff per {{yards}} yard.',
+            other: '{{name}} riporta il kickoff per {{yards}} yard.',
+          },
+          2: {
+            one: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
+            other: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
+          },
+          3: {
+            one: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+            other: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+          },
         },
         touchback: {
           1: '{{name}} calcia fino in end zone: touchback.',
@@ -3217,20 +3310,41 @@ export default {
           2: '{{team}} recupera il proprio onside kick!',
         },
         td: {
-          1: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
           2: 'Touchdown! {{name}} riporta il kickoff fino in fondo.',
+          1: {
+            one: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
+            other: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
+          },
         },
       },
       fg: {
         good: {
-          1: 'Il field goal da {{yards}} yard di {{name}} è buono.',
-          2: 'Buono! {{name}} segna da {{yards}} yard.',
-          3: '{{name}} realizza un field goal da {{yards}} yard.',
+          1: {
+            one: 'Il field goal da {{yards}} yard di {{name}} è buono.',
+            other: 'Il field goal da {{yards}} yard di {{name}} è buono.',
+          },
+          2: {
+            one: 'Buono! {{name}} segna da {{yards}} yard.',
+            other: 'Buono! {{name}} segna da {{yards}} yard.',
+          },
+          3: {
+            one: '{{name}} realizza un field goal da {{yards}} yard.',
+            other: '{{name}} realizza un field goal da {{yards}} yard.',
+          },
         },
         miss: {
-          1: '{{name}} sbaglia da {{yards}} yard.',
-          2: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
-          3: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+          1: {
+            one: '{{name}} sbaglia da {{yards}} yard.',
+            other: '{{name}} sbaglia da {{yards}} yard.',
+          },
+          2: {
+            one: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
+            other: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
+          },
+          3: {
+            one: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+            other: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+          },
         },
       },
       pat: {
@@ -3255,14 +3369,32 @@ export default {
       },
       td: {
         run: {
-          1: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
-          2: '{{name}} segna con una corsa da {{yards}} yard!',
-          3: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+          1: {
+            one: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
+            other: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
+          },
+          2: {
+            one: '{{name}} segna con una corsa da {{yards}} yard!',
+            other: '{{name}} segna con una corsa da {{yards}} yard!',
+          },
+          3: {
+            one: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+            other: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+          },
         },
         pass: {
-          1: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
-          2: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
-          3: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+          1: {
+            one: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
+            other: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
+          },
+          2: {
+            one: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
+            other: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
+          },
+          3: {
+            one: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+            other: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+          },
         },
       },
       safety: {
@@ -3274,8 +3406,8 @@ export default {
         2: '{{name}} si inginocchia per far scorrere il tempo.',
       },
       timeout: {
-        1: 'Timeout, {{team}}. Ne restano {{left}}.',
-        2: '{{team}} chiama timeout (ne restano {{left}}).',
+        1: 'Timeout, {{team}}. Timeout rimasti: {{left}}.',
+        2: '{{team}} chiama timeout (timeout rimasti: {{left}}).',
       },
       period: {
         quarter: {
@@ -3485,7 +3617,7 @@ export default {
       toFinal: 'Fino alla fine',
       finalAsk: 'Simulare fino al fischio finale? Da qui decide tutto lo staff.',
       finalYes: 'Simula fino alla fine',
-      timeout: 'Timeout · {{n}} rimasti',
+      timeout: 'Timeout · rimasti: {{n}}',
       timeoutNone: 'Nessun timeout rimasto.',
       timeoutStopped: 'Il cronometro è fermo.',
       calls: {
@@ -3534,8 +3666,12 @@ export default {
         overtime: 'Niente punt nei supplementari.',
       },
       boost: {
-        go: 'Guadagno a provarci: {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
-        two: 'Tentare i due punti: {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        goGain: 'Provarci aggiunge {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
+        goCost: 'Provarci costa {{pp}} punti di probabilità di vittoria rispetto al miglior calcio.',
+        goEven: 'Provarci e il miglior calcio lasciano la stessa probabilità di vittoria.',
+        twoGain: 'Tentare i due punti aggiunge {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        twoCost: 'Tentare i due punti costa {{pp}} punti di probabilità di vittoria rispetto al calcio.',
+        twoEven: 'Tentare i due punti e il calcio lasciano la stessa probabilità di vittoria.',
       },
       fx: {
         sack: 'Sack {{pp}}',
@@ -3819,7 +3955,27 @@ export default {
         'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
     help: {
-      note: 'Questa guida descrive il gioco del basket. Nel football, il Giorno partita spiega le sue chiamate mentre le fai.',
+      chart: 'Formazione',
+      weekNote:
+        'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
+      weekCosts:
+        'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
+      chartPick:
+        '«{{button}}», nella Rosa, rifà subito la formazione, dopo un infortunio o una settimana di allenamento.',
+      chartForfeit:
+        'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{points}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
+      gameLead:
+        'Prepara il piano partita, dai il calcio d’inizio, poi guida la squadra dalla linea laterale.',
+      gameMinutes: 'minuti a partita',
+      gameTimeouts: 'timeout per tempo',
+      gameCalls:
+        'La partita si ferma per la tua scelta a un quarto down, dopo un touchdown (uno o due punti?) e prima di ogni serie avversaria. Con la palla, ogni opzione mostra la sua probabilità di vittoria e la migliore è segnata «{{rec}}»; una scelta difensiva mostra che cosa cambia.',
+      gamePlan:
+        'Prima del calcio d’inizio, «{{plan}}» fissa il tuo attacco, la tua difesa e come giochi i quarti down. In partita, in «{{calls}}», cambi l’attacco, la prossima azione e il ritmo quando hai la palla, e la difesa quando ce l’hanno gli avversari.',
+      gameTie:
+        'Un pareggio dopo quattro quarti porta ai supplementari, senza cronometro: ogni squadra ha una serie dalla linea delle {{line}} yard avversaria, e i supplementari continuano finché una squadra non è in vantaggio. Dal terzo, ogni serie parte dalla linea delle {{later}} yard. Una partita non finisce mai in parità.',
+      timeoutKey: 'Chiama un timeout',
+      callKeys: 'Scegli un’opzione quando la partita si ferma per la tua scelta',
     },
     press: {
       winwhy: {
@@ -4153,11 +4309,11 @@ export default {
           2: '{{name}} ci prova da fuori, ed entra!',
         },
         counter: {
-          1: 'Recuperano palla alta e puniscono subito: segna {{name}}!',
-          2: 'Gol in contropiede! {{name}} finalizza la ripartenza.',
+          1: 'Recuperano palla alti e puniscono: segna {{name}}!',
+          2: 'Palla recuperata nella metà campo avversaria, e {{name}} finalizza!',
         },
         freekick: {
-          1: 'Gol! {{name}} segna su punizione.',
+          1: 'Gol! {{name}} la mette a giro su punizione.',
           2: '{{name}} segna direttamente su calcio di punizione!',
         },
         penalty: {
@@ -4174,11 +4330,19 @@ export default {
         corner: {
           1: '{{keeper}} devia in angolo il tiro di {{name}}.',
           2: '{{name}} costringe {{keeper}} alla parata: calcio d’angolo.',
-          3: '{{keeper}} la manda oltre il palo su {{name}}. Angolo.',
+          3: '{{keeper}} dice no a {{name}} e la manda oltre il palo. Angolo.',
         },
         penalty: {
           1: 'Parato! {{keeper}} neutralizza il rigore di {{name}}.',
           2: '{{keeper}} intuisce e respinge il rigore di {{name}}.',
+        },
+        head: {
+          1: '{{keeper}} para il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa, {{keeper}} dice di no.',
+        },
+        cornerHead: {
+          1: '{{keeper}} devia in angolo il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa e {{keeper}} manda in angolo.',
         },
       },
       miss: {
@@ -4207,11 +4371,19 @@ export default {
       block: {
         loose: {
           1: '{{def}} respinge il tiro di {{name}}.',
-          2: 'Tira {{name}}, ma {{def}} si oppone.',
+          2: 'Tira {{name}}, ma {{def}} fa muro.',
         },
         corner: {
-          1: '{{def}} devia in angolo il tiro di {{name}}.',
+          1: '{{def}} respinge in angolo il tiro di {{name}}.',
           2: 'Il tiro di {{name}} è deviato fuori da {{def}}. Angolo.',
+        },
+        head: {
+          1: '{{def}} respinge il colpo di testa di {{name}}.',
+          2: '{{name}} colpisce di testa, ma {{def}} fa muro.',
+        },
+        cornerHead: {
+          1: '{{def}} respinge in angolo il colpo di testa di {{name}}.',
+          2: 'Il colpo di testa di {{name}} è deviato fuori da {{def}}. Angolo.',
         },
       },
       tackle: {
@@ -4222,11 +4394,11 @@ export default {
       intercept: {
         1: '{{name}} intercetta il passaggio di {{on}}.',
         2: '{{name}} legge il passaggio di {{on}}.',
-        3: '{{name}} anticipa e chiude sul pallone di {{on}}.',
+        3: '{{name}} entra sulla linea di passaggio e ferma il pallone di {{on}}.',
       },
       out: {
-        1: 'Il pallone di {{name}} termina fuori.',
-        2: '{{name}} manda la palla fuori.',
+        1: 'Il pallone di {{name}} esce dal terreno di gioco.',
+        2: '{{name}} manda la palla fuori campo.',
       },
       offside: {
         1: '{{name}} è in fuorigioco.',
@@ -4301,7 +4473,7 @@ export default {
       period: {
         half: {
           1: 'Intervallo: {{home}}–{{away}}.',
-          2: 'L’arbitro manda tutti negli spogliatoi. {{home}}–{{away}}.',
+          2: 'L’arbitro fischia la fine del primo tempo. {{home}}–{{away}}.',
         },
         full: {
           1: 'Fischio finale: {{home}}–{{away}}.',
@@ -4313,7 +4485,7 @@ export default {
         },
         overtimeBreak: {
           1: 'Fine del primo tempo supplementare. Ancora {{home}}–{{away}}.',
-          2: 'Ancora nessun golden goal. Altri dieci minuti.',
+          2: 'Ancora nessun golden goal. Altri cinque minuti.',
         },
         shootout: {
           1: 'Ancora parità dopo i supplementari: si va ai calci di rigore.',
@@ -4355,7 +4527,7 @@ export default {
     },
     group: {
       formation: 'Modulo',
-      pressing: 'Pressing',
+      pressing: 'Livello di pressing',
       line: 'Linea difensiva',
       tempo: 'Ritmo di gioco',
       width: 'Ampiezza',
@@ -4386,13 +4558,13 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Tre centrali e due terzini: difficile da scardinare, poca spinta sulle fasce.',
+          hint: 'Tre centrali e due terzini: solido al centro, poco sulle fasce in attacco.',
         },
       },
       pressing: {
         low: {
           name: 'Basso',
-          hint: 'Lascia loro il pallone nella loro metà: risparmia gambe, recupera meno palloni.',
+          hint: 'Lascia loro il pallone nella loro metà campo: risparmia gambe, recupera meno palloni.',
         },
         mid: {
           name: 'Medio',
@@ -4414,7 +4586,7 @@ export default {
         },
         high: {
           name: 'Alta',
-          hint: 'Accorcia il campo e li manda in fuorigioco; una palla alle spalle è una grande occasione.',
+          hint: 'Accorcia il campo e li manda in fuorigioco; una palla alle spalle concede loro una grande occasione.',
         },
       },
       tempo: {
@@ -4433,16 +4605,16 @@ export default {
       },
       width: {
         narrow: {
-          name: 'Stretto',
+          name: 'Stretta',
           hint: 'Attacca per vie centrali e le protegge; le fasce restano scoperte.',
         },
         balanced: {
-          name: 'Equilibrato',
+          name: 'Equilibrata',
           hint: 'Usa tutto il campo.',
         },
         wide: {
-          name: 'Largo',
-          hint: 'Attacca sulle fasce e crossa; il centro della difesa è più scoperto.',
+          name: 'Larga',
+          hint: 'Attacca sulle fasce; il centro della difesa è più scoperto.',
         },
       },
       tweaks: {
@@ -4456,7 +4628,7 @@ export default {
         },
         wings: {
           name: 'Giocare sulle fasce',
-          hint: 'La maggior parte degli attacchi passa dall’esterno e finisce con un cross.',
+          hint: 'Più della metà degli attacchi passa dalle fasce.',
         },
         shootOnSight: {
           name: 'Tirare appena possibile',
@@ -4510,7 +4682,7 @@ export default {
         win: 'Vittoria',
         draw: 'Pareggio',
         loss: 'Sconfitta',
-        cards: '{{y}} ammoniti, {{r}} espulsi',
+        cards: 'Ammoniti: {{y}}, espulsi: {{r}}',
         oddsAria: '{{team}}: vittoria {{win}}%, pareggio {{draw}}%, sconfitta {{loss}}%',
         oddsAriaKo: '{{team}}: vittoria {{win}}%, sconfitta {{loss}}%',
       },
@@ -4541,7 +4713,8 @@ export default {
       side: {
         title: 'Dalla panchina',
         tweaksHint: 'Gridane quante vuoi: ognuna si somma al piano.',
-        takes: 'Un cambio vale dalla prossima azione.',
+        takes: 'Una nuova tattica vale dalla prossima azione.',
+        kicks: 'Durante i calci di rigore non si può cambiare tattica.',
       },
       tab: {
         feed: 'Azioni',
@@ -4560,7 +4733,7 @@ export default {
         from: 'Da {{m}} m.',
         yes: 'Gol',
         no: 'Niente gol',
-        base: 'La sola posizione (xG)',
+        base: 'Solo il punto del tiro (xG)',
         total: 'Probabilità usata',
         none: 'Ancora nessun tiro. Ogni tiro mostra la probabilità con cui è stato deciso.',
       },
@@ -4575,7 +4748,7 @@ export default {
         offsides: 'Fuorigioco',
         cards: 'Cartellini',
         ofAtt: '{{made}} su {{att}}',
-        cardsLine: '{{y}} gialli · {{r}} rossi',
+        cardsLine: 'Gialli {{y}} · Rossi {{r}}',
         share: '{{pct}}%',
       },
       box: {
@@ -4614,7 +4787,7 @@ export default {
         plan: 'Piano partita',
         eleven: 'Undici titolare',
         elevenLine: '{{formation}} · {{n}} in panchina',
-        note: 'Tutto questo si può cambiare durante la partita. Una gara di campionato che finisce pari è un pareggio.',
+        note: 'Tutto questo si può cambiare durante la partita. Una partita di lega che finisce pari è un pareggio.',
         notePlayoff:
           'Tutto questo si può cambiare durante la partita. Una gara a eliminazione in parità dopo 80 minuti va ai supplementari con golden goal, poi ai calci di rigore.',
         kickoff: 'Calcio d’inizio',
@@ -4624,7 +4797,7 @@ export default {
         short:
           'Possono giocare meno di sette giocatori: dare il calcio d’inizio significa perdere a tavolino.',
         skips: 'Dare ora il calcio d’inizio salta {{list}}.',
-        kickAnyway: 'Calcio d’inizio comunque',
+        kickAnyway: 'Inizia comunque',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -4651,6 +4824,8 @@ export default {
           header: 'colpo di testa',
         },
         continue: 'Continua',
+        xgNote:
+          'Gli xG sommano la qualità delle occasioni di ogni squadra: un tiro che entra una volta su quattro aggiunge {{xg}}.',
         tally: '{{shots}} e {{goals}}',
         shotCount: {
           one: '{{n}} tiro',
@@ -4674,7 +4849,7 @@ export default {
       },
       kicks: {
         title: 'Calci di rigore',
-        rowAria: '{{team}}: {{made}} segnati su {{taken}} calciati',
+        rowAria: '{{team}}: segnati {{made}} su {{taken}}',
         goal: 'Segnato',
         save: 'Parato',
         miss: 'Sbagliato',
@@ -4689,7 +4864,7 @@ export default {
         penalty: 'Rigore',
         tackle: 'Contrasto',
         intercept: 'Intercettato',
-        clear: 'Liberato',
+        clear: 'Palla allontanata',
         claim: 'Palla al portiere',
         throwIn: 'Rimessa laterale',
         goalKick: 'Rimessa dal fondo',
@@ -4743,15 +4918,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'Tripletta per {{name}}: {{n}} gol! È lui l’uomo partita?',
+        q: '{{n}} gol per {{name}}! È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           service: 'Merito dei palloni che ha ricevuto',
-          fans: 'Questa è per i tifosi',
+          fans: 'È per i tifosi',
         },
       },
       brace: {
-        q: '{{name}} ha segnato due volte. È lui l’uomo partita?',
+        q: '{{name}} ha segnato due volte. È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           service: 'Merito dei palloni che ha ricevuto',
@@ -4759,7 +4934,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} ha segnato il gol. È lui l’uomo partita?',
+        q: '{{name}} ha segnato il vostro gol. È il vostro uomo chiave?',
         a: {
           praise: 'Lodarlo',
           team: 'È uno sforzo di squadra',
@@ -4807,7 +4982,7 @@ export default {
         },
       },
       cleansheet: {
-        q: 'Porta inviolata per {{name}}. Quanto è stata buona la difesa?',
+        q: 'Porta inviolata per {{name}}. Come giudica la prova della difesa?',
         a: {
           praise: 'Lodare il portiere',
           backline: 'Merito della linea difensiva',
@@ -4827,11 +5002,11 @@ export default {
         a: {
           belief: 'Non abbiamo mai smesso di crederci',
           fitness: 'Le nostre gambe hanno retto più delle loro',
-          fans: 'Il pubblico ha spinto quel gol',
+          fans: 'Il pubblico ci ha trascinato',
         },
       },
       shootoutwon: {
-        q: 'Passati ai rigori, {{us}} a {{them}}. Come hanno fatto i rigoristi a mantenere i nervi saldi?',
+        q: 'Qualificati ai rigori, {{us}} a {{them}}. Come hanno fatto i rigoristi a mantenere i nervi saldi?',
         a: {
           nerve: 'Merito dei loro nervi saldi',
           practice: 'Li proviamo ogni settimana',
@@ -4851,22 +5026,22 @@ export default {
         a: {
           hungry: 'Restiamo affamati',
           bench: 'Lodare la panchina',
-          confident: 'Siamo la squadra migliore qui',
+          confident: 'Siamo la squadra migliore',
         },
       },
       routed: {
         q: 'Una sconfitta con {{n}} gol di scarto. Come vi rialzate?',
         a: {
           reset: 'Ripartire da zero',
-          shape: 'Dobbiamo difendere come un blocco',
+          shape: 'Dobbiamo difendere da squadra',
           deflect: 'Nessun commento',
         },
       },
       tight: {
-        q: 'Una partita decisa da un gol fino alla fine. Come ha retto la squadra?',
+        q: 'Un solo gol di scarto fino alla fine. Come ha retto la squadra?',
         a: {
           composure: 'Lodare la loro calma',
-          details: 'Puntare sui dettagli',
+          details: 'Insistere sui dettagli',
           deflect: 'Nessun commento',
         },
       },
@@ -4895,7 +5070,7 @@ export default {
         },
       },
       finalrun: {
-        q: 'Ora è vincere o tornare a casa. Come vi preparate?',
+        q: 'Ora si vince o si torna a casa. Come vi preparate?',
         a: {
           focus: 'Concentrarsi sulla difesa',
           loose: 'Tenerli rilassati',
@@ -5008,7 +5183,7 @@ export default {
       cleanSheets: 'Porta inviolata',
     },
     prep: {
-      note: 'Gli esercizi di calcio non sono in questa versione: una sessione pianificata si svolge così com’è, con gli effetti indicati.',
+      note: 'Nel calcio una sessione non ha un minigioco: si svolge come previsto, con gli effetti indicati sulla sua carta.',
       shooting: {
         name: 'Schemi d’attacco',
         desc: 'Prova le azioni che finiscono con un tiro. Fa crescere l’abilità ma costa energia.',
@@ -5017,13 +5192,15 @@ export default {
         name: 'Fase difensiva',
         desc: 'Tenete la linea e pressate insieme. Fa crescere l’abilità e l’intesa della squadra.',
       },
+      filmDesc: 'Toglie {{n}} alla forza di {{opp}} nella prossima partita.',
+      next: 'Prossima sessione',
     },
     award: {
       mvp: 'Giocatore della stagione',
       boot: 'Scarpa d’oro',
       glove: 'Guanto d’oro',
       improved: 'Più migliorato',
-      pog: 'Più premi di Migliore in campo',
+      pog: 'Più premi di Giocatore della partita',
     },
     awardValue: {
       mvp: '{{v}} di voto medio',
@@ -5039,6 +5216,7 @@ export default {
       xg: 'Gol attesi',
       corners: 'Calci d’angolo',
       fouls: 'Falli',
+      kicks: 'Rig. {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -5047,7 +5225,33 @@ export default {
         'La parete delle maglie è del basket, quindi in questa versione il calcio non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
     help: {
-      note: 'Questa guida descrive il gioco del basket. Nel calcio, il Giorno della partita spiega le sue scelte mentre le fai.',
+      figures: 'Numeri',
+      goalDraw:
+        'Una partita di lega che finisce pari è un pareggio: un punto in classifica, ma non una delle vittorie che qualificano.',
+      weekNote:
+        'Metti una sessione in ogni giorno della settimana, poi avvia la settimana. Ogni carta mostra che cosa fa la sua sessione, usabile una volta a settimana. L’allenamento aumenta l’abilità ma costa energia, Recupero la restituisce e Sala studio protegge i voti.',
+      weekCosts:
+        'Anche le partite costano gettoni: {{upkeep}} per il vice e {{travel}} per ogni trasferta. Provini, staff, potenziamenti ed equipaggiamento sono nel Negozio in ogni momento.',
+      squadLead: 'Partono i migliori che possono giocare in ogni posizione del tuo modulo.',
+      squadNeed: 'devono poter giocare',
+      squadPick:
+        '«{{button}}», nella Rosa, sceglie di nuovo l’undici dopo un infortunio o una settimana di allenamento. Il modulo lo scegli tu, nel Giorno della partita.',
+      squadForfeit:
+        'Se possono giocare meno di {{need}} giocatori, la partita è persa a tavolino: una sconfitta, registrata 0–{{goals}}. Il controllo voti in Panoramica e Preparazione ti avvisa con settimane di anticipo; Sala studio e Recupero riportano i giocatori.',
+      matchLead: 'Prepara il piano partita, dai il calcio d’inizio, poi guida la squadra dalla panchina.',
+      matchMinutes: 'minuti a partita',
+      matchGolden: 'minuti di golden goal se una gara a eliminazione è in parità',
+      matchSubs:
+        'Per un cambio, apri Panchina, premi un giocatore in campo e poi quello che entra. Si fa alla prossima interruzione.',
+      matchCards:
+        'Il cartellino giallo è un’ammonizione: il giocatore esce subito, un altro può entrare al suo posto e lui può rientrare a una successiva interruzione. Un secondo giallo, o un rosso, lo espelle, e la sua squadra continua senza di lui.',
+      figuresLead: 'Che cosa significano i numeri e le sigle.',
+      figuresScale: 'L’OVR, la valutazione della squadra e ogni attributo vanno da 1 a 99.',
+      dataLead: 'Il calendario è reale. I giocatori sono inventati e la tua stagione è una simulazione.',
+      matchPlan:
+        'Modulo, pressing, linea difensiva, ritmo di gioco e ampiezza si possono cambiare in ogni momento, fino al fischio finale o ai calci di rigore.',
+      matchLevel:
+        'Una partita di lega che finisce pari è un pareggio. Una gara a eliminazione continua: supplementari con golden goal, poi calci di rigore.',
     },
     table: {
       draw: 'Pareggio',
@@ -5070,6 +5274,42 @@ export default {
       AM: 'Rifinitore',
       W: 'Ala',
       ST: 'Punta',
+    },
+    gear: {
+      courtshoes: 'Scarpini per terreni duri',
+      speedshoes: 'Scarpini leggeri',
+      shootingsleeve: 'Guanti con grip',
+    },
+    data: {
+      noRoster:
+        'Nel calcio non compare nessun giocatore reale: quelli della tua stagione e delle squadre avversarie sono tutti inventati.',
+      intro:
+        'Calendari e risultati {{season}} pubblicati di Varsity, Junior Varsity e Squadra C, separati dalla tua simulazione.',
+      footer:
+        'Salvataggio automatico locale · Giocatori e simulazione fittizi / calendario pubblico con fonti',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrato per i tiri',
+        text: '{{name}} sente che il pallone non gli arriva mai dove può tirare.',
+        o: {
+          plays: 'Costruisci gli attacchi intorno a lui',
+        },
+      },
+    },
+    log: {
+      scout: 'Video su {{opp}} studiato: la forza dell’avversario cala nella prossima partita.',
+    },
+    ticker: {},
+    credits: {
+      schedule:
+        '{{link}}: calendari e risultati finali pubblicati della squadra maschile di calcio di Lake Washington, primavera 2026.',
+      rules:
+        '{{nfhs}}, per la partita, e {{wiaa}}, per i supplementari e i calci di rigore dei playoff. Qui le regole sono semplificate; questo non è un regolamento ufficiale.',
+      threat:
+        '{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.',
+      xg: '{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, in base a distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.',
+      players: 'Tutti i calciatori del gioco, nostri e avversari, sono inventati.',
     },
   },
 };

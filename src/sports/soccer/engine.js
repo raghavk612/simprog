@@ -32,17 +32,18 @@ import { SPORT, RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { makeOpponent } from './opponent.js';
 import { scramble } from './seed.js';
-import { ATTRS, FATIGUE, assign, buildLineup, drainOf } from './players.js';
-import { GRID, zoneOf } from './grid.js';
+import { ATTRS, FATIGUE, assign, buildLineup, drainOf, ratingsInMatch } from './players.js';
+import { GRID, zoneOf, mirror } from './grid.js';
 import { edge } from './sectors.js';
 import { teamsOf, castOf } from './cast.js';
 import { PLAY, openPlay } from './attack.js';
 import { corner, freeKick, penalty } from './setpiece.js';
 import { startShootout, shootoutKick } from './shootout.js';
-import { substitute as coachSub, nextSub, makeSub, cautionChange, strengthOf } from './subs.js';
+import { substitute as coachSub, nextSub, makeSub, cautionChange, backForKicks, strengthOf } from './subs.js';
 import { aiPlan, aiChange } from './ai.js';
 import { say } from './text.js';
 import {
+  conceded,
   newStats,
   creditTeam,
   credit,
@@ -55,7 +56,7 @@ import {
   MOMENTUM,
 } from './stats.js';
 
-export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, outcome, momentum };
+export { SPORT, RULES, TACTICS, makeOpponent, result, winProb, outcome, momentum, conceded };
 
 /* The numbers of the match that belong to no tactic and no single kind of play: the power of the two midfields'
    contest for the next attack (sectors.js `edge`), the seconds a set piece takes off the clock, how much quicker
@@ -67,8 +68,14 @@ export const MATCH = {
   setPiece: [16, 30],
   penalty: [4, 8],
   counter: 0.6,
-  hold: { base: 0.45, perMove: 0.24 },
+  /* 0.45 and 0.24 while a ball won low was anybody's: a team that keeps what it wins gets more out of each phase,
+     so spells are a sixth longer and there are fewer of them (132 phases a match for 146), for the same 11 to 12
+     shots a team. */
+  hold: { base: 0.53, perMove: 0.28 },
   control: 1,
+  /* A ball won in the winner's own half stays his team's this often (`base`), more or less by a whole edge of its
+     midfield over the other's (`edge`); otherwise it is lost straight back where it stands. */
+  keep: { base: 0.85, edge: 0.1 },
 };
 const CENTRE = zoneOf(GRID.cols / 2 - 1, GRID.rows / 2);
 const LAST = RULES.periods + RULES.overtime.periods;
@@ -126,7 +133,8 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
   if (!Number.isInteger(seed)) throw new Error('soccer: createMatch needs an integer seed');
   const teams = { home: copyTeam(home, 'home'), away: copyTeam(away, 'away') },
     ids = [...teams.home.players, ...teams.away.players].map(p => p.id);
-  if (new Set(ids).size !== ids.length)
+  // an id is a key of the box score, where 7 and '7' are one key: unique as text
+  if (new Set(ids.map(String)).size !== ids.length)
     throw new Error('soccer: every player id must be unique across both teams');
   const m = {
     sport: SPORT,
@@ -163,13 +171,13 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
   };
   for (const side of SIDES) {
     const { players } = teams[side];
-    const plan = tactics[side] ? null : aiPlan(players);
+    const plan = tactics[side] ? null : aiPlan(players, ratingsInMatch(players));
     m.ai[side] = !!plan;
     m.tactics[side] = validTactics(tactics[side] ?? plan.tactics, DEFAULT_TACTICS);
     const { formation, pressing, tempo, tweaks } = m.tactics[side];
     m.plan[side] = { pressing, tempo, tweaks: [...tweaks] };
     m.lineup[side] = {
-      slots: plan?.slots ?? buildLineup(players, formation),
+      slots: plan?.slots ?? buildLineup(players, formation, ratingsInMatch(players)),
       ...{ off: [], pinned: [], wait: [], auto: 0 },
     };
     m.strength[side] = strengthOf(m, side);
@@ -184,10 +192,12 @@ export function createMatch({ home, away, seed, tactics = {}, playoff = false })
 
 function reshape(m, side) {
   const lineup = m.lineup[side];
+  const { players } = m.teams[side];
   lineup.slots = assign(
-    m.teams[side].players,
+    players,
     m.tactics[side].formation,
     lineup.slots.filter(i => i !== null),
+    ratingsInMatch(players),
   );
   m.strength[side] = strengthOf(m, side);
 }
@@ -206,7 +216,11 @@ export function setTactic(m, side, key) {
     tactics.tweaks = tweakList(
       state === 'on' ? [...tactics.tweaks, name] : tactics.tweaks.filter(k => k !== name),
     );
-  else tactics[group] = name;
+  else {
+    if (group === 'formation' && m.phase === 'shootout')
+      throw new Error('soccer: the shape cannot change during kicks from the mark');
+    tactics[group] = name;
+  }
   m.ai[side] = false;
   if (group === 'formation') reshape(m, side);
 }
@@ -240,23 +254,30 @@ function push(m, side, kind, stem, params, extra = {}) {
 
 /* Time goes by: the clock, the legs of everyone on the pitch, the rest of everyone off it. */
 function spend(m, teams, seconds, side) {
-  const used = Math.min(seconds, periodLength(m) - m.clock.sec);
+  // (never less than none: a match saved past the end of a period that was longer then)
+  const used = Math.max(0, Math.min(seconds, periodLength(m) - m.clock.sec));
   m.clock.sec += used;
   m.stats.team[side].possession += used;
   for (const s of SIDES) {
     const { players } = m.teams[s],
       { slots, off } = m.lineup[s],
-      drain = teams[s].fx.drain * used;
-    players.forEach((p, i) => {
-      const slot = slots.indexOf(i);
+      drain = teams[s].fx.drain * used,
+      secs = m.secs[s],
+      kept = m.inGoal?.[s], // none in a match saved before it was kept
+      // the slot each player stands in (-1: not on the pitch), listed once instead of searched for player by player
+      slotOf = players.map(() => -1);
+    for (let slot = slots.length - 1; slot >= 0; slot--) if (slots[slot] !== null) slotOf[slots[slot]] = slot;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i],
+        slot = slotOf[i];
       if (slot < 0) {
         if (!off.includes(i)) p.energy = Math.min(100, p.energy + FATIGUE.bench * used);
-        return;
+        continue;
       }
       p.energy = Math.max(0, p.energy - drainOf(p) * drain * (slot === 0 ? FATIGUE.keeper : 1));
-      m.secs[s][i] += used;
-      if (slot === 0 && m.inGoal) m.inGoal[s][i] += used; // a match saved before inGoal was kept has none
-    });
+      secs[i] += used;
+      if (slot === 0 && kept) kept[i] += used;
+    }
   }
 }
 
@@ -272,7 +293,7 @@ function kickoff(m) {
   const side = m.clock.period % 2 ? m.firstKick : other(m.firstKick);
   m.phase = 'play';
   inPlay(m);
-  m.next = { side, kind: 'restart', zone: CENTRE };
+  m.next = { side, kind: 'restart', put: 'kickOff', zone: CENTRE };
   return push(
     m,
     side,
@@ -302,7 +323,7 @@ function showCard(m) {
   m.dead = true; // NFHS 3-3: a caution is a stoppage at which either team may substitute
   m.stoppage = { kind: 'card', side };
   if (card === 'yellow') {
-    m.yellow[side] = [...m.yellow[side], index];
+    if (!m.yellow[side].includes(index)) m.yellow[side] = [...m.yellow[side], index];
     if (slot >= 0) leave(m, side, index, slot);
   } else {
     if (slot >= 0) lineup.slots[slot] = null;
@@ -329,9 +350,10 @@ function showCard(m) {
 /* NFHS 3-3-1: a cautioned player leaves the field. Whoever comes on for him is the next event (m.forced); with
    nobody to come on, the team plays a man short until its next stoppage. He may not come back at this one. */
 function leave(m, side, index, slot) {
-  const lineup = m.lineup[side];
+  const lineup = m.lineup[side],
+    change = cautionChange(m, side, index);
   lineup.wait = [...lineup.wait, index];
-  m.forced = cautionChange(m, side, index);
+  m.forced = change;
   if (m.forced) return;
   lineup.slots[slot] = null;
   reshape(m, side);
@@ -341,6 +363,7 @@ function leave(m, side, index, slot) {
 function subEvent(m, sub) {
   const [on, off] = makeSub(m, sub),
     team = m.teams[sub.side].short;
+  if (sub.reshape) reshape(m, sub.side); // the reserve keeper is on: the ten outfield places are shared out again
   if (sub.back) {
     reshape(m, sub.side);
     return push(m, sub.side, 'sub', 'sub.back', { name: on.name, team }, { players: [on.id] });
@@ -355,11 +378,14 @@ function subEvent(m, sub) {
   );
 }
 
-/* NFHS 3-1-1: a match does not go on with fewer than seven a side. The team cut under (a red card, or a caution
-   with nobody to come on) loses it there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it stands when the
-   other team already leads. The whistle is the match's last event. */
-const shortSide = m =>
-  SIDES.find(side => m.lineup[side].slots.filter(i => i !== null).length < RULES.minPlayers) ?? null;
+/* NFHS 3-1-1: a match does not go on with a side that cannot field seven: eleven less the players sent off, or all
+   who are left if they are fewer. It loses the match there as a forfeit: 1–0 (RULES.forfeitGoals), or the score as it
+   stands when the other team already leads. The whistle is the match's last event. (A cautioned player is off only
+   until his team's next stoppage, so a side of seven with nobody to send on plays that minute with six. A red card
+   once time is up and nothing is left to play changes no result: `step` blows for full time.) */
+const fields = (m, side) =>
+  Math.min(RULES.onField - m.reds[side], m.teams[side].players.length - m.lineup[side].off.length);
+const shortSide = m => SIDES.find(side => fields(m, side) < RULES.minPlayers) ?? null;
 function abandon(m, side) {
   const winner = other(side);
   if (m.score[winner] <= m.score[side])
@@ -375,9 +401,10 @@ function abandon(m, side) {
   );
 }
 
+/* Whether the whistle that ends this period ends the match: the second half's or overtime's, unless a playoff is level. */
+const lastWhistle = m => m.clock.period >= RULES.periods && !(m.playoff && m.score.home === m.score.away);
 function endPeriod(m) {
   const { period } = m.clock,
-    level = m.score.home === m.score.away,
     whistle = kind =>
       push(m, null, 'period', `period.${kind}`, { home: m.score.home, away: m.score.away }, { period: kind }),
     restart = () => {
@@ -395,7 +422,7 @@ function endPeriod(m) {
       for (const p of m.teams[side].players) p.energy = Math.min(100, p.energy + FATIGUE.halftime);
     return e;
   }
-  if (!level || !m.playoff) {
+  if (lastWhistle(m)) {
     m.over = true;
     m.phase = 'over';
     return whistle('full');
@@ -405,6 +432,8 @@ function endPeriod(m) {
     restart();
     return e;
   }
+  const back = backForKicks(m);
+  if (back) return subEvent(m, back);
   startShootout(m, teamsOf(m)); // before the whistle: its win probability is the kicks' own
   const e = whistle('shootout');
   Object.assign(m.clock, { period: LAST + 1, sec: 0 });
@@ -438,19 +467,43 @@ function shootoutStep(m) {
   });
 }
 
+/* Who has the ball for the next phase, and where. The last phase may have left it with a team (`next.side`): at a
+   restart, a set piece, a counter or in the keeper's hands that team has it. A ball won in the winner's own half
+   (`won`) it keeps `MATCH.keep` of the time, more for the better midfield, and otherwise loses straight back where
+   it stands. A loose ball (`loose`, a clearance upfield or a blocked shot) and the first ball of all are a
+   contest the midfields decide. `zone` is in the frame of the team that has it. */
+function holder(m, teams, next) {
+  const contest = () => {
+    const home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession);
+    return random(m) < home ? 'home' : 'away';
+  };
+  if (!next) return { side: contest() };
+  if (next.kind === 'loose') {
+    const side = contest();
+    return { side, zone: side === next.by ? next.zone : mirror(next.zone) };
+  }
+  if (next.kind === 'won') {
+    const rival = other(next.side),
+      keep = MATCH.keep.base + MATCH.keep.edge * edge(teams[next.side].sectors.mid, teams[rival].sectors.mid);
+    return random(m) < keep ? { side: next.side, zone: next.zone } : { side: rival, zone: mirror(next.zone) };
+  }
+  return { side: next.side, zone: next.zone };
+}
+
 /* One phase of play: who has it (the midfields decide, unless the last phase left the ball with someone), what
    they do with it, and the record of it. */
 function phase(m) {
   const teams = teamsOf(m),
     next = m.next,
-    home = 0.5 + 0.5 * edge(teams.home.sectors.mid, teams.away.sectors.mid, MATCH.possession),
-    side = next?.side ?? (random(m) < home ? 'home' : 'away'),
+    { side, zone: from } = holder(m, teams, next),
     set = ['corner', 'freekick', 'penalty'].includes(next?.kind),
     c = castOf(teams, side, !set),
     [lo, hi] = next?.kind === 'penalty' ? MATCH.penalty : set ? MATCH.setPiece : c.att.fx.tempo.seconds,
     span =
       (lo + random(m) * (hi - lo)) *
-      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1));
+      (set ? 1 : c.att.fx.seconds * (next?.kind === 'counter' ? MATCH.counter : 1)),
+    // the attack's midfield over the other's: the same for every move of the phase, so worked out once
+    control = set ? 0 : edge(c.att.sectors.mid, c.def.sectors.mid);
   m.next = null;
   inPlay(m);
   let o;
@@ -459,19 +512,18 @@ function phase(m) {
   else if (next?.kind === 'freekick') o = freeKick(m, c, next);
   else {
     const zone =
-      next?.zone ??
+      from ??
       zoneOf(
         PLAY.start[0] + Math.floor(random(m) * (PLAY.start[1] - PLAY.start[0] + 1)),
         Math.floor(random(m) * GRID.rows),
       );
-    o = openPlay(m, c, { zone, counter: next?.kind === 'counter' });
+    o = openPlay(m, c, { zone, counter: next?.kind === 'counter', put: next?.put, midEdge: control });
   }
   // a spell of open play lasts as long as the team keeps the ball: by the moves of it that arrived
   const hold =
     set || o.moves === undefined
       ? 1
-      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) *
-        (1 + MATCH.control * edge(c.att.sectors.mid, c.def.sectors.mid));
+      : (MATCH.hold.base + MATCH.hold.perMove * o.moves) * (1 + MATCH.control * control);
   spend(m, teams, Math.round(span * hold), side);
   if (o.goal) {
     m.score[side]++;
@@ -488,7 +540,7 @@ function phase(m) {
     path: turn(side, o.path),
     zone: o.zone,
   };
-  if (extra.from === 'restart') extra.from = 'open';
+  if (['restart', 'won', 'loose'].includes(extra.from)) extra.from = 'open';
   if (o.chance) Object.assign(extra, { chance: o.chance, xg: o.xg, header: o.header, distance: o.distance });
   extra.threat = Math.round((o.threat ?? 0) * 10000) / 10000 || 0; // never -0: a saved match must resume exactly
   if (o.lane) extra.lane = o.lane;
@@ -507,10 +559,11 @@ export function step(m) {
     m.forced = null;
     return subEvent(m, sub); // the cautioned player's replacement, straight after his card
   }
-  const short = shortSide(m);
-  if (short) return abandon(m, short);
   // time is up: only a penalty already given is still taken (NFHS 7-1-3 extends a period for one)
-  if (m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty')) return endPeriod(m);
+  const timeUp = m.golden || (m.clock.sec >= periodLength(m) && m.next?.kind !== 'penalty'),
+    short = timeUp && lastWhistle(m) ? null : shortSide(m);
+  if (short) return abandon(m, short);
+  if (timeUp) return endPeriod(m);
   // the ball is dead before every kick-off too: changes between periods are made in the break (NFHS 3-3)
   if (m.dead) {
     const sub = nextSub(m);

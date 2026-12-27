@@ -109,8 +109,23 @@ const REFUSED = {
   range: (c, o) => ui(c, 'reason.range', { yards: o.yards }),
   overtime: c => ui(c, 'reason.overtime'),
 };
+// What going for it (or for two) is worth against the kick, in words: the verb says which way, so the number has no
+// sign ("costs 0.9 points", never a minus boost); a gap that rounds to nothing is said once, as even, with no toss-up
+// after it. A toss-up is said beside a gap that is one (decisions.js tossUpGap).
+const BOOST = {
+  go: { gain: 'boost.goGain', cost: 'boost.goCost', even: 'boost.goEven' },
+  two: { gain: 'boost.twoGain', cost: 'boost.twoCost', even: 'boost.twoEven' },
+};
+const BOOST_DIGITS = 1;
+function boostLine(c, lead, weighed) {
+  const pp = weighed.goBoost;
+  if (pp === null) return '';
+  const keys = BOOST[lead];
+  if (Math.round(Math.abs(pp) * 10 ** BOOST_DIGITS) === 0) return ui(c, keys.even);
+  const said = ui(c, pp > 0 ? keys.gain : keys.cost, { pp: c.n(Math.abs(pp), BOOST_DIGITS) });
+  return weighed.tossUp ? `${said} ${ui(c, 'decision.tossUp')}` : said;
+}
 function fourthBody(c, weighed) {
-  const boost = weighed.goBoost === null ? '' : ui(c, 'boost.go', { pp: signed(c, weighed.goBoost) });
   return html`
     <div class="fbg-opts">
       ${weighed.options
@@ -129,7 +144,7 @@ function fourthBody(c, weighed) {
         .join('')}
       ${staffOption(c, weighed.options.length + 1)}
     </div>
-    <p class="fbg-boost">${esc(boost)}${weighed.tossUp ? ` ${esc(ui(c, 'decision.tossUp'))}` : ''}</p>
+    <p class="fbg-boost">${esc(boostLine(c, 'go', weighed))}</p>
     <p class="fbg-method">${esc(ui(c, 'decision.method', { n: weighed.samples }))}</p>`;
 }
 function tryBody(c, weighed) {
@@ -150,7 +165,7 @@ function tryBody(c, weighed) {
         .join('')}
       ${staffOption(c, weighed.options.length + 1)}
     </div>
-    <p class="fbg-boost">${esc(ui(c, 'boost.two', { pp: signed(c, weighed.goBoost) }))}${weighed.tossUp ? ` ${esc(ui(c, 'decision.tossUp'))}` : ''}</p>
+    <p class="fbg-boost">${esc(boostLine(c, 'two', weighed))}</p>
     <p class="fbg-method">${esc(ui(c, 'decision.methodTry'))}</p>`;
 }
 // What a defensive call changes, as the engine's table has it: percentage points on a chance, or a multiplier.

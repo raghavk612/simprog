@@ -28,6 +28,14 @@ const name = (s, id) => s.players.find(p => p.id === id)?.name ?? '';
 // who has not played sits on the bench with no game. Basketball reads its minutes, as it always has.
 const otherSport = s => !!s?.sport && s.sport !== 'basketball';
 const sitsOut = (s, p) => (otherSport(s) ? !p.starter && !(p.games > 0) : p.minutes === 0);
+// The unhappy ones among them (soccer's could have come on: nobody hurt, tired or under the grade line).
+const idle = s =>
+  s.players.filter(p => sitsOut(s, p) && p.morale < 70 && (s.sport !== 'soccer' || eligible(p)));
+/* Who may ask for more shots: basketball's starters, and in soccer the ones whose place is to take them. Nobody in
+   football, where a starter may be a lineman. */
+const SHOOTERS = ['ST', 'W', 'AM'];
+const shooters = s =>
+  s.sport === 'soccer' ? starters(s).filter(p => SHOOTERS.includes(p.pos)) : otherSport(s) ? [] : starters(s);
 
 /* Every event: when it can happen, what it needs to know (params, picked from the roster by hash), and its options. An option's effects say exactly what will change:
    team/player: per-player deltas (morale, energy, skill, gpa, injury); tokens, fans, chemistry; mods: next-game modifiers; roster: a new fictional player. */
@@ -81,10 +89,9 @@ export const EVENTS = [
     id: 'bench',
     weight: 3,
     icon: 'staff',
-    when: s => s.players.some(p => sitsOut(s, p) && p.morale < 70),
+    when: s => idle(s).length > 0,
     params: (s, h) => {
-      const c = s.players.filter(p => sitsOut(s, p) && p.morale < 70);
-      const p = byHash(c, h);
+      const p = byHash(idle(s), h);
       return { pid: p.id, name: p.name };
     },
     options: [
@@ -97,10 +104,9 @@ export const EVENTS = [
     id: 'shots',
     weight: 2,
     icon: 'ball',
-    // a basketball scorer's complaint: another sport's starter may be a lineman or a keeper
-    when: s => !otherSport(s) && starters(s).length > 0,
+    when: s => shooters(s).length > 0,
     params: (s, h) => {
-      const p = byHash(starters(s), h);
+      const p = byHash(shooters(s), h);
       return { pid: p.id, name: p.name };
     },
     options: [

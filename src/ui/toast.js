@@ -7,7 +7,7 @@ import { achievements, newlyEarned } from '../achievements.js';
 import { kitName } from '../locker.js';
 import { announce } from '../a11y.js';
 import { $ } from './page.js';
-import { html, TOAST_ICONS, esc, signed, cap1 } from './markup.js';
+import { html, TOAST_ICONS, toastIcon, esc, signed, cap1 } from './markup.js';
 import { state } from './store.js';
 import { ToastHold } from './toastHold.js';
 import { MOTION_MS } from './uiMotion.js';
@@ -48,6 +48,7 @@ export function dropHeldToasts() {
 
 // Notification cards: a few at a time, each dismissable, paused while hovered. The text and the title are already in the player's language.
 // opt.action = { label, run } adds a button (e.g. Undo) that runs once and closes the card; such a card stays longer.
+// opt.key names a notice a newer one replaces: a card with the same key already showing is removed at once.
 export function notify(msg, opt = {}) {
   const box = $('#toast');
   if (!box || !hold.offer({ msg, opt }, isLive())) return;
@@ -59,7 +60,7 @@ export function notify(msg, opt = {}) {
   card.setAttribute('role', type === 'error' ? 'alert' : 'status');
   card.style.setProperty('--life', ms + 'ms');
   card.innerHTML = html`
-    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${TOAST_ICONS[opt.icon] || TOAST_ICONS[type]}</svg></span>
+    <span class="toast-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${toastIcon(opt.icon) || TOAST_ICONS[type]}</svg></span>
     <div class="toast-body">
       <b>${esc(opt.title || t(`toast.${type}`))}</b>
       <p>${esc(msg)}</p>
@@ -118,6 +119,12 @@ export function notify(msg, opt = {}) {
     kill();
     opt.action.run();
   });
+  if (opt.key)
+    for (const old of [...box.children])
+      if (old.toast?.opt.key === opt.key) {
+        old.dataset.out = 1; // its timer's kill() now returns
+        old.remove();
+      }
   box.prepend(card);
   [...box.children].slice(3).forEach(c => c.remove());
   if (box.showPopover) {

@@ -8,6 +8,7 @@ import { t, formatNumber } from '../../i18n/index.js';
 import { nameKey } from '../../sports/screens.js';
 import { tv } from '../../narrative.js';
 import { esc, html } from '../html.js';
+import { heightInches } from '../lists.js';
 import { tierChipHtml, rateClass } from './tier.js';
 
 const FULL = 100;
@@ -28,12 +29,13 @@ export const cardPositionName = (entry, p) =>
 /** His position's code ("QB"), the same in every language; a dash for none. */
 export const positionCode = (entry, p) => (entry.positions.includes(p.pos) ? p.pos : NONE);
 
-/** The profile's chips: position, class, height, and the captain's. */
+/** The profile's chips: position, class, height, and the captain's. A height the save does not have (the shared
+    layer's "Tryout" for a player it added, until his sport gives him one) has no chip. */
 export function sportChipsHtml(entry, p, captain) {
   const chip = (label, value) => `<li class="pf-chip"><small>${t(label)}</small>${esc(value)}</li>`;
   return html`
     <ul class="pf-chips" data-part="chips">
-      ${chip('rv.position', positionName(entry, p))}${chip('rv.class', tv(p.year))}${chip('rv.height', p.height)}
+      ${chip('rv.position', positionName(entry, p))}${chip('rv.class', tv(p.year))}${heightInches(p.height) === null ? '' : chip('rv.height', p.height)}
       ${captain ? `<li class="pf-chip pf-cap">${t('captain.badge')}</li>` : ''}
     </ul>`;
 }

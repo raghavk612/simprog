@@ -235,6 +235,15 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
+/* where the squad has his surname twice, the start of his first name stands small over it (views/boardName.js), as a
+   card's first name does: the surname keeps its line and its width */
+.pt-first {
+  margin-bottom: -2px;
+  color: var(--ink-2);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
 .pt-line2 {
   display: flex;
   flex-wrap: wrap;
@@ -483,4 +492,16 @@
     min-width: 7.2em;
     min-height: 52px;
   }
+}
+
+/* What the positions' codes stand for, under the board. */
+.pt .pt-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0 0 6px;
+}
+.pt-key b {
+  color: var(--ink);
+  font-weight: 700;
 }

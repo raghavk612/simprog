@@ -982,8 +982,6 @@ export default {
     forfeitWhy:
       'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
     forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
-    shootout: '{{score}} on penalty kicks',
-    pkShort: 'PKs {{score}}',
   },
   notify: {
     storage: 'Browser storage is unavailable. Export your season to keep progress.',
@@ -1803,7 +1801,9 @@ export default {
     contrast: 'High contrast',
     bigText: 'Larger text',
     clockIdle: 'press to start',
-    basketballOnly: 'The judge demo is a basketball season: switch the sport to basketball to open it.',
+    basketballOnly:
+      'The judge demo is a basketball season. Switch to basketball and open it? The season you are coaching now stays saved as it is.',
+    switchYes: 'Switch and open',
     closeStep: {
       label: 'Next action',
       toLate: 'Run to the last two minutes',
@@ -2866,46 +2866,100 @@ export default {
     pbp: {
       run: {
         inside: {
-          1: '{{name}} runs up the middle: a gain of {{yards}}.',
-          2: '{{name}} takes the handoff inside for {{yards}}.',
-          3: '{{name}} pushes through the line, {{yards}}-yard gain.',
+          1: {
+            one: '{{name}} runs up the middle: a gain of {{yards}}.',
+            other: '{{name}} runs up the middle: a gain of {{yards}}.',
+          },
+          2: {
+            one: '{{name}} takes the handoff inside for {{yards}}.',
+            other: '{{name}} takes the handoff inside for {{yards}}.',
+          },
+          3: {
+            one: '{{name}} pushes through the line, {{yards}}-yard gain.',
+            other: '{{name}} pushes through the line, {{yards}}-yard gain.',
+          },
         },
         outside: {
-          1: '{{name}} sweeps outside: a gain of {{yards}}.',
-          2: '{{name}} turns the corner for {{yards}}.',
-          3: '{{name}} runs wide, {{yards}}-yard gain.',
+          1: {
+            one: '{{name}} sweeps outside: a gain of {{yards}}.',
+            other: '{{name}} sweeps outside: a gain of {{yards}}.',
+          },
+          2: {
+            one: '{{name}} turns the corner for {{yards}}.',
+            other: '{{name}} turns the corner for {{yards}}.',
+          },
+          3: {
+            one: '{{name}} runs wide, {{yards}}-yard gain.',
+            other: '{{name}} runs wide, {{yards}}-yard gain.',
+          },
         },
         none: {
           1: '{{name}} is stopped at the line by {{def}}.',
           2: 'No gain: {{def}} meets {{name}} at the line.',
         },
         loss: {
-          1: '{{name}} is dropped behind the line by {{def}}: a loss of {{yards}}.',
-          2: '{{def}} gets through and stops {{name}}, {{yards}}-yard loss.',
+          1: {
+            one: '{{name}} is dropped behind the line by {{def}}: a loss of {{yards}}.',
+            other: '{{name}} is dropped behind the line by {{def}}: a loss of {{yards}}.',
+          },
+          2: {
+            one: '{{def}} gets through and stops {{name}}, {{yards}}-yard loss.',
+            other: '{{def}} gets through and stops {{name}}, {{yards}}-yard loss.',
+          },
         },
       },
       pass: {
         short: {
-          1: '{{qb}} finds {{name}} for {{yards}}.',
-          2: '{{qb}} to {{name}}: a gain of {{yards}}.',
-          3: '{{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+          1: {
+            one: '{{qb}} finds {{name}} for {{yards}}.',
+            other: '{{qb}} finds {{name}} for {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} to {{name}}: a gain of {{yards}}.',
+            other: '{{qb}} to {{name}}: a gain of {{yards}}.',
+          },
+          3: {
+            one: '{{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+            other: '{{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+          },
         },
         deep: {
-          1: '{{qb}} throws deep to {{name}}: {{yards}} yards!',
-          2: 'Deep ball! {{name}} catches it from {{qb}}, {{yards}}-yard gain.',
-          3: '{{qb}} goes long and {{name}} has it: a gain of {{yards}}.',
+          1: {
+            one: '{{qb}} throws deep to {{name}}: {{yards}} yard!',
+            other: '{{qb}} throws deep to {{name}}: {{yards}} yards!',
+          },
+          2: {
+            one: 'Deep ball! {{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+            other: 'Deep ball! {{name}} catches it from {{qb}}, {{yards}}-yard gain.',
+          },
+          3: {
+            one: '{{qb}} goes long and {{name}} has it: a gain of {{yards}}.',
+            other: '{{qb}} goes long and {{name}} has it: a gain of {{yards}}.',
+          },
         },
         screen: {
-          1: 'Screen to {{name}}: a gain of {{yards}}.',
-          2: '{{qb}} dumps it off to {{name}}, {{yards}}-yard gain.',
+          1: {
+            one: 'Screen to {{name}}: a gain of {{yards}}.',
+            other: 'Screen to {{name}}: a gain of {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} dumps it off to {{name}}, {{yards}}-yard gain.',
+            other: '{{qb}} dumps it off to {{name}}, {{yards}}-yard gain.',
+          },
         },
         none: {
           1: '{{qb}} finds {{name}}, but {{def}} makes the stop at once.',
           2: '{{name}} catches it and goes nowhere: {{def}} is there.',
         },
         loss: {
-          1: '{{qb}} gets it to {{name}}, but {{def}} drops him for a loss of {{yards}}.',
-          2: '{{name}} catches it behind the line and {{def}} stops him there, {{yards}}-yard loss.',
+          1: {
+            one: '{{qb}} gets it to {{name}}, but {{def}} drops him for a loss of {{yards}}.',
+            other: '{{qb}} gets it to {{name}}, but {{def}} drops him for a loss of {{yards}}.',
+          },
+          2: {
+            one: '{{name}} catches it behind the line and {{def}} stops him there, {{yards}}-yard loss.',
+            other: '{{name}} catches it behind the line and {{def}} stops him there, {{yards}}-yard loss.',
+          },
         },
       },
       incomplete: {
@@ -2920,9 +2974,18 @@ export default {
         },
       },
       sack: {
-        1: 'Sack! {{name}} brings down {{qb}}: a loss of {{yards}}.',
-        2: '{{name}} gets to {{qb}}, {{yards}}-yard loss.',
-        3: '{{qb}} is sacked by {{name}} for a loss of {{yards}}.',
+        1: {
+          one: 'Sack! {{name}} brings down {{qb}}: a loss of {{yards}}.',
+          other: 'Sack! {{name}} brings down {{qb}}: a loss of {{yards}}.',
+        },
+        2: {
+          one: '{{name}} gets to {{qb}}, {{yards}}-yard loss.',
+          other: '{{name}} gets to {{qb}}, {{yards}}-yard loss.',
+        },
+        3: {
+          one: '{{qb}} is sacked by {{name}} for a loss of {{yards}}.',
+          other: '{{qb}} is sacked by {{name}} for a loss of {{yards}}.',
+        },
       },
       int: {
         1: 'Intercepted! {{name}} picks off {{qb}}.',
@@ -2939,31 +3002,61 @@ export default {
       },
       punt: {
         away: {
-          1: '{{name}} punts {{yards}} yards.',
-          2: '{{name}}’s punt goes {{yards}} yards.',
+          1: {
+            one: '{{name}} punts {{yards}} yard.',
+            other: '{{name}} punts {{yards}} yards.',
+          },
+          2: {
+            one: '{{name}}’s punt goes {{yards}} yard.',
+            other: '{{name}}’s punt goes {{yards}} yards.',
+          },
         },
         return: {
-          1: '{{name}} punts {{yards}} yards; {{returner}} brings it back {{ret}}.',
-          2: '{{returner}} returns {{name}}’s {{yards}}-yard punt for {{ret}}.',
+          1: {
+            one: '{{name}} punts {{yards}} yard; {{returner}} brings it back {{ret}}.',
+            other: '{{name}} punts {{yards}} yards; {{returner}} brings it back {{ret}}.',
+          },
+          2: {
+            one: '{{returner}} returns {{name}}’s {{yards}}-yard punt for {{ret}}.',
+            other: '{{returner}} returns {{name}}’s {{yards}}-yard punt for {{ret}}.',
+          },
         },
         downed: {
-          1: '{{name}} punts {{yards}} yards and pins it inside the 10: no return.',
-          2: '{{name}}’s {{yards}}-yard punt goes out of bounds deep in their end.',
+          1: {
+            one: '{{name}} punts {{yards}} yard and pins it inside the 10: no return.',
+            other: '{{name}} punts {{yards}} yards and pins it inside the 10: no return.',
+          },
+          2: {
+            one: '{{name}}’s {{yards}}-yard punt goes out of bounds deep in their end.',
+            other: '{{name}}’s {{yards}}-yard punt goes out of bounds deep in their end.',
+          },
         },
         touchback: {
           1: '{{name}}’s punt rolls into the end zone: touchback.',
           2: 'Touchback. {{name}} punts it into the end zone.',
         },
         td: {
-          1: '{{name}} returns the punt {{yards}} yards for a touchdown!',
           2: 'Touchdown! {{name}} takes the punt all the way back.',
+          1: {
+            one: '{{name}} returns the punt {{yards}} yard for a touchdown!',
+            other: '{{name}} returns the punt {{yards}} yards for a touchdown!',
+          },
         },
       },
       kickoff: {
         return: {
-          1: '{{name}} returns the kickoff {{yards}} yards.',
-          2: '{{kicker}} kicks off; {{name}} brings it back {{yards}}.',
-          3: '{{name}} takes the kickoff and gains {{yards}}.',
+          1: {
+            one: '{{name}} returns the kickoff {{yards}} yard.',
+            other: '{{name}} returns the kickoff {{yards}} yards.',
+          },
+          2: {
+            one: '{{kicker}} kicks off; {{name}} brings it back {{yards}}.',
+            other: '{{kicker}} kicks off; {{name}} brings it back {{yards}}.',
+          },
+          3: {
+            one: '{{name}} takes the kickoff and gains {{yards}}.',
+            other: '{{name}} takes the kickoff and gains {{yards}}.',
+          },
         },
         touchback: {
           1: '{{name}} kicks it into the end zone: touchback.',
@@ -2978,20 +3071,41 @@ export default {
           2: '{{team}} recover their own onside kick!',
         },
         td: {
-          1: '{{name}} returns the kickoff {{yards}} yards for a touchdown!',
           2: 'Touchdown! {{name}} takes the kickoff all the way.',
+          1: {
+            one: '{{name}} returns the kickoff {{yards}} yard for a touchdown!',
+            other: '{{name}} returns the kickoff {{yards}} yards for a touchdown!',
+          },
         },
       },
       fg: {
         good: {
-          1: '{{name}}’s {{yards}}-yard field goal is good.',
-          2: 'Good! {{name}} makes it from {{yards}} yards.',
-          3: '{{name}} kicks a {{yards}}-yard field goal.',
+          1: {
+            one: '{{name}}’s {{yards}}-yard field goal is good.',
+            other: '{{name}}’s {{yards}}-yard field goal is good.',
+          },
+          2: {
+            one: 'Good! {{name}} makes it from {{yards}} yard.',
+            other: 'Good! {{name}} makes it from {{yards}} yards.',
+          },
+          3: {
+            one: '{{name}} kicks a {{yards}}-yard field goal.',
+            other: '{{name}} kicks a {{yards}}-yard field goal.',
+          },
         },
         miss: {
-          1: '{{name}} misses from {{yards}} yards.',
-          2: 'No good. {{name}}’s {{yards}}-yard try goes wide.',
-          3: '{{name}}’s {{yards}}-yard field goal is no good.',
+          1: {
+            one: '{{name}} misses from {{yards}} yard.',
+            other: '{{name}} misses from {{yards}} yards.',
+          },
+          2: {
+            one: 'No good. {{name}}’s {{yards}}-yard try goes wide.',
+            other: 'No good. {{name}}’s {{yards}}-yard try goes wide.',
+          },
+          3: {
+            one: '{{name}}’s {{yards}}-yard field goal is no good.',
+            other: '{{name}}’s {{yards}}-yard field goal is no good.',
+          },
         },
       },
       pat: {
@@ -3016,14 +3130,32 @@ export default {
       },
       td: {
         run: {
-          1: 'Touchdown! {{name}} runs it in from {{yards}} yards.',
-          2: '{{name}} scores on a {{yards}}-yard run!',
-          3: '{{name}} breaks through for a {{yards}}-yard touchdown.',
+          1: {
+            one: 'Touchdown! {{name}} runs it in from {{yards}} yard.',
+            other: 'Touchdown! {{name}} runs it in from {{yards}} yards.',
+          },
+          2: {
+            one: '{{name}} scores on a {{yards}}-yard run!',
+            other: '{{name}} scores on a {{yards}}-yard run!',
+          },
+          3: {
+            one: '{{name}} breaks through for a {{yards}}-yard touchdown.',
+            other: '{{name}} breaks through for a {{yards}}-yard touchdown.',
+          },
         },
         pass: {
-          1: 'Touchdown! {{qb}} to {{name}} for {{yards}} yards.',
-          2: '{{name}} catches a {{yards}}-yard touchdown pass from {{qb}}!',
-          3: '{{qb}} finds {{name}} in the end zone: a {{yards}}-yard touchdown.',
+          1: {
+            one: 'Touchdown! {{qb}} to {{name}} for {{yards}} yard.',
+            other: 'Touchdown! {{qb}} to {{name}} for {{yards}} yards.',
+          },
+          2: {
+            one: '{{name}} catches a {{yards}}-yard touchdown pass from {{qb}}!',
+            other: '{{name}} catches a {{yards}}-yard touchdown pass from {{qb}}!',
+          },
+          3: {
+            one: '{{qb}} finds {{name}} in the end zone: a {{yards}}-yard touchdown.',
+            other: '{{qb}} finds {{name}} in the end zone: a {{yards}}-yard touchdown.',
+          },
         },
       },
       safety: {
@@ -3295,8 +3427,12 @@ export default {
         overtime: 'No punts in overtime.',
       },
       boost: {
-        go: 'Go boost: {{pp}} points of win probability against the best kick.',
-        two: 'Going for two: {{pp}} points of win probability against the kick.',
+        goGain: 'Going for it adds {{pp}} points of win probability over the best kick.',
+        goCost: 'Going for it costs {{pp}} points of win probability against the best kick.',
+        goEven: 'Going for it and the best kick leave the same win probability.',
+        twoGain: 'Going for two adds {{pp}} points of win probability over the kick.',
+        twoCost: 'Going for two costs {{pp}} points of win probability against the kick.',
+        twoEven: 'Going for two and the kick leave the same win probability.',
       },
       fx: {
         sack: 'Sacks {{pp}}',
@@ -3580,7 +3716,26 @@ export default {
         'The jersey wall is basketball’s, so football has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In football, Game day explains its own calls as you make them.',
+      chart: 'Depth chart',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Games cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      chartPick:
+        '“{{button}}”, on the Roster, sets the chart again at once, after an injury or a week’s practice.',
+      chartForfeit:
+        'If fewer than {{need}} players can play, the game is a forfeit: a loss, recorded 0–{{points}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      gameLead: 'Set the game plan, kick off, then coach from the sideline.',
+      gameMinutes: 'minutes a game',
+      gameTimeouts: 'timeouts a half',
+      gameCalls:
+        'The game stops for your call on a fourth down, after a touchdown (one point or two?) and before the other team’s drive. With the ball, each choice shows its chance to win and the best is marked “{{rec}}”; a defensive call shows what it changes.',
+      gamePlan:
+        'Before kickoff, “{{plan}}” sets your offense, your defense and how you play fourth downs. In the game, under “{{calls}}”, you change the offense, the next play and the tempo while you have the ball, and the defense while they do.',
+      gameTie:
+        'A tie after four quarters goes to overtime, with no clock: each team has a series from the opponent’s {{line}}-yard line, and overtimes go on until one team leads. From the third, each series starts at the {{later}}. A game never ends in a tie.',
+      timeoutKey: 'Call a timeout',
+      callKeys: 'Pick a choice when the game stops for your call',
     },
     press: {
       winwhy: {
@@ -3913,7 +4068,7 @@ export default {
         },
         counter: {
           1: 'They win it high and punish it: {{name}} scores!',
-          2: 'Goal on the break! {{name}} finishes the counter.',
+          2: 'They steal it high up the pitch, and {{name}} finishes!',
         },
         freekick: {
           1: 'Goal! {{name}} curls the free kick in.',
@@ -3938,6 +4093,14 @@ export default {
         penalty: {
           1: 'Saved! {{keeper}} stops {{name}}’s penalty.',
           2: '{{keeper}} guesses right and keeps out {{name}}’s penalty.',
+        },
+        head: {
+          1: '{{keeper}} saves {{name}}’s header.',
+          2: '{{name}} gets his head to it, but {{keeper}} keeps it out.',
+        },
+        cornerHead: {
+          1: '{{keeper}} tips {{name}}’s header behind. Corner.',
+          2: '{{name}} heads at goal and {{keeper}} turns it behind for a corner.',
         },
       },
       miss: {
@@ -3971,6 +4134,14 @@ export default {
         corner: {
           1: '{{def}} blocks {{name}}’s shot behind for a corner.',
           2: '{{name}}’s shot is deflected out by {{def}}. Corner.',
+        },
+        head: {
+          1: '{{def}} blocks {{name}}’s header.',
+          2: '{{name}} heads at goal, but {{def}} gets in the way.',
+        },
+        cornerHead: {
+          1: '{{def}} blocks {{name}}’s header behind for a corner.',
+          2: '{{name}}’s header is deflected out by {{def}}. Corner.',
         },
       },
       tackle: {
@@ -4072,7 +4243,7 @@ export default {
         },
         overtimeBreak: {
           1: 'End of the first overtime period. Still {{home}}–{{away}}.',
-          2: 'No golden goal yet. Ten more minutes.',
+          2: 'No golden goal yet. Five more minutes.',
         },
         shootout: {
           1: 'Still level after overtime: it goes to kicks from the penalty mark.',
@@ -4145,7 +4316,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Three center-backs and two full-backs: hard to break down, little on the wings going forward.',
+          hint: 'Three center-backs and two full-backs: solid through the middle, little on the wings going forward.',
         },
       },
       pressing: {
@@ -4173,7 +4344,7 @@ export default {
         },
         high: {
           name: 'High',
-          hint: 'Squeezes the pitch and catches them offside; a ball over the top is a big chance.',
+          hint: 'Squeezes the pitch and catches them offside; a ball over the top gives them a big chance.',
         },
       },
       tempo: {
@@ -4201,7 +4372,7 @@ export default {
         },
         wide: {
           name: 'Wide',
-          hint: 'Attacks down the wings and crosses; the middle is thinner at the back.',
+          hint: 'Attacks down the wings; the middle is thinner at the back.',
         },
       },
       tweaks: {
@@ -4215,7 +4386,7 @@ export default {
         },
         wings: {
           name: 'Go down the wings',
-          hint: 'Most attacks go wide and end in a cross.',
+          hint: 'More than half the attacks go down the wings.',
         },
         shootOnSight: {
           name: 'Shoot on sight',
@@ -4300,7 +4471,8 @@ export default {
       side: {
         title: 'Sideline',
         tweaksHint: 'Shout as many as you like: each one stacks on the plan.',
-        takes: 'A change counts from the next phase of play.',
+        takes: 'A new tactic counts from the next phase of play.',
+        kicks: 'No tactic can be changed during kicks from the mark.',
       },
       tab: {
         feed: 'Play-by-play',
@@ -4319,9 +4491,9 @@ export default {
         from: 'From {{m}} m.',
         yes: 'Goal',
         no: 'No goal',
-        base: 'The place alone (xG)',
+        base: 'Where the shot was taken (xG)',
         total: 'Chance used',
-        none: 'No shot yet. Every shot shows the chance it was decided by.',
+        none: 'No shot yet. Each shot shows the chance that decided it.',
       },
       team: {
         shots: 'Shots',
@@ -4357,7 +4529,7 @@ export default {
         empty: 'Nobody is on the bench.',
         pickHint: 'Pick a player to take off, then his replacement. The change is made at the next stoppage.',
         bringHint:
-          'Who comes on for {{name}}? He plays {{pos}} at {{n}} now; each substitute shows what he would play it at.',
+          'Who comes on for {{name}}? He rates {{n}} at {{pos}} now; each substitute shows what he would rate there.',
         energy: 'Energy {{n}}',
         leaving: 'Coming off',
         coming: 'Coming on',
@@ -4409,6 +4581,8 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        xgNote:
+          'xG adds up how good each team’s chances were: a shot that is scored one time in four adds {{xg}}.',
         tally: '{{shots}} and {{goals}}',
         shotCount: {
           one: '{{n}} shot',
@@ -4501,15 +4675,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'A hat trick for {{name}}: {{n}} goals! Is he your player of the match?',
+        q: '{{n}} goals for {{name}}! Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
-          fans: 'That one’s for the fans',
+          fans: 'That’s for the fans',
         },
       },
       brace: {
-        q: '{{name}} scored twice. Is he your player of the match?',
+        q: '{{name}} scored twice. Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4517,7 +4691,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} got the goal. Is he your player of the match?',
+        q: '{{name}} scored your goal. Is he your key man?',
         a: {
           praise: 'Praise him',
           team: 'It’s a team effort',
@@ -4533,7 +4707,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} turned provider today (assists: {{n}}). How important is his vision?',
+        q: '{{name}} was the playmaker today (assists: {{n}}). How important is his vision?',
         a: {
           praise: 'Praise him',
           vision: 'That’s the pass we drill all week',
@@ -4551,7 +4725,7 @@ export default {
       lucky: {
         q: 'They created more (expected goals {{us}} to {{them}}) and you still won. Were you lucky?',
         a: {
-          honest: 'We rode our luck',
+          honest: 'We got lucky',
           earned: 'We earned every bit of it',
           deflect: 'No comment',
         },
@@ -4581,15 +4755,15 @@ export default {
         },
       },
       latewinner: {
-        q: '{{name}} won it in minute {{min}}. Did you believe until the end?',
+        q: '{{name}} won it {{min}} minutes in. Did you believe until the end?',
         a: {
           belief: 'We never stopped believing',
           fitness: 'Our legs lasted longer than theirs',
-          fans: 'The crowd pulled it in',
+          fans: 'The crowd carried us',
         },
       },
       shootoutwon: {
-        q: 'Through on penalties, {{us}} to {{them}}. How did the kickers keep their nerve?',
+        q: 'You advance on penalties, {{us}} to {{them}}. How did your kickers keep their nerve?',
         a: {
           nerve: 'Credit their nerve',
           practice: 'We practice them every week',
@@ -4675,7 +4849,7 @@ export default {
       stands: 'Already your best eleven',
       stale:
         'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
-      note: '{{n}} start: the best player who may play in each position of your formation. The eleven is picked again at kickoff and after every match. Change the formation on Game day.',
+      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4766,7 +4940,7 @@ export default {
       cleanSheets: 'Clean sheets',
     },
     prep: {
-      note: 'Soccer drills are not in this build: a planned session is run as it is, with the effects shown.',
+      note: 'In soccer a session has no mini-game: it runs as planned, with the effects on its card.',
       shooting: {
         name: 'Attacking patterns',
         desc: 'Rehearse the moves that end in a shot. Builds skill but costs energy.',
@@ -4775,13 +4949,15 @@ export default {
         name: 'Defensive shape',
         desc: 'Hold the line and press together. Builds skill and team chemistry.',
       },
+      filmDesc: 'Takes {{n}} off {{opp}}’s strength in the next match.',
+      next: 'Next session',
     },
     award: {
       mvp: 'Player of the season',
       boot: 'Golden Boot',
       glove: 'Golden Glove',
       improved: 'Most improved',
-      pog: 'Most Player of the Match awards',
+      pog: 'Most Player of the Game awards',
     },
     awardValue: {
       mvp: '{{v}} average rating',
@@ -4797,6 +4973,7 @@ export default {
       xg: 'Expected goals',
       corners: 'Corners',
       fouls: 'Fouls',
+      kicks: 'PK {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4805,7 +4982,33 @@ export default {
         'The jersey wall is basketball’s, so soccer has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In soccer, Game day explains its own choices as you make them.',
+      figures: 'Figures',
+      goalDraw:
+        'A league match that ends level is a draw: a point in the table, but not one of the wins that qualify you.',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Matches cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      squadLead: 'The best who can play in each place of your formation start.',
+      squadNeed: 'must be able to play',
+      squadPick:
+        '“{{button}}”, on the Roster, picks the eleven again after an injury or a week’s practice. The formation is yours to choose, on Game day.',
+      squadForfeit:
+        'If fewer than {{need}} players can play, the match is a forfeit: a loss, recorded 0–{{goals}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      matchLead: 'Set the plan, kick off, then coach from the sideline.',
+      matchMinutes: 'minutes a match',
+      matchGolden: 'minutes of golden goal in a level playoff',
+      matchSubs:
+        'To make a change, open Bench, press a player on the pitch, then the one who comes on. It is made at the next stoppage.',
+      matchCards:
+        'A yellow card is a caution: the player goes off at once, another may come on for him, and he can return at a later stoppage. A second yellow, or a red, sends him off for good, and his team plays on without him.',
+      figuresLead: 'What the numbers and the short names mean.',
+      figuresScale: 'OVR, the team rating and every attribute run from 1 to 99.',
+      dataLead: 'The schedule is real. The players are made up, and your season is a simulation.',
+      matchPlan:
+        'Formation, pressing, the defensive line, tempo and width can change at any time until the final whistle or kicks from the mark.',
+      matchLevel:
+        'A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.',
     },
     table: {
       draw: 'Draw',
@@ -4828,6 +5031,40 @@ export default {
       AM: 'Playmaker',
       W: 'Winger',
       ST: 'Striker',
+    },
+    gear: {
+      courtshoes: 'Firm-ground cleats',
+      speedshoes: 'Lightweight cleats',
+      shootingsleeve: 'Grip gloves',
+    },
+    data: {
+      noRoster:
+        'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
+      intro:
+        'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
+      footer: 'Auto-saved locally · Fictional players and simulation / sourced public schedule',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrated about shots',
+        text: '{{name}} feels the ball never reaches him where he can shoot.',
+        o: {
+          plays: 'Build attacks around him',
+        },
+      },
+    },
+    log: {
+      scout: 'Film study on {{opp}}: their strength is lower in the next match.',
+    },
+    ticker: {},
+    credits: {
+      schedule: '{{link}}: Lake Washington’s published boys soccer schedules and final scores, spring 2026.',
+      rules:
+        '{{nfhs}}, for the match, and {{wiaa}}, for playoff overtime and kicks from the mark. The rules are simplified here; this is not an official rule book.',
+      threat:
+        '{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.',
+      xg: '{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.',
+      players: 'Every soccer player in the game, ours and theirs, is made up.',
     },
   },
 };

@@ -15,6 +15,6 @@ export const gearStrip = (key, { base = BASE, page = globalThis.document?.baseUR
 };
 
 // The piece's picture for a card. `flat` (the line drawing) stays inside for high contrast and forced colours, which
-// show it instead (gear.css).
-export const gearArt = (item, flat) =>
-  `<span class="gear-art gear-3d ${item.key}" style="--gear-strip:url('${gearStrip(item.key)}')" aria-hidden="true"><i class="gear-strip"></i>${flat}</span>`;
+// show it instead (gear.css). `strip` is the frames' address, this piece's own unless a sport draws it (gearView.js).
+export const gearArt = (item, flat, strip = gearStrip(item.key)) =>
+  `<span class="gear-art gear-3d ${item.key}" style="--gear-strip:url('${strip}')" aria-hidden="true"><i class="gear-strip"></i>${flat}</span>`;

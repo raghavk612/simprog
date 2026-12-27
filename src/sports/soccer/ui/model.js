@@ -84,8 +84,9 @@ export function oddsShares(odds) {
  * home, away }), or null at rest; `told` is the index of the last event the page has told of; `odds` is
  * { before, now } (oddsOf before and after the event being drawn); `homeShare` is the home side's possession as the
  * page holds it (figuresOf(...).stats.team.home.possession; the match's own by default). Until that event is done the
- * bug stays with it: its minute, and the score and the chances from before it until it resolves. `odds` are the
- * chances as fractions (the bar), `percents` the same in whole percent (oddsShares: the numbers).
+ * bug stays with it: its minute, and the score and the chances from before it until it resolves. `scored` is the
+ * side whose goal has just been told ('home' | 'away' | null): its number is marked until the next event is. `odds`
+ * are the chances as fractions (the bar), `percents` the same in whole percent (oddsShares: the numbers).
  */
 export function bugModel({
   m,
@@ -114,6 +115,8 @@ export function bugModel({
     golden: period >= OVERTIME_FROM && period < KICKS_PERIOD,
     kicks: period >= KICKS_PERIOD || kicks ? (kicks ?? { home: 0, away: 0 }) : null,
     over: m.over && !drawing,
+    // the side whose goal is the last thing told: from the moment it counts until play goes on
+    scored: at?.kind === 'goal' && (!drawing || drawing.resolved) ? at.side : null,
   };
 }
 
@@ -124,14 +127,23 @@ function toneOf(event) {
   if (event.penalty) return 'turnover';
   return INFO_KINDS.includes(event.kind) ? 'info' : 'play';
 }
-/** The latest `count` events, newest first: [{ n, side, period, minute, text, tone, why }] (why: it has a chance). */
+// The team an event belongs to: that of the player it names first, the one the pitch rings (soccerPlay.js castOf).
+// An event's own `side` is the team with the ball, so for the kinds a defender is named first in it is the other one.
+const WON_BY_DEFENCE = ['tackle', 'intercept', 'clear', 'claim'];
+function actingSide(event) {
+  if (event.side !== 'home' && event.side !== 'away') return event.side;
+  if (event.kind === 'foul') return event.foulBy ?? other(event.side);
+  return WON_BY_DEFENCE.includes(event.kind) ? other(event.side) : event.side;
+}
+/** The latest `count` events, newest first: [{ n, side, period, minute, text, tone, why }] (why: it has a chance;
+    side: the team the line belongs to, that of the player it is about). */
 export function feedLines(events, count = events.length) {
   return events
     .slice(-count)
     .reverse()
     .map(event => ({
       n: event.n,
-      side: event.side,
+      side: actingSide(event),
       period: event.clock.period,
       minute: event.clock.period >= KICKS_PERIOD ? null : event.minute,
       text: event.text,
@@ -173,7 +185,7 @@ export function whyModel(event) {
  * half, regulation }. One pair of bars a minute played (0–1 each: engine.js momentum, the most dangerous thing each
  * team did in the minute and the three before it), as far as the events told: `told` is the index of the last event
  * the page has told of, and `series` the momentum as it stood then (figuresOf; the match's own by default), so the
- * chart never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 100 once the match is in overtime.
+ * chart never runs ahead of the pitch. `minutes` is the chart's whole width: 80, or 90 once the match is in overtime.
  */
 export function momentumModel(m, side, { told = m.events.length - 1, series = momentum(m) } = {}) {
   const events = m.events.slice(0, told + 1),
@@ -188,7 +200,8 @@ export function momentumModel(m, side, { told = m.events.length - 1, series = mo
       theirs: series[them][i] ?? 0,
     })),
     goals: events.filter(e => e.kind === 'goal').map(e => ({ minute: e.minute, mine: e.side === side })),
-    minutes: REGULATION_MIN + (overtime ? OVERTIME_MIN : 0),
+    // (the last minute told, in a match saved when overtime was longer)
+    minutes: Math.max(REGULATION_MIN + (overtime ? OVERTIME_MIN : 0), overtime ? played : 0),
     half: HALF_MIN,
     regulation: REGULATION_MIN,
   };

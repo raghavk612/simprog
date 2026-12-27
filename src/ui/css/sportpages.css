@@ -12,6 +12,18 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
+/* The Modern and Readable fonts set a name wider than the game's condensed capitals, so the chart's layouts ask for
+   this much more room in them (sportpages.full.css and sportpages.compact.css scale their ems by it, and the list of
+   everyone off the chart below scales its places): what a phone's two strings side by side need over the game's face
+   for the longest generated surname, measured in Chrome on a Mac (Readable with Verdana, as Atkinson Hyperlegible is
+   not installed there), with a little to spare. A laptop's tables need less: they give way to the phone's layout a
+   little early in these fonts. In every language, as a surname is in Latin letters. */
+.a11y-font-modern .dc {
+  --dc-face: 1.2;
+}
+.a11y-font-readable .dc {
+  --dc-face: 1.27;
+}
 /* The team's rating meter (the court's .ct-meter): each eleven's own rating stands where the court says "Best". */
 .dc-meter .dc-units {
   display: grid;
@@ -174,11 +186,15 @@
   min-width: 0;
 }
 /* A player's name, his given name small before his surname. Where the plate is narrow the given name gives way
-   first (it shrinks to an ellipsis, then to nothing), so the surname, the part a coach reads, is cut only once the
-   given name is gone. */
+   (it shrinks to an ellipsis, then to nothing) and the surname, the part a coach reads, never shrinks: it is cut only
+   where it is wider than the whole name's room. (Had it any share of the shrinking, the ellipsis would take its last
+   two letters for a fraction of a pixel.) While the name fits, the surname's auto end margin takes the room left over,
+   so the name stands at the start; once the surname alone is wider than the room beside the given name, the end
+   alignment lets the given name, gone to nothing, and the gap hang off the start, so the surname has the whole room. */
 .dc-name {
   display: flex;
   align-items: baseline;
+  justify-content: flex-end;
   gap: 0.3em;
   min-width: 0;
 }
@@ -190,13 +206,15 @@
   white-space: nowrap;
 }
 .dc-name > i {
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
   color: var(--ink-2);
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   font-style: normal;
 }
 .dc-name > b {
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 100%;
+  margin-inline-end: auto;
   font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -296,7 +314,7 @@
   color: var(--ink-3);
 }
 
-/* ---- Everyone the chart has no place for ---- */
+/* ---- Everyone the chart has no place for: each player's place grows with the text, so a long surname stays whole ---- */
 .dc-rest {
   padding: 10px 14px 12px;
   border: 1px solid var(--line);
@@ -309,9 +327,16 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+/* A place is never narrower than at the text size 1, as a plate's number, gaps and edge keep their px at a smaller
+   text, and it is wider in a wider font (--dc-face, above). Where the groups stand one under another, the list spans
+   the chart's row in as many places as fit; sized by the text size alone, at 0.7 they were too narrow for a long
+   surname in the Readable font. */
 .dc-rest-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(240px * max(var(--ts, 1), 1) * var(--ls, 1) * var(--dc-face, 1))), 1fr)
+  );
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -497,4 +522,25 @@
 }
 .tr-row.tr-level {
   --tr-c: var(--ink-2);
+}
+/* Its minute before a moment, and under the score how a level game went on (soccer: overtime, kicks from the mark) */
+.sr-min {
+  flex: 0 0 2.6em;
+  color: var(--ink-2);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.sr-min + span {
+  flex: 1;
+}
+.sr-after {
+  margin: 4px 0 0;
+  color: var(--score);
+  font-weight: 700;
+}
+/* Kicks from the mark beside a one-line score: a plain mark, not a forfeit's red */
+.gt-tag.gt-kicks {
+  border-color: var(--line-2);
+  color: var(--ink-2);
+  white-space: nowrap;
 }

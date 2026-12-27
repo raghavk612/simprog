@@ -51,9 +51,14 @@ const ownIds = (svg, copy) => svg.replace(/(\sid="|url\(#|href="#)([\w-]+)/g, `$
 // screen readers. `cls` adds classes to the span. An unknown group or key gives ''.
 export function drawing(group, key, { cls = '' } = {}) {
   if (!Object.hasOwn(GROUPS, group) || !Object.hasOwn(GROUPS[group], key)) return '';
+  return framed(group, GROUPS[group][key], { cls });
+}
+// A drawing's SVG in its span, with ids of its own copy: drawing()'s, and another sport's own scenes built in the same
+// frame (views/sportArt.js), which then sit, move and keep still on a panel as the shared ones do.
+export function framed(group, svg, { cls = '' } = {}) {
   copies += 1;
   const classes = cls ? `ka-art ka-art-${group} ${cls}` : `ka-art ka-art-${group}`;
-  return `<span class="${classes}" aria-hidden="true">${ownIds(GROUPS[group][key], copies)}</span>`;
+  return `<span class="${classes}" aria-hidden="true">${ownIds(svg, copies)}</span>`;
 }
 
 // The still frame: reduced motion (the system's or the game's) and Low graphics stop every loop, the root included, and

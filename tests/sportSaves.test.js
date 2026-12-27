@@ -43,6 +43,17 @@ const memory = (init = {}) => {
   };
 };
 const season = (seed = 5) => E.createGame(data, 'Saves test', 'standard', seed);
+// A season played to its senior night and saved before that jersey was given out. Which jerseys it has earned follows
+// the snapshot (a published result sets that opponent's strength, so a refresh can give it five wins in a row and the
+// throwback too): the tests expect what the engine's rules give it, and it always has its senior night's.
+function pastSeniorNight() {
+  const s = season(8);
+  E.playTo(s, E.lastHomeGame(s));
+  delete s.unlockedKits;
+  const earned = E.earnedKits(s);
+  assert.ok(earned.includes('seniornight'), 'the season is past its senior night');
+  return { s, earned };
+}
 const footballSeason = (week = 3) => ({ sport: 'football', week });
 // Football made ready by a stand-in season layer, the way its own registers it: after the registry, the store and this
 // module have loaded. The placeholder is put back after, and the remembered sport with it.
@@ -124,16 +135,14 @@ test('loadSeason: a basketball save loads byte-identical, under the key it has a
 });
 
 test('loadSeason: an old basketball save gets its goals and the jerseys it has earned, written back at once', () => {
-  const s = season(8);
-  E.playTo(s, E.lastHomeGame(s));
-  delete s.unlockedKits; // saved before the senior night's jersey was given out
-  delete s.goals; // and before the season goals
+  const { s, earned } = pastSeniorNight();
+  delete s.goals; // and saved before the season goals
   assert.equal(E.validSave(s), true);
   const st = memory({ [BASKETBALL_KEY]: JSON.stringify(s) });
   const opened = loadSeason(st, 'basketball');
   assert.equal(opened.state.goals.length, 3, 'goals.js ensureGoals gave it its three');
-  assert.deepEqual(opened.kits, ['seniornight']);
-  assert.deepEqual(opened.state.unlockedKits, ['seniornight']);
+  assert.deepEqual(opened.kits, earned);
+  assert.deepEqual(opened.state.unlockedKits, earned);
   assert.equal(st.getItem(BASKETBALL_KEY), JSON.stringify(opened.state), 'written back under its own key');
   assert.deepEqual(loadSeason(st, 'basketball').kits, [], 'and given out once');
 });
@@ -154,27 +163,25 @@ test('loadSeason: no save, a broken one, another sport’s or a sport not ready 
 });
 
 test('jerseys waiting for Continue are kept per sport: a trip to another sport and back keeps them', () => {
-  const s = season(8);
-  E.playTo(s, E.lastHomeGame(s));
-  delete s.unlockedKits;
+  const { s, earned } = pastSeniorNight();
   const st = memory({
     [BASKETBALL_KEY]: JSON.stringify(s),
     [FOOTBALL_KEY]: JSON.stringify(footballSeason()),
   });
   withFootball(() => {
-    // on start: basketball's season earns the senior night's jersey, kept for Continue
+    // on start: basketball's season earns its jerseys (the senior night's among them), kept for Continue
     let pending = {};
     const boot = loadSeason(st, 'basketball');
     pending = keepKits(pending, 'basketball', boot.kits);
-    assert.deepEqual(pending, { basketball: ['seniornight'] });
-    // to football and back without Continue: the save already has the jersey, so the second load earns none
+    assert.deepEqual(pending, { basketball: earned });
+    // to football and back without Continue: the save already has them, so the second load earns none
     pending = keepKits(pending, 'football', loadSeason(st, 'football').kits);
     assert.deepEqual(takeKits(pending, 'football').kits, [], 'football never announces basketball’s jerseys');
     const back = loadSeason(st, 'basketball');
     assert.deepEqual(back.kits, []);
     pending = keepKits(pending, 'basketball', back.kits);
     const { kits, rest } = takeKits(pending, 'basketball');
-    assert.deepEqual(kits, ['seniornight'], 'Continue still announces it');
+    assert.deepEqual(kits, earned, 'Continue still announces them');
     assert.deepEqual(takeKits(rest, 'basketball').kits, [], 'once');
   });
 });
@@ -333,6 +340,30 @@ test('picking this page’s own sport after another tab picked another remembers
     assert.equal(JSON.stringify(reloaded.at.state), raw);
   });
   openSport(null);
+});
+
+test('picking this page’s sport again stores it when another tab stored another, as the picker asks: with no storage given', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'),
+    shared = new Map([[SPORT_KEY, 'basketball']]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: { getItem: k => shared.get(k) ?? null, setItem: (k, v) => shared.set(k, String(v)) },
+    configurable: true,
+    writable: true,
+  });
+  try {
+    withFootball(() => {
+      setCurrentSport('basketball');
+      openSport('basketball');
+      shared.set(SPORT_KEY, 'football'); // the other tab's pick
+      assert.equal(pageSport(), 'basketball', 'this page plays on as it was');
+      rememberSport(pageSport());
+      assert.equal(shared.get(SPORT_KEY), 'basketball', 'the next page opens on the sport picked last');
+    });
+  } finally {
+    openSport(null);
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  }
 });
 
 test('picking this page’s own sport when it is already the remembered one writes nothing at all', () => {

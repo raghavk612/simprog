@@ -19,6 +19,8 @@ const TEXT_MIN_PX = 11;
 /* A shot's ring: its area is the chance (the radius goes with the square root of xG), over a floor so a half-chance
    can still be seen. In pitch units; an earlier shot of the match is drawn at `past` of that. */
 const RING = { floor: 0.7, perRootXg: 3.6, past: 0.62, minPx: 4 };
+const GOAL_SCALE = 1.7; // a goal's word, against any other result's: the largest thing written on the pitch
+const GOAL_MIN_PX = 16; // and on a phone's pitch too
 const NET_M = 2; // a goal's depth, in metres, as far as the canvas's margin has room for
 const TONE_COLOR = { score: 'score', whistle: 'flag', dead: 'kick', 'card-yellow': 'flag' };
 const CARD_RED = ['card-red', 'card-second'];
@@ -48,6 +50,14 @@ const line = (c, x0, y0, x1, y1) => {
 };
 const font = (k, weight, px, family = k.display) => `${weight} ${Math.round(px * 10) / 10}px ${family}`;
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/* Words are placed by their own baseline, never by the canvas's 'middle': browsers differ on where that is. Chrome and
+   Firefox put the baseline a third of the type's size under the point given, WebKit (Safari) 0.4 of it, so a word sat
+   low on its plate there and the letters on the grass off the middle. `drop` is a word's own nudge, in type sizes. */
+const MIDDLE_EM = 1 / 3;
+function write(c, text, x, y, size, drop = 0) {
+  c.textBaseline = 'alphabetic';
+  c.fillText(text, x, y + size * (MIDDLE_EM + drop));
+}
 const typeSize = (k, px) => Math.min(Math.max(TEXT_MIN_PX, px) * k.textScale, k.pitch.h * PLATE_ROOM);
 
 /** The radius of a shot's ring in pitch units, from its expected goals. */
@@ -184,9 +194,8 @@ function paintLetters(k) {
     const fit = Math.min(1, (r.w * 0.3) / Math.max(1, c.measureText(name).width));
     c.font = font(k, 800, size * fit);
     c.textAlign = 'center';
-    c.textBaseline = 'middle';
     c.fillStyle = colors[side];
-    withAlpha(c, k.highContrast ? 0.5 : 0.3, () => c.fillText(name, s.x(x), s.y(50) + size * fit * 0.04));
+    withAlpha(c, k.highContrast ? 0.5 : 0.3, () => write(c, name, s.x(x), s.y(50), size * fit, 0.04));
   }
 }
 
@@ -280,8 +289,7 @@ function paintXg(k, shot, avoid) {
   });
   c.fillStyle = colors['chip-ink'];
   c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(text, box.x + box.w / 2, box.y + box.h / 2 + size * 0.06);
+  write(c, text, box.x + box.w / 2, box.y + box.h / 2, size, 0.06);
   return box;
 }
 
@@ -334,9 +342,8 @@ function paintDots(k, dots) {
       if (number == null) return;
       c.font = font(k, 700, r * 1.02);
       c.textAlign = 'center';
-      c.textBaseline = 'middle';
       c.fillStyle = colors[`${d.team}-ink`];
-      c.fillText(String(number), x, y + r * 0.06);
+      write(c, String(number), x, y, r * 1.02, 0.06);
     });
   }
 }
@@ -428,8 +435,7 @@ function paintNameTag(k, tag, avoid) {
   c.fillRect(at.x, at.y + h - 2, w, 2);
   c.fillStyle = colors['chip-ink'];
   c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(name, at.x + w / 2, at.y + h / 2 + size * 0.04);
+  write(c, name, at.x + w / 2, at.y + h / 2, size, 0.04);
   return at;
 }
 
@@ -465,8 +471,7 @@ function plate(k, text, size, color, place, alpha) {
     c.fill();
     c.fillStyle = colors['chip-ink'];
     c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText(text, x + stripe + lean / 2 + size * 0.7, y + h / 2 + size * 0.05);
+    write(c, text, x + stripe + lean / 2 + size * 0.7, y + h / 2, size, 0.05);
   });
   return { x, y, w, h };
 }
@@ -482,7 +487,7 @@ function paintResult(k, result, arrived, avoid) {
   plate(
     k,
     env.up(k.label(result.word)),
-    typeSize(k, k.u * 1.9),
+    typeSize(k, result.tone === 'score' ? Math.max(GOAL_MIN_PX, k.u * 1.9 * GOAL_SCALE) : k.u * 1.9),
     toneColor(k, result.tone, result.side),
     (w, h) => {
       const x = clamp(anchor.x - w / 2, r.x + 4, r.x + r.w - w - 4),

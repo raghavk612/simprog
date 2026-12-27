@@ -30,9 +30,8 @@ const teamHtml = (c, team, cls) => html`
 
 // The pitch's markings for the eleven's picture (pitch.js): drawn once, under the players.
 const PITCH_LINES = `<svg class="scp-lines" viewBox="${PITCH_VIEW}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${pitchMarks()}</svg>`;
-const lastName = name => String(name).trim().split(/\s+/).at(-1);
 /** The eleven in its shape, attacking left to right: each player's number on his team's colour with his name under
-    it; one out of his position is marked and said in a line under the picture. */
+    it (adapters.js elevenOf `label`: his surname, with his initial where the squad has it twice); one out of his position is marked and said in a line under the picture. */
 function elevenHtml(c, eleven) {
   if (!eleven) return `<p class="fbg-hint" role="status">${esc(ui(c, 'pre.short'))}</p>`;
   const out = eleven.players.filter(p => !p.fit);
@@ -46,7 +45,7 @@ function elevenHtml(c, eleven) {
             p => html`
               <li class="scp-spot${p.fit ? '' : ' out'}" style="left:${p.x}%;top:${p.y}%">
                 <span class="scp-num" aria-hidden="true">${esc(p.number)}</span>
-                <span class="scp-name" aria-hidden="true">${esc(lastName(p.name))}</span>
+                <span class="scp-name" aria-hidden="true">${esc(p.label)}</span>
                 <span class="fbg-sr">${esc(`${p.number} ${p.name}, ${posName(c, p.role)}`)}</span>
               </li>`,
           )
@@ -56,28 +55,12 @@ function elevenHtml(c, eleven) {
     ${out.map(p => `<p class="fbg-hint scp-out">${esc(ui(c, 'pre.outOf', { name: p.name, pos: posName(c, p.pos), role: posName(c, p.role) }))}</p>`).join('')}`;
 }
 
-// The season is over: its record, the last match in a line, and the one way on, the Journal (the report card).
-const overHtml = (c, over, last) => html`
-  <section class="fbg fbp scp" data-scg="pregame">
-    <header class="fbp-head">
-      <span class="fbg-eyebrow">${esc(c.up(c.t('nav.game')))}</span>
-      <h1 tabindex="-1">${esc(over.title)}</h1>
-      <p class="fbp-meta">${esc(over.record)}</p>
-    </header>
-    ${last ? `<p class="fbp-last"><span class="fbg-eyebrow">${esc(last.label)}</span> ${esc(last.text)}</p>` : ''}
-    <div class="fbp-go page-action">
-      <button type="button" class="primary wide" data-view="season">${esc(over.next)}</button>
-    </div>
-  </section>`;
-
 /**
  * `game`: { kangs: { name, short, record }, opp: { name, short, record }, home (the Kangs are at home), when, venue,
  * type }, or null when no match is scheduled. `plan`: the standing tactics. `eleven`: adapters.js elevenOf (null when
- * too few can play). `blocked`: a line saying why the match cannot start yet, or ''. `over`: { title, record, next }
- * once the season is over (with no match), else null; `last`: { label, text } the last match, or null.
+ * too few can play). `blocked`: a line saying why the match cannot start yet, or ''.
  */
-export function pregameHtml(c, { game, plan, eleven, blocked = '', last = null, over = null }) {
-  if (!game && over) return overHtml(c, over, last);
+export function pregameHtml(c, { game, plan, eleven, blocked = '' }) {
   if (!game)
     return html`
       <section class="fbg fbp scp" data-scg="pregame">

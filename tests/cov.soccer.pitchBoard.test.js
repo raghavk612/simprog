@@ -84,3 +84,32 @@ test('an eleven short only because it is out of date says nothing of starting sh
   assert.doesNotMatch(html, /pt-short/);
   assert.match(html, /dc-stale/);
 });
+
+test('players who share a surname are told apart on the board by an initial; a lone surname stays bare', () => {
+  // Arrange: two of the eleven share a surname, and two of the bench share another and their initial too
+  const s = season(),
+    [a, b] = s.depth.slots.slice(1, 3).map(id => s.players.find(p => p.id === id)),
+    [c, d] = s.depth.bench.slice(0, 2).map(id => s.players.find(p => p.id === id)),
+    lone = s.players.find(p => p.id === s.depth.slots[0]);
+  a.name = 'Paolo Aziz';
+  b.name = 'Jonah Aziz';
+  c.name = 'Wei Quark';
+  d.name = 'Wyatt Quark';
+  lone.name = 'Grant Quillfeather'; // no name in the pool
+  // Act
+  const html = pitchBoardHtml(s, entry, { avatar }),
+    shown = p => {
+      const [, first, last] =
+        /(?:<small class="pt-first">([^<]*)<\/small>\s*)?<b class="pt-name">([^<]*)<\/b>/.exec(
+          cardOf(html, p),
+        );
+      return first ? `${first} ${last}` : last;
+    };
+  // Assert
+  clean(html);
+  assert.equal(shown(a), 'P. Aziz');
+  assert.equal(shown(b), 'J. Aziz');
+  assert.equal(shown(c), 'We. Quark', 'the same initial too: as much of the first name as tells them apart');
+  assert.equal(shown(d), 'Wy. Quark');
+  assert.equal(shown(lone), 'Quillfeather');
+});

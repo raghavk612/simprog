@@ -133,10 +133,12 @@ test('a squad of eleven has nobody on the bench, and says so', () => {
 });
 
 test('the marks of a whole match: a player sent off carries his red card, a cautioned one his yellow', () => {
-  // Arrange: a match with a red card in it
-  const m = caught(x => x.over && Object.values(SC.result(x).stats.players).some(l => l.red > 0)),
+  // Arrange: a match in which one side had a player sent off and another cautioned
+  const linesOf = (x, side) => Object.values(SC.result(x).stats.players).filter(l => l.side === side),
+    both = (x, side) => ['red', 'yellow'].every(card => linesOf(x, side).some(l => l[card] > 0)),
+    m = caught(x => x.over && ['home', 'away'].some(side => both(x, side))),
     box = boxScore(SC.result(m).stats),
-    side = Object.values(SC.result(m).stats.players).find(l => l.red > 0).side;
+    side = both(m, 'home') ? 'home' : 'away';
   // Act
   const html = ratingsHtml(ctx(m), box, side),
     stats = statsHtml(ctx(m), box);

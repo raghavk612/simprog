@@ -183,21 +183,105 @@ async function standingChecks(page, h, formations, { surname = null, where = '' 
     );
   }
 }
-// The chart's players whose surname is cut (its box runs past the name's, or it is cut itself), and how many players
-// there are: the given name is the part that gives way.
+// The chart's players whose surname is cut, and how many players there are: the given name is the part that gives way.
+// A surname is cut where its box is narrower than the surname set whole, or runs past the name's. An ellipsis takes a
+// surname's last two letters however little room it lacks, so this is measured to a fraction of a pixel: the whole
+// surname is a copy of it set beside it, out of the flow and as wide as its letters, and the slack is under one of the
+// layout's units (1/64 px), so only a surname that fits exactly passes.
+const CUT_SLACK_PX = 0.01;
 const cutSurnames = (page, names = '#app .dc-name') =>
-  page.evaluate(selector => {
-    const all = [...document.querySelectorAll(selector)],
-      cut = all.filter(n => {
-        const b = n.querySelector('b');
-        return (
-          b.getBoundingClientRect().right > n.getBoundingClientRect().right + 1 ||
-          b.scrollWidth > b.clientWidth + 1
-        );
-      });
-    return { cut: cut.map(n => n.textContent.trim()), of: all.length };
-  }, names);
+  page.evaluate(
+    ([selector, slack]) => {
+      const whole = b => {
+        const copy = b.cloneNode(true);
+        copy.style.cssText = 'position: absolute; visibility: hidden; width: max-content; max-width: none';
+        b.after(copy);
+        const width = copy.getBoundingClientRect().width;
+        copy.remove();
+        return width;
+      };
+      const all = [...document.querySelectorAll(selector)],
+        cut = all.filter(n => {
+          const b = n.querySelector('b'),
+            box = b.getBoundingClientRect();
+          return whole(b) > box.width + slack || box.right > n.getBoundingClientRect().right + slack;
+        });
+      return { cut: cut.map(n => n.textContent.trim()), of: all.length };
+    },
+    [names, CUT_SLACK_PX],
+  );
 const TEXT_SIZES = [1, 1.2, 1.4, 1.6, 1.8];
+// The hardest chart a season holds: two players who start nowhere are running backs now, so the running back's slot
+// has two behind its starter (a season with more players at a position than its slots has a third string: 37
+// players, three backs), and every surname is the longest a season's names have (sports/football/names.js).
+const longestChart = page =>
+  enter(page, ({ mid }) => {
+    const d = mid.depth,
+      starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]);
+    for (const p of mid.players.filter(p => !starting.has(p.id) && p.pos !== 'RB').slice(0, 2)) p.pos = 'RB';
+    for (const p of mid.players) p.name = `${p.name.split(' ')[0]} Tuiasosopo`;
+    return mid;
+  });
+// The mid season with players who start nowhere moved to other positions, as many as `moves` says: { CB: 3 } gives
+// the cornerbacks three more, so the first cornerback's slot has a third string.
+const sparesMoved =
+  moves =>
+  ({ mid }) => {
+    const d = mid.depth,
+      starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]),
+      spare = mid.players.filter(p => !starting.has(p.id) && !(p.pos in moves)),
+      to = Object.entries(moves).flatMap(([pos, n]) => Array(n).fill(pos)),
+      moved = new Map(spare.slice(0, to.length).map((p, i) => [p.id, to[i]]));
+    return { ...mid, players: mid.players.map(p => (moved.has(p.id) ? { ...p, pos: moved.get(p.id) } : p)) };
+  };
+// The chart's grid as the page lays it out: each group (and the list of everyone else) with its box, and those that
+// stand alone in part of a row, with nothing beside them, other than the last (the special teams may end the chart
+// beside an empty half, as they stand beside the list of everyone else).
+const chartRows = page =>
+  page.evaluate(() => {
+    const grid = document.querySelector('#app .dc-units-grid'),
+      width = grid.getBoundingClientRect().width,
+      kids = [...grid.children].map(el => ({ name: el.className, box: el.getBoundingClientRect() })),
+      place = ({ name, box }) => `${name} ${Math.round(box.width)}×${Math.round(box.height)} px`;
+    return {
+      groups: kids.map(place),
+      alone: kids
+        .filter(
+          ({ box }, i) =>
+            i < kids.length - 1 &&
+            box.width < width - 1 &&
+            !kids.some(k => k.box !== box && Math.abs(k.box.top - box.top) < 1),
+        )
+        .map(k => `${place(k)} of ${Math.round(width)} px`),
+    };
+  });
+// Opens the Roster in each window ([width, height, text sizes]) at each of its text sizes, with `settings` besides
+// (a font), and checks that no surname on the chart is cut. Returns the strings the offence showed each time.
+async function wholeSurnames(page, h, windows, settings = {}) {
+  const strings = [];
+  for (const [width, height, sizes] of windows) {
+    await page.setViewportSize({ width, height });
+    for (const textScale of sizes) {
+      await h.settings({ ...settings, textScale });
+      await h.open('roster');
+      strings.push(
+        await page.evaluate(
+          () =>
+            document.querySelector('#app .dc-offense .dc-table')?.style.getPropertyValue('--dc-strings') ??
+            '',
+        ),
+      );
+      const { cut, of } = await cutSurnames(page),
+        where = `${width}×${height}${settings.fontFamily ? ` in the ${settings.fontFamily} font` : ''}`;
+      h.log(`${where} text ${textScale}: ${cut.length} of ${of} surnames cut`);
+      h.check(
+        of > 0 && !cut.length,
+        `at ${where} and text size ${textScale} surnames are cut: ${cut.join('; ')}`,
+      );
+    }
+  }
+  return strings;
+}
 
 export const scenarios = [
   football(
@@ -408,8 +492,10 @@ export const scenarios = [
     },
     { tips: 'lessons' },
   ),
+  // Help is football's own (src/sports/football/help.js): its topics, no basketball rotation, court rules or gym keys,
+  // and no note that the guide is basketball's
   football(
-    'sport screens: Help’s arrow, Home and End keys walk football’s tabs, the Lessons tab left out',
+    'sport screens: Help shows football’s own topics, and its arrow, Home and End keys walk them',
     async (page, h) => {
       await enter(page);
       const selected = () =>
@@ -419,10 +505,22 @@ export const scenarios = [
         });
       await page.click('#app [data-action="rules"]');
       await page.waitForSelector('#modal[open] [role="tab"]');
+      const names = await page.$$eval('#modal [role="tab"]', tabs => tabs.map(x => x.textContent.trim()));
+      const OWN = [
+        'Goal',
+        'Prep & tokens',
+        'Depth chart',
+        'Game day',
+        'Difficulty',
+        'Controls',
+        'Data & saves',
+      ];
+      h.check(names.join() === OWN.join(), `football’s own topics: ${names.join(', ')}`);
+      h.check(!(await page.$('#modal .rule-sport')), 'no note that the guide is basketball’s');
       const first = await selected();
       h.check(
-        first.at === 0 && first.of === 8,
-        `Help opens on the first of eight tabs: ${JSON.stringify(first)}`,
+        first.at === 0 && first.of === 7,
+        `Help opens on the first of seven tabs: ${JSON.stringify(first)}`,
       );
       const press = async key => {
         await page.focus('#modal [role="tab"][aria-selected="true"]');
@@ -430,11 +528,30 @@ export const scenarios = [
         await page.waitForFunction(() => !!document.querySelector('#modal[open] [role="tab"]'));
         return (await selected()).at;
       };
-      h.check((await press('ArrowLeft')) === 7, 'ArrowLeft on the first tab does not wrap to the last');
+      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft on the first tab does not wrap to the last');
       h.check((await press('ArrowRight')) === 0, 'ArrowRight on the last tab does not wrap to the first');
-      h.check((await press('End')) === 7, 'End does not go to the last tab');
-      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft does not step back one tab');
+      h.check((await press('End')) === 6, 'End does not go to the last tab');
+      h.check((await press('ArrowLeft')) === 5, 'ArrowLeft does not step back one tab');
       h.check((await press('Home')) === 0, 'Home does not go to the first tab');
+      const open = async i => {
+        await (await page.$$('#modal [role="tab"]'))[i].click();
+        await page.waitForFunction(
+          at =>
+            document.querySelectorAll('#modal [role="tab"]')[at]?.getAttribute('aria-selected') === 'true',
+          i,
+        );
+        return page.$eval('#modal .handbook', el => el.textContent.replace(/\s+/g, ' '));
+      };
+      const chart = await open(OWN.indexOf('Depth chart'));
+      h.check(
+        chart.includes('“Set my best depth chart”') && chart.includes('Quarterback'),
+        'the Depth chart topic names the Roster’s button and the positions',
+      );
+      const controls = await open(OWN.indexOf('Controls'));
+      h.check(
+        controls.includes('Call a timeout') && !/huddle|camera|orbit/i.test(controls),
+        `the keys are Game day’s, none of the gym’s: ${controls.slice(0, 160)}`,
+      );
       await closeDialog(page);
     },
   ),
@@ -464,18 +581,129 @@ export const scenarios = [
     },
   ),
   football(
+    'sport screens: a chart with a third string keeps each surname whole on a laptop and a tablet, at every text size',
+    async (page, h) => {
+      await longestChart(page);
+      const strings = await wholeSurnames(page, h, [
+        [1366, 768, TEXT_SIZES],
+        [1607, 904, [1]], // the user's Safari at 85% on a 1366 px laptop
+        [1100, 768, [1, 1.2]],
+        [960, 800, [0.7, 0.85]], // the smallest text sizes: a plate's portrait and gaps keep their px
+        // tablets standing up (an iPad Pro 11", an iPad Air, an iPad, an iPad mini), still the laptop layout
+        [834, 1194, TEXT_SIZES],
+        [820, 1180, TEXT_SIZES],
+        [768, 1024, TEXT_SIZES],
+        [744, 1133, TEXT_SIZES],
+      ]);
+      h.check(
+        strings.every(n => n === '3'),
+        `the offense shows ${strings.join(', ')} strings, not three each time`,
+      );
+    },
+  ),
+  football(
     'sport screens: on a phone at every text size the depth chart keeps each player’s surname whole',
     async (page, h) => {
-      await enter(page);
-      for (const textScale of TEXT_SIZES) {
-        await h.settings({ textScale });
-        await h.open('roster');
-        const { cut, of } = await cutSurnames(page);
-        h.log(`text ${textScale}: ${cut.length} of ${of} surnames cut`);
-        h.check(of > 0 && !cut.length, `at text size ${textScale} surnames are cut: ${cut.join('; ')}`);
-      }
+      await longestChart(page);
+      await wholeSurnames(page, h, [
+        [360, 780, TEXT_SIZES],
+        [375, 812, TEXT_SIZES],
+        [390, 844, TEXT_SIZES],
+        [430, 932, TEXT_SIZES],
+      ]);
     },
     { viewport: PHONE, touch: true },
+  ),
+  // The Modern and Readable fonts set a surname wider than the game's own condensed face (Readable with Verdana where
+  // Atkinson Hyperlegible is not installed), so the chart needs more room for the same strings in them.
+  football(
+    'sport screens: in the Modern and Readable fonts the depth chart keeps each surname whole on a laptop and a tablet',
+    async (page, h) => {
+      await longestChart(page);
+      for (const fontFamily of ['modern', 'readable'])
+        await wholeSurnames(
+          page,
+          h,
+          [
+            [1366, 768, TEXT_SIZES],
+            [1100, 768, [1, 1.2]],
+            [900, 1180, TEXT_SIZES],
+            [820, 1180, [1, 1.4, 1.8]],
+            // the smallest text sizes: the groups stand one under another, so the list of everyone the chart has no
+            // place for spans the row in as many columns as fit, and a plate's number, gaps and edge keep their px
+            [1472, 900, [0.7, 0.75, 0.8]],
+            [1136, 800, [0.7, 0.75, 0.8]],
+          ],
+          { fontFamily },
+        );
+      h.check(
+        (await count(page, '#app .dc-rest .dc-name')) > 0,
+        'nobody is off the chart, so no surname in the list of everyone else was measured',
+      );
+    },
+  ),
+  // Up to the text size 1.4: from 1.6 the longest surname in these fonts is wider than a phone's whole row.
+  football(
+    'sport screens: on a phone in the Modern and Readable fonts the depth chart keeps each surname whole',
+    async (page, h) => {
+      await longestChart(page);
+      for (const fontFamily of ['modern', 'readable'])
+        await wholeSurnames(
+          page,
+          h,
+          [
+            [360, 780, [1, 1.2, 1.4]],
+            [390, 844, [1, 1.2, 1.4]],
+            [430, 932, [1, 1.2, 1.4]],
+          ],
+          { fontFamily },
+        );
+    },
+    { viewport: PHONE, touch: true },
+  ),
+  football(
+    'sport screens: in French and the Readable font the depth chart keeps each surname whole on a laptop',
+    async (page, h) => {
+      await longestChart(page);
+      await wholeSurnames(
+        page,
+        h,
+        [
+          [1366, 768, [1, 1.2]],
+          [1100, 768, [1]],
+        ],
+        { fontFamily: 'readable' },
+      );
+    },
+    { lang: 'fr' },
+  ),
+  // A group with a third string takes the grid's whole row (sportpages.full.css), so the group before it, which would
+  // otherwise stand alone in its row, takes the whole row too, rather than leave half the chart's width empty.
+  football(
+    'sport screens: a third string on the defence or the special teams leaves no half row empty beside another group',
+    async (page, h) => {
+      for (const [label, moves, deep] of [
+        ['five cornerbacks', { CB: 3 }, ['defense']],
+        ['three backs and three kickers', { RB: 2, K: 2 }, ['offense', 'special']],
+        ['five cornerbacks and three kickers', { CB: 3, K: 2 }, ['defense', 'special']],
+      ]) {
+        await enter(page, sparesMoved(moves));
+        for (const [width, height] of [DESKTOP, [1607, 904]]) {
+          await page.setViewportSize({ width, height });
+          await h.open('roster');
+          const { groups, alone } = await chartRows(page),
+            { cut } = await cutSurnames(page),
+            where = `with ${label} at ${width}×${height}`;
+          h.log(`${where}: ${groups.join(' | ')}`);
+          h.check(
+            deep.every(id => groups.some(g => g.includes(`dc-${id} dc-deep`))),
+            `${where} the ${deep.join(' and ')} should have a third string: ${groups.join(' | ')}`,
+          );
+          h.check(!alone.length, `${where} a group stands alone in half a row: ${alone.join('; ')}`);
+          h.check(!cut.length, `${where} surnames are cut: ${cut.join('; ')}`);
+        }
+      }
+    },
   ),
   football(
     'sport screens: Full stats’ column labels end where the figures under them end',
@@ -562,11 +790,13 @@ export const scenarios = [
   football(
     'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
     async (page, h) => {
-      for (const [sport, record] of [
-        [FOOTBALL, '1–3–0'],
-        [SOCCER, '1–2–1'],
-      ]) {
-        const save = buildSportSaves(root, sport).mid;
+      for (const sport of [FOOTBALL, SOCCER]) {
+        const save = buildSportSaves(root, sport).mid,
+          won = save.results.filter(r => r.won).length,
+          level = save.results.filter(r => r.tied).length,
+          lost = save.results.length - won - level,
+          record = (sport === SOCCER ? [won, level, lost] : [won, lost, level]).join('–');
+        h.check(sport !== SOCCER || level > 0, 'soccer’s mid-season save has a draw to count');
         await page.evaluate(
           ([key, s, id]) => {
             localStorage.setItem(key, s);
@@ -906,7 +1136,7 @@ scenarios.push(
       'the sessions are not named in soccer’s words',
     );
     h.check(!/Shooting lab|1v1|Offense install/.test(board), 'a session keeps another sport’s name');
-    h.check(/Soccer drills are not in this build/.test(board), 'the page does not say there are no drills');
+    h.check(/In soccer a session has no mini-game/.test(board), 'the page does not say there are no drills');
     h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
     await page.keyboard.press('1');
     await h.idle();

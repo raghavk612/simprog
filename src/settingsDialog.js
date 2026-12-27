@@ -24,8 +24,8 @@ import { soundKeysFor, preview } from './audio.js';
 import { pageSport } from './sports/saves.js';
 import { ACTIONS, DEFAULT_KEYS, loadKeys, saveKeys, keyLabel, rebind } from './keys.js';
 import { announce } from './a11y.js';
-import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 import { sportById } from './sports/index.js';
+import { segmentedHtml, tabsHtml, tabStep } from './ui/views/picker.js';
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -295,7 +295,7 @@ export function createSettingsDialog({ modal, show, notify, onKeysChange }) {
         `<div class="game-actions">${row('export', t('top.export'))}${row('credits', t('side.credits'))}</div>`,
       ) +
       `<section class="ssection sleave"><h3>${esc(t('settings.game.leaveTitle'))}</h3><div class="game-actions">${row('title', t('settings.game.exit'), 'secondary danger small')}</div></section>` +
-      `<p class="statement">${esc(t('side.footerNote'))}</p>`
+      `<p class="statement">${esc(t(sportById(pageSport()).realData?.footer ?? 'side.footerNote'))}</p>`
     );
   }
   function html() {

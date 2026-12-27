@@ -15,6 +15,7 @@ import {
   STAFF,
   FG_RANGE,
   TOSS_UP,
+  tossUpGap,
 } from '../src/sports/football/ui/decisions.js';
 import { fgChance } from '../src/sports/football/kicks.js';
 
@@ -181,8 +182,32 @@ test('a toss-up is going for it within a point of the better kick, not two kicks
     [punt, fg] = ['punt', 'fg'].map(id => byId(w.options, id).wp);
   assert.ok(Math.abs(punt - fg) < 0.01 && w.goBoost < -1, `the kicks are close (${punt}, ${fg}), go is not`);
   assert.equal(w.tossUp, false, 'the go boost says go is behind: not a toss-up');
-  const short = fourthOptions(fourth({ yardLine: 66, toGo: 2 }), 'home');
-  assert.equal(short.tossUp, Math.abs(short.goBoost) < 1);
+  const short = fourthOptions(fourth({ yardLine: 66, toGo: 2 }), 'home'),
+    best = Math.max(...short.options.filter(o => o.available).map(o => o.wp));
+  assert.equal(short.tossUp, Math.abs(short.goBoost) < tossUpGap(best) * 100);
+});
+test('a toss-up is a gap that is small against what is still open: a point at most, less when a side is nearly sure', () => {
+  // Arrange / Act / Assert: the gap allowed is a point while either side has a tenth of the game or more
+  assert.equal(tossUpGap(0.5), TOSS_UP);
+  assert.equal(tossUpGap(0.3), TOSS_UP);
+  assert.ok(Math.abs(tossUpGap(0.9) - TOSS_UP) < 1e-12, 'up to the 90% line');
+  // and a tenth of the chance the better call still leaves either way beyond that
+  assert.ok(Math.abs(tossUpGap(0.95) - 0.005) < 1e-12);
+  assert.ok(Math.abs(tossUpGap(0.02) - 0.002) < 1e-12);
+  assert.equal(tossUpGap(1), 0, 'a game already won has no toss-up left in it');
+});
+test('fourth and 10 at the own 18, a touchdown up early in a mismatch: punt, and going for it is not a toss-up', () => {
+  // Arrange: the 84-rated Kangs lead 7–0 with 0:30 left in the first quarter (win probability about 95%)
+  const m = match(7, [84, 60]);
+  F.placeBall(m, { side: 'home', down: 4, toGo: 10, yardLine: 18, period: 1, sec: 30 });
+  m.score = { home: 7, away: 0 };
+  // Act
+  const w = fourthOptions(m, 'home');
+  // Assert
+  assert.ok(w.now > 0.9, `the Kangs are big favourites (${w.now})`);
+  assert.equal(w.recommend, 'punt');
+  assert.ok(w.goBoost < 0 && w.goBoost > -1, `going for it costs under a point here (${w.goBoost})`);
+  assert.equal(w.tossUp, false, 'under a point of 95% is a fifth of the chance of losing: not a toss-up');
 });
 test('a field goal from the own half is never offered, however good the kicker', () => {
   const m = match(7, [84, 60]);

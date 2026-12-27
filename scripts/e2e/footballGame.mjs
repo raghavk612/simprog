@@ -2,13 +2,21 @@
 // a stub season. A coach kicks off, watches at 4x, makes a fourth-down call and a two-point call and sees each played
 // as called, opens Why, sims to the final and reads the results dialog, with nothing in the console; the field view
 // survives a redraw of the page; key moments pass over quiet plays; the keys work; and on a phone a decision is in
-// view with every choice big enough for a finger, and the results' drive summary fits its width in every language.
+// view with every choice big enough for a finger, and the results' drive summary fits its width in every language
+// (at a larger text size it scrolls in its own frame, and the dialog still never scrolls sideways).
 // The harness opens the title screen first; each scenario then goes to the preview page.
 
 import { LANGUAGES } from '../../src/i18n/index.js';
 
 const LAPTOP = [1366, 768],
   PHONE = [390, 844];
+// A larger text size, or a narrower phone, where the results' drive summary is wider than its frame: [text size, width]
+const SQUEEZED = [
+  [1.4, 390],
+  [1.8, 390],
+  [1.2, 360],
+  [1, 320],
+];
 const STRONG = '?seed=7&kangs=84&opp=60'; // a Kangs team that scores touchdowns, so a try is asked for
 const DECISION_MS = 20_000;
 // the staff's call, or on defence the standing one (the purple choice there)
@@ -59,6 +67,40 @@ const lastSnap = page =>
   page.evaluate(() => {
     const e = window.__football.game.live.m.events.findLast(x => x.path);
     return { kind: e.kind, down: e.down ?? 0, call: e.call?.off ?? null, chance: e.chance?.p ?? null };
+  });
+// The results dialog on a phone: how far it scrolls sideways; the drive summary's frame and table, the headings it
+// shows, its full names (read, not drawn) and, with the frame scrolled to its end, how far inside the frame's right
+// edge its last column ends; the team comparison's width against its section's and the cells whose words are cut.
+const resultsFit = page =>
+  page.evaluate(() => {
+    const dialog = document.querySelector('#modal'),
+      wrap = dialog.querySelector('.fbr-drives-wrap'),
+      heads = [...wrap.querySelectorAll('thead th')].filter(th => getComputedStyle(th).display !== 'none'),
+      compare = dialog.querySelector('.fbr .fbg-compare'),
+      width = el => Math.round(el.getBoundingClientRect().width);
+    wrap.scrollLeft = wrap.scrollWidth;
+    const reach = Math.round(wrap.getBoundingClientRect().right - heads.at(-1).getBoundingClientRect().right);
+    wrap.scrollLeft = 0;
+    return {
+      sideways: dialog.scrollWidth - dialog.clientWidth,
+      drives: {
+        frame: wrap.clientWidth,
+        table: wrap.scrollWidth,
+        reach,
+        heads: heads.map(th => th.innerText.trim()),
+        read: [...wrap.querySelectorAll('thead .fbr-long')].map(s => ({
+          text: s.textContent,
+          w: s.getBoundingClientRect().width,
+        })),
+      },
+      compare: {
+        table: width(compare),
+        frame: width(compare.parentElement),
+        cut: [...compare.querySelectorAll('th, td')]
+          .filter(cell => cell.scrollWidth > cell.clientWidth + 1)
+          .map(cell => cell.textContent.trim()),
+      },
+    };
   });
 
 export const scenarios = [
@@ -155,7 +197,12 @@ export const scenarios = [
         fourth.primary.length === 1 && fourth.primary[0] === fourth.rec,
         `the recommended one is purple (${fourth.primary})`,
       );
-      h.check(/Go boost: [+−]\d+\.\d points/.test(fourth.boost), `the go boost is said: ${fourth.boost}`);
+      h.check(
+        /^Going for it (adds|costs) \d+\.\d points|^Going for it and the best kick leave the same/.test(
+          fourth.boost,
+        ),
+        `the go boost is said, with no minus sign: ${fourth.boost}`,
+      );
       h.check(fourth.focus === 'fbg-dq', `the focus is on the question, not on a choice (${fourth.focus})`);
       await page.keyboard.press('Space');
       const spaced = await page.evaluate(() => ({
@@ -569,9 +616,13 @@ export const scenarios = [
     },
   },
   // A long name over a narrow number column ('Marcador', 'Punteggio' over 7–0) once pushed the score off a phone's
-  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader.
+  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader. The team
+  // comparison's values ('37回 281ヤード', '16/27、210ヤード') once made it 368 px wide in a 305 px section: its cells
+  // take two lines where one is too narrow. At a larger text size, or on a narrower phone, the drive summary is wider
+  // than its frame and scrolls sideways in it, and the dialog still does not: the full names the phone hides were placed
+  // against the dialog, not the frame, and stood past its edge ('Punteggio' 134 px past it at text 1.8).
   ...LANGUAGES.map(({ code }) => ({
-    name: `footballGame: on a phone the drive summary fits its width with no sideways scroll (${code})`,
+    name: `footballGame: on a phone the drive summary and the team comparison fit their width with no sideways scroll, nor at a larger text size (${code})`,
     viewport: PHONE,
     touch: true,
     run: async (page, h) => {
@@ -582,20 +633,7 @@ export const scenarios = [
       await page.tap('.confirm-dlg [data-yes]');
       await page.waitForSelector('#modal[open] .fbr-drives tbody tr');
       await page.evaluate(() => document.fonts.ready.then(() => null));
-      const drives = await page.evaluate(() => {
-        const wrap = document.querySelector('.fbr-drives-wrap');
-        return {
-          frame: wrap.clientWidth,
-          table: wrap.scrollWidth,
-          heads: [...wrap.querySelectorAll('thead th')]
-            .filter(th => getComputedStyle(th).display !== 'none')
-            .map(th => th.innerText.trim()),
-          read: [...wrap.querySelectorAll('thead .fbr-long')].map(s => ({
-            text: s.textContent,
-            w: s.getBoundingClientRect().width,
-          })),
-        };
-      });
+      const { drives, compare, sideways } = await resultsFit(page);
       h.check(
         drives.table <= drives.frame,
         `the table is ${drives.table} px in its ${drives.frame} px frame (${drives.heads.join(' · ')})`,
@@ -604,6 +642,26 @@ export const scenarios = [
         drives.read.length === 3 && drives.read.every(r => r.text && r.w <= 1),
         `the number columns' full names are read, not drawn (${JSON.stringify(drives.read)})`,
       );
+      h.check(
+        compare.table <= compare.frame && !compare.cut.length,
+        `the team comparison is ${compare.table} px in its ${compare.frame} px section, ${compare.cut.length} cells cut (${compare.cut.join(' · ')})`,
+      );
+      h.check(sideways <= 0, `the results dialog scrolls sideways by ${sideways} px`);
+      for (const [textScale, width] of SQUEEZED) {
+        await page.setViewportSize({ width, height: PHONE[1] });
+        await h.settings({ textScale });
+        const at = `text ${textScale}, ${width} px`,
+          now = await resultsFit(page);
+        h.check(now.sideways <= 0, `${at}: the results dialog scrolls sideways by ${now.sideways} px`);
+        h.check(
+          now.drives.reach >= 0,
+          `${at}: the drive summary (${now.drives.table} px in its ${now.drives.frame} px frame) scrolls to its last column, which ends ${now.drives.reach} px inside the frame`,
+        );
+        h.check(
+          now.compare.table <= now.compare.frame && !now.compare.cut.length,
+          `${at}: the team comparison is ${now.compare.table} px in its ${now.compare.frame} px section, ${now.compare.cut.length} cells cut (${now.compare.cut.join(' · ')})`,
+        );
+      }
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   })),

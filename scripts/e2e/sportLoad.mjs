@@ -4,6 +4,13 @@
 // cannot load never holds the page on the error screen. The dev server serves each module as its own file, so the
 // requests the page makes say what was fetched.
 import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import * as FootballSeason from '../../src/sports/football/season.js';
 
 const DESKTOP = [1366, 768];
@@ -43,6 +50,7 @@ const cardMiddle = (page, id) =>
     return [r.x + r.width / 2, r.y + r.height / 2];
   }, id);
 const tag = page => page.evaluate(() => document.querySelector('#app .tt-sport')?.textContent.trim());
+const remembered = page => page.evaluate(k => localStorage.getItem(k), SPORT_KEY);
 // Basketball's season as saved, without what opening and saving it adds (its goals, the achievements announced).
 const season = page =>
   page.evaluate(() => {
@@ -58,14 +66,66 @@ const closed = page =>
       () => false,
     );
 
-// Football's chunk refused (a network blip while its card is focused), then served: the failed pick says so and offers
-// a reload into football, which keeps the open season, remembers football and opens it on the fresh page. Safari keeps
-// a module that failed to download for the page's life and never asks for it again, so one refusal (the quiet early
-// download) fails every press in that page; Chrome asks again on the press, so it is refused twice.
-const refusedThenReload = refusals => async (page, h) => {
-  let asked = 0;
-  await page.route(`**${CHUNK('football')}*`, route =>
-    asked++ < refusals ? route.abort('failed') : route.continue(),
+// A failed pick of football: its status line says football could not be loaded, it offers a reload into football, and
+// nothing is switched yet.
+async function footballFailed(page, h, timeout) {
+  const note = await page
+    .waitForFunction(
+      () => {
+        const text = document.querySelector('#modal .sp-note')?.textContent ?? '';
+        return /could not be loaded/i.test(text) && text;
+      },
+      null,
+      { timeout },
+    )
+    .then(r => r.jsonValue())
+    .catch(() => '');
+  h.check(/football could not be loaded/i.test(note), `the pick says so (${note})`);
+  const offer = await page.evaluate(() => {
+    const b = document.querySelector('#modal .sp-retry button');
+    return b?.checkVisibility() ? { text: b.textContent.trim(), sport: b.dataset.sport } : null;
+  });
+  h.check(
+    offer?.sport === 'football' && /reload/i.test(offer.text) && /football/i.test(offer.text),
+    `and offers a reload into football (${JSON.stringify(offer)})`,
+  );
+  h.check((await remembered(page)) !== 'football', 'nothing is switched yet');
+}
+
+// Football pressed again (`press`) once its chunk is served: it switches on this page, with no reload.
+async function opensOnThisPage(page, h, press) {
+  await page.evaluate(() => (window.samePage = true));
+  await press();
+  h.check(await closed(page), 'pressed again once it is served, football switches and closes the dialog');
+  h.check(/football/i.test(await tag(page)), `the title names football (${await tag(page)})`);
+  h.check(await page.evaluate(() => window.samePage === true), 'on the same page: no reload');
+}
+
+// The failed pick's reload into football, once its chunk is served: the fresh page opens football's title, not the
+// error screen. The gym's models still loading are left to arrive first: WebKit reports a download a reload cuts off as
+// a script error.
+async function reloadsIntoFootball(page, h) {
+  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+  await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.click('#modal .sp-retry button')]);
+  await page.waitForSelector('#app .landing, #app .error-screen', { timeout: 30000 }).catch(() => null);
+  h.check(
+    !(await page.$('#app .error-screen')),
+    'the reload into football reaches the title, not the error screen',
+  );
+  h.check(/football/i.test(await tag(page)), `the reload opens football (${await tag(page)})`);
+}
+
+// Football's chunk refused (a network blip while its card is focused and pressed), then served. The failed pick says
+// so and offers a reload into football. The page asks for a failed download again under a URL of its own (a browser may
+// keep a failure under the file's URL and give it to every later ask: Safari's engine does, for the page's life), so
+// football pressed again once it is served opens on the same page ('press'); the reload into football keeps the open
+// season, remembers football and opens it on the fresh page ('reload').
+const refusedThen = next => async (page, h) => {
+  let refusing = true,
+    asked = 0;
+  await page.route(
+    `**${CHUNK('football')}*`,
+    route => (asked++, refusing ? route.abort('failed') : route.continue()),
   );
   const basketballSeason = await season(page);
   h.check(await openPicker(page), 'the dialog opens');
@@ -76,49 +136,183 @@ const refusedThenReload = refusals => async (page, h) => {
   );
   for (const until = Date.now() + 15000; !asked && Date.now() < until;) await page.waitForTimeout(100);
   await page.waitForTimeout(300); // the refusal reaches the loader
-  const failed = async press => {
-    await page.evaluate(() => (document.querySelector('#modal .sp-note').textContent = ''));
-    await page.keyboard.press('Enter');
-    const note = await page
-      .waitForFunction(
-        () => {
-          const text = document.querySelector('#modal .sp-note')?.textContent ?? '';
-          return /could not be loaded/i.test(text) && text;
-        },
-        null,
-        { timeout: 15000 },
-      )
-      .then(r => r.jsonValue())
-      .catch(() => '');
-    h.check(/football could not be loaded/i.test(note), `the ${press} press says so (${note})`);
-    const offer = await page.evaluate(() => {
-      const b = document.querySelector('#modal .sp-retry button');
-      return b?.checkVisibility() ? { text: b.textContent.trim(), sport: b.dataset.sport } : null;
+  await page.keyboard.press('Enter');
+  await footballFailed(page, h, 15000);
+  const refused = asked;
+  refusing = false;
+  if (next === 'press')
+    await opensOnThisPage(page, h, async () => {
+      await page.focus('#modal .sp-card[data-sport="football"]');
+      await page.keyboard.press('Enter');
     });
-    h.check(
-      offer?.sport === 'football' && /reload/i.test(offer.text) && /football/i.test(offer.text),
-      `and offers a reload into football (${JSON.stringify(offer)})`,
-    );
-  };
-  await failed('first');
-  if (refusals === 1) await failed('second'); // Safari: the file is served now, and the page still cannot use it
-  h.log(`football’s chunk asked for ${asked} time(s) before the reload`);
-  h.check(
-    (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) !== 'football',
-    'nothing is switched before the reload',
-  );
-  await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.click('#modal .sp-retry button')]);
-  await page.waitForSelector('#app .landing', { timeout: 30000 });
-  h.check(/football/i.test(await tag(page)), `the reload opens football (${await tag(page)})`);
-  h.check(
-    (await page.evaluate(k => localStorage.getItem(k), SPORT_KEY)) === 'football',
-    'football is remembered',
-  );
+  else await reloadsIntoFootball(page, h);
+  h.check((await remembered(page)) === 'football', 'football is remembered');
   h.check(
     basketballSeason.length > 2 && (await season(page)) === basketballSeason,
     'basketball’s season is kept as it was',
   );
-  h.check(asked > refusals, `its chunk was downloaded on the fresh page (${asked} asks)`);
+  h.check(asked > refused, `its chunk was asked for again once served (${refused} refused, ${asked} in all)`);
+};
+
+// The built game, as the live site serves it (vite build for production: hashed chunks under assets/, and the offline
+// worker it registers), from a server of this file's own that refuses football's chunk when told to: a 404, or a
+// connection dropped before any reply. A refusal from page.route shows WebKit keeping the failed download under its URL
+// for the page's life, but not across a reload; one from a server, as the live site's would be, is kept across the
+// reload too, so before the page asked again under a URL of its own the reload into football failed as well. Built once
+// per run, into a folder of its own that goes when the run ends, by a process of its own: this one runs the dev
+// server, whose start set NODE_ENV to development, and vite build then makes a development bundle (no offline worker,
+// the dev-only component sheet); and the build stays off the event loop the dev server and the browser driver share.
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const VITE = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('vite/package.json')),
+  'bin/vite.js',
+);
+const run = promisify(execFile);
+let building = null;
+function builtGame() {
+  building ??= (async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kangs-built-')),
+      dist = path.join(dir, 'dist');
+    process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+    await run(process.execPath, [VITE, 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error'], {
+      cwd: ROOT,
+      env: { ...process.env, NODE_ENV: 'production' },
+    });
+    // the offline worker, as npm run build writes it (scripts/offline.mjs works on ./dist)
+    await run(process.execPath, [path.join(ROOT, 'scripts/offline.mjs')], { cwd: dir });
+    return dist;
+  })();
+  return building;
+}
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.txt': 'text/plain',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.glb': 'model/gltf-binary',
+  '.ktx2': 'image/ktx2',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+};
+const FOOTBALL_BUILT = /^\/assets\/football-[\w-]+\.js$/;
+const SCRIPT_BUILT = /^\/assets\/[^/]+\.js$/;
+/** The built game served: { url, asks, paths(), refuse(how), close() }. Told to refuse (`how`: '404' or 'drop'; null
+ *  serves), its server refuses every script a pick can download: each one under assets/ but the page's own, which
+ *  index.html names. `asks` are the requests for those ({ path, search, dest: who asked, 'script' for the page's
+ *  import, refused }); `paths()` is every path asked for. */
+async function serveBuilt() {
+  const dist = await builtGame(),
+    index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8'),
+    pageScript = `/${/<script[^>]*\ssrc="\.\/(assets\/[^"]+\.js)"/.exec(index)[1]}`,
+    asks = [],
+    paths = [];
+  let refusing = null;
+  const server = http.createServer((req, res) => {
+    const { pathname, search } = new URL(req.url, 'http://built');
+    paths.push(pathname);
+    if (SCRIPT_BUILT.test(pathname) && pathname !== pageScript) {
+      asks.push({ path: pathname, search, dest: req.headers['sec-fetch-dest'] ?? '', refused: !!refusing });
+      if (refusing === 'drop') return req.socket.destroy();
+      if (refusing === '404') return res.writeHead(404).end();
+    }
+    const file = path.join(dist, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+    if (!file.startsWith(dist + path.sep)) return res.writeHead(404).end();
+    fs.readFile(file, (err, body) => {
+      if (err) return res.writeHead(404).end();
+      res
+        .writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' })
+        .end(body);
+    });
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/`,
+    asks,
+    paths: () => paths,
+    refuse: how => (refusing = how),
+    close: () => {
+      server.closeAllConnections();
+      return new Promise(done => server.close(done));
+    },
+  };
+}
+// The built game's page, seeded as the harness seeds its own (screens-e2e.mjs seedStorage): tips off, English, once per
+// tab, so a reload keeps what the game saved since.
+function seedBuilt() {
+  if (sessionStorage.getItem('e2e-seeded')) return;
+  sessionStorage.setItem('e2e-seeded', '1');
+  localStorage.setItem('kangs_accessibility', '{}');
+  localStorage.setItem('kangs_prefs', JSON.stringify({ tips: 'off' }));
+  localStorage.setItem('kangs-language', 'en');
+}
+// The built game in Safari's engine, every script football's pick downloads refused by its server (`how`) as its card
+// is hovered and pressed, then served: the failed pick says so and offers the reload into football, and then football
+// pressed again opens on that page ('press'), or the reload opens it on the fresh one ('reload'). Before the page asked
+// again under a URL of its own, WebKit answered both with the failure it kept and never asked the server: the press
+// failed again, and the reload ended on the error screen with football forgotten. The pick downloads one file,
+// football's chunk: a second one (the chunk football and soccer shared) kept its URL when football's was asked again,
+// and WebKit answered it with its failure, so the press and the reload failed as before. The built game opens in a page
+// of its own, with its own check for script errors: the harness's title (the dev server's) is left as it is, as its gym
+// may still be downloading its models one after another, and WebKit reports a download that leaving the page cuts off
+// as a script error, which failed the scenario at random.
+const builtRefusal = (how, next) => async (page, h) => {
+  const site = await serveBuilt(),
+    harness = page.url(),
+    built = await page.context().newPage(),
+    errors = [];
+  built.on('pageerror', e => errors.push(e.message));
+  try {
+    await built.addInitScript(seedBuilt);
+    site.refuse(how);
+    await built.goto(site.url);
+    await built.waitForSelector('#app .landing', { timeout: 30000 });
+    h.check(
+      /basketball/i.test(await tag(built)),
+      `the built game opens on basketball’s title (${await tag(built)})`,
+    );
+    h.check(await waitFor(site.paths, '/sw.js'), 'it registers the offline worker, as the live site does');
+    h.check(await openPicker(built), 'the dialog opens');
+    await built.click('#modal .sp-card[data-sport="football"]'); // hovered (its early download), then pressed
+    await footballFailed(built, h, 20000);
+    const refused = site.asks.length;
+    h.check(
+      refused > 0 && site.asks.every(a => a.refused),
+      `the server refused every script the pick asked for (${refused} asks)`,
+    );
+    site.refuse(null);
+    if (next === 'press')
+      await opensOnThisPage(built, h, () => built.click('#modal .sp-card[data-sport="football"]'));
+    else await reloadsIntoFootball(built, h);
+    h.check((await remembered(built)) === 'football', 'football is remembered');
+    const again = site.asks.slice(refused);
+    h.check(
+      again.some(a => FOOTBALL_BUILT.test(a.path) && !a.refused && a.dest === 'script'),
+      `the page asked the server for football’s chunk again (${JSON.stringify(again)})`,
+    );
+    const scripts = [...new Set(site.asks.filter(a => a.dest === 'script').map(a => a.path))];
+    h.check(
+      scripts.length === 1 && FOOTBALL_BUILT.test(scripts[0]),
+      `the pick downloaded one script, football’s chunk (${scripts.join(', ')})`,
+    );
+    h.check(!errors.length, `the built game had no script error (${errors.join('; ')})`);
+    h.check(
+      page.url() === harness && !!(await page.$('#app .landing')),
+      `the harness’s title is left as it was (${page.url()})`,
+    );
+  } finally {
+    await built.close();
+    await site.close();
+  }
 };
 
 // Football's chunk and data held back 4 s, its card pressed, then the pick given up while they load: the dialog closed
@@ -205,7 +399,6 @@ const givenUp = after => async (page, h) => {
 // that throws as it runs). A pick that failed on the file alone offers no reload: the next press fetches it again. A
 // start into football that fails (a reload into it, or football remembered from before) shows the error screen once and
 // forgets football, so that screen's reload opens basketball's title, with basketball's season as it was.
-const remembered = page => page.evaluate(k => localStorage.getItem(k), SPORT_KEY);
 const startRecovers = async (page, h, basketballSeason) => {
   h.check(
     !!(await page.waitForSelector('#app .error-screen', { timeout: 30000 }).catch(() => null)),
@@ -427,19 +620,33 @@ export const scenarios = [
     },
   },
   {
-    name: 'sportLoad: in Safari’s engine a football download refused once fails every press there; the pick offers a reload into football',
+    name: 'sportLoad: in Safari’s engine a football download refused while its card is focused and pressed fails the pick; pressed again once it is served, football opens on that page',
     viewport: DESKTOP,
     browser: 'webkit',
     at: 'title',
     save: 'mid',
-    run: refusedThenReload(1),
+    run: refusedThen('press'),
   },
   {
-    name: 'sportLoad: in Chrome a football pick whose download is refused offers a reload into football',
+    name: 'sportLoad: in Chrome a football pick whose download is refused offers a reload into football, which opens it',
     viewport: DESKTOP,
     at: 'title',
     save: 'mid',
-    run: refusedThenReload(2),
+    run: refusedThen('reload'),
+  },
+  {
+    name: 'sportLoad: the built game in Safari’s engine, every script football’s pick downloads (one, its chunk) refused by its server (404) and then served: the reload into football opens it',
+    viewport: DESKTOP,
+    browser: 'webkit',
+    at: 'title',
+    run: builtRefusal('404', 'reload'),
+  },
+  {
+    name: 'sportLoad: the built game in Safari’s engine, every script football’s pick downloads (one, its chunk) cut off (a dropped connection) and then served: pressed again, football opens on that page',
+    viewport: DESKTOP,
+    browser: 'webkit',
+    at: 'title',
+    run: builtRefusal('drop', 'press'),
   },
   {
     name: 'sportLoad: a football pick given up while it loads (dialog closed, season entered) never switches later',

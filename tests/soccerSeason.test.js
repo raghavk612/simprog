@@ -19,59 +19,35 @@ import { sportById, currentSport, setCurrentSport, readSave, importRefusal } fro
 import '../src/sports/register.js';
 import * as P from '../src/press.js';
 import * as V from '../src/events.js';
+import { LONG_ONLY } from './fixtures/soccerMatches.mjs';
+import { data, DIFFICULTIES, season, roundTrip } from './fixtures/soccerSeasons.mjs';
+import { prepare, playGame, theyWin, atThePlayoffs } from './fixtures/soccerSeasons.mjs';
 
 const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), 'utf8'));
-const data = read('./fixtures/soccer.json'),
-  kangs = read('../public/data/kangs.json');
-const DIFFICULTIES = ['rookie', 'standard', 'elite'];
+const kangs = read('../public/data/kangs.json');
 const { RULES } = SC;
-const season = (difficulty = 'standard', seed = 7) => K.createGame(data, 'Soccer test', difficulty, seed);
-const roundTrip = s => JSON.parse(JSON.stringify(s));
 const memory = (init = {}) => {
   const m = new Map(Object.entries(init));
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
 };
-// A coach who practises sensibly (as tests/footballSeason.test.js): recover when tired, study when grades slip,
-// otherwise build chemistry and then skill.
-function prepare(s) {
-  if (E.mean(s.players, 'energy') < 70 && s.actions > 0) E.train(s, 'recovery');
-  if (E.mean(s.players, 'gpa') < 2.7 && s.actions > 0) E.train(s, 'study');
-  while (s.actions > 0) E.train(s, s.chemistry < 85 ? 'bond' : 'shooting');
-}
-function playGame(s) {
-  K.match.start(s);
-  if (!s.match) return null;
-  SC.simToEnd(s.match.m);
-  return K.match.finish(s);
-}
-function playSeason(s, each) {
-  for (let guard = 0; !s.finished && guard < 60; guard++) {
+/* A season to its end; its playoffs end in the title, or in a defeat in round `lost` (1 to 4). The luck of the league
+   is its own, unless the season would miss the playoffs without a win. `to`: only to that week. */
+function playSeason(s, { lost = 0, each, to = Infinity } = {}) {
+  const { cut, need } = E.seasonPlan(s);
+  while (!s.finished && s.week < to) {
     prepare(s);
-    playGame(s);
+    const must = s.week < cut ? need - s.wins >= cut - s.week : s.week - cut + 1 !== lost;
+    if (s.week < cut) playGame(s, must ? theyWin : undefined);
+    else playGame(s, (m, us) => theyWin(m, us) === must);
     each?.(s);
   }
   return s;
 }
-// The first week of `difficulty`'s seeded seasons whose game ends as `want` says: the save just before its kickoff.
-function seasonWhere(difficulty, want, playoff = false) {
-  for (let seed = 1; seed <= 400; seed++) {
-    const s = season(difficulty, seed);
-    for (let guard = 0; !s.finished && guard < 60; guard++) {
-      prepare(s);
-      const before = roundTrip(s),
-        last = playGame(s);
-      if (last && !last.forfeit && before.week >= E.seasonPlan(before).cut === playoff && want(last))
-        return before;
-    }
-  }
-  throw Error('no such game in 400 seasons');
-}
-
-test('the squad is fictional, deterministic and 18 to 24 strong, with every position covered', () => {
+test('the squad is fictional, deterministic and 18 to 22 strong, with every position covered', () => {
   for (const difficulty of DIFFICULTIES) {
     const s = season(difficulty, 21),
       level = K.LEVEL[s.level];
-    assert.ok(s.players.length >= 18 && s.players.length <= RULES.rosterMax, `${s.players.length} players`);
+    assert.ok(s.players.length >= 18 && s.players.length <= K.SQUAD_MOST, `${s.players.length} players`);
     assert.deepEqual(season(difficulty, 21).players, s.players, 'the same seed, the same squad');
     assert.notDeepEqual(
       season(difficulty, 22).players.map(p => p.name),
@@ -107,6 +83,29 @@ test('the squad is fictional, deterministic and 18 to 24 strong, with every posi
   }
 });
 
+test('every new season has room to sign players, and is otherwise the squad its seed has always drawn', () => {
+  const sizes = new Set();
+  for (const difficulty of DIFFICULTIES)
+    for (let n = 1; n <= 30; n++) {
+      const seed = n + 100 * DIFFICULTIES.indexOf(difficulty),
+        s = season(difficulty, seed),
+        full = SC.makeOpponent(YOU, K.LEVEL[s.level].rating, seed).players;
+      sizes.add(s.players.length);
+      assert.ok(
+        RULES.rosterMax - s.players.length >= 2,
+        `${difficulty} ${seed}: ${s.players.length} players`,
+      );
+      // only the deepest cover of the biggest squads is left out
+      assert.equal(s.players.length, Math.min(full.length, K.SQUAD_MOST));
+      assert.deepEqual(
+        s.players.map(p => [p.name, p.number, p.pos, p.skill]),
+        full.slice(0, s.players.length).map(p => [p.name, p.number, p.pos, p.ovr]),
+      );
+      assert.doesNotThrow(() => E.recruit(s, s.pool[0].id), 'the first signing goes through');
+    }
+  assert.deepEqual([...sizes].sort(), [18, 19, 20, 21, 22]);
+});
+
 test('the starting eleven: one player a slot of the standing formation, and `starter` says who is in it', () => {
   const s = season('elite', 4),
     { depth } = s,
@@ -133,14 +132,13 @@ test('the starting eleven: one player a slot of the standing formation, and `sta
   const next = K.depthChart(s);
   assert.ok(!next.slots.includes(striker.id) && !next.bench.includes(striker.id));
   s.tactics = { ...s.tactics, formation: 'f532' };
-  assert.equal(K.depthChart(s).formation, 'f532');
-  assert.equal(
-    K.depthChart(s)
-      .slots.map(byId)
-      .filter(p => p.pos === 'CB').length,
-    3,
-    'three centre-backs in a 5-3-2',
-  );
+  const five = K.depthChart(s),
+    backs = five.slots.filter((_, slot) => TACTICS.formation.f532.slots[slot].role === 'CB').map(byId);
+  assert.equal(five.formation, 'f532');
+  assert.equal(new Set(five.slots).size, RULES.onField);
+  assert.equal(backs.length, 3, 'three centre-backs in a 5-3-2');
+  // (a squad has two at least; the third is one, or whoever plays there best)
+  assert.ok(backs.filter(p => p.pos === 'CB').length >= 2, backs.map(p => p.pos).join(' '));
 });
 
 test('the tryout pool: six fictional prospects at six positions, cheapest first, clear of the squad', () => {
@@ -252,9 +250,10 @@ test('match.start and match.finish: the seam’s s.match and s.lastGame', () => 
 });
 
 test('a league match that ends level is a draw: it stands, in the record, the standings and the log', () => {
-  const s = seasonWhere('standard', last => last.tied);
+  const s = season('standard', 1);
+  playGame(s, theyWin);
   const before = { wins: s.wins, losses: s.losses, ties: s.ties },
-    last = playGame(s),
+    last = playGame(s, m => m.score.home === m.score.away),
     r = s.results.at(-1);
   assert.equal(last.score.us, last.score.them);
   assert.deepEqual([last.won, last.tied, last.overtime, last.shootout], [false, true, 0, undefined]);
@@ -271,8 +270,8 @@ test('a league match that ends level is a draw: it stands, in the record, the st
 });
 
 test('a playoff match level after 80 minutes goes to golden-goal overtime, then to kicks from the mark', () => {
-  const kicks = seasonWhere('rookie', last => !!last.shootout, true),
-    last = playGame(kicks),
+  const kicks = atThePlayoffs('rookie'),
+    last = playGame(kicks, m => !!m.shootout),
     r = kicks.results.at(-1);
   assert.equal(last.score.us, last.score.them, 'level after overtime');
   assert.equal(last.overtime, 2);
@@ -286,11 +285,13 @@ test('a playoff match level after 80 minutes goes to golden-goal overtime, then 
     last.shots.every(shot => shot.from !== 'shootout'),
     'a kick from the mark is no shot of the match',
   );
-  assert.equal(kicks.finished && !kicks.champion, !last.won || kicks.week === kicks.schedule.length);
+  // beaten on kicks, the run is over; won, it goes on, unless it was the final and that is the title
+  const final = kicks.week === kicks.schedule.length;
+  assert.deepEqual([kicks.finished, kicks.champion], [!last.won || final, last.won && final]);
   assert.ok(K.validSave(kicks) && K.validSave(roundTrip(kicks)));
 
-  const golden = seasonWhere('rookie', g => g.overtime > 0 && !g.shootout, true),
-    won = playGame(golden);
+  const golden = atThePlayoffs('rookie'),
+    won = playGame(golden, m => m.golden);
   assert.equal(Math.abs(won.score.us - won.score.them), 1, 'the golden goal ends it');
   assert.equal(won.won, won.score.us > won.score.them);
   assert.equal(golden.ties, golden.results.filter(x => x.tied).length);
@@ -470,6 +471,33 @@ test('a clean sheet is the keeper’s who played half the match or more of one t
   assert.ok(kept.length && let_in.length, 'a match of each kind was played');
 });
 
+test('a keeper who came on for the last twenty minutes of a match without a goal against has no clean sheet; the one he relieved has', () => {
+  let found = 0;
+  for (let seed = 1; seed <= 60 && !found; seed++) {
+    const s = season('rookie', seed);
+    K.match.start(s);
+    const { m, kangs: us } = s.match,
+      minutes = p => p.stats.minutes || 0;
+    SC.simTo(m, x => x.clock.period === 2 && x.clock.sec >= 20 * 60);
+    const { players } = m.teams[us],
+      starter = players[m.lineup[us].slots[0]],
+      reserve = players.find((p, i) => p.pos === 'GK' && !m.lineup[us].slots.includes(i));
+    if (!reserve || starter.pos !== 'GK') continue;
+    SC.substitute(m, us, starter.id, reserve.id);
+    SC.simToEnd(m);
+    const last = K.match.finish(s),
+      [first, second] = [starter, reserve].map(p => s.players.find(x => x.id === p.id));
+    if (last.score.them !== 0 || !minutes(second)) continue;
+    assert.ok(
+      minutes(first) >= 40 && minutes(second) < 40,
+      `seed ${seed}: ${minutes(first)}, ${minutes(second)}`,
+    );
+    assert.deepEqual([first.stats.cleanSheets ?? 0, second.stats.cleanSheets ?? 0], [1, 0], `seed ${seed}`);
+    found++;
+  }
+  assert.equal(found, 1, 'such a match was played');
+});
+
 test('a clean sheet is the keeper’s who kept goal: a second keeper who played outfield gets none', () => {
   let shutouts = 0;
   for (let seed = 1; seed <= 80 && shutouts < 2; seed++) {
@@ -529,27 +557,26 @@ test('a game’s box score goes into the players’ season: games, goals and tot
   if (late) assert.ok(s.players.find(p => p.id === +late[0]).energy > started.energy);
 });
 
-for (const difficulty of DIFFICULTIES)
-  test(`whole seeded seasons at ${difficulty}: the same every time, valid at every step, to the title and out before it`, () => {
-    let champion = null,
-      beaten = null;
-    for (let seed = 1; seed <= 200 && !(champion && beaten); seed++) {
-      const s = playSeason(season(difficulty, seed));
-      if (s.champion) champion ??= seed;
-      else if (s.results.length > E.seasonPlan(s).cut) beaten ??= seed;
-    }
-    assert.ok(champion && beaten, `a title (${champion}) and a playoff defeat (${beaten}) within 200 seeds`);
-    for (const [seed, title] of [
-      [champion, true],
-      [beaten, false],
-    ]) {
-      const trail = [],
-        s = playSeason(season(difficulty, seed), now => {
-          assert.ok(K.validSave(now), `week ${now.week}: the save is valid`);
-          assert.ok(K.validSave(roundTrip(now)), `week ${now.week}: and still valid from storage`);
-          trail.push(`${now.wins}-${now.losses}-${now.ties}`);
-        });
-      assert.deepEqual(playSeason(season(difficulty, seed)), s, 'the same seed plays the same season');
+test('the same seed plays the same season, to the last number of its save', () => {
+  const [once, again] = [1, 2].map(() => JSON.stringify(playSeason(season('standard', 3), { to: 8 })));
+  assert.equal(once, again);
+  assert.equal(JSON.parse(once).results.length, 8);
+});
+
+for (const [n, difficulty] of DIFFICULTIES.entries())
+  test(`whole seasons at ${difficulty}: valid at every step, to the title and out before it`, () => {
+    const trail = [],
+      each = now => {
+        assert.ok(K.validSave(now), `week ${now.week}: the save is valid`);
+        assert.ok(K.validSave(roundTrip(now)), `week ${now.week}: and still valid from storage`);
+        trail.push(`${now.wins}-${now.losses}-${now.ties}`);
+      },
+      s0 = season(difficulty, 1),
+      league = JSON.stringify(playSeason(s0, { each, to: E.seasonPlan(s0).cut }));
+    // one league, and from its end the title and a defeat in the playoffs
+    for (const lost of [0, 1 + n]) {
+      const title = !lost,
+        s = playSeason(JSON.parse(league), { lost, each });
       const P = E.seasonPlan(s);
       assert.ok(s.finished);
       assert.equal(s.wins + s.losses + s.ties, s.results.length);
@@ -563,8 +590,8 @@ for (const difficulty of DIFFICULTIES)
         assert.deepEqual(statuses, ['won', 'won', 'won', 'won']);
         assert.equal(s.results.length, s.schedule.length);
       } else {
-        const lost = statuses.indexOf('lost');
-        assert.equal(lost, s.results.length - P.cut - 1, 'the last game played is the one lost');
+        assert.equal(statuses.indexOf('lost'), lost - 1);
+        assert.equal(lost, s.results.length - P.cut, 'the last game played is the one lost');
       }
       assert.deepEqual(card.record, [s.wins, s.losses]);
       assert.equal(card.ties, s.ties);
@@ -583,29 +610,104 @@ for (const difficulty of DIFFICULTIES)
     }
   });
 
-test('every level can win the title and can miss the playoffs: 40 seeded seasons each', () => {
-  for (const difficulty of DIFFICULTIES) {
-    let champions = 0,
-      qualified = 0;
-    const N = 40;
-    for (let seed = 1; seed <= N; seed++) {
-      const s = playSeason(season(difficulty, seed));
-      assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
-      champions += s.champion;
-      qualified += s.results.length > E.seasonPlan(s).cut;
-    }
-    assert.ok(champions >= 1 && champions <= N - 2, `${difficulty}: ${champions} titles in ${N}`);
-    assert.ok(qualified >= N / 4 && qualified < N, `${difficulty}: ${qualified} playoff seasons in ${N}`);
+/* What the chances at each kick-off (the engine's own, SC.outcome) make of a level's league for a coach: the win
+   chance of an average match, and the chance of enough wins for the playoffs. One season says as much as a hundred
+   counted by their results: over 14, the playoff chance varied by 2 points in 100 from season to season, and by 5 for
+   the C Team left to itself. */
+function leagueChances(difficulty, before) {
+  const s = season(difficulty, 1),
+    { cut, need } = E.seasonPlan(s);
+  let wins = [1], // the chance of each number of wins
+    win = 0;
+  while (!s.finished && s.week < cut) {
+    before(s);
+    K.match.start(s);
+    // (a squad with fewer than seven fit to dress forfeits: no chance)
+    const chance = s.match ? SC.outcome(s.match.m)[s.match.kangs] : 0,
+      next = Array(wins.length + 1).fill(0);
+    wins.forEach((p, n) => {
+      next[n] += p * (1 - chance);
+      next[n + 1] += p * chance;
+    });
+    wins = next;
+    win += chance / cut;
+    if (!s.match) continue;
+    SC.simToEnd(s.match.m);
+    K.match.finish(s);
   }
+  return { win, playoffs: wins.slice(need).reduce((a, b) => a + b, 0) };
+}
+test('the levels are a ladder, by the chances at every kick-off: the playoffs 88, 62 and 32 % of the time for a coach who practises, 63, 1 and 0 % for one who does nothing (over 14 seasons each)', t => {
+  const levels = DIFFICULTIES.map(difficulty => ({
+      coached: leagueChances(difficulty, prepare),
+      idle: leagueChances(difficulty, () => {}),
+    })),
+    pct = x => (100 * x).toFixed(0),
+    told = levels
+      .map(
+        ({ coached, idle }, i) =>
+          `${DIFFICULTIES[i]}: playoffs ${pct(coached.playoffs)} % (idle ${pct(idle.playoffs)}), a match won ${pct(coached.win)} % (idle ${pct(idle.win)})`,
+      )
+      .join('; '),
+    [c, jv, varsity] = levels.map(level => level.coached);
+  t.diagnostic(told);
+  assert.ok(c.playoffs > jv.playoffs + 0.12 && jv.playoffs > varsity.playoffs + 0.15, told);
+  assert.ok(varsity.playoffs > 0.2 && c.playoffs > 0.75, told);
+  for (const { coached, idle } of levels)
+    assert.ok(coached.win > idle.win + 0.02 && coached.playoffs > idle.playoffs + 0.03, told);
 });
+
+test(
+  'the levels are a ladder, by the results of 214 seasons: each is harder than the one below it, and coaching pays at every one',
+  LONG_ONLY,
+  () => {
+    // Shares of `n` seeded seasons in percent. Over 50 a share swings by about 7 points and the difference of two by
+    // about 9, so the order is asked of neighbours (measured some 25 apart in playoffs) and a span of 30 of the whole
+    // ladder (measured near 50; three levels as hard as each other would show next to none). The titles, 37 / 27 / 16 %
+    // over 600 and more (season.js LEVEL), are not asked for in order: over 50 seasons these come out at 24 / 24 / 26
+    const rates = (difficulty, n, before) => {
+      let titles = 0,
+        playoffs = 0;
+      for (let seed = 1; seed <= n; seed++) {
+        const s = season(difficulty, seed);
+        while (!s.finished) {
+          before(s);
+          playGame(s);
+        }
+        assert.ok(K.validSave(s), `${difficulty} seed ${seed}`);
+        titles += s.champion;
+        playoffs += s.results.length > E.seasonPlan(s).cut;
+      }
+      return { titles: (100 * titles) / n, playoffs: (100 * playoffs) / n };
+    };
+    const [c, jv, varsity] = DIFFICULTIES.map(difficulty => rates(difficulty, 50, prepare)),
+      told = `playoffs ${c.playoffs} / ${jv.playoffs} / ${varsity.playoffs}, titles ${c.titles} / ${jv.titles} / ${varsity.titles}`;
+    assert.ok(c.playoffs > jv.playoffs && jv.playoffs > varsity.playoffs, told);
+    assert.ok(c.playoffs >= varsity.playoffs + 30, told);
+    for (const level of [c, jv, varsity]) assert.ok(level.titles > 0 && level.titles < 60, told);
+    assert.ok(varsity.playoffs >= 15, told);
+    for (const [i, level] of [c, jv, varsity].entries()) {
+      // (the C Team starts over its opponents, so doing nothing still reaches 61 % of the playoffs: read over more)
+      const idle = rates(DIFFICULTIES[i], i ? 12 : 40, () => {});
+      assert.ok(
+        idle.titles <= level.titles - 5,
+        `${DIFFICULTIES[i]}: ${idle.titles} % titles for doing nothing`,
+      );
+      assert.ok(idle.playoffs <= level.playoffs - 15, `${DIFFICULTIES[i]}: ${idle.playoffs} % playoffs`);
+    }
+  },
+);
 
 test('a save written in the middle of a game resumes exactly', () => {
   const s = season('standard', 11);
   K.match.start(s);
   SC.simTo(s.match.m, m => m.events.length >= 70);
   SC.setTactic(s.match.m, s.match.kangs, 'tweaks.pushForward.on');
-  const bench = s.depth.bench[0];
-  SC.substitute(s.match.m, s.match.kangs, s.depth.slots.at(-1), bench);
+  // the change: the last man on the pitch for somebody on the bench who has not been on
+  const { m, kangs: us } = s.match,
+    { players } = m.teams[us],
+    fresh = players.findIndex((p, i) => !m.secs[us][i] && !m.lineup[us].slots.includes(i));
+  SC.substitute(m, us, players[m.lineup[us].slots.findLast(i => i !== null)].id, players[fresh].id);
   const stored = roundTrip(s);
   assert.ok(K.validSave(stored), 'a save with a game half played, a tweak on and a change waiting is valid');
   assert.deepEqual(stored, s);

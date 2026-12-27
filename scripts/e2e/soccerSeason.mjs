@@ -5,6 +5,7 @@
 // asks first when it would skip prep days, the press room or a break, and waits for the inbox; closing the results
 // dialog runs basketball's post-game flow (the press room, maybe the inbox), so the next kick-off costs no fans. A
 // squad with fewer than seven who may play is warned before Kick off, forfeits, and its recap leads to the post-game flow.
+// The coaching pages carry soccer's pictures and words, and Game day has an ending once the last match is played.
 // No save is seeded (the harness's saves are basketball's): each scenario starts on the title screen.
 
 const LAPTOP = [1366, 768];
@@ -361,6 +362,50 @@ export const scenarios = [
       await page.click('#modal [data-sc="results-close"]');
       await page.waitForTimeout(SETTLE_MS);
       h.check((await clocks()) === 0, `none once its result is closed (${await clocks()})`);
+    },
+  },
+  {
+    name: 'soccerSeason: the coaching pages are soccer’s: every panel has a picture, the Shop sells cleats, and Help and the keys name no basketball',
+    viewport: LAPTOP,
+    run: async (page, h) => {
+      await startFromTitle(page);
+      // a panel or a session without a picture of its own shows an empty plate
+      const cards = () =>
+        page.evaluate(() => {
+          const all = [...document.querySelectorAll('#app .gp-panel, #app .pb-card')];
+          return {
+            n: all.length,
+            blank: all
+              .filter(c => !c.querySelector('.ka-art svg'))
+              .map(c => c.textContent.replace(/\s+/g, ' ').trim().slice(0, 30)),
+          };
+        });
+      for (const view of ['hub', 'hubTeam', 'hubSeason', 'hubShop', 'practice']) {
+        h.check(await h.open(view), `${view} opens`);
+        const { n, blank } = await cards();
+        h.check(
+          n > 1 && !blank.length,
+          `every card of ${view} has a picture (${n}; without: ${blank.join(', ')})`,
+        );
+      }
+      h.check(await h.open('gear'), 'Gear opens');
+      const gear = await page.evaluate(() => document.querySelector('#app').textContent);
+      h.check(/cleats/i.test(gear) && !/court shoes/i.test(gear), 'the Shop sells cleats, not court shoes');
+      const dialogText = async (action, tab) => {
+        await page.click(`#app [data-action="${action}"] >> visible=true`);
+        await page.waitForSelector('#modal[open]');
+        if (tab) await page.click(`#modal [role="tab"]:has-text("${tab}")`);
+        await page.waitForTimeout(SETTLE_MS);
+        const text = await page.evaluate(() => document.querySelector('#modal').innerText);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(SETTLE_MS);
+        return text;
+      };
+      const BASKETBALL = /basketball|tip-?off|quarter|dribbl|free throw|three-point|shot clock|rebound/i;
+      const help = await dialogText('rules');
+      h.check(/match|goal/i.test(help) && !BASKETBALL.test(help), `Help is soccer's (${help.slice(0, 160)})`);
+      const keys = await dialogText('settings', 'Controls');
+      h.check(!BASKETBALL.test(keys), `Settings lists the keys a match answers (${keys.slice(0, 200)})`);
     },
   },
   {

@@ -51,3 +51,13 @@
 :root[data-mode='compact'] .sp-card {
   min-height: 72px;
 }
+/* On an upright phone the field lies higher and wider, so the menu at the window's foot covers its near end, not
+   its middle (sport.css .sport-field); a phone on its side keeps the laptop's lie. */
+@media (orientation: portrait) {
+  :root[data-mode='compact'] .sf-ground {
+    bottom: 30%;
+    left: calc(var(--sf-x) - 75vmax);
+    width: 150vmax;
+    transform: rotateX(60deg);
+  }
+}

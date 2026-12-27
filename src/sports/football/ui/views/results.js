@@ -26,7 +26,7 @@ export function resultsReport(m, side) {
     overtime: r.overtime,
     box: boxScore(r.stats),
     drives: driveSummary(m.events),
-    wp: wpSeries(m.events, side),
+    wp: wpSeries(m, side),
   };
 }
 

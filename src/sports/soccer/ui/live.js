@@ -52,7 +52,7 @@ import { bugHtml } from './views/bug.js';
 import { momentumHtml } from './views/momentum.js';
 import { sidelineHtml, TWEAKS } from './views/sideline.js';
 import { panelsHtml, feedHtml, whyHtml, statsHtml, squadHtml, TABS } from './views/panels.js';
-import { liveHtml, transportHtml, lastHtml, SPEEDS } from './views/live.js';
+import { liveHtml, transportHtml, lastHtml, textLevel, SPEEDS } from './views/live.js';
 import { pregameHtml } from './views/pregame.js';
 import { resultsHtml } from './views/results.js';
 import { ui, tacticName, groupName } from './views/words.js';
@@ -66,8 +66,16 @@ const XG_DIGITS = 2;
 // home or away, as the momentum key, the xG chart, the shot map and the pre-game eleven draw them.
 const KANGS_LOOK = { color: '--sec-week', ink: '--sec-week-ink', shape: 'round' };
 const OPP_LOOK = { color: '--sec-season', ink: '--sec-season-ink', shape: 'diamond' };
+// The weights the pitch writes with (field2d/soccerDraw.js): its letters and results, its names and numbers, the xG.
+const PITCH_FONTS = [
+  [800, '--display'],
+  [700, '--display'],
+  [700, '--body'],
+];
 const FOCUS_ATTRS = ['id', 'group', 'key', 'speed', 'tab', 'n'];
 const TYPING = ['INPUT', 'SELECT', 'TEXTAREA'];
+const PRESS_MS = 4000; // the longest a control held down keeps its part of the page from being drawn again
+const TAP_MS = 400; // a finger's click can come this long after it is lifted; the mouse's comes with the release
 const PRE_GAME = ['kickoff', 'plan', 'results-close']; // the buttons that work with no match on the page
 
 /** A soccer game-day page on `host`. */
@@ -182,7 +190,12 @@ export function createSoccerGame(host) {
       over: over(),
     });
   const sidelinePart = () =>
-    sidelineHtml(context(), { tactics: live.m.tactics[live.side], last: live.lastTactic, over: over() });
+    sidelineHtml(context(), {
+      tactics: live.m.tactics[live.side],
+      last: live.lastTactic,
+      over: over(),
+      locked: shootout() && !over() ? ui(context(), 'side.kicks') : '',
+    });
   function whyEvent() {
     const events = shownEvents();
     return live.whyN === null ? events.findLast(e => e.chance) : events.find(e => e.n === live.whyN);
@@ -211,6 +224,25 @@ export function createSoccerGame(host) {
           .map(a => `[data-${a}="${el.dataset[a]}"]`)
           .join('')}`
       : null;
+  // A click is the mouse down and up on one element, and a watched match tells several events a second at 4x: a button
+  // drawn again between the two is never clicked (in any browser). So the part of the page under a control held down
+  // waits: it is drawn once the press has ended, by its click, by a release elsewhere or after PRESS_MS.
+  let press = null, // { el: the control held down, at: when, late: a part under it waits to be drawn }
+    lifted = 0; // the timer that ends a press no click followed
+  function waits(el) {
+    if (!press || !el.contains(press.el)) return false;
+    if (Date.now() - press.at > PRESS_MS) press = null;
+    else press.late = true;
+    return !!press;
+  }
+  // Ends the press (after `act`, what its click does) and draws what waited for it.
+  function endPress(act) {
+    const late = press?.late;
+    press = null;
+    clearTimeout(lifted);
+    act?.();
+    if (late && onScreen()) paintAll();
+  }
   // What had the focus, to find again after a repaint: a control by focusKey, or else a part or a panel by its id.
   const heldKey = el => focusKey(el) ?? (el?.id ? `#${el.id}` : null);
   // Replaces one part of the page by its id, keeping the focus on the same control when it is still there (in that
@@ -219,7 +251,7 @@ export function createSoccerGame(host) {
   // key), by default the part itself, rather than falling to the page.
   function repaint(id, markup, instead = fresh => fresh) {
     const el = $(`#${id}`);
-    if (!el) return;
+    if (!el || waits(el)) return;
     const had = el.contains(doc.activeElement),
       held = had ? heldKey(doc.activeElement) : null;
     el.outerHTML = markup;
@@ -247,7 +279,7 @@ export function createSoccerGame(host) {
     const panel = $('#scg-panel');
     if (!panel) return;
     const body = panelBody();
-    if (paintedBody.get(panel) === body) return;
+    if (paintedBody.get(panel) === body || waits(panel)) return;
     const active = doc.activeElement,
       held = active !== panel && panel.contains(active) ? focusKey(active) : null,
       top = panel.scrollTop;
@@ -261,6 +293,7 @@ export function createSoccerGame(host) {
     paintMomentum();
     paintLast();
     paintPanels();
+    if (!!$('#scg-side-why') !== (shootout() && !over())) paintSideline(); // the kicks have begun: every chip is off
   }
   function paintAll() {
     paintTold();
@@ -289,7 +322,20 @@ export function createSoccerGame(host) {
       });
     view.onPresentation = onPresentation;
     view.reset(toFieldEvents(m));
+    drawFonts(view);
     return view;
+  }
+  // A canvas keeps the letters it was drawn with: the pitch's fonts are asked for as it is made (the names' weight is
+  // used nowhere else on the page), and each is drawn in as it arrives. (document.fonts has an event for that,
+  // `loadingdone`, which Safari's engine never sends.) One that never comes leaves the fallback font.
+  function drawFonts(view) {
+    if (!doc.fonts) return;
+    const css = getComputedStyle(doc.documentElement);
+    for (const [weight, family] of PITCH_FONTS)
+      doc.fonts.load(`${weight} 16px ${css.getPropertyValue(family)}`).then(
+        () => live?.view === view && view.relabel(),
+        () => {},
+      );
   }
   function tuneView() {
     const a = host.settings();
@@ -445,7 +491,18 @@ export function createSoccerGame(host) {
     setWatching(on);
     if (on && !drawing()) live.keyMoments ? playKeyMoment() : playNext();
   }
+  // The text size now, as the page's layout reads it (data-text): Settings can change it over a match in progress
+  // without the page being drawn again, so the clock keeps it true.
+  const textNow = () => textLevel(host.settings().textScale);
+  function fitText() {
+    const page = $('[data-scg="live"]'),
+      level = textNow();
+    if (!page?.dataset || (page.dataset.text ?? '') === level) return;
+    if (level) page.dataset.text = level;
+    else delete page.dataset.text;
+  }
   function tick() {
+    fitText();
     if (!live?.watching || live.closing || !live.view || live.view.paused) return;
     if (!onScreen() || dialogOpen() || drawing()) return;
     live.gap += TICK_MS;
@@ -471,7 +528,7 @@ export function createSoccerGame(host) {
     paintPanels();
   }
   function setTactic(group, key) {
-    if (over()) return;
+    if (over() || shootout()) return;
     const c = context();
     try {
       SC.setTactic(live.m, live.side, `${group}.${key}`);
@@ -482,7 +539,7 @@ export function createSoccerGame(host) {
     changed(group, key, ui(c, 'say.tactic', { group: groupName(c, group), name: tacticName(c, group, key) }));
   }
   function toggleTweak(key) {
-    if (over() || !TWEAKS.includes(key)) return;
+    if (over() || shootout() || !TWEAKS.includes(key)) return;
     const c = context(),
       on = !live.m.tactics[live.side].tweaks.includes(key);
     SC.setTactic(live.m, live.side, `tweaks.${key}.${on ? 'on' : 'off'}`);
@@ -494,7 +551,8 @@ export function createSoccerGame(host) {
   }
   // A button's player: ids come back from the page as text, and the save's are numbers.
   const playerOf = text => live.m.teams[live.side].players.find(p => String(p.id) === text) ?? null;
-  // During kicks from the mark the engine makes no change (it never reaches a stoppage): none is taken then.
+  // During kicks from the mark the engine makes no change of players (it never reaches a stoppage) and no tactic is
+  // played: none is taken then.
   const shootout = () => live.m.phase === 'shootout';
   function pick(text) {
     const p = playerOf(text);
@@ -607,8 +665,6 @@ export function createSoccerGame(host) {
         plan: host.plan(s),
         eleven: host.eleven(s),
         blocked: host.blocked?.(s) ?? '',
-        last: host.last?.(s) ?? null,
-        over: host.over?.(s) ?? null,
       });
     }
     const c = context(),
@@ -622,6 +678,7 @@ export function createSoccerGame(host) {
       transport: transportPart(),
       sideline: sidelinePart(),
       panels: panelsPart(),
+      text: textNow(),
     });
   }
 
@@ -650,7 +707,17 @@ export function createSoccerGame(host) {
     why: b => openTab('why', +b.dataset.n),
     'results-close': () => host.dialog.close(),
   };
-  function onClick(e) {
+  function onPress(e) {
+    const el = e.button === 0 ? e.target.closest?.('[data-sc]') : null;
+    if (!el || !onScreen() || !host.root().contains(el)) return;
+    clearTimeout(lifted);
+    press = { el, at: Date.now(), late: !!press?.late };
+  }
+  function onLift(e) {
+    if (press) lifted = setTimeout(endPress, e.pointerType === 'mouse' ? 0 : TAP_MS);
+  }
+  const onClick = e => endPress(() => click(e));
+  function click(e) {
     const b = e.target.closest?.('[data-sc]');
     if (!b || b.disabled) return;
     if (!host.root().contains(b) && !host.dialog.el.contains(b)) return;
@@ -685,6 +752,9 @@ export function createSoccerGame(host) {
   if (doc) {
     doc.addEventListener('click', onClick);
     doc.addEventListener('keydown', onKey);
+    doc.addEventListener('pointerdown', onPress);
+    doc.addEventListener('pointerup', onLift);
+    doc.addEventListener('pointercancel', onLift);
     watcher = new MutationObserver(mount);
     watcher.observe(host.root(), { childList: true });
   }
@@ -699,6 +769,9 @@ export function createSoccerGame(host) {
       if (doc) {
         doc.removeEventListener('click', onClick);
         doc.removeEventListener('keydown', onKey);
+        doc.removeEventListener('pointerdown', onPress);
+        doc.removeEventListener('pointerup', onLift);
+        doc.removeEventListener('pointercancel', onLift);
       }
       watcher?.disconnect();
       close();

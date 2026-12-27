@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
 import { PREP } from '../src/prepPlan.js';
+import { t } from '../src/i18n/index.js';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import {
@@ -16,7 +17,14 @@ import {
   shownPages,
   hasLessons,
 } from '../src/sports/screens.js';
-import { practiceOf, awardsOf, CHART_WORDS, adoptNewcomers, titleCount } from '../src/sports/screens.js';
+import {
+  practiceOf,
+  awardsOf,
+  CHART_WORDS,
+  adoptNewcomers,
+  gearNameKey,
+  titleCount,
+} from '../src/sports/screens.js';
 import { titleMatchup } from '../src/title.js';
 import * as S from '../src/sports/season.js';
 import * as F from '../src/sports/football/season.js';
@@ -40,6 +48,8 @@ import { gearBody, gearCard } from '../src/gearView.js';
 import { createSettingsDialog } from '../src/settingsDialog.js';
 import { openSport } from '../src/sports/saves.js';
 import { glyphImage } from '../src/ui/art.js';
+import { sportChipsHtml } from '../src/ui/views/sportProfile.js';
+import { esc } from '../src/ui/html.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const hoops = buildSaves(root),
@@ -371,11 +381,13 @@ test('the screens’ strings: seven languages with the same keys and placeholder
     'statFull',
     'statGroup',
   ]);
-  // the chart's words, a string's name for each string it shows, Help's note and each hidden page's reason
+  // the chart's words, a string's name for each string it shows, Help's own tab and each hidden page's reason; Help
+  // is football's own (tests/football.screens.help.test.js), so it has no note that its guide is basketball's
   for (const word of CHART_WORDS) assert.ok(keys.includes(nameKey(entry, 'chart', word)), word);
   for (let i = 0; i < entry.roster.strings; i++)
     assert.ok(keys.includes(nameKey(entry, 'chart', `string.${i}`)), `string ${i}`);
-  assert.ok(keys.includes(nameKey(entry, 'help', 'note')));
+  assert.ok(keys.includes(entry.help.tabName('chart')));
+  assert.ok(!keys.includes(nameKey(entry, 'help', 'note')), 'no note that Help is basketball’s');
   for (const reason of Object.values(entry.hidden))
     assert.ok(keys.includes(nameKey(entry, 'hidden', reason)), reason);
   for (const attr of ATTRS) assert.ok(keys.includes(`football.attr.${attr}`), attr);
@@ -387,7 +399,7 @@ test('the screens’ strings: seven languages with the same keys and placeholder
 // The inbox's events read playing time from the box score: another sport's season layer keeps every player's
 // `minutes` at 0, so "a player wants minutes" is one who sits on the bench and has played no game, and "not enough
 // shots" (a basketball scorer's complaint, which a lineman or a keeper would never make) is not asked.
-test('the inbox: a sport player who wants minutes has played no game; nobody complains about shots', () => {
+test('the inbox: a sport player who wants minutes has played no game; only a soccer forward asks for more shots', () => {
   const bench = EVENTS.find(e => e.id === 'bench'),
     shots = EVENTS.find(e => e.id === 'shots');
   for (const sport of ['football', 'soccer']) {
@@ -405,7 +417,9 @@ test('the inbox: a sport player who wants minutes has played no game; nobody com
     }
     idle.forEach(p => (p.games = 1));
     assert.equal(bench.when(s), false, `${sport}: everybody has played`);
-    assert.equal(shots.when(s), false, `${sport}: no shots question`);
+    assert.equal(shots.when(s), sport === 'soccer', `${sport}: who asks for shots`);
+    for (let h = 0; h < 40 && sport === 'soccer'; h++)
+      assert.ok(['ST', 'W', 'AM'].includes(s.players.find(p => p.id === shots.params(s, h).pid).pos));
   }
   const s = structuredClone(hoops.mid);
   assert.equal(shots.when(s), true, 'basketball’s, as it was');
@@ -456,6 +470,53 @@ test('a walk-on signed from the inbox has the sport’s position and attributes 
   );
 });
 
+// The shared layer marks a player whose height it does not know with the word "Tryout" (engine.js addWalkOn, and a
+// prospect in sports/season.js): basketball's profile estimates one (engine.js bio), and another sport's showed the
+// word as his height ("HEIGHT TRYOUT", untranslated). A signed prospect keeps the height his sport gave him, a walk-on
+// gets one with his position, and the profile names no height it does not have.
+test('a signed tryout and an inbox walk-on have a height, and the profile never shows the placeholder as one', () => {
+  const HEIGHT = /^\d' \d{1,2}"$/;
+  for (const sport of ['football', 'soccer']) {
+    // Arrange
+    const s = structuredClone(buildSportSaves(root, sport).new),
+      spec = sportById(sport),
+      prospect = s.pool[0];
+    s.tokens = 5000;
+
+    // Act: a prospect signs; a walk-on joins from the inbox; an older save's signing still has the placeholder
+    E.recruit(s, prospect.id);
+    const signedAtOnce = s.players.find(p => p.id === prospect.id).height; // before adoptNewcomers can make one up
+    s.pendingEvent = { id: 'walkon', params: { name: 'Eli Navarro', cost: 120 } };
+    resolveEvent(s, 0);
+    adoptNewcomers(s);
+    const signed = s.players.find(p => p.id === prospect.id),
+      walkOn = s.players.find(p => p.name === 'Eli Navarro'),
+      old = structuredClone(s);
+    old.players.find(p => p.id === prospect.id).height = 'Tryout';
+    const before = sportChipsHtml(
+      spec,
+      old.players.find(p => p.id === prospect.id),
+      false,
+    );
+    adoptNewcomers(old);
+
+    // Assert
+    assert.match(prospect.height, HEIGHT, `${sport}: the pool's prospect has a real height`);
+    assert.equal(signedAtOnce, prospect.height, `${sport}: signing alone keeps the prospect's own height`);
+    assert.match(signed.height, HEIGHT, `${sport}: the prospect's own height`);
+    assert.match(walkOn.height, HEIGHT, `${sport}: the walk-on's`);
+    assert.ok(spec.validSave(JSON.parse(JSON.stringify(s))), `${sport}: still a valid save`);
+    assert.ok(sportChipsHtml(spec, signed, false).includes(`${t('rv.height')}</small>${esc(signed.height)}`));
+    assert.doesNotMatch(before, /Tryout/, `${sport}: no "Tryout" as a height`);
+    assert.ok(!before.includes(t('rv.height')), `${sport}: no height chip for a height not known`);
+    assert.match(
+      old.players.find(p => p.id === prospect.id).height,
+      HEIGHT,
+      `${sport}: an old save's, at once`,
+    );
+  }
+});
+
 // Film study in another sport: it has no opponent styles (its rail shows a rating), so its log says what was studied,
 // never "the opponent's preferred style". The entry stays a film session (k 'scout') for the Journal's plates.
 test('film study in a sport names the opponent studied, never a preferred style', () => {
@@ -468,7 +529,13 @@ test('film study in a sport names the opponent studied, never a preferred style'
       opp = s.schedule[s.week].opponent;
     assert.equal(entry.k, 'scout');
     assert.doesNotMatch(entry.text, /style/, entry.text);
-    assert.equal(logText(entry, s), `Film study on ${opp}: tactical reads improved.`);
+    // (soccer says what it does: the opponent plays the next match a few rating points weaker)
+    assert.equal(
+      logText(entry, s),
+      sport === 'soccer'
+        ? `Film study on ${opp}: their strength is lower in the next match.`
+        : `Film study on ${opp}: tactical reads improved.`,
+    );
     assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
   }
   const s = structuredClone(hoops.mid);
@@ -486,20 +553,26 @@ test('film study in a sport names the opponent studied, never a preferred style'
 test('another sport’s Gear page and log name no basketball shoes or shooter’s sleeve', () => {
   for (const sport of ['football', 'soccer']) {
     const s = structuredClone(buildSportSaves(root, sport).mid),
-      p = s.players[0];
+      p = s.players[0],
+      // soccer has its own names for the three (screens.test); football the shared ones
+      [pro, speed, sleeve] = ['courtshoes', 'speedshoes', 'shootingsleeve'].map(key =>
+        t(gearNameKey(s, key)),
+      );
+    if (sport === 'football')
+      assert.deepEqual([pro, speed, sleeve], ['Pro cleats', 'Speed cleats', 'Performance sleeve']);
     s.tokens = 5000;
     s.match = null;
-    assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, 'Pro cleats');
-    assert.equal(gearCard(s, p, E.gearItem('speedshoes')).name, 'Speed cleats');
-    assert.equal(gearCard(s, p, E.gearItem('shootingsleeve')).name, 'Performance sleeve');
+    assert.equal(gearCard(s, p, E.gearItem('courtshoes')).name, pro);
+    assert.equal(gearCard(s, p, E.gearItem('speedshoes')).name, speed);
+    assert.equal(gearCard(s, p, E.gearItem('shootingsleeve')).name, sleeve);
     assert.equal(gearCard(s, p, E.gearItem('compression')).name, 'Compression sleeve');
     E.buyGear(s, 'courtshoes', p.id);
     E.buyGear(s, 'shootingsleeve', p.id);
     const page = gearBody(s, p.id);
     assert.doesNotMatch(page, /Court Pro|Fastbreak|Shooter/, sport);
-    assert.match(page, /Pro cleats/);
-    assert.equal(logText(s.log[0], s), `Equipped Performance sleeve on ${p.name}.`);
-    assert.equal(logText(s.log[1], s), 'Bought Performance sleeve for 160 tokens.');
+    assert.ok(page.includes(pro));
+    assert.equal(logText(s.log[0], s), `Equipped ${sleeve} on ${p.name}.`);
+    assert.equal(logText(s.log[1], s), `Bought ${sleeve} for 160 tokens.`);
     assert.ok(sportById(sport).validSave(JSON.parse(JSON.stringify(s))));
   }
   const s = structuredClone(hoops.mid),
@@ -553,13 +626,14 @@ test('the tokens coin is a plain coin in another sport', () => {
   const plain = glyphImage('coin', '<circle/>', 'gb-coin', true);
   assert.doesNotMatch(plain, /<picture/);
   assert.match(plain, /class="art-glyph no-img"/);
+  // the bar's and Home's coin is one, drawn for the page's sport (markup.js needs a page, so it is read, not run)
   const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(
+    read('../src/ui/markup.js'),
+    /glyphImage\('coin', NAV_GLYPHS\.coin, cls, pageSport\(\) !== DEFAULT_SPORT\)/,
+  );
   for (const f of ['../src/ui/shell.js', '../src/ui/screens/hub.js'])
-    assert.match(
-      read(f),
-      /glyphImage\('coin', NAV_GLYPHS\.coin, '\w+-coin', pageSport\(\) !== DEFAULT_SPORT\)/,
-      f,
-    );
+    assert.match(read(f), /tokenCoin\('\w+-coin'\)/, f);
 });
 
 // Help > Data & saves in another sport: its schedule is real but its players are fictional (its snapshot lists none),

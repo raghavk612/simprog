@@ -14,18 +14,18 @@
 /* the pitch's column is narrower than football's field, and is sized by the window's height: a long name takes two
    lines instead of being cut, and a bug too narrow for that (under 600px at 100%: a 1280 × 720 window, Safari's page on
    a 1366 × 768 screen, the smallest laptop's three columns) shows the crests' letters alone, as the phone's does; a
-   1366 × 768 window (a 618px bug) has room for the names in every language. The threshold is in em: WebKit compares a
-   px one with this layout-sized container's width times the page zoom (at Safari's 85% a 620px switch hid the names
-   under about 729px), an em one it reads right. The em is the bug's own fixed font size, an anchor that no text uses
-   (its contents take the page's text size back, 1rem), so the switch stays at 600px at every text size and language.
-   The names' lines leave room for a language's own fonts beside the display face (Japanese, Chinese), whose taller
-   line would otherwise lose a pixel or two under the second line. */
+   1366 × 768 window (a 618px bug) has room for the names in every language. The bug is a query box (live.css
+   .post-board says why): 16px type of its own, so its breakpoint in em (600px is 37.5em) keeps its px at any text size,
+   in any language and at any Safari zoom (WebKit compares a px threshold with this layout-sized container's width
+   times the page zoom: at Safari's 85% a 620px switch hid the names under about 729px); what is in it takes back the
+   page's type size. The names' lines leave room for a language's own fonts beside the display face (Japanese,
+   Chinese), whose taller line would otherwise lose a pixel or two under the second line. */
 .scg-bug {
   container: scg-bug / inline-size;
-  font-size: 20px;
+  font-size: 16px;
 }
-.scg-bug > * {
-  font-size: 1rem;
+:where(.scg-bug) > * {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 .scg-bug .fbg-tname b {
   display: -webkit-box;
@@ -37,7 +37,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-@container scg-bug (max-width: 30em) {
+@container scg-bug (max-width: 37.5em) {
   .scg-bug .fbg-tname b {
     display: none;
   }
@@ -45,6 +45,11 @@
     flex-wrap: wrap;
     gap: 3px 6px;
   }
+}
+/* a goal just scored: its side's number is gold until play goes on (a state, not an animation: the bug is drawn
+   again several times while the goal is on the pitch) */
+.scg-scored {
+  color: var(--fb-gold);
 }
 .scg-cards {
   display: inline-flex;
@@ -303,7 +308,40 @@
   transform: translateX(-100%);
 }
 
+/* The gold bar of what is chosen (a chip, the player picked to come off) is a box of its own. Football's chip draws it
+   as an inset shadow (footballgame.css), and Safari's engine leaves such a shadow out for some widths at an iPhone's
+   pixel ratio of 3: the 4x chip was chosen with no bar under it. */
+:is(.scg, .scp) .fbg-chip[aria-pressed='true'] {
+  position: relative;
+  box-shadow: none;
+}
+.scg-player[aria-pressed='true'] {
+  position: relative;
+}
+:is(.scg, .scp) .fbg-chip[aria-pressed='true']::after,
+.scg-player[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 0 0 1px 1px;
+  background: var(--fb-gold);
+}
+.scg-player[aria-pressed='true']::after {
+  inset: 0 auto 0 0;
+  width: 3px;
+  height: auto;
+  border-radius: 1px 0 0 1px;
+}
+
 /* ---- The transport and the sideline ---- */
+/* Watch's triangle (views/live.js), as tall as the button's capitals; the button's own gap sets it off the word */
+.scg-play {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  fill: currentColor;
+}
 .scg-speeds {
   flex-wrap: nowrap;
 }
@@ -329,22 +367,16 @@
 .scg-tweak {
   min-height: 36px;
 }
-/* a standing tactic: its name over its choices, each as wide as its word needs and sharing what room is left, so
-   a long word in any language is not cut */
+/* a standing tactic: its name over its choices, each as wide as its word needs and sharing what room is left; when
+   a row has no room for them all (a long word, larger text) they take a second line, so no word is ever cut */
 .scg-tactic {
   display: grid;
   gap: 3px;
 }
-.scg-tactic .fbg-seg {
-  flex-wrap: nowrap;
-}
 .scg-tactic .fbg-chip {
   flex: 1 1 auto;
-  min-width: 0;
   min-height: 32px;
   padding-inline: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .scg-sideline.over :is(.fbg-chip, .fbg-hint) {
@@ -377,6 +409,13 @@
 .scg-panels .fbg-tab {
   padding-inline: 4px;
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+/* The comparison (its cells may take two lines, as football's do: footballgame.css .fbg-compare). */
+.scg-compare .scg-cards {
+  vertical-align: middle;
+}
+.scg-compare .scg-card {
+  color: inherit;
 }
 .scg-sub {
   margin: 12px 0 5px;
@@ -413,19 +452,25 @@
   padding: 4px 5px;
   text-align: left;
 }
+/* (the game's tables keep every cell on one line, style.css: on a phone a heading takes two lines here, and a name goes
+   under its shirt, before a column runs out of the dialog) */
 .scg-ratings thead th {
   color: var(--ink-3);
   font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  vertical-align: bottom;
+  white-space: normal;
 }
 .scg-ratings tbody tr {
   border-top: 1px solid var(--line);
 }
 .scg-ratings tbody th {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 2px 7px;
   color: var(--ink);
   font-weight: 600;
+  white-space: normal;
 }
 .scg-ratings .num {
   font-variant-numeric: tabular-nums;
@@ -474,7 +519,7 @@
 /* a player's row: shirt, name, where he plays, the legs he has left as a bar and a number, and a note under them */
 .scg-player {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 56px 26px;
+  grid-template-columns: auto minmax(0, 1fr) auto 56px minmax(26px, auto);
   align-items: center;
   gap: 2px 8px;
   width: 100%;
@@ -494,7 +539,6 @@
 .scg-player[aria-pressed='true'] {
   border-color: var(--selected-line);
   background: var(--selected-bg);
-  box-shadow: inset 3px 0 0 var(--fb-gold);
   color: var(--selected-ink);
 }
 .scg-player:disabled {
@@ -505,14 +549,13 @@
 .scg-player.off {
   color: var(--ink-3);
 }
+/* a long name takes a second line (a narrow rail, larger text) and is never cut */
 .scg-pname {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .scg-role {
   color: var(--ink-2);
@@ -555,14 +598,26 @@
   gap: 14px;
   min-width: 0;
 }
+/* one column no wider than the plate: the pitch's minimum height would otherwise widen it through its ratio */
 .scp-eleven {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
 }
+/* a query box (live.css .post-board says why): 16px type of its own, so its phone breakpoint in em (420px is 26.25em)
+   keeps its px at any text size and at any Safari zoom; what is in it takes back the page's type size */
 .scp-pitch {
   position: relative;
+  container: scp-pitch / inline-size;
+  font-size: 16px;
+  /* its column's width, said outright: a box with a ratio is not stretched, and would take its width from the
+     minimum height below */
+  width: 100%;
   aspect-ratio: 105 / 68;
+  overflow: hidden; /* the list of spots is longer than the pitch (below) */
+  /* a narrow pitch (a phone, a tablet's half) is drawn deeper than a real one, so two rows of names have room */
+  min-height: 300px;
   border-radius: 3px;
   background: var(--good-soft);
 }
@@ -579,9 +634,17 @@
 .scp-lines * {
   vector-effect: non-scaling-stroke;
 }
+:where(.scp-pitch) > * {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+}
+/* The eleven's picture is a diagram of the shape, not a moment of play: a formation's slots reach only three quarters
+   of the way up the pitch, so they are drawn across a list a seventh longer than the pitch (the striker near the far
+   box), which also sets the keeper and his centre-backs further apart; and it keeps room over the top row's numbers
+   and under the bottom row's names, so no label hangs off the grass. */
 .scp-spots {
   position: absolute;
-  inset: 0;
+  inset: 18px auto 28px 0.5%;
+  width: 114%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -609,13 +672,28 @@
 .scp-spot.out .scp-num {
   border: 2px dashed var(--bad);
 }
+/* a name is no wider than the nearest two slots are apart (12 units of the formation's 100, drawn 1.14 times): a
+   longer one is cut with an ellipsis on a phone's pitch rather than written over its neighbour (the line read to a
+   screen reader, and a player out of position, give it whole) */
 .scp-name {
+  box-sizing: border-box;
+  max-width: 13.2cqw;
   padding: 1px 5px;
+  overflow: hidden;
   border-radius: 2px;
   background: var(--plate);
   color: var(--ink);
   font: 600 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* a phone's pitch: smaller names, so most are written whole */
+@container scp-pitch (max-width: 26.25em) {
+  .scp-name {
+    max-width: 13.6cqw;
+    padding-inline: 3px;
+    font-size: calc(10px * var(--ts, 1) * var(--ls, 1));
+  }
 }
 .scp-out {
   color: var(--bad);

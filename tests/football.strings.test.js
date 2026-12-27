@@ -31,6 +31,32 @@ test('strings.json: seven locales, the same keys under football., the same place
   }
 });
 
+// A line that says a number of yards says it in its language's form for that number: "from 1 yard", "from 2 yards",
+// French's "0 yard", Spanish's "1 yarda perdida". Its key is a block of the forms (`.one`, `.other`, as src/i18n
+// `counted` reads them) in every language, and the yards pick one when the line is shown (src/i18n lineText).
+const formsOf = key => key.replace(/\.(one|other)$/, '');
+test('a line that says a number of yards has its singular and its plural, in every language', () => {
+  const lines = [...new Set(keys.filter(key => strings.en[key].includes('{{yards}}')).map(formsOf))];
+  assert.ok(lines.length >= 40, `${lines.length} lines say a number of yards`);
+  for (const key of lines)
+    for (const locale of LOCALES) {
+      const one = strings[locale][`${key}.one`],
+        more = strings[locale][`${key}.other`];
+      assert.ok(one && more, `${locale} ${key}: a form for one yard and one for more`);
+      assert.deepEqual(placeholders(one), placeholders(more), `${locale} ${key}: the same placeholders`);
+    }
+  const plural = {
+    en: / yards\b/,
+    es: / yardas\b|perdidas/,
+    fr: / yards\b|gagnés|perdus/,
+    it: /guadagnate|\bperse\b/,
+    hi: /बनाए/,
+  };
+  for (const [locale, words] of Object.entries(plural))
+    for (const key of lines)
+      assert.doesNotMatch(strings[locale][`${key}.one`], words, `${locale} ${key}.one`);
+});
+
 test('translations are real: nearly every line differs from the English', () => {
   for (const locale of LOCALES.slice(1)) {
     const same = keys.filter(key => strings[locale][key] === strings.en[key]);
@@ -47,7 +73,8 @@ test('every phrasing of every kind of line exists (2–4 each), and nothing is l
     assert.ok(count >= 2 && count <= 4, `${stem} has ${count} phrasings`);
     for (let n = 1; n <= count; n++) expected.push(`football.pbp.${stem}.${n}`);
   }
-  assert.deepEqual(keys.filter(key => key.startsWith('football.pbp.')).sort(), expected.sort());
+  const lines = new Set(keys.filter(key => key.startsWith('football.pbp.')).map(formsOf)); // a line's forms are one line
+  assert.deepEqual([...lines].sort(), expected.sort());
 });
 
 test('every text key and every factor an engine event carries is in strings.json, with the params it needs', () => {
@@ -72,7 +99,7 @@ test('every text key and every factor an engine event carries is in strings.json
       m.score = { home: 20, away: 20 }; // a close finish: timeouts, onside kicks and overtime
     }
     for (const e of F.simToEnd(m)) {
-      const text = strings.en[e.text.key];
+      const text = strings.en[e.text.key] ?? strings.en[`${e.text.key}.other`]; // a line, or its plural forms
       assert.ok(text, `no string for ${e.text.key}`);
       for (const name of placeholders(text))
         assert.ok(

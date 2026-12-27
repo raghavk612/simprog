@@ -101,7 +101,7 @@ test('a panel’s line carries its title’s longest word’s width, so it can s
     rule = /\n\.gp-line \{[^}]*\}/.exec(css)[0].replace(/\s+/g, ' ');
   assert.match(
     rule,
-    /min\( ?9cqh, calc\( ?\(100cqw - 1\.3 \* var\(--gp-s\) - 44px\) \/ max\(var\(--gp-ww, 0\) \* var\(--gp-face, 1\), 3\.6\) \/ 1\.32 ?\) ?\)/,
+    /min\( ?9 \* var\(--gp-qh\), calc\( ?\(100 \* var\(--gp-qw\) - 1\.3 \* var\(--gp-st\) - 44px\) \/ max\(var\(--gp-ww, 0\) \* var\(--gp-face, 1\), 3\.6\) \/ 1\.32 ?\) ?\)/,
     'the title’s own fit over 1.32, so the title is a third larger',
   );
   assert.match(

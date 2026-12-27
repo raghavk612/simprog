@@ -66,7 +66,7 @@ function rowHtml(row, s) {
     </li>`;
 }
 
-// The trail. `rows` is seasonModel's trailRows, newest first. No rows, no list: the page says what an empty trail is.
-// `s`, the save, names its log lines in its sport's words (narrative.js logText)
+// The trail. `rows` is seasonModel's trailRows, newest first, and `s` the save, whose sport may name some things its own
+// way (narrative.js logText). No rows, no list: the page says what an empty trail is.
 export const trailHtml = (rows, s = null) =>
   rows.length ? `<ol class="tr">${rows.map(row => rowHtml(row, s)).join('')}</ol>` : '';

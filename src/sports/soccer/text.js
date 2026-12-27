@@ -14,6 +14,8 @@ export const PHRASES = {
   'goal.penalty': 2,
   'save.hold': 3,
   'save.corner': 3,
+  'save.head': 2, // a header saved, and (cornerHead) turned behind
+  'save.cornerHead': 2,
   'save.penalty': 2,
   'miss.shot': 3,
   'miss.header': 2,
@@ -22,6 +24,8 @@ export const PHRASES = {
   'miss.penalty': 2,
   'block.loose': 2,
   'block.corner': 2,
+  'block.head': 2,
+  'block.cornerHead': 2,
   tackle: 3,
   intercept: 3,
   out: 2,

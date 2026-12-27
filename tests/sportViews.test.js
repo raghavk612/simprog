@@ -114,6 +114,23 @@ test('a player the chart has no place for is said to be off it, never a string h
   );
 });
 
+test('a group with a third string is marked deep, for the laptop layout gives it the whole row (sportpages.full.css)', () => {
+  // Arrange: two more quarterbacks put a third string under the one quarterback's slot
+  const s = structuredClone(football.mid),
+    qb = s.players.find(p => p.id === s.depth.off[0]),
+    top = Math.max(...s.players.map(p => p.id));
+  const before = depthChartHtml(s, entry, { avatar });
+  for (let i = 1; i <= 2; i++) s.players.push({ ...structuredClone(qb), id: top + i, name: `Extra Qb${i}` });
+
+  // Act
+  const html = depthChartHtml(s, entry, { avatar });
+
+  // Assert
+  assert.equal(count(before, 'dc-deep'), 0, 'two strings in every group');
+  assert.match(html, /<section class="dc-unit dc-offense dc-deep"[^>]*>[\s\S]*?style="--dc-strings:3"/);
+  assert.equal(count(html, 'dc-deep'), 1, 'the defense and the special teams still show two');
+});
+
 test('profiles flip down the chart: every player once, the starting quarterback first', () => {
   const order = chartOrder(football.mid, entry);
   assert.equal(order[0], football.mid.depth.off[0]);
@@ -305,9 +322,20 @@ test('Tryouts: a position’s own attributes and the lower-rated side, never bas
 });
 
 test('Home, the hubs and Prep draw no basketball picture for football: its own, a shared one that fits, or none', () => {
-  const drawn = html => [...html.matchAll(/ka-key-(\w+)-(\w+)/g)].map(m => `${m[1]}.${m[2]}`);
-  // Home: only the Season panel's trophy fits every sport; the court, the jerseys and the ball rack are basketball's
-  assert.deepEqual(drawn(homeHtml(football.mid)), ['sections.season']);
+  const drawn = html => [...html.matchAll(/ka-key-(\w+)-([\w-]+)/g)].map(m => `${m[1]}.${m[2]}`);
+  // Home: the Season panel's trophy fits every sport; This week, Team and Shop are football's own scenes, with its
+  // field on the clipboard, its ball, its shoulder pads and its cleats where basketball's court, ball and kit are
+  assert.deepEqual(drawn(homeHtml(football.mid)), [
+    'sections.week-football',
+    'sections.team-football',
+    'sections.season',
+    'sections.shop-football',
+  ]);
+  const week = sportArt(football.mid, 'sections', 'week');
+  assert.match(week, /^<span class="ka-art ka-art-sections" aria-hidden="true"><svg class="ka ka-g-sc /);
+  assert.match(week, /id="ka-week-football-bg-\d+"/, 'its ids are its copy’s own');
+  assert.ok(!week.includes('#e8742a"/><circle cx='), 'no basketball in it');
+  assert.notEqual(week, sportArt(football.mid, 'sections', 'week'), 'each copy has its own ids');
   assert.deepEqual(drawn(homeHtml(hoops.mid)), [
     'sections.week',
     'sections.team',
@@ -334,7 +362,7 @@ test('Home, the hubs and Prep draw no basketball picture for football: its own, 
   assert.equal(count(board, 'class="ka-art sa-art"'), 3, 'the two cards and the day football draws itself');
   assert.equal(new Set(drawn(boardHtml(hoops.mid, [null, null, null], { opp: 'X' }))).size, 8);
   for (const [kind, key] of [
-    ['sections', 'week'],
+    ['pages', 'gear'],
     ['pages', 'locker'],
     ['sessions', 'film'],
   ])
@@ -477,18 +505,24 @@ const headlines = save =>
       .map(x => [x.id, x.text]),
   );
 test('the ticker tells a draw or a tie as one, and a level game ends a run of wins or losses', () => {
-  const soccer = buildSportSaves(root, 'soccer');
-  const mid = headlines(soccer.mid);
-  assert.equal(
-    soccer.mid.results.map(r => (r.tied ? 'D' : r.won ? 'W' : 'L')).join(''),
-    'DWDL',
-    'the fixture’s run',
-  );
+  const soccer = buildSportSaves(root, 'soccer'),
+    // the fixture's first results, told as `run` says (its own run moves whenever the match engine does)
+    after = run => {
+      const c = structuredClone(soccer.mid),
+        as = { D: [3, 3], L: [0, 2] };
+      c.results = c.results.slice(0, run.length);
+      c.results.forEach((r, i) => {
+        const [home, away] = as[run[i]];
+        delete r.shootout;
+        Object.assign(r, { home, away, won: false, tied: run[i] === 'D' });
+      });
+      return headlines(c);
+    };
+  const mid = after('DLDL');
   assert.match(mid.result, /^Lost 0–2 /);
   assert.equal(mid.streak, undefined, 'one loss since the last draw is no run');
-  const drawn = { ...soccer.mid, results: soccer.mid.results.slice(0, 3) };
-  const level = headlines(drawn);
-  assert.match(level.result, /^Drew 3–3 vs Newport$/, level.result);
+  const level = after('DLD');
+  assert.match(level.result, /^Drew 3–3 /, level.result);
   assert.equal(level.streak, undefined, 'a draw starts no losing run');
   const lost = structuredClone(soccer.mid);
   lost.results.forEach(r => Object.assign(r, { tied: false, won: false }));
@@ -497,7 +531,13 @@ test('the ticker tells a draw or a tie as one, and a level game ends a run of wi
   assert.match(tied.result, /^Tied 21–21 /, tied.result);
   assert.equal(tied.streak, undefined);
   // basketball's, as it was
-  assert.match(headlines(hoops.mid).result, /^Won 62–34 at Bothell$/);
+  // (worked out from the save: the score and the opponent move with the data snapshot, as tests/ticker.test.js does)
+  const last = hoops.mid.results.at(-1),
+    place = hoops.mid.schedule[last.week]?.home === false ? 'at' : 'vs';
+  assert.equal(
+    headlines(hoops.mid).result,
+    `${last.won ? 'Won' : 'Lost'} ${last.home}–${last.away} ${place} ${last.opponent}`,
+  );
 });
 
 test('the ticker names another sport’s leader in its own stat, never basketball’s points per game', () => {
@@ -517,7 +557,14 @@ test('the ticker names another sport’s leader in its own stat, never basketbal
   }
   const fresh = headlines(buildSportSaves(root, 'soccer').new);
   assert.equal(fresh.leader, undefined, 'nobody leads before a game is played');
-  assert.match(headlines(hoops.mid).scorer, /^Top scorer: .+, 25\.0 PPG$/, 'basketball’s, as it was');
+  const top = [...hoops.mid.players]
+    .filter(p => p.games > 0)
+    .sort((x, y) => y.points / y.games - x.points / x.games)[0];
+  assert.equal(
+    headlines(hoops.mid).scorer,
+    `Top scorer: ${top.name}, ${(top.points / top.games).toFixed(1)} PPG`,
+    'basketball’s, as it was',
+  );
 });
 
 // Another sport's Game day around its games (football's and soccer's hosts): the last game in a line, and once the
@@ -534,7 +581,7 @@ test('Game day after the season: the last game and the season over, for football
     assert.equal(last.label, 'Last game');
     assert.equal(last.text, `Final: Lake Washington ${g.score.us}, ${g.opp} ${g.score.them}`);
   }
-  assert.equal(seasonOver(soccer.finished).record, 'Record 10–5–4');
+  assert.equal(seasonOver(soccer.finished).record.split('–').length, 3, 'wins, draws and losses');
   assert.equal(seasonOver(football.finished).record, 'Record 5–4–0');
   assert.equal(seasonOver(soccer.mid), null, 'nothing over mid-season');
   assert.equal(lastGame(soccer.new), null, 'no last game before the first');

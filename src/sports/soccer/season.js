@@ -14,24 +14,39 @@ import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, buildLineup, rated, roleRating } from './players.js';
 import { shotsOf, xgTimeline } from './report.js';
-import { validMatch, validLast, attrsOk, planOk, teamLineOk, keyMomentOk, obj, int } from './saveCheck.js';
+import { validMatch, validLast, attrsOk, planOk, teamLineOk, momentOk, obj, int, num } from './saveCheck.js';
 
-/* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
-   opponentRating), and practice lifts a squad to about 92 by the playoffs, the way basketball's does: the C Team
-   starts a little over its opponents, the Varsity well under, so the level sets how hard the league is. A place in
-   the playoffs takes wins in 46 % of the league matches (engine.js seasonPlan) and a draw is no win, while about a
-   match in four between equals is drawn: so each level starts nearer its opponents than football's does. A school is
-   rated by its published results a goal to a rating point (RESULT_SCALE), so the strongest the playoffs draw from
-   are about 75 to 78. Over 300 seeded seasons a coach who practises sensibly (tests/soccerSeason.test.js `prepare`)
-   reaches the playoffs in 75 / 68 / 55 % of them (C Team / JV / Varsity), with eight or nine wins, about four draws
-   and three to six defeats in the league, and wins the title in 25 / 22 / 20 %; one playoff match in four or five
-   goes to overtime and one in nine to kicks. */
+/* What a goal of a published result's margin is worth in a school's rating, and the most it moves it (engine.js
+   setSportRating, below): the real results spread the schools from about 66 to 78. */
 const RESULT_SCALE = { perPoint: 1, cap: 6 };
+/* The squad a level starts with, as its starters' rating. The schools it plays are rated about 72 (engine.js
+   opponentRating) and the four of its playoffs 73 to 78; practice lifts any squad to 92 to 95 by the playoffs, the way
+   basketball's does. So by then the levels are alike, and a level is hard by its league: how many weeks it plays under
+   its opponents before practice tells. A place in the playoffs takes wins in 46 % of the league matches (engine.js
+   seasonPlan) and a draw is no win, while about a match in five is drawn. The C Team starts well over its opponents,
+   the JV under them, the Varsity far under. Over 600 seeded seasons a level, a coach who practises sensibly
+   (tests/soccerSeason.test.js `prepare`) reaches the playoffs in 89 / 66 / 48 % of them (C Team / JV / Varsity) and
+   wins the title in 28 / 21 / 15 % (basketball's: 36 / 20 / 15); one who also hires, buys, studies film and uses the
+   press room and the inbox wins it in 53 / 46 / 42 %, and one who does nothing in 3 / 0 / 0 %. A title rate over 600
+   seasons is good to about 2 points either way, and any change to the match engine, its tactics or the schools' ratings
+   moves these. One playoff match in five goes to overtime.
+   A higher start is no cure for a hard final: at 87 the C Team's titles rose to 35 %, but a coach who did nothing then
+   reached 78 % of the playoffs (66 at 84). Bigger steps between the levels break the ladder: at 1, 4 and 6 points of
+   `film` the coach who does everything won more titles at the Varsity than at the C Team.
+   `film` is what a week's film study takes off the opponent (SPEC.scoutEdge), in rating points. It is paid for with a
+   day of practice, which is worth more the further a squad has to go: at one point a match, as in football, a Varsity
+   coach who studied film every week gave up most of his titles (18 % to 5). Titles over 300 seasons without film, with
+   it every week, and with it for the stronger opponents and the playoffs only: 34 / 44 / 44 % (C Team, whose squad has
+   little left to learn), 29 / 32 / 35 % (JV) and 17 / 11 / 31 % (Varsity; 16 % on Prep's suggested plan, which has film
+   in it every week); these were measured before the schools were rated by their goals. */
 export const LEVEL = {
-  c: { rating: 76, years: ['Freshman', 'Sophomore'] },
-  jv: { rating: 67, years: ['Sophomore', 'Junior'] },
-  varsity: { rating: 61, years: ['Junior', 'Senior'] },
+  c: { rating: 84, film: 2, years: ['Freshman', 'Sophomore'] },
+  jv: { rating: 65, film: 3, years: ['Sophomore', 'Junior'] },
+  varsity: { rating: 55, film: 4, years: ['Junior', 'Senior'] },
 };
+/* The most players a season starts with: two under the roster's limit, so the first thing a coach is asked to do, sign
+   players at the tryouts, can be done. */
+export const SQUAD_MOST = RULES.rosterMax - 2;
 const TRYOUT_EDGE = 5; // tryout prospects are rated this far over the squad: worth their price
 const TRYOUT_POSITIONS = ['GK', 'CB', 'FB', 'CM', 'W', 'ST'];
 const WALK_ON_POSITIONS = ['CB', 'FB', 'DM', 'CM', 'W', 'ST']; // nobody walks on as a keeper
@@ -85,11 +100,13 @@ const generated = (p, years) => ({
   attrs: { ...p.attrs },
   skill: p.ovr,
 });
-/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 24 players,
-    the same for the same seed. */
+/** The level's fictional squad: an eleven, a second keeper and cover for every line (opponent.js), 18 to 22 players,
+    the same for the same seed. The generator lists the deepest cover last, so a bigger squad loses only that. */
 export function roster(level, seed) {
   const { rating, years } = LEVEL[level] ?? LEVEL.varsity;
-  return SC.makeOpponent(YOU, rating, seed).players.map(p => generated(p, years));
+  return SC.makeOpponent(YOU, rating, seed)
+    .players.slice(0, SQUAD_MOST)
+    .map(p => generated(p, years));
 }
 /** Six tryout prospects, one at each of six positions, the cheapest first: nobody shares a name or a number with the
     squad. */
@@ -182,21 +199,24 @@ export function depthChart(s) {
   };
 }
 /* A player the shared coaching layer added (an inbox walk-on: engine.js addWalkOn) has no soccer position: he gets
-   an outfield one by his name, with the attributes it is played with at his skill and the rest well under. */
+   an outfield one by his name, with the attributes it is played with at his skill and the rest well under, and a
+   height for it (as does a prospect signed in a save from before prospects kept theirs). */
 function adopt(s) {
   for (const p of s.players) {
-    if (p.pos && p.attrs) continue;
-    const pos = WALK_ON_POSITIONS[E.hashStr(p.name) % WALK_ON_POSITIONS.length],
-      at = clamp(Math.round(p.skill), 1, 99),
-      attrs = Object.fromEntries(
-        ATTRS.map(key => [key, ROLE_WEIGHTS[pos][key] ? at : Math.min(at, WALK_ON.other)]),
-      );
-    Object.assign(p, {
-      pos,
-      position: pos,
-      attrs: { ...attrs, goalkeeping: Math.min(at, WALK_ON.keeping) },
-      stats: p.stats ?? {},
-    });
+    if (!(p.pos && p.attrs)) {
+      const pos = WALK_ON_POSITIONS[E.hashStr(p.name) % WALK_ON_POSITIONS.length],
+        at = clamp(Math.round(p.skill), 1, 99),
+        attrs = Object.fromEntries(
+          ATTRS.map(key => [key, ROLE_WEIGHTS[pos][key] ? at : Math.min(at, WALK_ON.other)]),
+        );
+      Object.assign(p, {
+        pos,
+        position: pos,
+        attrs: { ...attrs, goalkeeping: Math.min(at, WALK_ON.keeping) },
+        stats: p.stats ?? {},
+      });
+    }
+    if (!S.hasHeight(p.height)) p.height = heightOf(p.name, p.pos);
   }
 }
 /* The save's derived fields: the starting eleven and each player's `starter`. */
@@ -218,7 +238,7 @@ const inGoalOf = (m, side, i, line) =>
 /* Who got on the pitch, and for how much of the match: by the seconds he played. */
 function playedBy(match, final) {
   const { m, kangs } = match,
-    shutOut = final[other(kangs)] === 0,
+    shutOut = SC.conceded(m, kangs) === 0,
     played = {};
   m.teams[kangs].players.forEach((p, i) => {
     const secs = m.secs[kangs][i],
@@ -300,6 +320,7 @@ function start(s) {
     s.lastGame = { week: go.forfeit.week, opp: go.forfeit.opponent, forfeit: go.forfeit.forfeit, won: false };
     return go.forfeit;
   }
+  refresh(s); // and again: the one-game edges just applied can have tired a player under the line
   const kangs = kangsTeam(s, go.kangs),
     made = SC.makeOpponent(go.opp, go.rating, s.seed0),
     opponent = { ...made, short: shortName(go.opp), side: other(go.kangs) },
@@ -341,9 +362,12 @@ function finish(s) {
 
 /* ---- the save's validator: soccer's part (the live match and the last game: saveCheck.js) ---- */
 
-/* A walk-on the inbox has just added has neither yet (adopt gives him both at the next kickoff). */
+/* A walk-on the inbox has just added has no position and no attributes yet (adopt gives him both at the next kickoff):
+   the shared layer's word for one is on him, never a name every object inherits. Everyone else's position is `pos`. */
 const validPlayer = p =>
-  (p.pos === undefined && p.attrs === undefined) || (RULES.positions.includes(p.pos) && attrsOk(p.attrs));
+  p.pos === undefined && p.attrs === undefined
+    ? !(p.position in {})
+    : RULES.positions.includes(p.pos) && p.position === p.pos && attrsOk(p.attrs);
 /* The eleven is derived (refresh: at kickoff and after every result), so between the two it may name a player the
    coach has since released: only its shape is checked. depthChart(s) draws it fresh. */
 const playerId = id => int(id, 0, 999);
@@ -357,8 +381,25 @@ const depthOk = depth =>
     Array.isArray(depth.bench) &&
     depth.bench.length <= RULES.rosterMax &&
     depth.bench.every(playerId));
+/* The league table has a row of its own, under its own name, for the Kangs and for every school on the schedule: a
+   result is written into both schools' rows (../season.js recordStandings). A name every object inherits
+   ('__proto__', 'constructor') is no school's: the row found under it would be Object.prototype's. */
+const tableOk = s =>
+  !s.schedule.some(g => g.opponent === YOU) &&
+  [YOU, ...s.schedule.map(g => g.opponent)].every(
+    school => !(school in {}) && Object.hasOwn(s.standings, school) && s.standings[school].name === school,
+  );
+/* A season still being played has a match left to play (../season.js nextOpponent reads its row). */
+const hasNext = s => s.finished || s.week < s.schedule.length;
 const validExtras = s =>
-  planOk(s.tactics) && depthOk(s.depth) && (s.leagueDraws === undefined || s.leagueDraws === true);
+  planOk(s.tactics) &&
+  depthOk(s.depth) &&
+  tableOk(s) &&
+  hasNext(s) &&
+  (s.leagueDraws === undefined || s.leagueDraws === true);
+/* The player of the match keeps his line of it (playerOfGame), read on his card in the Journal. */
+const pogOk = pog =>
+  pog === undefined || (obj(pog.stats) && Object.values(pog.stats).every(n => num(n, 0, 100000)));
 const validResult = r =>
   SIDES.includes(r.kangs) &&
   int(r.overtime, 0, RULES.overtime.periods) &&
@@ -366,7 +407,8 @@ const validResult = r =>
   SIDES.every(side => teamLineOk(r.stats[side])) &&
   Array.isArray(r.keyMoments) &&
   r.keyMoments.length <= KEY_MOMENTS &&
-  r.keyMoments.every(keyMomentOk);
+  r.keyMoments.every(momentOk) &&
+  pogOk(r.pog);
 
 /* ---- what the shared layer and the registry take ---- */
 
@@ -378,9 +420,12 @@ export const SPEC = {
   forfeitScore: { us: 0, them: RULES.forfeitGoals },
   blowout: 4, // four goals
   gameEnergy: 8, // what a whole match costs, as basketball's does
-  /* About one player in four matches is hurt and misses the next: some fifteen play, so the chance each carries is
-     under basketball's (0.025, engine.js finish) for a like share of the squad. */
+  /* Some fifteen play, so the chance each carries is under basketball's (0.025, engine.js finish) for a like share of
+     the squad. With rested legs about one match in four hurts a player, who misses the next. The eleven is picked on
+     ability, so week after week its legs go under 45 and the chance is `tired`: over a season a coach who rests the
+     squad by its average alone has one hurt every other match. */
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
+  scoutEdge: s => (LEVEL[s.level] ?? LEVEL.varsity).film,
   statKeys: STAT_KEYS,
   roster,
   prospects,
@@ -395,6 +440,7 @@ export const SPEC = {
   validResult,
   validLast,
 };
+S.setScoutEdge(SPEC.id, SPEC.scoutEdge);
 /* The shared roster actions (engine.js recruit, addWalkOn, release, the inbox's walk-ons) keep soccer's limits: 24
    at most, and a coach keeps a full eleven, though seven may start a match. */
 E.setSportRoster(SPEC.id, {

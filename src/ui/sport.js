@@ -5,12 +5,14 @@
 // saved season (store.js switchSport) and redraws the title, whose tag then names the sport. The sport this page plays
 // (sports/saves.js pageSport) only closes the dialog, remembered again as the shared choice in case another tab picked
 // another since. A sport not ready yet does nothing but say why in the dialog's status line. A pick that fails says so.
-// When the sport's code did not come it also offers to reload into the sport: a page may never ask for a failed
-// download again (Safari keeps the failed module; a deploy replaces the file), and the next page loads the remembered
-// sport as it starts (main.js bootSport). When only its data file did not, pressing the card again fetches it again
-// (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the title left) ends quietly.
-// The arrow keys move between the cards (Home and End to the ends); Escape closes the dialog and focus goes back to
-// the switch (dialogs.js).
+// When the sport's code (one file, its chunk: scripts/sportCopies.mjs) did not come, though the loader asked for it
+// twice (sports/load.js: the second time under a URL of its own, as a browser may keep a failure under the file's), it
+// also offers to reload into the sport: after a deploy the page's file is gone, and the next page loads the remembered
+// sport as it starts (main.js bootSport). Pressing the card again asks again. When only its data file did not, pressing
+// the card again fetches it again (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the
+// title left) ends quietly. The judge demo on another sport's title switches to basketball the same way
+// (switchToBasketball), once its coach says yes. The arrow keys move between the cards (Home and End to the ends);
+// Escape closes the dialog and focus goes back to the switch (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { allSports, sportById, rememberSport } from '../sports/index.js';
@@ -24,6 +26,7 @@ import { notify } from './toast.js';
 import { clearPreviews } from './screens/landing.js';
 import { sportPickerHtml, sportReloadHtml } from './views/sportPicker.js';
 
+const SPORT_NOTICE = 'sport'; // one sport notice at a time: a newer one replaces the older
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
 let picking = null; // the card whose pick is loading its sport: another press waits for it, unless it was given up
@@ -58,6 +61,34 @@ export function reloadIntoSport(id) {
   if (state) save();
   rememberSport(id);
   location.reload();
+}
+// The sport's code and data are in: the open season is saved under its own key and the sport's own takes over
+// (store.js switchSport), with its data, and the title's previews of the old sport's season are dropped.
+function takeSport(id, data) {
+  switchSport(id);
+  setData(data);
+  clearPreviews();
+}
+/** Basketball for the judge demo, asked for on another sport's title (ui/demo.js): it becomes the page's sport as a
+ *  press of its card makes it, and the title is drawn again. Resolves whether it is the sport now: not when its data
+ *  file did not come (a toast says so) or the title was left while it loaded. */
+export async function switchToBasketball() {
+  const id = 'basketball',
+    now = pageSport(),
+    got = await loadPick(id, loadSportData);
+  if (got.failed) {
+    play('error');
+    notify(t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }), {
+      type: 'error',
+      title: t('sport.title'),
+      key: SPORT_NOTICE,
+    });
+    return false;
+  }
+  if (view !== 'landing' || pageSport() !== now) return false;
+  takeSport(id, got.data);
+  render();
+  return true;
 }
 // A pick given up while its sport loaded: the dialog closed (or holds another picker), or the title left for the
 // season. Switching then would change the sport under the page on screen.
@@ -100,14 +131,16 @@ export async function pickSport(el) {
   play('confirm');
   // the start form's typed fields live only in the page (its team is landing.js's own): carried over the redraw
   const typed = TYPED.map(sel => [sel, $(sel)?.value ?? '']);
-  switchSport(id);
-  setData(got.data);
-  clearPreviews();
+  takeSport(id, got.data);
   modal.close();
   render();
   for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;
   $('#sport-switch')?.focus({ preventScroll: true });
-  notify(t('sport.switched', { sport: sportName(id) }), { type: 'success', title: t('sport.title') });
+  notify(t('sport.switched', { sport: sportName(id) }), {
+    type: 'success',
+    title: t('sport.title'),
+    key: SPORT_NOTICE,
+  });
 }
 /** The dialog's keys (a keydown on #modal): the arrows move between the cards in the order they are laid out and stop
  *  at the ends; Home and End go to the first and the last. */
