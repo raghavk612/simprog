@@ -457,6 +457,8 @@ const QUERY_BOXES = [
   ['../src/ui/css/staff.css', '.sf-card', '.sf-card > .sf-in'],
   // the soccer score bug (references/multi-sport), its team names hidden under 600px
   ['../src/ui/css/soccergame.css', '.scg-bug', ':where(.scg-bug) > *'],
+  // the eleven's pitch before the kick-off (the desktop session's soccer), its names smaller under 420px
+  ['../src/ui/css/soccergame.css', '.scp-pitch', ':where(.scp-pitch) > *'],
 ];
 const fontSizesOf = (file, sel) =>
   rules(read(file))
@@ -514,8 +516,8 @@ test('the bare px check reads the shorthand’s size and leaves the text size’
 });
 
 // Every breakpoint a query box was asked on main (b7e6bac), in px, and the sports' boxes' on references/multi-sport (the
-// soccer score bug's 600px, a1e54cc). At the box's 16px each em breakpoint must be its px one exactly, so nothing moves
-// at 100%: 33.75em is 540px, and 36em would still be in em but ask 576px.
+// soccer score bug's 600px, a1e54cc; the eleven's pitch's 420px, cc50b1f). At the box's 16px each em breakpoint must
+// be its px one exactly, so nothing moves at 100%: 33.75em is 540px, and 36em would still be in em but ask 576px.
 const QUERY_BOX_PX = [
   '../src/ui/css/live.css @container post-board (min-width: 540px)',
   '../src/ui/css/live.css @container post-board (max-width: 539.98px)',
@@ -530,6 +532,7 @@ const QUERY_BOX_PX = [
   '../src/ui/css/roster.css @container ct-court (min-width: 1120px)',
   '../src/ui/css/staff.css @container sf-card (min-width: 300px)',
   '../src/ui/css/soccergame.css @container scg-bug (max-width: 600px)',
+  '../src/ui/css/soccergame.css @container scp-pitch (max-width: 420px)', // cc50b1f
 ];
 // Queries with no name in a query box's page that a nearer container of its own answers, each with the reason.
 const NOT_QUERY_BOX = [

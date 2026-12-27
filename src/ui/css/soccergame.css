@@ -613,9 +613,12 @@
   align-content: start;
   gap: 8px;
 }
+/* a query box (live.css .post-board says why): 16px type of its own, so its phone breakpoint in em (420px is 26.25em)
+   keeps its px at any text size and at any Safari zoom; what is in it takes back the page's type size */
 .scp-pitch {
   position: relative;
   container: scp-pitch / inline-size;
+  font-size: 16px;
   /* its column's width, said outright: a box with a ratio is not stretched, and would take its width from the
      minimum height below */
   width: 100%;
@@ -638,6 +641,9 @@
 }
 .scp-lines * {
   vector-effect: non-scaling-stroke;
+}
+:where(.scp-pitch) > * {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 /* The eleven's picture is a diagram of the shape, not a moment of play: a formation's slots reach only three quarters
    of the way up the pitch, so they are drawn across a list a seventh longer than the pitch (the striker near the far
@@ -690,7 +696,7 @@
   white-space: nowrap;
 }
 /* a phone's pitch: smaller names, so most are written whole */
-@container scp-pitch (max-width: 420px) {
+@container scp-pitch (max-width: 26.25em) {
   .scp-name {
     max-width: 13.6cqw;
     padding-inline: 3px;
