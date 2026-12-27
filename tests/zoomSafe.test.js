@@ -31,6 +31,61 @@ const customProps = css => {
   return props;
 };
 
+// ---- What the tests read ----
+
+// Every stylesheet of the game's own that a page loads, as a URL: those a module imports (src/main.js, or a sport's
+// code wherever it is put) and those a page in the project's root links from src. public/fonts/fonts.css only declares
+// the faces (@font-face), so it is not one.
+const ROOT = new URL('../', import.meta.url);
+function loadedStylesheets(modules, pages) {
+  const urls = [
+    ...modules.flatMap(([url, js]) =>
+      [...js.matchAll(/^\s*import\s+['"](\.{1,2}\/[^'"]+\.css)['"]/gm)].map(m => new URL(m[1], url).href),
+    ),
+    ...pages.flatMap(html =>
+      [...html.matchAll(/<link\b[^>]*\bhref="\/(src\/[^"]+\.css)"/g)].map(m => new URL(m[1], ROOT).href),
+    ),
+  ];
+  return [...new Set(urls)];
+}
+const SRC_MODULES = fs
+  .readdirSync(new URL('../src/', import.meta.url), { recursive: true })
+  .filter(f => f.endsWith('.js'))
+  .map(f => new URL(`../src/${f}`, import.meta.url))
+  .map(url => [url.href, fs.readFileSync(url, 'utf8')]);
+const PAGES = fs
+  .readdirSync(ROOT)
+  .filter(f => f.endsWith('.html'))
+  .map(f => fs.readFileSync(new URL(f, ROOT), 'utf8'));
+
+test('the tests read every stylesheet a page loads, the sports’ wherever they are put', () => {
+  const checked = new Set(CSS_FILES.map(f => new URL(f, import.meta.url).href)),
+    loaded = loadedStylesheets(SRC_MODULES, PAGES);
+  assert.ok(
+    loaded.includes(new URL('../src/a11y.css', import.meta.url).href),
+    'src/main.js’s imports are found',
+  );
+  assert.deepEqual(
+    loaded.filter(u => !checked.has(u)).map(u => u.slice(ROOT.href.length)),
+    [],
+  );
+});
+test('the stylesheet check reads imports beside any module and links from src', () => {
+  const at = f => new URL(f, ROOT).href;
+  assert.deepEqual(
+    loadedStylesheets(
+      [
+        [at('src/sports/soccer/ui/live.js'), "import './live.css';\nimport { x } from '../y.js';"],
+        [at('src/main.js'), "import './ui/css/card.css';\n// import './gone.css';"],
+      ],
+      [
+        '<link rel="stylesheet" href="/fonts/fonts.css" /><link rel="stylesheet" href="/src/ui/css/field2d.css" />',
+      ],
+    ),
+    [at('src/sports/soccer/ui/live.css'), at('src/ui/css/card.css'), at('src/ui/css/field2d.css')],
+  );
+});
+
 // ---- Type ----
 
 // Viewport and container units, as a length (5.4vw, 100cqh).
