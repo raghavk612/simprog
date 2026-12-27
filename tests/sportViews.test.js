@@ -531,7 +531,13 @@ test('the ticker tells a draw or a tie as one, and a level game ends a run of wi
   assert.match(tied.result, /^Tied 21–21 /, tied.result);
   assert.equal(tied.streak, undefined);
   // basketball's, as it was
-  assert.match(headlines(hoops.mid).result, /^Won 62–34 at Bothell$/);
+  // (worked out from the save: the score and the opponent move with the data snapshot, as tests/ticker.test.js does)
+  const last = hoops.mid.results.at(-1),
+    place = hoops.mid.schedule[last.week]?.home === false ? 'at' : 'vs';
+  assert.equal(
+    headlines(hoops.mid).result,
+    `${last.won ? 'Won' : 'Lost'} ${last.home}–${last.away} ${place} ${last.opponent}`,
+  );
 });
 
 test('the ticker names another sport’s leader in its own stat, never basketball’s points per game', () => {
@@ -551,7 +557,14 @@ test('the ticker names another sport’s leader in its own stat, never basketbal
   }
   const fresh = headlines(buildSportSaves(root, 'soccer').new);
   assert.equal(fresh.leader, undefined, 'nobody leads before a game is played');
-  assert.match(headlines(hoops.mid).scorer, /^Top scorer: .+, 25\.0 PPG$/, 'basketball’s, as it was');
+  const top = [...hoops.mid.players]
+    .filter(p => p.games > 0)
+    .sort((x, y) => y.points / y.games - x.points / x.games)[0];
+  assert.equal(
+    headlines(hoops.mid).scorer,
+    `Top scorer: ${top.name}, ${(top.points / top.games).toFixed(1)} PPG`,
+    'basketball’s, as it was',
+  );
 });
 
 // Another sport's Game day around its games (football's and soccer's hosts): the last game in a line, and once the
