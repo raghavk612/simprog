@@ -250,7 +250,8 @@
   stroke-width: 3;
 }
 /* A sport with a ground of its own (its registry entry's `art.field`; soccer's: src/sports/soccer/scenes.js) stands on
-   that in place of the plain field's one rectangle: the pitch with its markings, the stand and the lights. A still. */
+   that in place of the field views/sportField.js draws: the pitch with its markings, the stand and the lights. A
+   still, with none of the drawn field's sky and glow over it. */
 .sport-field:has(> .fs) {
   overflow: hidden;
   background: color-mix(in srgb, var(--accent) 12%, var(--art-dark));

@@ -461,7 +461,7 @@ const sleevedTop = pads => (fill, raised) => {
     right = raised ? held : `${sleeve(1)}${cuff(1)}${stripes(1)}`;
   return `${sleeve(-1)}${cuff(-1)}${stripes(-1)}${right}<path d="M-26 22H26Q36 60 33 270H-33Q-36 60 -26 22Z" fill="${fill}"/><path d="M-14 20Q0 ${pads ? 40 : 32} 14 20" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round"/>`;
 };
-// The shirt on the hanger with sleeves: football's striped at the arm and numbered large, soccer's with a round collar.
+// The shirt on the hanger with sleeves: football's striped at the arm and numbered large, the plain one with a round collar.
 const sleevedShirt =
   stripes =>
   (fill, trim, num, fs = 36) =>
