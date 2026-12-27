@@ -106,6 +106,17 @@ test('a finished season sends the next step to Season’s Journal', () => {
   assert.deepEqual([p.week.view, p.week.next], ['home', false]);
   assert.doesNotMatch(homeHtml(s, {}), /class="hm-next"/, 'no next game once the season is over');
 });
+test('a finished season never asks to fix the lineup: Team says its players and starters, as with no problem', () => {
+  const s = Object.assign(week(), { finished: true }),
+    hurt = s.players.find(x => x.starter);
+  hurt.injury = 2;
+  assert.ok(E.lineupIssues(s).length, 'a starter is hurt, as at the end of the judge demo’s season');
+  const p = byGroup(homePanels(s));
+  assert.equal(p.team.line, '12/15 players · 5 starters');
+  assert.deepEqual([p.team.view, p.team.next, p.team.way], ['hubTeam', false, '']);
+  assert.equal(p.season.line, '0–0 · Season over', 'Season still says the season is over');
+  assert.doesNotMatch(homeHtml(s, {}), /can’t play|Fix the lineup/);
+});
 test('in the final run Season’s line names the stage in place of the game count', () => {
   const s = week();
   s.week = E.seasonPlan(s).cut;
