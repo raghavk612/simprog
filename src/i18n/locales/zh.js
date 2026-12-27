@@ -2754,46 +2754,100 @@ export default {
     pbp: {
       run: {
         inside: {
-          1: '{{name}}中路冲球，推进{{yards}}码。',
-          2: '{{name}}接球后从内线推进{{yards}}码。',
-          3: '{{name}}硬闯防线，前进{{yards}}码。',
+          1: {
+            one: '{{name}}中路冲球，推进{{yards}}码。',
+            other: '{{name}}中路冲球，推进{{yards}}码。',
+          },
+          2: {
+            one: '{{name}}接球后从内线推进{{yards}}码。',
+            other: '{{name}}接球后从内线推进{{yards}}码。',
+          },
+          3: {
+            one: '{{name}}硬闯防线，前进{{yards}}码。',
+            other: '{{name}}硬闯防线，前进{{yards}}码。',
+          },
         },
         outside: {
-          1: '{{name}}外侧绕跑，推进{{yards}}码。',
-          2: '{{name}}绕过边路防守，拿下{{yards}}码。',
-          3: '{{name}}拉开到边路，前进{{yards}}码。',
+          1: {
+            one: '{{name}}外侧绕跑，推进{{yards}}码。',
+            other: '{{name}}外侧绕跑，推进{{yards}}码。',
+          },
+          2: {
+            one: '{{name}}绕过边路防守，拿下{{yards}}码。',
+            other: '{{name}}绕过边路防守，拿下{{yards}}码。',
+          },
+          3: {
+            one: '{{name}}拉开到边路，前进{{yards}}码。',
+            other: '{{name}}拉开到边路，前进{{yards}}码。',
+          },
         },
         none: {
           1: '{{name}}在争球线被{{def}}拦下。',
           2: '没有推进：{{def}}在争球线迎上{{name}}。',
         },
         loss: {
-          1: '{{name}}在线后被{{def}}放倒，损失{{yards}}码。',
-          2: '{{def}}突破防线拦住{{name}}，损失{{yards}}码。',
+          1: {
+            one: '{{name}}在线后被{{def}}放倒，损失{{yards}}码。',
+            other: '{{name}}在线后被{{def}}放倒，损失{{yards}}码。',
+          },
+          2: {
+            one: '{{def}}突破防线拦住{{name}}，损失{{yards}}码。',
+            other: '{{def}}突破防线拦住{{name}}，损失{{yards}}码。',
+          },
         },
       },
       pass: {
         short: {
-          1: '{{qb}}传给{{name}}，推进{{yards}}码。',
-          2: '{{qb}}短传{{name}}，前进{{yards}}码。',
-          3: '{{name}}接到{{qb}}的传球，拿下{{yards}}码。',
+          1: {
+            one: '{{qb}}传给{{name}}，推进{{yards}}码。',
+            other: '{{qb}}传给{{name}}，推进{{yards}}码。',
+          },
+          2: {
+            one: '{{qb}}短传{{name}}，前进{{yards}}码。',
+            other: '{{qb}}短传{{name}}，前进{{yards}}码。',
+          },
+          3: {
+            one: '{{name}}接到{{qb}}的传球，拿下{{yards}}码。',
+            other: '{{name}}接到{{qb}}的传球，拿下{{yards}}码。',
+          },
         },
         deep: {
-          1: '{{qb}}长传找到{{name}}，{{yards}}码！',
-          2: '长传！{{name}}接住{{qb}}的球，推进{{yards}}码。',
-          3: '{{qb}}选择长传，{{name}}稳稳接住，推进{{yards}}码。',
+          1: {
+            one: '{{qb}}长传找到{{name}}，{{yards}}码！',
+            other: '{{qb}}长传找到{{name}}，{{yards}}码！',
+          },
+          2: {
+            one: '长传！{{name}}接住{{qb}}的球，推进{{yards}}码。',
+            other: '长传！{{name}}接住{{qb}}的球，推进{{yards}}码。',
+          },
+          3: {
+            one: '{{qb}}选择长传，{{name}}稳稳接住，推进{{yards}}码。',
+            other: '{{qb}}选择长传，{{name}}稳稳接住，推进{{yards}}码。',
+          },
         },
         screen: {
-          1: '屏风短传给{{name}}，推进{{yards}}码。',
-          2: '{{qb}}把球轻送给{{name}}，前进{{yards}}码。',
+          1: {
+            one: '屏风短传给{{name}}，推进{{yards}}码。',
+            other: '屏风短传给{{name}}，推进{{yards}}码。',
+          },
+          2: {
+            one: '{{qb}}把球轻送给{{name}}，前进{{yards}}码。',
+            other: '{{qb}}把球轻送给{{name}}，前进{{yards}}码。',
+          },
         },
         none: {
           1: '{{qb}}传给{{name}}，但{{def}}马上完成擒抱。',
           2: '{{name}}接到球却寸步难行：{{def}}早已到位。',
         },
         loss: {
-          1: '{{qb}}传给{{name}}，但{{def}}将他放倒，损失{{yards}}码。',
-          2: '{{name}}在线后接球，被{{def}}当场拦下，损失{{yards}}码。',
+          1: {
+            one: '{{qb}}传给{{name}}，但{{def}}将他放倒，损失{{yards}}码。',
+            other: '{{qb}}传给{{name}}，但{{def}}将他放倒，损失{{yards}}码。',
+          },
+          2: {
+            one: '{{name}}在线后接球，被{{def}}当场拦下，损失{{yards}}码。',
+            other: '{{name}}在线后接球，被{{def}}当场拦下，损失{{yards}}码。',
+          },
         },
       },
       incomplete: {
@@ -2808,9 +2862,18 @@ export default {
         },
       },
       sack: {
-        1: '擒杀！{{name}}放倒{{qb}}，损失{{yards}}码。',
-        2: '{{name}}追上{{qb}}，损失{{yards}}码。',
-        3: '{{qb}}被{{name}}擒杀，退后{{yards}}码。',
+        1: {
+          one: '擒杀！{{name}}放倒{{qb}}，损失{{yards}}码。',
+          other: '擒杀！{{name}}放倒{{qb}}，损失{{yards}}码。',
+        },
+        2: {
+          one: '{{name}}追上{{qb}}，损失{{yards}}码。',
+          other: '{{name}}追上{{qb}}，损失{{yards}}码。',
+        },
+        3: {
+          one: '{{qb}}被{{name}}擒杀，退后{{yards}}码。',
+          other: '{{qb}}被{{name}}擒杀，退后{{yards}}码。',
+        },
       },
       int: {
         1: '抄截！{{name}}截下{{qb}}的传球。',
@@ -2827,31 +2890,61 @@ export default {
       },
       punt: {
         away: {
-          1: '{{name}}弃踢{{yards}}码。',
-          2: '{{name}}的弃踢飞出{{yards}}码。',
+          1: {
+            one: '{{name}}弃踢{{yards}}码。',
+            other: '{{name}}弃踢{{yards}}码。',
+          },
+          2: {
+            one: '{{name}}的弃踢飞出{{yards}}码。',
+            other: '{{name}}的弃踢飞出{{yards}}码。',
+          },
         },
         return: {
-          1: '{{name}}弃踢{{yards}}码，{{returner}}回攻{{ret}}码。',
-          2: '{{returner}}接下{{name}}的{{yards}}码弃踢，回攻{{ret}}码。',
+          1: {
+            one: '{{name}}弃踢{{yards}}码，{{returner}}回攻{{ret}}码。',
+            other: '{{name}}弃踢{{yards}}码，{{returner}}回攻{{ret}}码。',
+          },
+          2: {
+            one: '{{returner}}接下{{name}}的{{yards}}码弃踢，回攻{{ret}}码。',
+            other: '{{returner}}接下{{name}}的{{yards}}码弃踢，回攻{{ret}}码。',
+          },
         },
         downed: {
-          1: '{{name}}弃踢{{yards}}码，把球压在10码线内：无法回攻。',
-          2: '{{name}}的{{yards}}码弃踢在对方端区附近出界。',
+          1: {
+            one: '{{name}}弃踢{{yards}}码，把球压在10码线内：无法回攻。',
+            other: '{{name}}弃踢{{yards}}码，把球压在10码线内：无法回攻。',
+          },
+          2: {
+            one: '{{name}}的{{yards}}码弃踢在对方端区附近出界。',
+            other: '{{name}}的{{yards}}码弃踢在对方端区附近出界。',
+          },
         },
         touchback: {
           1: '{{name}}的弃踢滚进端区：回阵。',
           2: '回阵。{{name}}把球踢进了端区。',
         },
         td: {
-          1: '{{name}}接弃踢回攻{{yards}}码达阵！',
           2: '达阵！{{name}}接弃踢一路冲到底。',
+          1: {
+            one: '{{name}}接弃踢回攻{{yards}}码达阵！',
+            other: '{{name}}接弃踢回攻{{yards}}码达阵！',
+          },
         },
       },
       kickoff: {
         return: {
-          1: '{{name}}接开球回攻{{yards}}码。',
-          2: '{{kicker}}开球，{{name}}回攻{{yards}}码。',
-          3: '{{name}}接到开球，推进{{yards}}码。',
+          1: {
+            one: '{{name}}接开球回攻{{yards}}码。',
+            other: '{{name}}接开球回攻{{yards}}码。',
+          },
+          2: {
+            one: '{{kicker}}开球，{{name}}回攻{{yards}}码。',
+            other: '{{kicker}}开球，{{name}}回攻{{yards}}码。',
+          },
+          3: {
+            one: '{{name}}接到开球，推进{{yards}}码。',
+            other: '{{name}}接到开球，推进{{yards}}码。',
+          },
         },
         touchback: {
           1: '{{name}}把球踢进端区：回阵。',
@@ -2866,20 +2959,41 @@ export default {
           2: '{{team}}抢回了自己的赌博踢！',
         },
         td: {
-          1: '{{name}}接开球回攻{{yards}}码达阵！',
           2: '达阵！{{name}}接开球一路冲到底。',
+          1: {
+            one: '{{name}}接开球回攻{{yards}}码达阵！',
+            other: '{{name}}接开球回攻{{yards}}码达阵！',
+          },
         },
       },
       fg: {
         good: {
-          1: '{{name}}的{{yards}}码射门命中。',
-          2: '踢进了！{{name}}在{{yards}}码外命中。',
-          3: '{{name}}踢进一记{{yards}}码射门。',
+          1: {
+            one: '{{name}}的{{yards}}码射门命中。',
+            other: '{{name}}的{{yards}}码射门命中。',
+          },
+          2: {
+            one: '踢进了！{{name}}在{{yards}}码外命中。',
+            other: '踢进了！{{name}}在{{yards}}码外命中。',
+          },
+          3: {
+            one: '{{name}}踢进一记{{yards}}码射门。',
+            other: '{{name}}踢进一记{{yards}}码射门。',
+          },
         },
         miss: {
-          1: '{{name}}在{{yards}}码外射失。',
-          2: '没进。{{name}}的{{yards}}码射门偏出。',
-          3: '{{name}}的{{yards}}码射门没有命中。',
+          1: {
+            one: '{{name}}在{{yards}}码外射失。',
+            other: '{{name}}在{{yards}}码外射失。',
+          },
+          2: {
+            one: '没进。{{name}}的{{yards}}码射门偏出。',
+            other: '没进。{{name}}的{{yards}}码射门偏出。',
+          },
+          3: {
+            one: '{{name}}的{{yards}}码射门没有命中。',
+            other: '{{name}}的{{yards}}码射门没有命中。',
+          },
         },
       },
       pat: {
@@ -2904,14 +3018,32 @@ export default {
       },
       td: {
         run: {
-          1: '达阵！{{name}}从{{yards}}码外冲进端区。',
-          2: '{{name}}一记{{yards}}码冲球达阵！',
-          3: '{{name}}突破防线，{{yards}}码达阵。',
+          1: {
+            one: '达阵！{{name}}从{{yards}}码外冲进端区。',
+            other: '达阵！{{name}}从{{yards}}码外冲进端区。',
+          },
+          2: {
+            one: '{{name}}一记{{yards}}码冲球达阵！',
+            other: '{{name}}一记{{yards}}码冲球达阵！',
+          },
+          3: {
+            one: '{{name}}突破防线，{{yards}}码达阵。',
+            other: '{{name}}突破防线，{{yards}}码达阵。',
+          },
         },
         pass: {
-          1: '达阵！{{qb}}传给{{name}}，{{yards}}码。',
-          2: '{{name}}接到{{qb}}的{{yards}}码达阵传球！',
-          3: '{{qb}}在端区找到{{name}}：{{yards}}码达阵。',
+          1: {
+            one: '达阵！{{qb}}传给{{name}}，{{yards}}码。',
+            other: '达阵！{{qb}}传给{{name}}，{{yards}}码。',
+          },
+          2: {
+            one: '{{name}}接到{{qb}}的{{yards}}码达阵传球！',
+            other: '{{name}}接到{{qb}}的{{yards}}码达阵传球！',
+          },
+          3: {
+            one: '{{qb}}在端区找到{{name}}：{{yards}}码达阵。',
+            other: '{{qb}}在端区找到{{name}}：{{yards}}码达阵。',
+          },
         },
       },
       safety: {

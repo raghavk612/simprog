@@ -62,6 +62,15 @@ export function counted(key, n, params) {
   const form = new Intl.PluralRules(localeTag()).select(n);
   return t(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
 }
+// A line kept as its key and params, as a game's play-by-play is (src/sports/*/text.js), in words. Where its words
+// change with one of its numbers, `params[count]` ("from 1 yard", "from 2 yards"), its key is a block of plural forms
+// as `counted` reads them, and that number picks one. `say` is the `t` the caller was handed (a game page's host's).
+export function lineText({ key, params }, count, say = t) {
+  if (!count || !has(`${key}.other`)) return say(key, params);
+  const n = Number(params?.[count]),
+    form = Number.isFinite(n) ? new Intl.PluralRules(localeTag()).select(n) : 'other';
+  return say(has(`${key}.${form}`) ? `${key}.${form}` : `${key}.other`, params);
+}
 // Schedule dates are stored as m/d/yyyy.
 function scheduleDate(text, parts) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);

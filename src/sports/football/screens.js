@@ -6,6 +6,7 @@ import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam } from './season.js';
 import { art } from './art.js';
+import { COUNTED } from './text.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 /** The coach's shortcuts football reads: Game day's four (ui/shortcuts.js), and the app's sound, Settings and Help
@@ -288,6 +289,7 @@ export const screens = {
   /* A past game's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. Total
      yards are net of sacks, as the results dialog counts them (ui/summary.js teamRow). */
   result: {
+    counted: COUNTED, // a key moment's words change with its yards: "from 1 yard", "from 2 yards"
     rows: [
       { key: 'totalYards', of: line => (line.rushYds || 0) + (line.passYds || 0) - (line.sackYds || 0) },
       { key: 'firstDowns', of: line => line.firstDowns },

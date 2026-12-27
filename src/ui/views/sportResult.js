@@ -2,7 +2,7 @@
 // way, the player of the game with his own figures, the two teams head to head in the sport's stats (the shared "Keys
 // to the game" panel, views/keys.js, with the sport's rows) and the key moments in the sport's own words. Everything
 // is read from the stored result and the sport's registry entry (src/sports/screens.js): nothing is basketball's.
-import { t, tu, formatNumber } from '../../i18n/index.js';
+import { t, tu, formatNumber, lineText } from '../../i18n/index.js';
 import { nameKey, tableKey } from '../../sports/screens.js';
 import { esc, html } from '../html.js';
 import { keysHtml } from './keys.js';
@@ -60,7 +60,8 @@ function boardHtml(r, entry, ctx) {
     ? `<div class="post-board"><div class="post-in${pog && keys ? ' post-two' : ''}">${pog}${keys}</div></div>`
     : '';
 }
-// The key moments, each in the engine's own line and the score after it.
+// The key moments, each in the engine's own line (in the form its number asks for, where the sport names one: its
+// entry's `result.counted`, football's yards) and the score after it.
 function momentsHtml(r, entry) {
   const list = listed(
       (r.keyMoments ?? []).filter(e => e?.text?.key),
@@ -75,7 +76,7 @@ function momentsHtml(r, entry) {
     <section class="sr-moments" aria-labelledby="sr-moments-h">
       <h3 id="sr-moments-h">${t('sportScreens.keyMoments')}</h3>
       <ol>
-        ${list.map(e => `<li>${minute(e)}<span>${esc(t(e.text.key, e.text.params))}</span>${e.score ? ` <b>${formatNumber(e.score[r.kangs ?? 'home'])}–${formatNumber(e.score[r.kangs === 'away' ? 'home' : 'away'])}</b>` : ''}</li>`).join('')}
+        ${list.map(e => `<li>${minute(e)}<span>${esc(lineText(e.text, entry.result?.counted))}</span>${e.score ? ` <b>${formatNumber(e.score[r.kangs ?? 'home'])}–${formatNumber(e.score[r.kangs === 'away' ? 'home' : 'away'])}</b>` : ''}</li>`).join('')}
       </ol>
     </section>`;
 }

@@ -101,4 +101,6 @@ snap's line of scrimmage is (a test checks it).
 - Upsets stay believable over 1,000 seeded seasons: a team rated 15 below wins 10–25% of meetings.
 - Every tactic measurably changes what it says it changes (a test per tactic).
 - Every `chance` satisfies `p = base + Σ pp / 100` (within 1e-9) and `0 < p < 1`.
-- Every `text.key` exists in `src/sports/<sport>/strings.json` with all 7 locales and the same placeholders.
+- Every `text.key` exists in `src/sports/<sport>/strings.json` with all 7 locales and the same placeholders. A line
+  whose words change with a number (football's yards: "from 1 yard", "from 2 yards") is a block of plural forms,
+  `<key>.one` and `<key>.other`, picked by that number when it is shown (`src/i18n` `lineText`).

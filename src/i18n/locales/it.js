@@ -2994,46 +2994,100 @@ export default {
     pbp: {
       run: {
         inside: {
-          1: '{{name}} corre al centro: guadagno di {{yards}}.',
-          2: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
-          3: '{{name}} sfonda la linea: {{yards}} yard guadagnate.',
+          1: {
+            one: '{{name}} corre al centro: guadagno di {{yards}}.',
+            other: '{{name}} corre al centro: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
+            other: '{{name}} riceve palla e guadagna {{yards}} all’interno.',
+          },
+          3: {
+            one: '{{name}} sfonda la linea: {{yards}} yard guadagnata.',
+            other: '{{name}} sfonda la linea: {{yards}} yard guadagnate.',
+          },
         },
         outside: {
-          1: '{{name}} corre all’esterno: guadagno di {{yards}}.',
-          2: '{{name}} gira l’angolo e guadagna {{yards}}.',
-          3: '{{name}} corre largo: {{yards}} yard guadagnate.',
+          1: {
+            one: '{{name}} corre all’esterno: guadagno di {{yards}}.',
+            other: '{{name}} corre all’esterno: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} gira l’angolo e guadagna {{yards}}.',
+            other: '{{name}} gira l’angolo e guadagna {{yards}}.',
+          },
+          3: {
+            one: '{{name}} corre largo: {{yards}} yard guadagnata.',
+            other: '{{name}} corre largo: {{yards}} yard guadagnate.',
+          },
         },
         none: {
           1: '{{name}} è fermato sulla linea da {{def}}.',
           2: 'Nessun guadagno: {{def}} ferma {{name}} sulla linea.',
         },
         loss: {
-          1: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
-          2: '{{def}} passa e ferma {{name}}: {{yards}} yard perse.',
+          1: {
+            one: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
+            other: '{{name}} è placcato dietro la linea da {{def}}: perdita di {{yards}}.',
+          },
+          2: {
+            one: '{{def}} passa e ferma {{name}}: {{yards}} yard persa.',
+            other: '{{def}} passa e ferma {{name}}: {{yards}} yard perse.',
+          },
         },
       },
       pass: {
         short: {
-          1: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
-          2: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
-          3: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+          1: {
+            one: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
+            other: '{{qb}} trova {{name}}: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
+            other: '{{qb}} per {{name}}: avanzamento di {{yards}}.',
+          },
+          3: {
+            one: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+            other: '{{name}} riceve da {{qb}}: {{yards}} yard.',
+          },
         },
         deep: {
-          1: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
-          2: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
-          3: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+          1: {
+            one: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
+            other: '{{qb}} lancia lungo per {{name}}: {{yards}} yard!',
+          },
+          2: {
+            one: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
+            other: 'Palla lunga! {{name}} riceve da {{qb}}: {{yards}} yard.',
+          },
+          3: {
+            one: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+            other: '{{qb}} va sul lungo e {{name}} la prende: guadagno di {{yards}}.',
+          },
         },
         screen: {
-          1: 'Screen per {{name}}: guadagno di {{yards}}.',
-          2: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+          1: {
+            one: 'Screen per {{name}}: guadagno di {{yards}}.',
+            other: 'Screen per {{name}}: guadagno di {{yards}}.',
+          },
+          2: {
+            one: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+            other: '{{qb}} scarica su {{name}}: {{yards}} yard.',
+          },
         },
         none: {
           1: '{{qb}} trova {{name}}, ma {{def}} chiude subito.',
           2: '{{name}} riceve ma non avanza: c’è {{def}}.',
         },
         loss: {
-          1: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
-          2: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard perse.',
+          1: {
+            one: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
+            other: '{{qb}} serve {{name}}, ma {{def}} lo placca: perdita di {{yards}}.',
+          },
+          2: {
+            one: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard persa.',
+            other: '{{name}} riceve dietro la linea e {{def}} lo ferma lì: {{yards}} yard perse.',
+          },
         },
       },
       incomplete: {
@@ -3048,9 +3102,18 @@ export default {
         },
       },
       sack: {
-        1: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
-        2: '{{name}} arriva su {{qb}}: {{yards}} yard perse.',
-        3: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+        1: {
+          one: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
+          other: 'Sack! {{name}} atterra {{qb}}: perdita di {{yards}}.',
+        },
+        2: {
+          one: '{{name}} arriva su {{qb}}: {{yards}} yard persa.',
+          other: '{{name}} arriva su {{qb}}: {{yards}} yard perse.',
+        },
+        3: {
+          one: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+          other: '{{qb}} subisce il sack di {{name}}: perdita di {{yards}}.',
+        },
       },
       int: {
         1: 'Intercetto! {{name}} ruba il passaggio di {{qb}}.',
@@ -3067,31 +3130,61 @@ export default {
       },
       punt: {
         away: {
-          1: '{{name}} calcia un punt di {{yards}} yard.',
-          2: 'Il punt di {{name}} copre {{yards}} yard.',
+          1: {
+            one: '{{name}} calcia un punt di {{yards}} yard.',
+            other: '{{name}} calcia un punt di {{yards}} yard.',
+          },
+          2: {
+            one: 'Il punt di {{name}} copre {{yards}} yard.',
+            other: 'Il punt di {{name}} copre {{yards}} yard.',
+          },
         },
         return: {
-          1: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
-          2: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+          1: {
+            one: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
+            other: '{{name}} calcia {{yards}} yard; {{returner}} ne riporta {{ret}}.',
+          },
+          2: {
+            one: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+            other: '{{returner}} riporta di {{ret}} il punt da {{yards}} yard di {{name}}.',
+          },
         },
         downed: {
-          1: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
-          2: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+          1: {
+            one: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
+            other: '{{name}} calcia un punt di {{yards}} yard e lo ferma dentro le 10: niente ritorno.',
+          },
+          2: {
+            one: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+            other: 'Il punt di {{yards}} yard di {{name}} esce lateralmente a ridosso della loro end zone.',
+          },
         },
         touchback: {
           1: 'Il punt di {{name}} rotola in end zone: touchback.',
           2: 'Touchback. {{name}} calcia il punt in end zone.',
         },
         td: {
-          1: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
           2: 'Touchdown! {{name}} riporta il punt fino in fondo.',
+          1: {
+            one: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
+            other: '{{name}} riporta il punt per {{yards}} yard in touchdown!',
+          },
         },
       },
       kickoff: {
         return: {
-          1: '{{name}} riporta il kickoff per {{yards}} yard.',
-          2: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
-          3: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+          1: {
+            one: '{{name}} riporta il kickoff per {{yards}} yard.',
+            other: '{{name}} riporta il kickoff per {{yards}} yard.',
+          },
+          2: {
+            one: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
+            other: '{{kicker}} calcia il kickoff; {{name}} ne riporta {{yards}}.',
+          },
+          3: {
+            one: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+            other: '{{name}} riceve il kickoff e guadagna {{yards}}.',
+          },
         },
         touchback: {
           1: '{{name}} calcia fino in end zone: touchback.',
@@ -3106,20 +3199,41 @@ export default {
           2: '{{team}} recupera il proprio onside kick!',
         },
         td: {
-          1: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
           2: 'Touchdown! {{name}} riporta il kickoff fino in fondo.',
+          1: {
+            one: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
+            other: '{{name}} riporta il kickoff per {{yards}} yard in touchdown!',
+          },
         },
       },
       fg: {
         good: {
-          1: 'Il field goal da {{yards}} yard di {{name}} è buono.',
-          2: 'Buono! {{name}} segna da {{yards}} yard.',
-          3: '{{name}} realizza un field goal da {{yards}} yard.',
+          1: {
+            one: 'Il field goal da {{yards}} yard di {{name}} è buono.',
+            other: 'Il field goal da {{yards}} yard di {{name}} è buono.',
+          },
+          2: {
+            one: 'Buono! {{name}} segna da {{yards}} yard.',
+            other: 'Buono! {{name}} segna da {{yards}} yard.',
+          },
+          3: {
+            one: '{{name}} realizza un field goal da {{yards}} yard.',
+            other: '{{name}} realizza un field goal da {{yards}} yard.',
+          },
         },
         miss: {
-          1: '{{name}} sbaglia da {{yards}} yard.',
-          2: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
-          3: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+          1: {
+            one: '{{name}} sbaglia da {{yards}} yard.',
+            other: '{{name}} sbaglia da {{yards}} yard.',
+          },
+          2: {
+            one: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
+            other: 'Non è buono. Il tentativo da {{yards}} yard di {{name}} finisce largo.',
+          },
+          3: {
+            one: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+            other: 'Il field goal da {{yards}} yard di {{name}} non entra.',
+          },
         },
       },
       pat: {
@@ -3144,14 +3258,32 @@ export default {
       },
       td: {
         run: {
-          1: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
-          2: '{{name}} segna con una corsa da {{yards}} yard!',
-          3: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+          1: {
+            one: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
+            other: 'Touchdown! {{name}} segna di corsa da {{yards}} yard.',
+          },
+          2: {
+            one: '{{name}} segna con una corsa da {{yards}} yard!',
+            other: '{{name}} segna con una corsa da {{yards}} yard!',
+          },
+          3: {
+            one: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+            other: '{{name}} sfonda la difesa: touchdown da {{yards}} yard.',
+          },
         },
         pass: {
-          1: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
-          2: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
-          3: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+          1: {
+            one: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
+            other: 'Touchdown! {{qb}} per {{name}}, {{yards}} yard.',
+          },
+          2: {
+            one: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
+            other: '{{name}} riceve da {{qb}} un passaggio da touchdown di {{yards}} yard!',
+          },
+          3: {
+            one: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+            other: '{{qb}} trova {{name}} in end zone: touchdown da {{yards}} yard.',
+          },
         },
       },
       safety: {

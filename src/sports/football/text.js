@@ -47,6 +47,10 @@ export const PHRASES = {
   'period.overtimeAgain': 2, // the second and later
 };
 
+/** The number a line's words change with, where they do ("from 1 yard", "from 2 yards"): such a line is a block of
+    its language's plural forms in strings.json, and its yards pick one when it is shown (src/i18n lineText). */
+export const COUNTED = 'yards';
+
 export function say(m, stem, params = {}) {
   const count = PHRASES[stem];
   let n = 1 + Math.floor(random(m) * count),

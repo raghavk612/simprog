@@ -365,7 +365,9 @@ test('every key the football engine emits exists in English: play-by-play, facto
       for (const f of e.chance?.factors ?? []) need.add(f.key);
     }
   }
-  for (const k of need) assert.equal(typeof flat[k], 'string', k);
+  // a line that says a number of yards is a block of its plural forms (src/i18n lineText): `.one` and `.other`
+  const said = k => (typeof flat[`${k}.other`] === 'string' ? [`${k}.one`, `${k}.other`] : [k]);
+  for (const k of need) for (const form of said(k)) assert.equal(typeof flat[form], 'string', form);
   for (const file of ['chance.js', 'text.js', 'engine.js'])
     for (const m of fs
       .readFileSync(new URL(`../src/sports/football/${file}`, import.meta.url), 'utf8')
