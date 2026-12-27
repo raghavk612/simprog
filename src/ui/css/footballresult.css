@@ -152,8 +152,11 @@ dialog:has(.fbr) {
   background: var(--fb-mine);
   transform: none;
 }
-/* every drive is in the dialog's own scroll; only a narrow window scrolls the table sideways */
+/* every drive is in the dialog's own scroll; only a narrow window or a large text size scrolls the table sideways, in
+   this frame. It is positioned: the full column names a phone hides (footballgame.compact.css .fbr-long, placed
+   absolutely) are placed in it, not against the dialog, where they stood past its edge and scrolled it sideways. */
 .fbr-drives-wrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
 }

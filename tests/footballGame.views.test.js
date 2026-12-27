@@ -295,6 +295,41 @@ test('on a phone the drive summary heads its number columns by short names; a sc
         `${code} ${k}: the short name is no longer than the full one`,
       );
 });
+test('on a phone the drive summary’s hidden full names are placed in its own frame, so only the frame scrolls sideways', () => {
+  // At a larger text size the drive table is wider than its frame, which scrolls it. The phone hides the number
+  // columns' full names as .fbg-sr hides text, absolutely placed, so against the nearest positioned box: were that the
+  // dialog, they stood past its edge ('Punteggio' 134 px past it at text 1.8) and the whole dialog scrolled sideways
+  // (scripts/e2e/footballGame.mjs checks it in every language).
+  // Arrange
+  const rules = file =>
+      [
+        ...read(file)
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+      ].map(([, selector, body]) => ({ selector: selector.trim(), body })),
+    declared = (list, part, prop) =>
+      list
+        .filter(r => r.selector.includes(part))
+        .flatMap(r => [...r.body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))])
+        .map(m => m[1].trim());
+  // Act
+  const phone = rules('../src/ui/css/footballgame.compact.css'),
+    frame = rules('../src/ui/css/footballresult.css').filter(r =>
+      r.selector.split(',').some(s => s.trim() === '.fbr-drives-wrap'),
+    );
+  // Assert
+  assert.deepEqual(
+    declared(phone, '.fbr-drives .fbr-long', 'position'),
+    ['absolute'],
+    'the phone hides them',
+  );
+  assert.deepEqual(
+    declared(frame, '.fbr-drives-wrap', 'overflow-x'),
+    ['auto'],
+    'the frame scrolls the table',
+  );
+  assert.deepEqual(declared(frame, '.fbr-drives-wrap', 'position'), ['relative'], 'the frame places them');
+});
 test('each Why button in the play-by-play is named for its play, not all alike', () => {
   const { m, c } = match(3);
   F.simTo(m, x => x.events.length > 80);
