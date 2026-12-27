@@ -111,8 +111,9 @@ test('a finished season never asks to fix the lineup: Team says its players and 
     hurt = s.players.find(x => x.starter);
   hurt.injury = 2;
   assert.ok(E.lineupIssues(s).length, 'a starter is hurt, as at the end of the judge demo’s season');
-  const p = byGroup(homePanels(s));
-  assert.equal(p.team.line, '12/15 players · 5 starters');
+  const p = byGroup(homePanels(s)),
+    starters = s.players.filter(x => x.starter).length; // the snapshot's roster, whatever its size
+  assert.equal(p.team.line, `${s.players.length}/${E.rosterMax(s)} players · ${starters} starters`);
   assert.deepEqual([p.team.view, p.team.next, p.team.way], ['hubTeam', false, '']);
   assert.equal(p.season.line, '0–0 · Season over', 'Season still says the season is over');
   assert.doesNotMatch(homeHtml(s, {}), /can’t play|Fix the lineup/);
