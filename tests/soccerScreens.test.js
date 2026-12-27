@@ -20,6 +20,7 @@ import {
   recordOf,
   pickBestChart,
   awardFigure,
+  awardValueText,
   CHART_WORDS,
 } from '../src/sports/screens.js';
 import * as S from '../src/sports/season.js';
@@ -340,7 +341,10 @@ test('soccer’s awards: player of the season, Golden Boot, Golden Glove, most i
     assert.ok(s.players.some(p => p.id === a.id));
     assert.ok(a.value > 0);
     assert.equal(typeof at(nameKey(entry, 'award', a.key)), 'string');
-    assert.match(at(nameKey(entry, 'awardValue', a.key)), /\{\{v\}\}/);
+    // a figure's line, or the plural forms of a count's ("1 tackle", "2 tackles")
+    const line = at(nameKey(entry, 'awardValue', a.key));
+    for (const form of typeof line === 'string' ? [line] : [line?.one, line?.other])
+      assert.match(form ?? '', /\{\{v\}\}/, a.key);
   }
   const by = Object.fromEntries(awards.map(a => [a.key, a])),
     who = id => s.players.find(p => p.id === id);
@@ -518,13 +522,17 @@ test('an award’s figure on the report card is in the reader’s number format,
     assert.equal(awardFigure(8.1), '8,1');
     assert.equal(awardFigure(34.6), '34,6');
     assert.equal(awardFigure(12), '12');
+    // the line under the winner carries the figure so, in the count's plural form where it counts something
+    assert.equal(awardValueText(entry, 'mvp', 8.1), '8,1 de note moyenne');
+    assert.equal(awardValueText(entry, 'boot', 1), '1 but');
+    assert.equal(awardValueText(entry, 'boot', 12), '12 buts');
   } finally {
     await setLanguage('en', { persist: false });
   }
   const screen = fs.readFileSync(new URL('../src/ui/screens/season.js', import.meta.url), 'utf8');
   assert.match(
     screen,
-    /\{ v: sport \? awardFigure\(v\) : v \}/,
+    /sport \? awardValueText\(sport, key, v\) : t\(`report\.value\.\$\{key\}`, \{ v \}\)/,
     'another sport’s figure is formatted; basketball’s is not',
   );
   // the scoring line too, on the card and on its picture: goals a game are "1,5–0,8" in French, not "1.5–0.8"

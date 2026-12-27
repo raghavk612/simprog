@@ -3648,10 +3648,13 @@ export default {
         finalOt: '試合終了 · オーバータイム',
         title: '{{home}} {{hs}}、{{away}} {{as}}',
         wp: '勝利確率',
-        wpAria: '{{team}}の試合を通じた勝利確率：最低{{low}}%、最高{{high}}%。得点{{n}}回を表示。',
         leaders: 'リーダー',
         drives: 'ドライブ一覧',
         continue: '続ける',
+        wpAria: {
+          one: '{{team}}の試合を通じた勝利確率：最低{{low}}%、最高{{high}}%。得点{{n}}回を表示。',
+          other: '{{team}}の試合を通じた勝利確率：最低{{low}}%、最高{{high}}%。得点{{n}}回を表示。',
+        },
       },
       drv: {
         team: 'チーム',
@@ -3695,9 +3698,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
-        simmed: '{{n}}プレーをシミュレートしました。',
         chose: 'あなたの判断：{{choice}}。',
-        simmedOne: '1プレーをシミュレートしました。',
+        simmed: {
+          one: '{{n}}プレーをシミュレートしました。',
+          other: '{{n}}プレーをシミュレートしました。',
+        },
       },
       tab: {
         feed: 'プレー経過',
@@ -3839,9 +3844,15 @@ export default {
     },
     awardValue: {
       mvp: '1試合あたりの貢献度 {{v}}',
-      defense: 'タックル {{v}} 回',
       improved: '初日からスキル +{{v}}',
-      pog: '{{v}} 試合',
+      defense: {
+        one: 'タックル {{v}} 回',
+        other: 'タックル {{v}} 回',
+      },
+      pog: {
+        one: '{{v}} 試合',
+        other: '{{v}} 試合',
+      },
     },
     result: {
       totalYards: '総獲得ヤード',
@@ -4138,13 +4149,16 @@ export default {
       final: '決勝戦',
     },
     game: {
-      short:
-        '出場できる選手は{{n}}人だけで、チームには{{need}}人必要です。今試合を行うと没収試合になります。',
       last: '前の試合',
       final: '最終スコア：{{team}} {{us}}、{{opp}} {{them}}',
       forfeited: '{{opp}} 戦は没収試合：出場できる選手が足りませんでした。',
       over: 'シーズンは終了しました。',
       record: '戦績 {{wins}}–{{losses}}',
+      short: {
+        one: '出場できる選手は{{n}}人だけで、チームには{{need}}人必要です。今試合を行うと没収試合になります。',
+        other:
+          '出場できる選手は{{n}}人だけで、チームには{{need}}人必要です。今試合を行うと没収試合になります。',
+      },
     },
   },
   sportScreens: {
@@ -4186,7 +4200,6 @@ export default {
       other: '没収試合 {{n}}：出場できる選手が {{need}} 人未満でした',
     },
     reportRecord: '成績 {{w}}–{{l}}–{{t}}',
-    reportPractice: '練習を {{n}} 回実施',
     railRating: '評価',
     gameEnergy: 'キックオフ時の体力',
     keyMoments: '勝負を分けた場面',
@@ -4198,6 +4211,10 @@ export default {
     openResult: '結果',
     leaderNoneYet: 'まだいません',
     noPlayerAt: '{{slot}}は不在',
+    reportPractice: {
+      one: '練習を {{n}} 回実施',
+      other: '練習を {{n}} 回実施',
+    },
   },
   soccer: {
     pbp: {
@@ -4758,11 +4775,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}、{{away}} {{as}}。',
-        simmed: '{{n}}プレーを進めました。',
-        simmedOne: '1プレーを進めました。',
         tactic: '{{group}}：{{name}}。',
         tweakOn: '{{name}}：オン。',
         tweakOff: '{{name}}：オフ。',
+        simmed: {
+          one: '{{n}}プレーを進めました。',
+          other: '{{n}}プレーを進めました。',
+        },
       },
       kicks: {
         title: 'PK戦',
@@ -5121,10 +5140,19 @@ export default {
     },
     awardValue: {
       mvp: '平均採点 {{v}}',
-      boot: '{{v}} 得点',
-      glove: '無失点 {{v}} 試合',
       improved: '初日からスキル +{{v}}',
-      pog: '{{v}} 試合',
+      boot: {
+        one: '{{v}} 得点',
+        other: '{{v}} 得点',
+      },
+      glove: {
+        one: '無失点 {{v}} 試合',
+        other: '無失点 {{v}} 試合',
+      },
+      pog: {
+        one: '{{v}} 試合',
+        other: '{{v}} 試合',
+      },
     },
     result: {
       possession: 'ボール支配率（%）',

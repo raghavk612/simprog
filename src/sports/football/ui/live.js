@@ -13,6 +13,8 @@
 //   root()                       the element pages are drawn into (#app)
 //   match                        the season layer's { start(s), finish(s) } (docs/multisport/season-api.md)
 //   t, up, number(value, digits) the translator, the language's capitals, a number in the language's form
+//   plural(n)                    optional: the language's plural form of a count (Intl.PluralRules), for the counts
+//                                the page says ("Simmed 1 play.", "Simmed 8 plays."); English's without it
 //   dialog                       { el, show(html), close() }: the page's one dialog
 //   confirm(question, { yes })   a yes/no question; resolves true for yes
 //   announce(text), notify(text) a screen reader's polite region; a visible notice (a game that could not start)
@@ -58,7 +60,7 @@ import { liveHtml, transportHtml, lastHtml, SPEEDS } from './views/live.js';
 import { keyAction } from './shortcuts.js';
 import { pregameHtml } from './views/pregame.js';
 import { resultsHtml, resultsReport } from './views/results.js';
-import { ui } from './views/words.js';
+import { ui, counted } from './views/words.js';
 
 const TICK_MS = 100;
 const BETWEEN_MS = 350; // the pause between two watched plays at 1x, on top of the view's own time to read a result
@@ -137,6 +139,7 @@ export function createFootballGame(host) {
     t: host.t,
     up: host.up,
     n: host.number,
+    plural: host.plural,
     side: live.side,
     teams: { home: live.m.teams.home, away: live.m.teams.away },
   });
@@ -402,9 +405,7 @@ export function createFootballGame(host) {
     live.said = m.events.length - 1;
     host.save();
     if (tell && simmed) {
-      const c = context(),
-        said = simmed === 1 ? ui(c, 'say.simmedOne') : ui(c, 'say.simmed', { n: simmed });
-      host.announce(`${said} ${scoreLine(m.score)}`);
+      host.announce(`${counted(context(), 'say.simmed', simmed)} ${scoreLine(m.score)}`);
     }
     paintPanels();
     paintLast();
@@ -596,7 +597,7 @@ export function createFootballGame(host) {
   }
   // The results open at their top, the final score, whatever the page's one dialog was last scrolled to.
   function showResults(report) {
-    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number }, report));
+    host.dialog.show(resultsHtml({ t: host.t, up: host.up, n: host.number, plural: host.plural }, report));
     host.dialog.el.scrollTop = 0;
   }
   // The results dialog closed: `s` is the save whose game it settled.

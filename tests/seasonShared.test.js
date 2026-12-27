@@ -587,10 +587,14 @@ test('every string the season layer and its game-day page name is in the locales
   assert.ok(files.length > 2, `the layer, the registry and a page at least (${files.length} files)`);
   for (const file of files)
     for (const m of fs.readFileSync(file, 'utf8').matchAll(/'(sportSeason\.[a-zA-Z0-9.]+)'/g)) need.add(m[1]);
-  for (const key of need) assert.ok(keys.has(key), key);
+  // a count's string is a block of its plural forms (i18n counted: "Only 1 player may play", "Only 9 players..."): the
+  // source names the block, the locales hold its forms
+  const FORM = /\.(one|other)$/,
+    isBlock = key => keys.has(`${key}.one`) && keys.has(`${key}.other`);
+  for (const key of need) assert.ok(keys.has(key) || isBlock(key), key);
   const used = [...keys].filter(k => k.startsWith('sportSeason.'));
   assert.deepEqual(
-    used.filter(k => !need.has(k)),
+    used.filter(k => !need.has(k) && !(FORM.test(k) && need.has(k.replace(FORM, '')))),
     [],
     'no string of the layer is left unused',
   );

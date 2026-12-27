@@ -55,7 +55,7 @@ import { panelsHtml, feedHtml, whyHtml, statsHtml, squadHtml, TABS } from './vie
 import { liveHtml, transportHtml, lastHtml, textLevel, SPEEDS } from './views/live.js';
 import { pregameHtml } from './views/pregame.js';
 import { resultsHtml } from './views/results.js';
-import { ui, tacticName, groupName } from './views/words.js';
+import { ui, counted, tacticName, groupName } from './views/words.js';
 
 const TICK_MS = 100;
 const BETWEEN_MS = 350; // the pause between two watched events at 1x, on top of the view's own time to read a result
@@ -430,9 +430,7 @@ export function createSoccerGame(host) {
     tellTo(m.events.length - 1);
     host.save();
     if (tell && simmed) {
-      const c = context(),
-        said = simmed === 1 ? ui(c, 'say.simmedOne') : ui(c, 'say.simmed', { n: simmed });
-      host.announce(`${said} ${scoreLine(m.score)}`);
+      host.announce(`${counted(context(), 'say.simmed', simmed)} ${scoreLine(m.score)}`);
     }
     paintTold();
     rest();

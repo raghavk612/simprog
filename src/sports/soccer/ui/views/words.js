@@ -5,6 +5,7 @@
 //   plural(n)                   optional: the language's plural form of a count ('one', 'other'...), for counted
 // pct and signed are the football page's own (a share as a percentage; a signed number of percentage points).
 export { pct, signed } from '../../../football/ui/views/words.js';
+import { pluralForm } from '../../../football/ui/views/words.js';
 
 const U = 'soccer.ui.';
 /** A page string: ui(c, 'next') is t('soccer.ui.next'). */
@@ -16,11 +17,8 @@ export const posName = (c, pos) => c.t(`soccer.pos.${pos}`);
 /** A minute of the match as it is written: 34’. */
 export const minuteText = (c, minute) => ui(c, 'minute', { min: c.n(minute) });
 /** A count in its language's plural form: the page string `<key>.one` or `<key>.other` (the seven languages need no
-    other form here), picked by the page's plural rules (c.plural: Intl.PluralRules of its language; English's without
-    it), with the count as {{n}} in the language's numbers. */
-export function counted(c, key, n) {
-  const form = (c.plural ? c.plural(n) : n === 1 ? 'one' : 'other') === 'one' ? 'one' : 'other';
-  return ui(c, `${key}.${form}`, { n: c.n(n) });
-}
+    other form here), picked by the page's plural rules (football's pluralForm), with the count as {{n}} in the
+    language's numbers. */
+export const counted = (c, key, n) => ui(c, `${key}.${pluralForm(c, n)}`, { n: c.n(n) });
 /** Two figures side by side, home first: 5–3. */
 export const pair = (home, away) => `${home}–${away}`;

@@ -4,7 +4,7 @@
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
 import { shortRoster } from '../engine.js';
 import { gearNameKey as sharedGearKey } from '../gear.js';
-import { formatNumber, localeTag } from '../i18n/index.js';
+import { t, has, counted, formatNumber, localeTag } from '../i18n/index.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
 
@@ -124,3 +124,13 @@ export const awardFigure = v =>
   Number.isInteger(v)
     ? formatNumber(v)
     : Number(v).toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** An award's line under its winner on another sport's report card: its figure in <names>.awardValue.<key>, and where
+    the line counts something, in that count's plural form ("1 tackle", "12 tackles"). */
+export function awardValueText(entry, key, v) {
+  const line = nameKey(entry, 'awardValue', key),
+    params = { v: awardFigure(v) };
+  return has(`${line}.other`) ? counted(line, v, params) : t(line, params);
+}
+/** The practice sessions another sport's season ran, as its report card counts them. */
+export const practiceText = sessions =>
+  counted('sportScreens.reportPractice', sessions, { n: formatNumber(sessions) });

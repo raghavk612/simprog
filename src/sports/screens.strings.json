@@ -36,7 +36,8 @@
     "sportScreens.reportForfeits.one": "{{n}} game forfeited: fewer than {{need}} players could play",
     "sportScreens.reportForfeits.other": "{{n}} games forfeited: fewer than {{need}} players could play",
     "sportScreens.reportRecord": "Record {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "{{n}} practice sessions run",
+    "sportScreens.reportPractice.one": "{{n}} practice session run",
+    "sportScreens.reportPractice.other": "{{n}} practice sessions run",
     "sportScreens.keyMoments": "Key moments",
     "sportScreens.openResult": "Result",
     "sportScreens.railRating": "Rating",
@@ -167,9 +168,11 @@
     "football.award.improved": "Most improved",
     "football.award.pog": "Most Player of the Game awards",
     "football.awardValue.mvp": "{{v}} impact per game",
-    "football.awardValue.defense": "{{v}} tackles",
+    "football.awardValue.defense.one": "{{v}} tackle",
+    "football.awardValue.defense.other": "{{v}} tackles",
     "football.awardValue.improved": "+{{v}} skill since day one",
-    "football.awardValue.pog": "{{v}} games"
+    "football.awardValue.pog.one": "{{v}} game",
+    "football.awardValue.pog.other": "{{v}} games"
   },
   "es": {
     "sportScreens.spots": "{{n}} / {{max}} plazas en la plantilla",
@@ -208,7 +211,8 @@
     "sportScreens.reportForfeits.one": "{{n}} partido perdido por incomparecencia: menos de {{need}} jugadores podían jugar",
     "sportScreens.reportForfeits.other": "{{n}} partidos perdidos por incomparecencia: menos de {{need}} jugadores podían jugar",
     "sportScreens.reportRecord": "Balance {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "{{n}} sesiones de entrenamiento realizadas",
+    "sportScreens.reportPractice.one": "{{n}} sesión de entrenamiento realizada",
+    "sportScreens.reportPractice.other": "{{n}} sesiones de entrenamiento realizadas",
     "sportScreens.keyMoments": "Momentos clave",
     "sportScreens.openResult": "Resultado",
     "sportScreens.railRating": "Valoración",
@@ -339,9 +343,11 @@
     "football.award.improved": "Mayor progreso",
     "football.award.pog": "Más premios al Jugador del partido",
     "football.awardValue.mvp": "{{v}} de impacto por partido",
-    "football.awardValue.defense": "{{v}} tacleadas",
+    "football.awardValue.defense.one": "{{v}} tacleada",
+    "football.awardValue.defense.other": "{{v}} tacleadas",
     "football.awardValue.improved": "+{{v}} de habilidad desde el primer día",
-    "football.awardValue.pog": "{{v}} partidos"
+    "football.awardValue.pog.one": "{{v}} partido",
+    "football.awardValue.pog.other": "{{v}} partidos"
   },
   "zh": {
     "sportScreens.spots": "{{n}} / {{max}} 个名额",
@@ -380,7 +386,8 @@
     "sportScreens.reportForfeits.one": "{{n}} 场判负：可上场球员不足 {{need}} 人",
     "sportScreens.reportForfeits.other": "{{n}} 场判负：可上场球员不足 {{need}} 人",
     "sportScreens.reportRecord": "战绩 {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "完成了 {{n}} 次训练",
+    "sportScreens.reportPractice.one": "完成了 {{n}} 次训练",
+    "sportScreens.reportPractice.other": "完成了 {{n}} 次训练",
     "sportScreens.keyMoments": "关键时刻",
     "sportScreens.openResult": "结果",
     "sportScreens.railRating": "评分",
@@ -511,9 +518,11 @@
     "football.award.improved": "进步最快球员",
     "football.award.pog": "获评最佳球员次数最多",
     "football.awardValue.mvp": "场均影响力 {{v}}",
-    "football.awardValue.defense": "{{v}} 次擒抱",
+    "football.awardValue.defense.one": "{{v}} 次擒抱",
+    "football.awardValue.defense.other": "{{v}} 次擒抱",
     "football.awardValue.improved": "自第一天起技术 +{{v}}",
-    "football.awardValue.pog": "{{v}} 场"
+    "football.awardValue.pog.one": "{{v}} 场",
+    "football.awardValue.pog.other": "{{v}} 场"
   },
   "fr": {
     "sportScreens.spots": "{{n}} / {{max}} places dans l’effectif",
@@ -552,7 +561,8 @@
     "sportScreens.reportForfeits.one": "{{n}} match perdu par forfait : moins de {{need}} joueurs pouvaient jouer",
     "sportScreens.reportForfeits.other": "{{n}} matchs perdus par forfait : moins de {{need}} joueurs pouvaient jouer",
     "sportScreens.reportRecord": "Bilan {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "{{n}} séances d’entraînement effectuées",
+    "sportScreens.reportPractice.one": "{{n}} séance d’entraînement effectuée",
+    "sportScreens.reportPractice.other": "{{n}} séances d’entraînement effectuées",
     "sportScreens.keyMoments": "Moments clés",
     "sportScreens.openResult": "Résultat",
     "sportScreens.railRating": "Note",
@@ -683,9 +693,11 @@
     "football.award.improved": "Meilleure progression",
     "football.award.pog": "Le plus souvent Joueur du match",
     "football.awardValue.mvp": "{{v}} d’impact par match",
-    "football.awardValue.defense": "{{v}} plaquages",
+    "football.awardValue.defense.one": "{{v}} plaquage",
+    "football.awardValue.defense.other": "{{v}} plaquages",
     "football.awardValue.improved": "+{{v}} de niveau depuis le premier jour",
-    "football.awardValue.pog": "{{v}} matchs"
+    "football.awardValue.pog.one": "{{v}} match",
+    "football.awardValue.pog.other": "{{v}} matchs"
   },
   "ja": {
     "sportScreens.spots": "登録枠 {{n}} / {{max}}",
@@ -724,7 +736,8 @@
     "sportScreens.reportForfeits.one": "没収試合 {{n}}：出場できる選手が {{need}} 人未満でした",
     "sportScreens.reportForfeits.other": "没収試合 {{n}}：出場できる選手が {{need}} 人未満でした",
     "sportScreens.reportRecord": "成績 {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "練習を {{n}} 回実施",
+    "sportScreens.reportPractice.one": "練習を {{n}} 回実施",
+    "sportScreens.reportPractice.other": "練習を {{n}} 回実施",
     "sportScreens.keyMoments": "勝負を分けた場面",
     "sportScreens.openResult": "結果",
     "sportScreens.railRating": "評価",
@@ -855,9 +868,11 @@
     "football.award.improved": "最も成長した選手",
     "football.award.pog": "最多の最優秀選手賞",
     "football.awardValue.mvp": "1試合あたりの貢献度 {{v}}",
-    "football.awardValue.defense": "タックル {{v}} 回",
+    "football.awardValue.defense.one": "タックル {{v}} 回",
+    "football.awardValue.defense.other": "タックル {{v}} 回",
     "football.awardValue.improved": "初日からスキル +{{v}}",
-    "football.awardValue.pog": "{{v}} 試合"
+    "football.awardValue.pog.one": "{{v}} 試合",
+    "football.awardValue.pog.other": "{{v}} 試合"
   },
   "it": {
     "sportScreens.spots": "{{n}} / {{max}} posti in rosa",
@@ -896,7 +911,8 @@
     "sportScreens.reportForfeits.one": "{{n}} partita persa a tavolino: meno di {{need}} giocatori potevano giocare",
     "sportScreens.reportForfeits.other": "{{n}} partite perse a tavolino: meno di {{need}} giocatori potevano giocare",
     "sportScreens.reportRecord": "Bilancio {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "{{n}} sessioni di allenamento svolte",
+    "sportScreens.reportPractice.one": "{{n}} sessione di allenamento svolta",
+    "sportScreens.reportPractice.other": "{{n}} sessioni di allenamento svolte",
     "sportScreens.keyMoments": "Momenti chiave",
     "sportScreens.openResult": "Risultato",
     "sportScreens.railRating": "Valutazione",
@@ -1027,9 +1043,11 @@
     "football.award.improved": "Più migliorato",
     "football.award.pog": "Più premi di Giocatore della partita",
     "football.awardValue.mvp": "{{v}} di impatto a partita",
-    "football.awardValue.defense": "{{v}} placcaggi",
+    "football.awardValue.defense.one": "{{v}} placcaggio",
+    "football.awardValue.defense.other": "{{v}} placcaggi",
     "football.awardValue.improved": "+{{v}} di abilità dal primo giorno",
-    "football.awardValue.pog": "{{v}} partite"
+    "football.awardValue.pog.one": "{{v}} partita",
+    "football.awardValue.pog.other": "{{v}} partite"
   },
   "hi": {
     "sportScreens.spots": "{{n}} / {{max}} रोस्टर स्थान",
@@ -1068,7 +1086,8 @@
     "sportScreens.reportForfeits.one": "{{n}} मैच फ़ोरफ़िट: {{need}} से कम खिलाड़ी खेल सकते थे",
     "sportScreens.reportForfeits.other": "{{n}} मैच फ़ोरफ़िट हुए: {{need}} से कम खिलाड़ी खेल सकते थे",
     "sportScreens.reportRecord": "रिकॉर्ड {{w}}–{{l}}–{{t}}",
-    "sportScreens.reportPractice": "{{n}} अभ्यास सत्र किए गए",
+    "sportScreens.reportPractice.one": "{{n}} अभ्यास सत्र किया गया",
+    "sportScreens.reportPractice.other": "{{n}} अभ्यास सत्र किए गए",
     "sportScreens.keyMoments": "अहम पल",
     "sportScreens.openResult": "नतीजा",
     "sportScreens.railRating": "रेटिंग",
@@ -1199,8 +1218,10 @@
     "football.award.improved": "सबसे ज़्यादा सुधार",
     "football.award.pog": "सबसे ज़्यादा प्लेयर ऑफ़ द गेम",
     "football.awardValue.mvp": "प्रति मैच {{v}} असर",
-    "football.awardValue.defense": "{{v}} टैकल",
+    "football.awardValue.defense.one": "{{v}} टैकल",
+    "football.awardValue.defense.other": "{{v}} टैकल",
     "football.awardValue.improved": "पहले दिन से +{{v}} कौशल",
-    "football.awardValue.pog": "{{v}} मैच"
+    "football.awardValue.pog.one": "{{v}} मैच",
+    "football.awardValue.pog.other": "{{v}} मैच"
   }
 }

@@ -18,7 +18,16 @@ import { climbHtml, phasesHtml } from '../views/climb.js';
 import { dataHtml } from '../views/data.js';
 import { reportImageOps, REPORT_IMAGE } from '../views/reportImage.js';
 import { seasonGoals } from '../../goals.js';
-import { otherSport, awardsOf, awardFigure, nameKey, pointsTable, tableKey } from '../../sports/screens.js';
+import {
+  otherSport,
+  awardsOf,
+  awardFigure,
+  awardValueText,
+  nameKey,
+  pointsTable,
+  practiceText,
+  tableKey,
+} from '../../sports/screens.js';
 import { perGame } from '../views/standings.js';
 import { sportById } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
@@ -134,9 +143,7 @@ function reportOf(s) {
         ['a', R.oppg],
       ].map(([key, v]) => [key, pointsTable(s) ? perGame(v) : sport ? awardFigure(v) : v]),
     ),
-    practice: sport
-      ? t('sportScreens.reportPractice', { n: R.sessions })
-      : t('report.practice', { n: R.sessions, p: R.perfect }),
+    practice: sport ? practiceText(R.sessions) : t('report.practice', { n: R.sessions, p: R.perfect }),
     forfeits:
       R.forfeits &&
       (sport
@@ -144,8 +151,7 @@ function reportOf(s) {
         : counted('report.forfeits', R.forfeits, { n: R.forfeits })),
     award: key => t(sport ? nameKey(sport, 'award', key) : `report.award.${key}`),
     // another sport's figure in the reader's number format ("8,1"); basketball's lines are as they were
-    awardValue: (key, v) =>
-      t(sport ? nameKey(sport, 'awardValue', key) : `report.value.${key}`, { v: sport ? awardFigure(v) : v }),
+    awardValue: (key, v) => (sport ? awardValueText(sport, key, v) : t(`report.value.${key}`, { v })),
   };
 }
 // The season report card, with the working behind the grade shown so it can be questioned.

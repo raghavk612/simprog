@@ -3492,11 +3492,14 @@ export default {
         finalOt: 'Final · overtime',
         title: '{{home}} {{hs}}, {{away}} {{as}}',
         wp: 'Win probability',
-        wpAria:
-          '{{team}}’s win probability through the game: lowest {{low}}%, highest {{high}}%, with {{n}} scores marked.',
         leaders: 'Leaders',
         drives: 'Drive summary',
         continue: 'Continue',
+        wpAria: {
+          one: '{{team}}’s win probability through the game: lowest {{low}}%, highest {{high}}%, with {{n}} score marked.',
+          other:
+            '{{team}}’s win probability through the game: lowest {{low}}%, highest {{high}}%, with {{n}} scores marked.',
+        },
       },
       drv: {
         team: 'Team',
@@ -3540,9 +3543,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: 'Simmed {{n}} plays.',
         chose: 'Your call: {{choice}}.',
-        simmedOne: 'Simmed 1 play.',
+        simmed: {
+          one: 'Simmed {{n}} play.',
+          other: 'Simmed {{n}} plays.',
+        },
       },
       tab: {
         feed: 'Play-by-play',
@@ -3684,9 +3689,15 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} impact per game',
-      defense: '{{v}} tackles',
       improved: '+{{v}} skill since day one',
-      pog: '{{v}} games',
+      defense: {
+        one: '{{v}} tackle',
+        other: '{{v}} tackles',
+      },
+      pog: {
+        one: '{{v}} game',
+        other: '{{v}} games',
+      },
     },
     result: {
       totalYards: 'Total yards',
@@ -3983,12 +3994,15 @@ export default {
       final: 'Championship game',
     },
     game: {
-      short: 'Only {{n}} players may play and a team needs {{need}}: playing now forfeits the game.',
       last: 'Last game',
       final: 'Final: {{team}} {{us}}, {{opp}} {{them}}',
       forfeited: 'Forfeit against {{opp}}: too few players could play.',
       over: 'The season is over.',
       record: 'Record {{wins}}–{{losses}}',
+      short: {
+        one: 'Only {{n}} player may play and a team needs {{need}}: playing now forfeits the game.',
+        other: 'Only {{n}} players may play and a team needs {{need}}: playing now forfeits the game.',
+      },
     },
   },
   sportScreens: {
@@ -4030,7 +4044,6 @@ export default {
       other: '{{n}} games forfeited: fewer than {{need}} players could play',
     },
     reportRecord: 'Record {{w}}–{{l}}–{{t}}',
-    reportPractice: '{{n}} practice sessions run',
     railRating: 'Rating',
     gameEnergy: 'Energy at kickoff',
     keyMoments: 'Key moments',
@@ -4042,6 +4055,10 @@ export default {
     openResult: 'Result',
     leaderNoneYet: 'nobody yet',
     noPlayerAt: 'No player at {{slot}}',
+    reportPractice: {
+      one: '{{n}} practice session run',
+      other: '{{n}} practice sessions run',
+    },
   },
   soccer: {
     pbp: {
@@ -4600,11 +4617,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: '{{n}} events passed.',
-        simmedOne: '1 event passed.',
         tactic: '{{group}}: {{name}}.',
         tweakOn: '{{name}}: on.',
         tweakOff: '{{name}}: off.',
+        simmed: {
+          one: '{{n}} event passed.',
+          other: '{{n}} events passed.',
+        },
       },
       kicks: {
         title: 'Kicks from the mark',
@@ -4963,10 +4982,19 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} average rating',
-      boot: '{{v}} goals',
-      glove: '{{v}} clean sheets',
       improved: '+{{v}} skill since day one',
-      pog: '{{v}} matches',
+      boot: {
+        one: '{{v}} goal',
+        other: '{{v}} goals',
+      },
+      glove: {
+        one: '{{v}} clean sheet',
+        other: '{{v}} clean sheets',
+      },
+      pog: {
+        one: '{{v}} match',
+        other: '{{v}} matches',
+      },
     },
     result: {
       possession: 'Possession (%)',

@@ -3661,11 +3661,14 @@ export default {
         finalOt: 'अंतिम · ओवरटाइम',
         title: '{{home}} {{hs}}, {{away}} {{as}}',
         wp: 'जीत की संभावना',
-        wpAria:
-          'पूरे मैच में {{team}} की जीत की संभावना: सबसे कम {{low}}%, सबसे ज़्यादा {{high}}%, {{n}} स्कोर चिह्नित।',
         leaders: 'अग्रणी खिलाड़ी',
         drives: 'ड्राइव का सार',
         continue: 'आगे बढ़ें',
+        wpAria: {
+          one: 'पूरे मैच में {{team}} की जीत की संभावना: सबसे कम {{low}}%, सबसे ज़्यादा {{high}}%, {{n}} स्कोर चिह्नित।',
+          other:
+            'पूरे मैच में {{team}} की जीत की संभावना: सबसे कम {{low}}%, सबसे ज़्यादा {{high}}%, {{n}} स्कोर चिह्नित।',
+        },
       },
       drv: {
         team: 'टीम',
@@ -3709,9 +3712,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}।',
-        simmed: '{{n}} प्ले सिमुलेट किए गए।',
         chose: 'आपका फ़ैसला: {{choice}}।',
-        simmedOne: '1 प्ले सिमुलेट किया गया।',
+        simmed: {
+          one: '{{n}} प्ले सिमुलेट किया गया।',
+          other: '{{n}} प्ले सिमुलेट किए गए।',
+        },
       },
       tab: {
         feed: 'प्ले-दर-प्ले',
@@ -3853,9 +3858,15 @@ export default {
     },
     awardValue: {
       mvp: 'प्रति मैच {{v}} असर',
-      defense: '{{v}} टैकल',
       improved: 'पहले दिन से +{{v}} कौशल',
-      pog: '{{v}} मैच',
+      defense: {
+        one: '{{v}} टैकल',
+        other: '{{v}} टैकल',
+      },
+      pog: {
+        one: '{{v}} मैच',
+        other: '{{v}} मैच',
+      },
     },
     result: {
       totalYards: 'कुल गज़',
@@ -4152,13 +4163,16 @@ export default {
       final: 'चैंपियनशिप मैच',
     },
     game: {
-      short:
-        'केवल {{n}} खिलाड़ी खेल सकते हैं और टीम को {{need}} चाहिए: अभी खेलने पर मैच छोड़ा हुआ माना जाएगा।',
       last: 'पिछला मैच',
       final: 'अंतिम स्कोर: {{team}} {{us}}, {{opp}} {{them}}',
       forfeited: '{{opp}} के विरुद्ध मैच छोड़ा: खेलने योग्य खिलाड़ी बहुत कम थे।',
       over: 'सीज़न समाप्त हो गया है।',
       record: 'रिकॉर्ड {{wins}}–{{losses}}',
+      short: {
+        one: 'केवल {{n}} खिलाड़ी खेल सकता है और टीम को {{need}} चाहिए: अभी खेलने पर मैच छोड़ा हुआ माना जाएगा।',
+        other:
+          'केवल {{n}} खिलाड़ी खेल सकते हैं और टीम को {{need}} चाहिए: अभी खेलने पर मैच छोड़ा हुआ माना जाएगा।',
+      },
     },
   },
   sportScreens: {
@@ -4200,7 +4214,6 @@ export default {
       other: '{{n}} मैच फ़ोरफ़िट हुए: {{need}} से कम खिलाड़ी खेल सकते थे',
     },
     reportRecord: 'रिकॉर्ड {{w}}–{{l}}–{{t}}',
-    reportPractice: '{{n}} अभ्यास सत्र किए गए',
     railRating: 'रेटिंग',
     gameEnergy: 'किकऑफ़ पर ऊर्जा',
     keyMoments: 'अहम पल',
@@ -4213,6 +4226,10 @@ export default {
     openResult: 'नतीजा',
     leaderNoneYet: 'अभी कोई नहीं',
     noPlayerAt: '{{slot}} की जगह कोई खिलाड़ी नहीं',
+    reportPractice: {
+      one: '{{n}} अभ्यास सत्र किया गया',
+      other: '{{n}} अभ्यास सत्र किए गए',
+    },
   },
   soccer: {
     pbp: {
@@ -4772,11 +4789,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}।',
-        simmed: '{{n}} घटनाएँ बीतीं।',
-        simmedOne: '1 घटना बीती।',
         tactic: '{{group}}: {{name}}।',
         tweakOn: '{{name}}: चालू।',
         tweakOff: '{{name}}: बंद।',
+        simmed: {
+          one: '{{n}} घटना बीती।',
+          other: '{{n}} घटनाएँ बीतीं।',
+        },
       },
       kicks: {
         title: 'पेनल्टी शूटआउट',
@@ -5135,10 +5154,19 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} औसत रेटिंग',
-      boot: '{{v}} गोल',
-      glove: '{{v}} क्लीन शीट',
       improved: 'पहले दिन से +{{v}} कौशल',
-      pog: '{{v}} मैच',
+      boot: {
+        one: '{{v}} गोल',
+        other: '{{v}} गोल',
+      },
+      glove: {
+        one: '{{v}} क्लीन शीट',
+        other: '{{v}} क्लीन शीट',
+      },
+      pog: {
+        one: '{{v}} मैच',
+        other: '{{v}} मैच',
+      },
     },
     result: {
       possession: 'पज़ेशन (%)',

@@ -3712,11 +3712,14 @@ export default {
         finalOt: 'Final · prórroga',
         title: '{{home}} {{hs}}, {{away}} {{as}}',
         wp: 'Probabilidad de victoria',
-        wpAria:
-          'Probabilidad de victoria de {{team}} durante el partido: mínima {{low}} %, máxima {{high}} %, con {{n}} anotaciones marcadas.',
         leaders: 'Líderes',
         drives: 'Resumen de series',
         continue: 'Continuar',
+        wpAria: {
+          one: 'Probabilidad de victoria de {{team}} durante el partido: mínima {{low}} %, máxima {{high}} %, con {{n}} anotación marcada.',
+          other:
+            'Probabilidad de victoria de {{team}} durante el partido: mínima {{low}} %, máxima {{high}} %, con {{n}} anotaciones marcadas.',
+        },
       },
       drv: {
         team: 'Equipo',
@@ -3760,9 +3763,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: 'Se simularon {{n}} jugadas.',
         chose: 'Tu decisión: {{choice}}.',
-        simmedOne: 'Se simuló 1 jugada.',
+        simmed: {
+          one: 'Se simuló {{n}} jugada.',
+          other: 'Se simularon {{n}} jugadas.',
+        },
       },
       tab: {
         feed: 'Jugadas',
@@ -3904,9 +3909,15 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} de impacto por partido',
-      defense: '{{v}} tacleadas',
       improved: '+{{v}} de habilidad desde el primer día',
-      pog: '{{v}} partidos',
+      defense: {
+        one: '{{v}} tacleada',
+        other: '{{v}} tacleadas',
+      },
+      pog: {
+        one: '{{v}} partido',
+        other: '{{v}} partidos',
+      },
     },
     result: {
       totalYards: 'Yardas totales',
@@ -4203,13 +4214,16 @@ export default {
       final: 'Final del campeonato',
     },
     game: {
-      short:
-        'Solo {{n}} jugadores pueden jugar y un equipo necesita {{need}}: jugar ahora da el partido por perdido.',
       last: 'Último partido',
       final: 'Final: {{team}} {{us}}, {{opp}} {{them}}',
       forfeited: 'Incomparecencia contra {{opp}}: no había suficientes jugadores disponibles.',
       over: 'La temporada ha terminado.',
       record: 'Balance {{wins}}–{{losses}}',
+      short: {
+        one: 'Solo {{n}} jugador puede jugar y un equipo necesita {{need}}: jugar ahora da el partido por perdido.',
+        other:
+          'Solo {{n}} jugadores pueden jugar y un equipo necesita {{need}}: jugar ahora da el partido por perdido.',
+      },
     },
   },
   sportScreens: {
@@ -4251,7 +4265,6 @@ export default {
       other: '{{n}} partidos perdidos por incomparecencia: menos de {{need}} jugadores podían jugar',
     },
     reportRecord: 'Balance {{w}}–{{l}}–{{t}}',
-    reportPractice: '{{n}} sesiones de entrenamiento realizadas',
     railRating: 'Valoración',
     gameEnergy: 'Energía al comenzar',
     keyMoments: 'Momentos clave',
@@ -4264,6 +4277,10 @@ export default {
     openResult: 'Resultado',
     leaderNoneYet: 'nadie todavía',
     noPlayerAt: 'Nadie en la posición de {{slot}}',
+    reportPractice: {
+      one: '{{n}} sesión de entrenamiento realizada',
+      other: '{{n}} sesiones de entrenamiento realizadas',
+    },
   },
   soccer: {
     pbp: {
@@ -4824,11 +4841,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: 'Pasaron {{n}} jugadas.',
-        simmedOne: 'Pasó 1 jugada.',
         tactic: '{{group}}: {{name}}.',
         tweakOn: '{{name}}: activado.',
         tweakOff: '{{name}}: desactivado.',
+        simmed: {
+          one: 'Pasó {{n}} jugada.',
+          other: 'Pasaron {{n}} jugadas.',
+        },
       },
       kicks: {
         title: 'Tanda de penaltis',
@@ -5187,10 +5206,19 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} de nota media',
-      boot: '{{v}} goles',
-      glove: '{{v}} porterías a cero',
       improved: '+{{v}} de habilidad desde el primer día',
-      pog: '{{v}} partidos',
+      boot: {
+        one: '{{v}} gol',
+        other: '{{v}} goles',
+      },
+      glove: {
+        one: '{{v}} portería a cero',
+        other: '{{v}} porterías a cero',
+      },
+      pog: {
+        one: '{{v}} partido',
+        other: '{{v}} partidos',
+      },
     },
     result: {
       possession: 'Posesión (%)',
