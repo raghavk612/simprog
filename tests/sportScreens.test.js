@@ -485,6 +485,7 @@ test('a signed tryout and an inbox walk-on have a height, and the profile never 
 
     // Act: a prospect signs; a walk-on joins from the inbox; an older save's signing still has the placeholder
     E.recruit(s, prospect.id);
+    const signedAtOnce = s.players.find(p => p.id === prospect.id).height; // before adoptNewcomers can make one up
     s.pendingEvent = { id: 'walkon', params: { name: 'Eli Navarro', cost: 120 } };
     resolveEvent(s, 0);
     adoptNewcomers(s);
@@ -500,6 +501,8 @@ test('a signed tryout and an inbox walk-on have a height, and the profile never 
     adoptNewcomers(old);
 
     // Assert
+    assert.match(prospect.height, HEIGHT, `${sport}: the pool's prospect has a real height`);
+    assert.equal(signedAtOnce, prospect.height, `${sport}: signing alone keeps the prospect's own height`);
     assert.match(signed.height, HEIGHT, `${sport}: the prospect's own height`);
     assert.match(walkOn.height, HEIGHT, `${sport}: the walk-on's`);
     assert.ok(spec.validSave(JSON.parse(JSON.stringify(s))), `${sport}: still a valid save`);
