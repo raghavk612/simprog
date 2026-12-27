@@ -205,18 +205,23 @@ const TYPES = {
   '.ogg': 'audio/ogg',
 };
 const FOOTBALL_BUILT = /^\/assets\/football-[\w-]+\.js$/;
-/** The built game served: { url, asks, refuse(how), close() }. `asks` are the requests for football's chunk ({ search,
- *  dest: who asked, 'script' for the page's import, refused }); `how` is '404', 'drop' or null (served). */
+const SCRIPT_BUILT = /^\/assets\/[^/]+\.js$/;
+/** The built game served: { url, asks, paths(), refuse(how), close() }. Told to refuse (`how`: '404' or 'drop'; null
+ *  serves), its server refuses every script a pick can download: each one under assets/ but the page's own, which
+ *  index.html names. `asks` are the requests for those ({ path, search, dest: who asked, 'script' for the page's
+ *  import, refused }); `paths()` is every path asked for. */
 async function serveBuilt() {
   const dist = await builtGame(),
+    index = fs.readFileSync(path.join(dist, 'index.html'), 'utf8'),
+    pageScript = `/${/<script[^>]*\ssrc="\.\/(assets\/[^"]+\.js)"/.exec(index)[1]}`,
     asks = [],
     paths = [];
   let refusing = null;
   const server = http.createServer((req, res) => {
     const { pathname, search } = new URL(req.url, 'http://built');
     paths.push(pathname);
-    if (FOOTBALL_BUILT.test(pathname)) {
-      asks.push({ search, dest: req.headers['sec-fetch-dest'] ?? '', refused: !!refusing });
+    if (SCRIPT_BUILT.test(pathname) && pathname !== pageScript) {
+      asks.push({ path: pathname, search, dest: req.headers['sec-fetch-dest'] ?? '', refused: !!refusing });
       if (refusing === 'drop') return req.socket.destroy();
       if (refusing === '404') return res.writeHead(404).end();
     }
@@ -250,14 +255,16 @@ function seedBuilt() {
   localStorage.setItem('kangs_prefs', JSON.stringify({ tips: 'off' }));
   localStorage.setItem('kangs-language', 'en');
 }
-// The built game in Safari's engine, football's chunk refused by its server (`how`) as its card is hovered and pressed,
-// then served: the failed pick says so and offers the reload into football, and then football pressed again opens on
-// that page ('press'), or the reload opens it on the fresh one ('reload'). Before the page asked again under a URL of
-// its own, WebKit answered both with the failure it kept and never asked the server: the press failed again, and the
-// reload ended on the error screen with football forgotten. The built game opens in a page of its own, with its own
-// check for script errors: the harness's title (the dev server's) is left as it is, as its gym may still be downloading
-// its models one after another, and WebKit reports a download that leaving the page cuts off as a script error, which
-// failed the scenario at random.
+// The built game in Safari's engine, every script football's pick downloads refused by its server (`how`) as its card
+// is hovered and pressed, then served: the failed pick says so and offers the reload into football, and then football
+// pressed again opens on that page ('press'), or the reload opens it on the fresh one ('reload'). Before the page asked
+// again under a URL of its own, WebKit answered both with the failure it kept and never asked the server: the press
+// failed again, and the reload ended on the error screen with football forgotten. The pick downloads one file,
+// football's chunk: a second one (the chunk football and soccer shared) kept its URL when football's was asked again,
+// and WebKit answered it with its failure, so the press and the reload failed as before. The built game opens in a page
+// of its own, with its own check for script errors: the harness's title (the dev server's) is left as it is, as its gym
+// may still be downloading its models one after another, and WebKit reports a download that leaving the page cuts off
+// as a script error, which failed the scenario at random.
 const builtRefusal = (how, next) => async (page, h) => {
   const site = await serveBuilt(),
     harness = page.url(),
@@ -280,7 +287,7 @@ const builtRefusal = (how, next) => async (page, h) => {
     const refused = site.asks.length;
     h.check(
       refused > 0 && site.asks.every(a => a.refused),
-      `the server refused football’s chunk (${refused} asks)`,
+      `the server refused every script the pick asked for (${refused} asks)`,
     );
     site.refuse(null);
     if (next === 'press')
@@ -289,8 +296,13 @@ const builtRefusal = (how, next) => async (page, h) => {
     h.check((await remembered(built)) === 'football', 'football is remembered');
     const again = site.asks.slice(refused);
     h.check(
-      again.some(a => !a.refused && a.dest === 'script'),
+      again.some(a => FOOTBALL_BUILT.test(a.path) && !a.refused && a.dest === 'script'),
       `the page asked the server for football’s chunk again (${JSON.stringify(again)})`,
+    );
+    const scripts = [...new Set(site.asks.filter(a => a.dest === 'script').map(a => a.path))];
+    h.check(
+      scripts.length === 1 && FOOTBALL_BUILT.test(scripts[0]),
+      `the pick downloaded one script, football’s chunk (${scripts.join(', ')})`,
     );
     h.check(!errors.length, `the built game had no script error (${errors.join('; ')})`);
     h.check(
@@ -623,14 +635,14 @@ export const scenarios = [
     run: refusedThen('reload'),
   },
   {
-    name: 'sportLoad: the built game in Safari’s engine, football’s chunk refused by its server (404) and then served: the reload into football opens it',
+    name: 'sportLoad: the built game in Safari’s engine, every script football’s pick downloads (one, its chunk) refused by its server (404) and then served: the reload into football opens it',
     viewport: DESKTOP,
     browser: 'webkit',
     at: 'title',
     run: builtRefusal('404', 'reload'),
   },
   {
-    name: 'sportLoad: the built game in Safari’s engine, football’s chunk cut off (a dropped connection) and then served: pressed again, football opens on that page',
+    name: 'sportLoad: the built game in Safari’s engine, every script football’s pick downloads (one, its chunk) cut off (a dropped connection) and then served: pressed again, football opens on that page',
     viewport: DESKTOP,
     browser: 'webkit',
     at: 'title',

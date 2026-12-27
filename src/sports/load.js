@@ -1,11 +1,11 @@
-// Football and soccer are downloaded when they are played, not with the page: each is one chunk (chunks/<sport>.js:
-// its season layer, screens, press room, pages and field view; its stylesheets stay in main.js, before a11y.css),
-// fetched the first time the sport is needed. That is at start when `kangs-sport` names it (bootSport, with the
-// sport's data), or when its card is picked on the title (ui/sport.js pickSport); a card under the pointer or the focus
-// starts the download early (preloadSport, main.js), so the pick rarely waits. A basketball session fetches none of
-// it. Importing this module offers the sports it can load on the picker (`ready`) before their code is in; the
-// registry plays one only once it is (index.js sportLoaded). The offline worker precaches every chunk
-// (scripts/offline.mjs). No DOM here.
+// Football and soccer are downloaded when they are played, not with the page: each is one chunk (chunks/<sport>.js: its
+// season layer, screens, press room, pages and field view; its stylesheets stay in main.js, before a11y.css), the one
+// file its pick downloads (the build copies what the two share into each one's: scripts/sportCopies.mjs), fetched the
+// first time the sport is needed. That is at start when `kangs-sport` names it (bootSport, with the sport's data), or
+// when its card is picked on the title (ui/sport.js pickSport); a card under the pointer or the focus starts the
+// download early (preloadSport, main.js), so the pick rarely waits. A basketball session fetches none of it. Importing
+// this module offers the sports it can load on the picker (`ready`) before their code is in; the registry plays one
+// only once it is (index.js sportLoaded). The offline worker precaches every chunk (scripts/offline.mjs). No DOM here.
 import { DEFAULT_SPORT, register, sportById, sportLoaded, chosenSport } from './index.js';
 
 /** Each new sport's chunk. */
@@ -29,8 +29,9 @@ export function chunkUrl(load, base = import.meta.url) {
 /** A chunk that did not come (`failure`), asked for once more under a URL of its own (`?retry=<time>-<n>`, one no page
  *  has asked for before): a browser may keep a failed download under the file's URL and answer every later ask with
  *  it without asking the server (Safari's engine does, for the page's life and even across a reload), so the same URL
- *  would only fail again. The chunk's own imports keep their URLs, so the page's modules are the ones it shares.
- *  Rejects with `failure` when this fails too or the loader names no file. `importer` is for node's tests. */
+ *  would only fail again. The chunk's own imports keep their URLs, so the page's modules are the ones it shares; it
+ *  imports no other file (scripts/sportCopies.mjs), whose kept failure this ask could not get past. Rejects with
+ *  `failure` when this fails too or the loader names no file. `importer` is for node's tests. */
 export function loadAgain(load, failure, importer = url => import(/* @vite-ignore */ url)) {
   const url = chunkUrl(load);
   if (!url) return Promise.reject(failure);

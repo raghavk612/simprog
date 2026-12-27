@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import * as F from '../src/sports/football/season.js';
 import {
   SPORT_KEY,
@@ -29,32 +30,16 @@ import {
 } from '../src/sports/load.js';
 import { importProblem, loadSeason } from '../src/sports/saves.js';
 import { precacheList } from '../scripts/precache.mjs';
+import { staticGraph as walk, staticImports } from '../scripts/staticGraph.mjs';
 import { parseAst } from 'rollup/parseAst';
 
 const SRC = new URL('../src/', import.meta.url);
 const read = url => fs.readFileSync(url, 'utf8');
 const rel = url => url.href.slice(SRC.href.length);
 
-// The modules a file loads with it: `import … from`, `import '…'` and `export … from`, each at the start of a line as
-// the formatter writes them; not `import()`, which loads later. Comments are dropped first.
-const STATIC = /^(?:import|export)\s(?:[^'";]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]/gm;
-const code = url =>
-  read(url)
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-/** Every file `entry` loads with it, by its path under src/. */
-function staticGraph(entry) {
-  const seen = new Set(),
-    todo = [new URL(entry, SRC)];
-  while (todo.length) {
-    const url = todo.pop();
-    if (seen.has(rel(url))) continue;
-    seen.add(rel(url));
-    if (!url.pathname.endsWith('.js')) continue; // a stylesheet or a data file loads nothing more
-    for (const m of code(url).matchAll(STATIC)) todo.push(new URL(m[1], url));
-  }
-  return seen;
-}
+/** Every file `entry` loads with it, by its path under src/ (scripts/staticGraph.mjs: the same walk decides what the
+ *  build copies into each sport's chunk, scripts/sportCopies.mjs). */
+const staticGraph = entry => new Set([...walk(new URL(entry, SRC))].map(file => rel(pathToFileURL(file))));
 // What only football or soccer run: their folders, their entries in the registry and their field views.
 const SPORT_ONLY =
   /^sports\/(football|soccer)\/|^sports\/(football|soccer|register)\.js$|^sports\/chunks\/|^ui\/field2d\/(football|soccer)/;
@@ -114,8 +99,9 @@ test('no module the page loads with it awaits at its top level, so the page’s 
   assert.deepEqual(waiting, []);
 });
 
-// Soccer borrows four small helpers of football's (its seed scrambler, the name lists and two number formats); Vite
-// puts them in a chunk the two share. Nothing else of one sport is in the other's chunk.
+// Soccer borrows four small helpers of football's (its seed scrambler, the name lists and two number formats); the build
+// copies them, with the rest of what the two share, into each one's chunk (scripts/sportCopies.mjs), so a pick downloads
+// one file (tests/sportBuild.test.js). Nothing else of one sport is in the other's chunk.
 const BORROWED = {
   football: [],
   soccer: [
@@ -165,7 +151,9 @@ test('each sport’s chunk holds its whole sport and nothing of the other’s bu
 // sports' stylesheets stay in main.js where they were, between theme.css and a11y.css, and no chunk brings one.
 test('the sports’ stylesheets load with the page, before a11y.css; no chunk brings a stylesheet', () => {
   const imported = url =>
-    [...code(url).matchAll(STATIC)].map(m => rel(new URL(m[1], url))).filter(f => f.endsWith('.css'));
+    staticImports(url)
+      .map(spec => rel(new URL(spec, url)))
+      .filter(f => f.endsWith('.css'));
   const main = imported(new URL('main.js', SRC));
   assert.deepEqual(
     main.filter(f => SPORT_CSS.includes(f)),
@@ -300,7 +288,7 @@ test('a download is shared while it runs; a failed one rejects and the loader as
 test('a chunk’s URL is the one its loader imports, as the build and the dev server wrote it', () => {
   const page = 'https://kangs.example/app/assets/index-CTRMnbk0.js';
   // vite build's loader: its preload around an import of the hashed file, which sits beside the page's own bundle
-  const built = () => vitePreload(() => import('./football-DSP1lNSv.js'), ['assets/words-DQbUlHQb.js'], page);
+  const built = () => vitePreload(() => import('./football-DSP1lNSv.js'), [], page);
   assert.equal(chunkUrl(built, page), 'https://kangs.example/app/assets/football-DSP1lNSv.js');
   // the dev server's: the module's path, with its own query
   const dev = () => import('/src/sports/chunks/football.js?t=1798352154861');
