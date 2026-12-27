@@ -14,16 +14,26 @@ const copy = JSON.parse(fs.readFileSync(COPY, 'utf8'));
 const isLive = url => url.pathname.endsWith('/data/kangs.json'),
   isCopy = url => url.pathname.endsWith('/data/demo-kangs.json');
 
-// The live data as a daily refresh could bring it on the day of the talk: the copy, with the JV game at Hazen
-// (12/18/2026) final, 73–38, as KingCo published it after the copy was taken. Built from data like this, the demo
-// season's close fourth quarter is another game, so the talk's pinned moment would be gone.
-function refreshed() {
-  const d = structuredClone(copy);
-  Object.assign(
-    d.levels.jv.games.find(g => g.opponent === 'Hazen'),
-    { points: 73, against: 38 },
-  );
-  return d;
+// A game's result is published once both its scores are in (as the engine and the data page read it).
+const final = g => Number.isInteger(g.points) && Number.isInteger(g.against);
+// What KingCo published for the first JV game the pinned copy has no result for: Hazen on 12/18/2026, a 73–38 win.
+const RESULT = { points: 73, against: 38 };
+/* The live data as a daily refresh could bring it on the day of the talk: the copy with the next JV result KingCo
+   publishes after it was taken, the first game after the copy's latest final that has none (for the copy pinned on
+   December 16, 2026, Hazen on 12/18/2026), as a 73–38 win; a copy with no JV game left to publish has its latest final
+   turned around instead (the scores swapped, a point more for the Kangs, so it is never as it was). Derived from the
+   copy, so whatever copy a re-pin brings, it is a result that copy does not hold, in a game its schedule has
+   (tests/demoData.test.js checks this, and that it moves the close landing). Built from data like this, the demo
+   season's close fourth quarter is another game, so the talk's pinned moment would be gone. Returns that data (`live`)
+   and the game it changed. */
+export function refreshed(from = copy) {
+  const live = structuredClone(from),
+    games = live.levels.jv.games,
+    latest = games.findLastIndex(final),
+    next = games.slice(latest + 1).find(g => !final(g)),
+    game = next ?? games[latest];
+  Object.assign(game, next ? RESULT : { points: game.against + 1, against: game.points });
+  return { live, game };
 }
 // The demo's notice, in the language the scenarios play in.
 const NO_DATA = en.demo.noData;
@@ -80,8 +90,9 @@ export const scenarios = [
     viewport: DESKTOP,
     settings: LOW,
     run: async (page, h) => {
-      const live = refreshed(),
-        moved = F.demoClose(live).match;
+      const { live, game } = refreshed(),
+        moved = F.demoClose(live).match,
+        result = `${game.points}–${game.against}`;
       h.check(
         moved.home !== CLOSE.land[0] || moved.away !== CLOSE.land[1],
         `built from that live data, the close game would land elsewhere (${moved.home}–${moved.away}): the refresh matters`,
@@ -94,15 +105,20 @@ export const scenarios = [
       await enterDemo(page, h);
       await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('built')}"]`);
       await page.waitForFunction(() => document.body.dataset.view === 'data');
-      const hazen = await page.evaluate(() => {
-        const li = [...document.querySelectorAll('#app .dk-game')].find(
-          x => x.querySelector('.dk-opp b')?.textContent.trim() === 'Hazen',
-        );
-        return li && { state: li.dataset.state, score: li.querySelector('.dk-score')?.textContent.trim() };
-      });
+      // the games against that opponent, as the page lists them
+      const rows = await page.evaluate(
+        opp =>
+          [...document.querySelectorAll('#app .dk-game')]
+            .filter(x => x.querySelector('.dk-opp b')?.textContent.trim() === opp)
+            .map(li => ({
+              state: li.dataset.state,
+              score: li.querySelector('.dk-score')?.textContent.trim(),
+            })),
+        game.opponent,
+      );
       h.check(
-        hazen?.state === 'final' && /73/.test(hazen.score) && /38/.test(hazen.score),
-        `the data chapter shows the live data: Hazen final, 73–38 (${JSON.stringify(hazen)}, on ${await view(page)})`,
+        rows.some(r => r.state === 'final' && r.score === result),
+        `the data chapter shows the live data: ${game.opponent} (${game.date}) final, ${result} (${JSON.stringify(rows)}, on ${await view(page)})`,
       );
       await press(page, `#app .demo-guide [data-action="demo-go"][data-step="${at('close')}"]`);
       await page.waitForSelector('#app .demo-guide .demo-next-action');
