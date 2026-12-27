@@ -7,7 +7,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import * as FootballSeason from '../../src/sports/football/season.js';
 
 const DESKTOP = [1366, 768];
@@ -151,30 +154,33 @@ const refusedThen = next => async (page, h) => {
   h.check(asked > refused, `its chunk was asked for again once served (${refused} refused, ${asked} in all)`);
 };
 
-// The built game, as the live site serves it (vite build: hashed chunks under assets/, and the offline worker), from a
-// server of this file's own that refuses football's chunk when told to: a 404, or a connection dropped before any
-// reply. A refusal from page.route shows WebKit keeping the failed download under its URL for the page's life, but not
-// across a reload; one from a server, as the live site's would be, is kept across the reload too, so before the page
-// asked again under a URL of its own the reload into football failed as well. Built once per run, into a folder of its
-// own that goes when the run ends.
-const ROOT = new URL('../../', import.meta.url);
+// The built game, as the live site serves it (vite build for production: hashed chunks under assets/, and the offline
+// worker it registers), from a server of this file's own that refuses football's chunk when told to: a 404, or a
+// connection dropped before any reply. A refusal from page.route shows WebKit keeping the failed download under its URL
+// for the page's life, but not across a reload; one from a server, as the live site's would be, is kept across the
+// reload too, so before the page asked again under a URL of its own the reload into football failed as well. Built once
+// per run, into a folder of its own that goes when the run ends, by a process of its own: this one runs the dev
+// server, whose start set NODE_ENV to development, and vite build then makes a development bundle (no offline worker,
+// the dev-only component sheet); and the build stays off the event loop the dev server and the browser driver share.
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const VITE = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('vite/package.json')),
+  'bin/vite.js',
+);
+const run = promisify(execFile);
 let building = null;
 function builtGame() {
   building ??= (async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kangs-built-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kangs-built-')),
+      dist = path.join(dir, 'dist');
     process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
-    const { build } = await import('vite');
-    await build({
-      root: ROOT.pathname,
-      logLevel: 'error',
-      build: { outDir: path.join(dir, 'dist'), emptyOutDir: true },
+    await run(process.execPath, [VITE, 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error'], {
+      cwd: ROOT,
+      env: { ...process.env, NODE_ENV: 'production' },
     });
     // the offline worker, as npm run build writes it (scripts/offline.mjs works on ./dist)
-    execFileSync(process.execPath, [new URL('scripts/offline.mjs', ROOT).pathname], {
-      cwd: dir,
-      stdio: 'ignore',
-    });
-    return path.join(dir, 'dist');
+    await run(process.execPath, [path.join(ROOT, 'scripts/offline.mjs')], { cwd: dir });
+    return dist;
   })();
   return building;
 }
@@ -203,10 +209,12 @@ const FOOTBALL_BUILT = /^\/assets\/football-[\w-]+\.js$/;
  *  dest: who asked, 'script' for the page's import, refused }); `how` is '404', 'drop' or null (served). */
 async function serveBuilt() {
   const dist = await builtGame(),
-    asks = [];
+    asks = [],
+    paths = [];
   let refusing = null;
   const server = http.createServer((req, res) => {
     const { pathname, search } = new URL(req.url, 'http://built');
+    paths.push(pathname);
     if (FOOTBALL_BUILT.test(pathname)) {
       asks.push({ search, dest: req.headers['sec-fetch-dest'] ?? '', refused: !!refusing });
       if (refusing === 'drop') return req.socket.destroy();
@@ -225,6 +233,7 @@ async function serveBuilt() {
   return {
     url: `http://127.0.0.1:${server.address().port}/`,
     asks,
+    paths: () => paths,
     refuse: how => (refusing = how),
     close: () => {
       server.closeAllConnections();
@@ -247,6 +256,7 @@ const builtRefusal = (how, next) => async (page, h) => {
       /basketball/i.test(await tag(page)),
       `the built game opens on basketball’s title (${await tag(page)})`,
     );
+    h.check(await waitFor(site.paths, '/sw.js'), 'it registers the offline worker, as the live site does');
     h.check(await openPicker(page), 'the dialog opens');
     await page.click('#modal .sp-card[data-sport="football"]'); // hovered (its early download), then pressed
     await footballFailed(page, h, 20000);
