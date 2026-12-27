@@ -25,6 +25,8 @@ const board = body =>
 export const art = {
   staff: true, // the Staff cards show soccer's own sessions, as Prep's do (src/ui/views/staff.js)
   office: false, // the coaches' office stands over a basketball court (src/ui/screens/breaks.js)
+  // the Locker room's room with soccer balls in its trophy case (images/ui, src/ui/views/lockerScene.js)
+  lockerRoom: 'locker-room-soccer',
   // the ball on an achievement's and an inbox event's icon, a line drawing in 24 x 24 (src/ui/markup.js toastIcon)
   ball: '<circle cx="12" cy="12" r="9"/><path d="M12 8.4l3.4 2.5-1.3 4H9.9l-1.3-4zM12 8.4V3M15.4 10.9l5.1-1.7M14.1 14.9l3.2 4.4M9.9 14.9l-3.2 4.4M8.6 10.9L3.5 9.2"/>',
   emptyJournal, // the Journal before the first match, where the shared picture has a basketball on the bench

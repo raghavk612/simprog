@@ -82,7 +82,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `drawings/*.js`         | the art by group, and its still frame for reduced motion and Low graphics            |
 | `views/panel.js`        | the drawn panel (`panelHtml`) and the broadcast slab (`slabHtml`); no DOM            |
 | `views/playerCard.js`   | the player card (`playerCardHtml`): its tier's frame and chip, the trend; no DOM     |
-| `views/lockerScene.js`  | the Locker room's room behind the page, one inline SVG; no DOM                       |
+| `views/lockerScene.js`  | the Locker room's room behind the page (the sport's plate), one inline SVG; no DOM   |
 | `views/staffScene.js`   | the Staff page's office behind the page, a lit layer per upgrade owned; no DOM       |
 | `views/kitScene.js`     | the Jerseys page's kit wall behind the page, one still plate; no DOM                 |
 | `views/tier.js`         | a tier's chip, the weekly trend's arrow, a rating's colour class; no DOM             |
