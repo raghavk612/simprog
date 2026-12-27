@@ -3508,7 +3508,7 @@ export default {
       toFinal: 'Fino alla fine',
       finalAsk: 'Simulare fino al fischio finale? Da qui decide tutto lo staff.',
       finalYes: 'Simula fino alla fine',
-      timeout: 'Timeout · {{n}} rimasti',
+      timeout: 'Timeout · rimasti: {{n}}',
       timeoutNone: 'Nessun timeout rimasto.',
       timeoutStopped: 'Il cronometro è fermo.',
       calls: {

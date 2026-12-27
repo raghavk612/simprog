@@ -111,3 +111,19 @@ test('a timeout line with one timeout left has no word that must agree with the 
     await setLanguage('en', { persist: false });
   }
 });
+
+// The Timeout button beside the feed counts the same timeouts, so it is a label too, not a verb that must agree.
+test('the Timeout button with one timeout left has no word that must agree with the number, in every language', async () => {
+  const strings = JSON.parse(read('../src/sports/football/ui/strings.json'));
+  const PLURAL_WORD = { es: /quedan|queda/i, it: /\d\s*rimast[io]|restano|resta\b/i };
+  try {
+    for (const lang of Object.keys(strings)) {
+      await setLanguage(lang, { persist: false });
+      const text = t('football.ui.timeout', { n: 1 });
+      assert.match(text, /1/, `${lang} shows the number: ${text}`);
+      if (PLURAL_WORD[lang]) assert.doesNotMatch(text, PLURAL_WORD[lang], `${lang}: ${text}`);
+    }
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+});
