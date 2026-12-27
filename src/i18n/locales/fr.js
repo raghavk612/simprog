@@ -2150,6 +2150,8 @@ export default {
       offlineUnavailable:
         'Hors ligne : non, le cache hors ligne ne s’est pas installé. Rechargez en ligne pour réessayer',
     },
+    noData:
+      'La démo pour les juges n’a pas pu charger les données de sa saison, elle ne s’est donc pas ouverte. Vérifiez la connexion et réessayez.',
   },
   report: {
     kicker: 'Bulletin de la saison',

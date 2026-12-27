@@ -1920,6 +1920,8 @@ export default {
       offlineUnavailable:
         'Works offline: no, the offline cache did not install. Reload once online to try again',
     },
+    noData:
+      'The judge demo could not load its season data, so it did not open. Check the connection and try again.',
   },
   report: {
     kicker: 'Season report card',

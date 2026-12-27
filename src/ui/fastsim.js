@@ -124,11 +124,13 @@ export const demoKey = (code, inDemo) => (inDemo && DEMO_KEYS[code]) || null;
    fourth-quarter moment of the season was played with the guide's script (the last two minutes, a timeout, the
    advice, a message, the last possession) and this one picked: game 10 against Issaquah, Kangs 52–57 with 3:30 left,
    where the advice in the last two minutes is the late game's (down five: the press), the game is tied going into
-   the last possession, and the Kangs' shot there decides it. tests/demoPlan.test.js plays that script and fails when
-   refreshed data changes what it gives, saying to choose again.
+   the last possession, and the Kangs' shot there decides it. The demo plays on its own frozen copy of the data
+   (demoData.js), which the daily refresh never rewrites, so the moment holds until that copy is re-pinned.
+   tests/demoPlan.test.js plays that script and fails when a re-pin (or a change to the engine) moves what it gives,
+   saying to choose again.
 
-   The chosen moment is used only while it is a close fourth quarter before the last two minutes. Should refreshed
-   data no longer hold it, the rule lands instead: the first game within CLOSE_MARGIN in the fourth quarter with at
+   The chosen moment is used only while it is a close fourth quarter before the last two minutes. Should a re-pinned
+   copy no longer hold it, the rule lands instead: the first game within CLOSE_MARGIN in the fourth quarter with at
    least 4:00 left (possession 49 to CLOSE_LAND_BY), or the closest such fourth quarter; a score is never made up.
    beforeTip(s) runs on each game's save just before tip-off (the result's "What changed" notes the week there). */
 export const CLOSE_PIN = { week: 9, possession: 57 };

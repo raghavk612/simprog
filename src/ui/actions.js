@@ -199,7 +199,7 @@ const ACTIONS = {
   'lesson-replay': click(el => replayLesson(el.dataset.id)),
   'demo-start': () => {
     play('whistle');
-    enterDemo();
+    return enterDemo(); // awaited by runAction, so a demo that fails to open says why
   },
   'demo-next': click(() => demoStep(1)),
   'demo-back': click(() => demoStep(-1)),

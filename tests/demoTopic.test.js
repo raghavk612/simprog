@@ -9,8 +9,9 @@ import * as E from '../src/engine.js';
 import { resolveEvent } from '../src/events.js';
 import { ROUTES } from '../src/ui/nav.js';
 import * as P from '../src/ui/demoPlan.js';
+import { demoCopy } from './fixtures/demoCopy.mjs';
 
-const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+const data = demoCopy(); // the demo's own copy of the data (public/data/demo-kangs.json), as the demo builds its season
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const text = s => JSON.stringify(s);
 

@@ -266,7 +266,9 @@ export function seasonEnd(s) {
    another seed (seededSeason is what E.demoSeason builds for each seed it tries; tests/demoOutcomes.test.js checks
    they are the same), played to its end by E.playTo as the demo season is. WHICH seed is chosen (OTHER_SEED: the same
    5–2 midpoint as the demo season, into the final run, and the final lost); what happens in it is the engine's.
-   Should refreshed data give that seed the title, the next seed that ends without it is used instead. */
+   It is built from the demo's own frozen copy of the data (demoData.js), as the demo season is, so the daily refresh
+   never moves it. Should a re-pinned copy give that seed the title, the next seed that ends without it is used
+   instead. */
 export const OTHER_SEED = 37;
 export function seededSeason(data, seed) {
   const g = E.createGame(data, 'Judge', E.DEMO.difficulty, seed);

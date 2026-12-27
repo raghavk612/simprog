@@ -1951,6 +1951,7 @@ export default {
       framesPending: '帧率：在球馆画面显示时测量',
       offlineUnavailable: '离线可用：否，离线缓存未能安装。请联网后重新加载再试',
     },
+    noData: '评委演示无法加载其赛季数据，因此没有打开。请检查网络连接后重试。',
   },
   report: {
     kicker: '赛季成绩单',

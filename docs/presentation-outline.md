@@ -9,6 +9,12 @@ guidelines require all members to take part.
 Every claim below names the file, feature or measured number it rests on. If a number changes in the code, change it
 here before rehearsing.
 
+The demo's numbers do not move with the data. The judge demo plays on its own frozen copy,
+`public/data/demo-kangs.json`: KingCo's data as of December 16, 2026. The Real Kangs data page (chapter 6) shows
+today's, `public/data/kangs.json`, which the site refreshes daily, so its scores and tip-off times can differ from the
+demo season's. Moving the demo to newer data is a re-pin that changes the numbers below: `tests/demoData.test.js` says
+how.
+
 ## The table (set-up, 3 minutes, no talking to the judges)
 
 At most three devices, no power, no projector, no external speakers, unreliable internet. Judges may not click links or

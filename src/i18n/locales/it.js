@@ -2127,6 +2127,8 @@ export default {
       framesPending: 'Fotogrammi: misurati quando la palestra è sullo schermo',
       offlineUnavailable: 'Offline: no, la cache offline non si è installata. Ricarica online per riprovare',
     },
+    noData:
+      'La demo per i giudici non è riuscita a caricare i dati della sua stagione, quindi non si è aperta. Controlla la connessione e riprova.',
   },
   report: {
     kicker: 'Pagella della stagione',
