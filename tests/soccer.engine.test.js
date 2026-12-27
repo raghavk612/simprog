@@ -856,19 +856,27 @@ test('no generated player has the name of a real one in the published data', () 
   const real = new Set(),
     first = new Set(FIRST_NAMES),
     last = new Set(LAST_NAMES),
+    seen = new Map(), // file -> how many whole-string "First Last" names the walk met in it
     walk = value => {
       if (typeof value === 'string') {
+        if (/^[A-Z][a-z]+ [A-Z][A-Za-z'-]+$/.test(value)) seen.set(file, (seen.get(file) ?? 0) + 1);
         for (const [name, a, b] of value.matchAll(/\b([A-Z][a-z]+) ([A-Z][A-Za-z'-]+)\b/g))
           if (first.has(a) && last.has(b)) real.add(name);
       } else if (value && typeof value === 'object') Object.values(value).forEach(walk);
     },
     folder = new URL('../public/data/', import.meta.url);
+  let file = '';
   // the two names the lists can make that were real players once; an older or refreshed snapshot may not hold them
   // any more, so they are always counted, and the walk is checked on them instead of on what the snapshot has
   REAL_NAMES.forEach(walk);
   assert.deepEqual([...real].sort(), [...REAL_NAMES].sort(), 'the walk finds names the lists can make');
-  for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.json')))
+  for (file of fs.readdirSync(folder).filter(f => f.endsWith('.json')))
     walk(JSON.parse(fs.readFileSync(new URL(file, folder), 'utf8')));
+  // the data half only counts if the walk read the published roster: kangs.json holds "First Last" player names
+  assert.ok(
+    seen.get('kangs.json') > 0,
+    'the walk read no "First Last" roster name from public/data/kangs.json',
+  );
   for (const name of real)
     assert.ok(REAL_NAMES.includes(name), `${name} is a real player: names.js must leave him out`);
   let players = 0;
