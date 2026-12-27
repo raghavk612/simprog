@@ -860,3 +860,118 @@ test('the results’ marks scroll sideways in a frame of their own and a long na
   assert.deepEqual(frame, ['auto'], 'a team’s marks are a frame of their own that scrolls sideways');
   assert.deepEqual(goals, ['anywhere'], 'a name in the goals breaks where it must');
 });
+
+// A rule list split at its top-level commas only, so `:is(.a, .b)` stays whole.
+const selectorList = list => {
+  const out = [];
+  let depth = 0,
+    cur = '';
+  for (const ch of list) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth--;
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  return [...out, cur.trim()];
+};
+// A stylesheet's declarations: (selector, property, the @media its rule stands in, '' for none) => their values.
+const declarations = file => {
+  const rules = [],
+    open = [];
+  let text = '';
+  for (const ch of read(file).replace(/\/\*[^]*?\*\//g, '')) {
+    if (ch === '{') {
+      open.push(text.split(';').pop().trim().replace(/\s+/g, ' '));
+      text = '';
+    } else if (ch === '}') {
+      const prelude = open.pop();
+      if (!prelude.startsWith('@'))
+        rules.push({ media: open.join(' '), selectors: selectorList(prelude), body: text });
+      text = '';
+    } else text += ch;
+  }
+  return (selector, prop, media = '') =>
+    rules
+      .filter(r => r.media === media && r.selectors.includes(selector))
+      .flatMap(r => [...r.body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'g'))])
+      .map(m => m[1].trim());
+};
+
+test('a team’s marks reach as far into the room beside them as shows whole what ran into it whole, and never past it', () => {
+  // Each team's marks scroll in a frame that reaches past their column (--scr-reach) into the room beside it. Before
+  // there was a frame, marks a little too wide ran on into that room, their ratings whole, without scrolling the dialog
+  // sideways: into its margin (style.css .modal-content: 35px in a wider window, 22px on a phone) or, the first team's
+  // in a wider window, into the gap to the second's. A frame 16px into the margin cut them (Hindi at text 1.5 on a
+  // 768px tablet: the second team's 7.7 showed as "7."). A rating and its heading end a cell's padding inside the
+  // cell, so a frame that stops no further short of the room's edge than that shows whole whatever ran into the room
+  // whole; and stopping inside the room, it never scrolls the dialog sideways or runs over the second team's marks.
+  // The foot's plate reaches as far as the frame beside the margin (the same rule), so no row shows beside Continue
+  // as the marks scroll under it. scripts/e2e/soccerGame.mjs checks it on a phone and a tablet.
+  // Arrange
+  const style = declarations('../src/style.css'),
+    result = declarations('../src/ui/css/soccerresult.css'),
+    game = declarations('../src/ui/css/soccergame.css'),
+    full = declarations('../src/ui/css/soccergame.full.css'),
+    compact = declarations('../src/ui/css/soccergame.compact.css'),
+    px = value => parseFloat(value),
+    // a rule of the layout's own sheet, or else the reach every frame takes from .scr
+    reachOf = values => px(values[0] ?? result('.scr', '--scr-reach')[0]),
+    cell = px(game('.scg-ratings td', 'padding')[0].split(' ')[1]);
+  // Act
+  const places = [
+    {
+      where: 'a wider window, the second team’s marks and the foot beside the margin',
+      reach: reachOf(
+        full(":root[data-mode='full'] .scr :is(.scg-marks:last-child, .fbr-foot)", '--scr-reach'),
+      ),
+      room: px(style('.modal-content', 'padding')[0]),
+      cell,
+    },
+    {
+      where: 'a wider window, the first team’s marks beside the gap to the second’s',
+      reach: reachOf([]),
+      room: px(result('.scr-ratings', 'gap')[0]),
+      cell,
+    },
+    {
+      where: 'a phone, each team’s marks and the foot beside the margin',
+      reach: reachOf(compact(":root[data-mode='compact'] .scr", '--scr-reach')),
+      room: px(style('.modal-content', 'padding', '@media (max-width: 620px)')[0].split(' ')[1]),
+      cell: px(compact(":root[data-mode='compact'] .scg-ratings :is(th, td)", 'padding-inline')[0]),
+    },
+  ];
+  // Assert
+  for (const { where, reach, room, cell: inside } of places) {
+    assert.ok(reach < room, `${where}: the frame stops inside the room beside it (${reach}px of ${room}px)`);
+    assert.ok(
+      room - reach <= inside,
+      `${where}: the frame stops no further short of the room's edge (${room - reach}px) than a rating ends inside its cell (${inside}px)`,
+    );
+  }
+});
+
+test('Continue, wider than a 320px phone’s column at text 1.8, runs on into the margin without widening the column', () => {
+  // The frames reach into the margin from the column's edge, so the column must be no wider than the dialog's content
+  // box. Continue, which cannot break, is the widest thing in it on the narrowest phone at the largest text (CONTINUAR
+  // at 1.8 on a 320px phone, 22px wider than the column): it widened the column, took everything in it past the
+  // column's edge and the frames and the foot's plate past the margin, and the dialog scrolled sideways. The foot may
+  // be narrower than Continue, which stands at its end and runs on past it there, into the margin, as it did.
+  // scripts/e2e/soccerGame.mjs checks it on a 320px phone.
+  // Arrange
+  const result = declarations('../src/ui/css/soccerresult.css');
+  // Act
+  const least = result('.scr .fbr-foot', 'min-width'),
+    end = [
+      ...result('.scr .fbr-foot', 'justify-content'),
+      ...result('.scr .fbr-foot > .primary', 'margin-inline-start'),
+    ];
+  // Assert
+  assert.deepEqual(least, ['0'], 'the foot never widens the column, whatever Continue’s width');
+  assert.deepEqual(
+    end,
+    ['flex-start', 'auto'],
+    'Continue stands at the foot’s end and runs on past it at that end',
+  );
+});

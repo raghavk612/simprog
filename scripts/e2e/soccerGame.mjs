@@ -1159,21 +1159,30 @@ export const scenarios = [
   // A team's marks are as wide as their headings and their longest name. In Hindi, whose headings are single words,
   // they are wider than a phone's column from text 1.5 (355 px in 276 at 1.8): the whole dialog scrolled sideways, the
   // score, the charts and Continue with it, and on a tablet the first team's table ran over the second's. Each team's
-  // marks scroll in a frame of their own, which reaches a little into the dialog's margin, so a table only a little
-  // too wide (Hindi at text 1.4 with the longest surname a squad is given) still shows whole, its ratings uncut. That
-  // name in the goals under the score (Japanese at text 1.8) took its side past the dialog's edge too: it breaks.
+  // marks scroll in a frame of their own, which reaches into the room beside them, so a table only a little too wide
+  // still shows whole, its ratings uncut, as it did when it ran on into that room: on a phone (Hindi at text 1.4 with
+  // the longest surname a squad is given), and on a tablet upright the second team's, beside the dialog's margin
+  // (Hindi at 1.45, Japanese at 1.7; the first team's, beside the narrower gap to the second's, scroll in theirs).
+  // That name in the goals under the score (Japanese at text 1.8) took its side past the dialog's edge too: it breaks.
+  // On the narrowest phone Continue is wider than the dialog's column (Spanish at text 1.8): it runs on into the margin
+  // without widening the column, which took everything in it past the column's edge and the frames past the margin.
   {
     name: 'soccerGame: at a larger text size the results dialog never scrolls sideways: marks too wide scroll in their own frame',
     viewport: PHONE,
     touch: true,
     run: async (page, h) => {
       const longest = LAST_NAMES.reduce((a, b) => (b.length > a.length ? b : a));
-      // [width, language, text size, every player given the longest surname, the marks show whole unscrolled]
+      const EVERY = 'every team’s marks',
+        BESIDE = 'the marks beside the dialog’s margin';
+      // [width, language, text size, every player given the longest surname, whose marks show whole unscrolled]
       for (const [width, lang, textScale, renamed, whole] of [
-        [390, 'hi', 1.8, false, false],
-        [768, 'hi', 1.8, false, false],
-        [390, 'hi', 1.4, true, true],
-        [390, 'ja', 1.8, true, true],
+        [390, 'hi', 1.8, false, null],
+        [768, 'hi', 1.8, false, null],
+        [390, 'hi', 1.4, true, EVERY],
+        [390, 'ja', 1.8, true, EVERY],
+        [768, 'hi', 1.45, true, BESIDE],
+        [700, 'ja', 1.7, true, BESIDE],
+        [320, 'es', 1.8, false, null],
       ]) {
         await page.setViewportSize({ width, height: 844 });
         const errors = await openPreview(page, `${STRONG}&lang=${lang}`);
@@ -1229,6 +1238,12 @@ export const scenarios = [
                 Math.round(el.getBoundingClientRect().right - scr.right),
               ),
             ),
+            // how far inside what is in view Continue's nearer edge is
+            next: (() => {
+              const b = dialog.querySelector('.fbr-foot .primary').getBoundingClientRect(),
+                left = box.left + dialog.clientLeft;
+              return Math.round(Math.min(b.left - left, left + dialog.clientWidth - b.right));
+            })(),
           };
         });
         const where = `${width} px, ${lang}, text ${textScale}${renamed ? `, every surname ${longest}` : ''}`;
@@ -1237,15 +1252,21 @@ export const scenarios = [
           out.marks.every(m => m.end >= 0),
           `${where}: each team's ratings come into view, scrolled to the end of their marks (ending ${out.marks.map(m => m.end).join(', ')} px inside)`,
         );
+        // beside the margin: the last frame (on a phone, one team under the other, each is)
+        const shown = whole === BESIDE ? out.marks.slice(-1) : whole ? out.marks : [];
         if (whole)
           h.check(
-            out.marks.every(m => m.start >= 0),
-            `${where}: each team's marks show whole without scrolling (the ratings end ${out.marks.map(m => m.start).join(', ')} px inside)`,
+            shown.length > 0 && shown.every(m => m.start >= 0),
+            `${where}: ${whole} show whole without scrolling (the ratings end ${shown.map(m => m.start).join(', ')} px inside)`,
           );
         h.check(out.over <= 0, `${where}: the first team's marks run ${out.over} px over the second's`);
         h.check(
           out.score <= 1,
           `${where}: the goals under the score run ${out.score} px past the dialog's column`,
+        );
+        h.check(
+          out.next >= -1,
+          `${where}: Continue is whole in view (its nearer edge ${out.next} px inside)`,
         );
         h.check(errors.length === 0, `${where}: no script errors (${errors.join(' | ')})`);
       }
