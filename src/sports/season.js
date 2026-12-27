@@ -28,7 +28,6 @@ import { YOU, leagueRound } from '../league.js';
 import { validGear } from '../gear.js';
 import { validSkills } from '../skills.js';
 import { pickGoals, validGoals } from '../goals.js';
-import './press.js'; // the press room asks each sport's own questions (src/press.js runs it for a sport's save)
 
 export const SAVE_VERSION = 1;
 /* A new season starts where basketball's does (engine.js createGame). */

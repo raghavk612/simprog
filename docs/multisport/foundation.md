@@ -38,7 +38,9 @@ register('football', { pages: { game } }); // the live game page handles its own
   `kangs-sport` is the shared choice (`chosenSport()`, written by `setCurrentSport()` and `rememberSport()`), read only
   by the next page opened. Node's tests and scripts import `src/sports/register.js`, which registers both layers at once. A new
   sport adds its entry to `SPORT_CHUNKS` and its own `<sport>.js` and `chunks/<sport>.js`; nothing a basketball session
-  loads may import them (`tests/sportChunks.test.js`).
+  loads may import them (`tests/sportChunks.test.js`). A module two sports' chunks load and the page does not is copied
+  into each chunk by the build (`scripts/sportCopies.mjs`), so a pick downloads one file (`tests/sportBuild.test.js`):
+  state the sports must share belongs in a module the page loads.
 - `createGame(data, name, difficulty, seed)` and `validSave(save)`: the title's start form and the store call them
   through the registry (`src/ui/screens/landing.js`, `src/sports/saves.js`).
 - `match: { start(s), finish(s), team(s) }`: the seam with the live game page (`docs/multisport/season-api.md`).
