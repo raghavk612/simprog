@@ -574,9 +574,11 @@ export const scenarios = [
     },
   },
   // A long name over a narrow number column ('Marcador', 'Punteggio' over 7–0) once pushed the score off a phone's
-  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader.
+  // right edge: the phone heads those columns by short names, and reads the full ones to a screen reader. The team
+  // comparison's values ('37回 281ヤード', '16/27、210ヤード') once made it 368 px wide in a 305 px section: its cells
+  // take two lines where one is too narrow.
   ...LANGUAGES.map(({ code }) => ({
-    name: `footballGame: on a phone the drive summary fits its width with no sideways scroll (${code})`,
+    name: `footballGame: on a phone the drive summary and the team comparison fit their width with no sideways scroll (${code})`,
     viewport: PHONE,
     touch: true,
     run: async (page, h) => {
@@ -609,6 +611,22 @@ export const scenarios = [
         drives.read.length === 3 && drives.read.every(r => r.text && r.w <= 1),
         `the number columns' full names are read, not drawn (${JSON.stringify(drives.read)})`,
       );
+      const compare = await page.evaluate(() => {
+        const dialog = document.querySelector('#modal'),
+          table = dialog.querySelector('.fbr .fbg-compare'),
+          cut = [...table.querySelectorAll('th, td')].filter(cell => cell.scrollWidth > cell.clientWidth + 1);
+        return {
+          table: Math.ceil(table.getBoundingClientRect().width),
+          frame: table.parentElement.clientWidth,
+          sideways: dialog.scrollWidth - dialog.clientWidth,
+          cut: cut.map(cell => cell.textContent.trim()),
+        };
+      });
+      h.check(
+        compare.table <= compare.frame && !compare.cut.length,
+        `the team comparison is ${compare.table} px in its ${compare.frame} px section, ${compare.cut.length} cells cut (${compare.cut.join(' · ')})`,
+      );
+      h.check(compare.sideways <= 0, `the results dialog scrolls sideways by ${compare.sideways} px`);
       h.check(!errors.length, `nothing in the console: ${errors.join('; ')}`);
     },
   })),

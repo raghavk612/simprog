@@ -410,15 +410,7 @@
   padding-inline: 4px;
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
 }
-/* The comparison. The game's tables keep every cell on one line (style.css); this one's column is a third of a
-   laptop or a phone's width and its rows are named in sentences in some languages, so here a cell may take two. */
-.scg-compare {
-  table-layout: fixed;
-}
-.scg-compare :is(th, td) {
-  white-space: normal;
-  overflow-wrap: break-word;
-}
+/* The comparison (its cells may take two lines, as football's do: footballgame.css .fbg-compare). */
 .scg-compare .scg-cards {
   vertical-align: middle;
 }
