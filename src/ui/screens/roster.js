@@ -290,7 +290,14 @@ export function toggleFullRoster() {
 }
 // The captain button in the toolbar: Full stats on that player's card, with the focus on Name captain.
 export function showCaptain(id) {
-  if (otherSport(state)) return profile(id); // another sport's captain is named from his profile
+  const sport = otherSport(state);
+  if (sport) {
+    profile(id); // another sport's captain is named from his profile
+    // on soccer's board the focus goes to the button that does it, as basketball's does
+    if (sport.roster.view === 'pitch')
+      modal.querySelector('[data-action="lk-captain"]')?.focus({ preventScroll: false });
+    return;
+  }
   rosterFull = true;
   ui.rosterPick = null;
   rosterSel = id;

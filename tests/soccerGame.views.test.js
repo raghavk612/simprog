@@ -25,7 +25,7 @@ import { bugHtml } from '../src/sports/soccer/ui/views/bug.js';
 import { kicksHtml } from '../src/sports/soccer/ui/views/kicks.js';
 import { momentumHtml } from '../src/sports/soccer/ui/views/momentum.js';
 import { sidelineHtml, TWEAKS } from '../src/sports/soccer/ui/views/sideline.js';
-import { liveHtml, transportHtml, lastHtml, SPEEDS } from '../src/sports/soccer/ui/views/live.js';
+import { liveHtml, transportHtml, lastHtml, textLevel, SPEEDS } from '../src/sports/soccer/ui/views/live.js';
 import {
   panelsHtml,
   feedHtml,
@@ -33,6 +33,7 @@ import {
   statsHtml,
   squadHtml,
   ratingsHtml,
+  teamStatsHtml,
   TABS,
 } from '../src/sports/soccer/ui/views/panels.js';
 import { resultsHtml, xgChartHtml, shotMapHtml } from '../src/sports/soccer/ui/views/results.js';
@@ -226,30 +227,22 @@ test('before the kick-off, two of the squad with one surname are told apart unde
   assert.match(markup, /Zeno Quark, /, 'the hidden line still says the whole name');
 });
 
-test('the season over: its record, the last match and the one way on, the Journal; never a dead end', () => {
-  const over = { title: 'The season is over.', record: 'Record 12–4–4', next: 'Open the season journal' },
-    last = { label: 'Last game', text: 'Final: Lake Washington 0, Woodinville 1', results: true },
-    markup = clean(pregameHtml(base, { game: null, plan: {}, eleven: null, over, last }));
-  assert.equal(count(markup, 'class="primary'), 1, 'one purple button');
-  assert.match(
-    markup,
-    /<button type="button" class="primary wide" data-view="season">Open the season journal</,
-  );
-  assert.match(markup, /<h1 tabindex="-1">The season is over\.<\/h1>/);
-  assert.match(markup, /Record 12–4–4/);
-  assert.match(markup, /Last game<\/span> Final: Lake Washington 0, Woodinville 1/);
-  assert.match(markup, /data-scg="pregame"/);
-  assert.ok(!markup.includes('data-fb='), 'none of football’s buttons');
-  assert.doesNotMatch(markup, /No match is scheduled/);
-});
-
 test('the bug: both scores, the minute, cards as cards, possession, shots and xG, and the three chances', () => {
-  const { m, c } = match(7);
-  SC.simTo(m, (_, e) => e.kind === 'card');
+  let m,
+    c,
+    seed = 7;
+  do {
+    ({ m, c } = match(seed++));
+    SC.simTo(m, (_, e) => e.kind === 'card');
+  } while (m.clock.period > 1); // a match with a card in its first half
   SC.simTo(m, x => x.clock.period === 2 && x.clock.sec > 600);
   const bug = bugModel({ m, side: 'home', odds: odds(m) }),
     markup = clean(bugHtml(c, bug, { home: '2–1–1', away: '0–3' }));
   assert.equal(count(markup, 'class="fbg-pts"'), 2);
+  // a goal just scored: that side's number is marked, the other's is not
+  const marked = clean(bugHtml(c, { ...bug, scored: 'away' }));
+  assert.equal(count(marked, 'class="fbg-pts"'), 1);
+  assert.match(marked, /fbg-team away[^>]*>(?:(?!fbg-team home)[\s\S])*<strong class="fbg-pts scg-scored">/);
   assert.match(markup, />2ND HALF</);
   assert.match(markup, /class="fbg-clock">\d+’</);
   assert.match(markup, /class="scg-card yellow"><i><\/i>\d/);
@@ -336,7 +329,17 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   assert.match(transport, />Next chance</);
   assert.match(clean(transportHtml(c, { ...state, watching: true })), />Pause</);
   assert.match(clean(transportHtml(c, { ...state, paused: true })), />Resume</);
-  assert.match(clean(transportHtml(c, { ...state, keyMoments: true })), />▶ Watch key moments</);
+  // Watch's triangle is drawn: iPhones write the character U+25B6 as a coloured emoji (iOS 26.1), and read it aloud
+  for (const [keyMoments, name] of [
+    [false, 'Watch'],
+    [true, 'Watch key moments'],
+  ]) {
+    const button = clean(transportHtml(c, { ...state, keyMoments })).match(
+      /<button[^>]*data-sc="watch"[^>]*>(.*?)<\/button>/s,
+    )[1];
+    assert.match(button, /^<svg class="scg-play"[^>]*aria-hidden="true"/, 'the triangle is a drawing');
+    assert.equal(button.replace(/<svg.*<\/svg>/s, '').trim(), name);
+  }
   assert.equal(count(clean(transportHtml(c, { ...state, over: true })), ' disabled'), 5);
   SC.setTactic(m, 'home', 'tweaks.pushForward.on');
   SC.setTactic(m, 'home', 'tweaks.wings.on');
@@ -358,6 +361,18 @@ test('the transport and the sideline: one purple Watch, the fast controls, six s
   );
   assert.ok(shouted.includes(flat['soccer.tactic.tweaks.wings.hint']));
   assert.match(clean(sidelineHtml(c, { tactics: m.tactics.home })), /Shout as many as you like/);
+  // during kicks from the mark nothing on the sideline is played any more: every chip is off, and one line says why
+  const kicks = clean(
+    sidelineHtml(c, {
+      tactics: m.tactics.home,
+      last: { group: 'pressing', key: 'high' },
+      locked: 'No change can be made during kicks from the mark.',
+    }),
+  );
+  assert.equal(count(kicks, ' disabled'), TWEAKS.length + Object.values(PLAN_GROUPS).flat().length);
+  assert.equal(count(kicks, 'No change can be made during kicks from the mark.'), 1);
+  assert.equal(count(kicks, 'class="fbg-hint'), 1, 'and no hint beside it promises that a change counts');
+  assert.equal(count(sideline, ' disabled'), 0);
   assert.match(clean(lastHtml(c, null)), /The kickoff is next/);
   assert.match(
     clean(lastHtml(c, { text: 'A <b> shot', why: true, n: 12 })),
@@ -374,11 +389,16 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.equal(count(feed, 'data-sc="why"'), m.events.slice(-60).filter(e => e.chance).length);
   assert.ok(!/class="fbg-line card/.test(feed), 'no line borrows the game’s .card');
   // whose line it is is never the bar's colour alone: the team's letters with its shape, the coach's a disc
-  const sided = m.events.slice(-60).filter(e => e.side === 'home' || e.side === 'away');
-  assert.equal(count(feed, 'class="scg-who mine"><i></i>LW<'), sided.filter(e => e.side === 'home').length);
+  // (the team of the player the line is about: model.js feedLines)
+  const teamOf = id => (m.teams.home.players.some(p => p.id === id) ? 'home' : 'away'),
+    sided = m.events
+      .slice(-60)
+      .filter(e => e.side === 'home' || e.side === 'away')
+      .map(e => (e.players?.length ? teamOf(e.players[0]) : e.side));
+  assert.equal(count(feed, 'class="scg-who mine"><i></i>LW<'), sided.filter(side => side === 'home').length);
   assert.equal(
     count(feed, 'class="scg-who opp"><i></i>O&lt;D<'),
-    sided.filter(e => e.side === 'away').length,
+    sided.filter(side => side === 'away').length,
   );
   assert.match(clean(feedHtml(c, [])), /The kickoff is next/);
   const shot = m.events.findLast(e => e.chance && e.chance.factors.length >= 3),
@@ -405,8 +425,11 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.match(all, /class="num scg-mark">\d\.\d</);
   assert.match(clean(ratingsHtml(c, boxScore(SC.result(match(3).m).stats), 'home')), /Nobody has played yet/);
   // the bench: pick, then bring
-  const live = match(5).m;
-  SC.simTo(live, x => x.clock.period === 2);
+  // half-time of a match in which nobody at home was sent off or sat out for a card
+  let live,
+    seed = 5;
+  do SC.simTo((live = match(seed++).m), x => x.clock.period === 2);
+  while (live.events.some(e => e.kind === 'card' && e.side === 'home'));
   const squad = squadModel(live, 'home'),
     plain = clean(squadHtml(c, squad));
   assert.equal(count(plain, 'data-sc="pick"'), 11);
@@ -421,7 +444,7 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   assert.ok(plain.indexOf('On the pitch') < plain.indexOf('>Bench<'));
   const picked = clean(squadHtml(c, squadModel(live, 'home', squad.on[10].id)));
   assert.match(picked, /aria-pressed="true"/);
-  assert.match(picked, /Who comes on for .+\? He plays ST at \d+ now/);
+  assert.match(picked, /Who comes on for .+\? He rates \d+ at ST now/);
   assert.match(picked, /class="scg-note">\d+ at ST</);
   assert.ok(
     picked.indexOf('>Bench<') < picked.indexOf('On the pitch'),
@@ -443,6 +466,59 @@ test('the panels: play-by-play with a Why on every shot, the chance’s parts, t
   const panels = clean(panelsHtml(c, { tab: 'squad', body: queued }));
   assert.equal(count(panels, 'data-sc="tab"'), 4);
   assert.match(panels, /aria-pressed="true" aria-controls="scg-panel" data-sc="tab" data-tab="squad"/);
+});
+
+test('the comparison counts the cards as cards, so its row is as narrow in every language as in English', () => {
+  // "2 amarillas · 0 rojas" was wider than the Stats panel's column and pushed the opponent's figures out of it
+  for (let seed = 1; seed < 40; seed++) {
+    const { m, c } = finished(seed),
+      { team } = SC.result(m).stats;
+    if (!team.home.yellow) continue;
+    const table = clean(teamStatsHtml(c, boxScore(SC.result(m).stats))),
+      row = table.match(/<tr>(?:(?!<\/tr>)[\s\S])*>Cards<[\s\S]*?<\/tr>/)[0],
+      cell = side =>
+        `<span class="scg-cards" role="img" aria-label="${team[side].yellow} yellow · ${team[side].red} red"><span class="scg-card yellow"><i></i>${team[side].yellow}</span><span class="scg-card red"><i></i>${team[side].red}</span></span>`;
+    assert.ok(row.includes(`<td>${cell('home')}</td>`), row);
+    assert.ok(row.includes(`<td>${cell('away')}</td>`), row);
+    assert.ok(
+      !/yellow|red/.test(row.replace(/<[^>]*>/g, '')),
+      'the sentence is the cards’ label, not their text',
+    );
+    return;
+  }
+  assert.fail('no match of 40 with a caution');
+});
+
+test('the live page says how large its text is, so the stylesheet gives larger words fewer columns', () => {
+  // three columns at the largest text size ran the rails into each other on a laptop
+  assert.deepEqual([0.7, 1, 1.15, 1.2, 1.45, 1.5, 1.8, undefined, NaN].map(textLevel), [
+    '',
+    '',
+    '',
+    'l',
+    'l',
+    'xl',
+    'xl',
+    '',
+    '',
+  ]);
+  const { m, c } = match(2),
+    parts = {
+      title: 'A v. B',
+      meta: '',
+      bug: '',
+      momentum: '',
+      last: '',
+      transport: '',
+      sideline: '',
+      panels: '',
+    },
+    section = text => liveHtml(c, { ...parts, text }).match(/<section[^>]*data-scg="live"[^>]*>/)[0];
+  assert.ok(m);
+  assert.ok(!section('').includes('data-text'), 'ordinary text: the page as it is');
+  assert.ok(!section(undefined).includes('data-text'));
+  assert.match(section('l'), / data-text="l"/);
+  assert.match(section('xl'), / data-text="xl"/);
 });
 
 test('the live page: every part in its place, the pitch’s slot empty for the view, one purple button', () => {
@@ -508,10 +584,16 @@ test('the eleven and the shot map draw the pitch’s markings from one place, in
 test('the shot map and the momentum chart say each count in its plural form: 1 goal, 8 shots, 1 minute', () => {
   const { m, c } = finished(3),
     report = resultsReport(m, 'home'),
-    // the map counts the goals it fills (the play's: an abandoned match's score is the forfeit's)
-    goal = { n: 1, minute: 9, side: 'home', scorer: 'A', assist: null, how: 'open' },
-    one = { ...report, goals: [goal], shots: [...report.shots.slice(0, 1), ...report.shots] };
-  one.shots[0] = { ...one.shots[0], side: 'away' };
+    first = report.shots.find(shot => shot.side === 'home' && shot.kind === 'goal'),
+    // the match's shots with one goal among them, the Kangs', and a shot of the other side first
+    one = {
+      ...report,
+      shots: [report.shots[0], ...report.shots].map((shot, i) => ({
+        ...shot,
+        ...(i === 0 && { side: 'away' }),
+        kind: i && shot === first ? 'goal' : 'save',
+      })),
+    };
   const shotsOf = side => one.shots.filter(shot => shot.side === side).length,
     label = markup => markup.match(/aria-label="([^"]+)"/)[1],
     english = label(shotMapHtml(base, one));
@@ -551,6 +633,11 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     assert.ok(markup.includes(`FULL TIME · ${outcome}`), outcome);
     assert.equal(count(markup, '<li><span>'), report.goals.length, 'every goal is listed under its team');
     assert.equal(count(markup, 'class="scr-xg-line'), 2);
+    // xG is said in plain words under its chart, for a reader who has never met it
+    assert.match(
+      markup,
+      /<p class="fbg-hint scr-xg-note">xG adds up how good each team’s chances were: a shot that is scored one time in four adds 0\.25\.<\/p>/,
+    );
     assert.equal(count(markup, 'class="scr-xg-line mine"'), 1);
     assert.equal(count(markup, 'class="scr-shot'), report.shots.length);
     assert.equal(count(markup, ' scored"'), report.goals.length, 'a filled mark a goal');
@@ -585,7 +672,7 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     clean(xgChartHtml(c, report)),
     /aria-label="Expected goals through the match: Lake Washington \d\.\d\d, O’Dea &lt;b&gt; \d\.\d\d\."/,
   );
-  // a playoff decided on kicks: said in the eyebrow, shown kick by kick, and the chart runs to 100 minutes
+  // a playoff decided on kicks: said in the eyebrow, shown kick by kick, and the chart runs to 90 minutes
   const cup = shootout(),
     decided = resultsReport(cup.m, 'home'),
     kicks = clean(resultsHtml(base, decided)),
@@ -596,8 +683,8 @@ test('the results dialog: the score and the goals, the xG timeline, the shot map
     ),
   );
   assert.equal(count(kicks, 'class="scg-kickrow'), 2);
-  assert.equal(count(kicks, 'class="scg-mom-col'), 100);
-  assert.match(kicks, />100’</);
+  assert.equal(count(kicks, 'class="scg-mom-col'), 90);
+  assert.match(kicks, />90’</);
   // a league draw is neither
   for (let seed = 1; seed < 60; seed++) {
     const drawn = finished(seed);
@@ -713,4 +800,40 @@ test('every string of the page is used by some view, or by the controller', () =
     );
   assert.deepEqual(unused, []);
   assert.ok(Object.keys(TACTICS.tweaks).every(key => used.has(`soccer.tactic.tweaks.${key}.name`)));
+});
+
+test('the gold bar of a chosen chip, a picked player and the winning side is a box of its own, never an inset shadow', () => {
+  // WebKit leaves an inset shadow out for some widths when a pixel ratio is not whole or is 3, as an iPhone's is: on a
+  // 390 px screen the 4× chip was chosen with no bar under it, on a 402 px one the 4-4-2 chip
+  const css = ['soccergame', 'soccergame.full', 'soccergame.compact', 'soccerresult']
+      .map(name => fs.readFileSync(new URL(`../src/ui/css/${name}.css`, import.meta.url), 'utf8'))
+      .join('\n')
+      .replace(/\/\*[^]*?\*\//g, ''),
+    rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+      selector: selector.trim(),
+      body,
+    }));
+  assert.deepEqual(
+    rules.filter(r => /box-shadow:[^;]*\binset\b/.test(r.body)).map(r => r.selector),
+    [],
+    'no inset shadow in soccer’s stylesheets',
+  );
+  // the chip and the winning side are football's (footballgame.css, footballresult.css): soccer takes the shadow off
+  for (const part of ['.fbg-chip[aria-pressed', '.scg-player[aria-pressed', '.fbr-team.won']) {
+    const mine = rules.filter(r => r.selector.includes(part));
+    assert.ok(
+      mine.some(r => r.selector.includes('::after') && /background: var\(--fb-gold\)/.test(r.body)),
+      `${part}: the bar is drawn as a box`,
+    );
+    if (!part.startsWith('.scg'))
+      assert.ok(
+        mine.some(r => !r.selector.includes('::') && /box-shadow: none/.test(r.body)),
+        `${part}: football’s inset shadow is off`,
+      );
+  }
+});
+
+test('on a phone two quick taps on a button are two presses, not a double-tap zoom', () => {
+  const css = fs.readFileSync(new URL('../src/ui/css/soccergame.compact.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(\.scg, \.scp\) button \{\s*touch-action: manipulation;/);
 });

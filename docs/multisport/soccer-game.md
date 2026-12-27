@@ -9,20 +9,21 @@ Look at it: `npm run dev`, then <http://127.0.0.1:5173/soccer-preview.html> (`?l
 runs the real page on a real soccer season (the fixture schedule), without the shell or the gym; the build's one entry
 is still `index.html`. In the app: the title's Sport switch, Soccer, a new season, Game day.
 
-| File | What |
-| --- | --- |
-| `season.js`, `saveCheck.js`, `report.js` | the season's adapters and spec; the validator's look inside a match; the shot map and xG timeline (pure) |
-| `ui/game.js` | the app's wiring: `game` is the registry's `pages.game` (its controller is made on the first soccer Game day); also exports `resultsReport`, `resultsHtml` |
-| `ui/live.js` | the page: `createSoccerGame(host)` plays `s.match.m` through the field view (the only DOM here) |
-| `ui/model.js` | the score bug, the play-by-play, "Why that shot?", momentum, the squad with its legs, the kicks (pure) |
-| `ui/highlights.js` | key moments by tension, and what "Next chance" stops at (pure) |
-| `ui/summary.js` | the box score, the players' marks, the goals, the results report (pure) |
-| `ui/fieldEvent.js` | the field adapter: an engine event with both elevens' `shape` beside it (pure) |
-| `ui/adapters.js` | what the page reads from a save before kick-off: the next match, the plan, the eleven (pure) |
-| `ui/views/*.js` | markup, from the models above, with no DOM |
-| `ui/strings.json` | every `soccer.ui.*` string in seven languages (`node scripts/i18n-set.mjs` applies it) |
-| `src/ui/field2d/soccer.js`, `soccerPlay.js`, `soccerDraw.js`, `soccerLabels.js` | the pitch renderer: the scene, one event's cast and result, the painting, its words' English fallback |
-| `src/ui/css/soccergame*.css`, `soccerresult.css` | what soccer adds to football's plates, chips, bug and panels (laptop in `.full.css`, phone in `.compact.css`) |
+| File                                                                            | What                                                                                                                                                       |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `season.js`, `saveCheck.js`, `report.js`                                        | the season's adapters and spec; the validator's look inside a match; the shot map and xG timeline (pure)                                                   |
+| `screens.js`, `art.js`, `scenes.js`, `help.js`                                  | the shared pages' soccer: the registry's facts (`screens.md`), the pictures, Help's topics and Settings' keys                                              |
+| `ui/game.js`                                                                    | the app's wiring: `game` is the registry's `pages.game` (its controller is made on the first soccer Game day); also exports `resultsReport`, `resultsHtml` |
+| `ui/live.js`                                                                    | the page: `createSoccerGame(host)` plays `s.match.m` through the field view (the only DOM here)                                                            |
+| `ui/model.js`                                                                   | the score bug, the play-by-play, "Why that shot?", momentum, the squad with its legs, the kicks (pure)                                                     |
+| `ui/highlights.js`                                                              | key moments by tension, and what "Next chance" stops at (pure)                                                                                             |
+| `ui/summary.js`                                                                 | the box score, the players' marks, the goals, the results report (pure)                                                                                    |
+| `ui/fieldEvent.js`                                                              | the field adapter: an engine event with both elevens' `shape` beside it (pure)                                                                             |
+| `ui/adapters.js`                                                                | what the page reads from a save before kick-off: the next match, the plan, the eleven (pure)                                                               |
+| `ui/views/*.js`                                                                 | markup, from the models above, with no DOM                                                                                                                 |
+| `ui/strings.json`                                                               | every `soccer.ui.*` string in seven languages (`node scripts/i18n-set.mjs` applies it)                                                                     |
+| `src/ui/field2d/soccer.js`, `soccerPlay.js`, `soccerDraw.js`, `soccerLabels.js` | the pitch renderer: the scene, one event's cast and result, the painting, its words' English fallback                                                      |
+| `src/ui/css/soccergame*.css`, `soccerresult.css`                                | what soccer adds to football's plates, chips, bug and panels (laptop in `.full.css`, phone in `.compact.css`)                                              |
 
 Tests: `node --test tests/soccerSeason.test.js tests/soccerField.test.js tests/soccerGame.*.test.js` and
 `npm run e2e:screens -- "--only=soccerGame|soccerSeason"` (the page in Chrome on the preview:
@@ -34,25 +35,31 @@ soccer match (`m.sport`), and its match clock (`live.js` tick) runs only while o
 The seam is football's (`docs/multisport/season-api.md`): `match.start(s)`, `match.finish(s)`, `match.team(s)`. What
 soccer does differently:
 
-- **The squad**: 18 to 24 fictional players from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
-  C Team 76, JV 67, Varsity 59; the measured playoff and title rates are in its comment and in
-  `tests/soccerSeason.test.js`). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
+- **The squad**: 18 to 22 fictional players (`SQUAD_MOST`: room for two signings at least) from the engine's `makeOpponent`, at a starting rating per level (`LEVEL`:
+  C Team 84, JV 65, Varsity 55, a ladder: a coach who practises sensibly reaches the playoffs in 89 / 66 / 48 % of the
+  seasons and wins the title in 28 / 21 / 15 %; how that was measured is in its comment, and
+  `tests/soccerSeason.test.js` holds the order). `s.depth = { formation, slots, bench }` is the eleven the standing formation picks
   (ids in the formation's slot order, the keeper first; `null` for an empty slot) and the bench, best first; `starter`
   follows it. `s.tactics` is the standing plan (`formation, pressing, line, tempo, width, subs, tweaks: []`).
 - **Energy**: the save's energy is the week's (a match costs 8 of it), the engine's is the tank a player runs one
   match on (80 minutes empty about 60 of it). `matchFitness` turns one into the other: a player kicks off with a full
   tank less 40% of what the week has taken out of him (88 is 95 on the pitch, 50 is 80). Without it a tired week was a
   lost match before kick-off.
+- **Film study** takes 2, 3 or 4 rating points off the week's opponent (C Team, JV, Varsity: `LEVEL.film`), and Prep's
+  card says so. A day of practice is worth more the further a squad has to go, so film is too: it pays for a stronger
+  opponent and the playoffs at every level. Every week it pays on the C Team, whose squad has little left to learn, is
+  even on the JV, and costs a Varsity squad more practice than it is worth.
 - **A draw stands**: a league match that ends level is settled `tied` (the save keeps `wins`, `losses` and `ties`;
-  every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two golden-goal overtime periods and then kicks from the mark, so it is settled
+  every page writes the record wins–draws–losses, as the points table does: `src/sports/screens.js` `recordOf`). A level playoff match goes to two
+  five-minute golden-goal overtime periods and then kicks from the mark, so it is settled
   with `won` and `shootout: { us, them }`; the score stays level. The real schedule's own `Postseason` matches (the
   Varsity's district games, before the generated rounds) are knockouts too (`season.js` `knockout`).
 - **Limits**: 24 on the roster at most; `release` keeps eleven (`E.setSportRoster`), but a team may start with seven
-  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team cut under seven during a match
-  (red cards, or a caution with nobody to come on) loses it there, 0–1 or the score if the other team led
+  (NFHS 3-1-1), so a forfeit (recorded 0–1) is fewer than seven who may play. A team that red cards leave unable
+  to field seven loses the match there, 0–1 or the score if the other team led
   (`result(m).abandoned`; the engine's README).
 - **`s.lastGame`**: `{ week, opp, home, kangs, won, tied, score: { us, them }, shootout?, overtime, final, xg, shots,
-  momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key
+momentum, pog, budget }`: `final` is the engine's `result(m)` (team and player stats with marks out of ten, key
   moments), `xg` the timeline (`report.js xgTimeline`: a row a shot with both running totals), `shots` the shot map
   (`shotsOf`: where each was struck, its xG, how it ended), `momentum` the engine's `{ home, away }` a minute. All in
   engine sides. A result in `s.results` is told from the Kangs' side, with `kangs`, `overtime`,
@@ -74,6 +81,11 @@ post-game flow (`ui/postgame.js`: the press room, then maybe the inbox, over Hom
 three columns: the score bug, the pitch, the momentum chart and the last event's line; the transport and the sideline;
 the panels (under 1180 px the panels go under them; under 1000 px, a tablet upright, one column). On a phone, one
 column in that order. A bug too narrow for the teams' names (under 600 px: a 1280 × 720 window, or Safari's page on a 1366 × 768 screen) shows the crests' letters alone; a 1366 × 768 window has room for them. Soccer never stops to ask: the coach acts while it plays.
+The panel is laid under its tabs by flex, however tall they are, and scrolls by itself. With larger text a third of a
+laptop is too narrow for the rails' words, so the page carries the text size as `data-text` (`views/live.js textLevel`:
+none as designed, `l` from 1.2 times, `xl` from 1.5; the match clock keeps it true when Settings change it over a
+match) and `css/soccergame.full.css` puts the panels under the pitch and the sideline, and in one column under 1000 px
+(1200 px at `xl`); chips and names wrap rather than run off or be cut.
 
 - **The bug** stays with the event being drawn: its minute, and the score, the cards, shots and xG told so far
   (`model.js tallyOf` reads the events, never the match's running stats, so nothing runs ahead of the pitch). The
@@ -83,7 +95,9 @@ column in that order. A bug too narrow for the teams' names (under 600 px: a 128
   momentum chart (its goal marks too, read from the events told) never show a shot or a goal before the pitch does. The
   chances are the engine's `outcome(m)` as the coach's side sees it: a win, a draw and a defeat (no draw in a playoff),
   from before the event until it resolves. Overtime is marked golden; during a shootout the row under the scores is
-  the kicks so far, a mark a kick.
+  the kicks so far, a mark a kick. The number of the side that has just scored is gold until play goes on.
+- **The play-by-play** gives a line to the team of the player it is about (`model.js actingSide`), which for a tackle,
+  an interception, a clearance, a keeper's claim and a foul is not the event's `side`: that is the team with the ball.
 - **The sideline**: six tweaks that stack and switch (`setTactic(m, side, 'tweaks.<key>.on' | '.off')`) and the five
   standing tactics, each a chip that takes effect at once; the last one pressed shows the engine's own line about it.
 - **Substitutions** (the Bench panel): every player with the energy he has left. Pressing a player on the pitch picks
@@ -100,7 +114,8 @@ column in that order. A bug too narrow for the teams' names (under 600 px: a 128
   when they decided it, the xG timeline, the shot map (a mark a shot, its area its xG, filled for a goal), momentum,
   the team comparison and every player's mark. A match abandoned with a side cut under seven (`report.abandoned`:
   `{ side, minute }`) says so in the eyebrow, and a line under the score says the score is the forfeit's: the goals,
-  the shot map (which counts the goals it fills) and the figures are the play's up to the whistle.
+  the shot map (which counts the goals it fills) and the figures are the play's up to the whistle. The
+  verdict is a bar across the dialog's top, over what scrolls, and a line under the timeline says what xG is.
 
 **Key moments** (`highlights.js`): tension after an event is `(1 − |2·wp − 1|) × (0.35 + 0.65 × share of the 80
 minutes played)`. A goal, a penalty, a sending-off, a kick of a shootout and every whistle are always drawn; a calm
@@ -117,6 +132,11 @@ to the event it hands to `view.play()`; the engine's record is never changed. `e
 `{ number, name, side }`. A chance's xG reaches the view's translator as a number (`params.xg`); the page's `t` puts it
 in the language's form. The page dresses the coach's team round and the opponent diamond-shaped (`teams[side].shape`),
 home or away, so the pitch, the momentum key, the xG chart, the shot map and the pre-game eleven share one rule.
+
+The engine's phases start some 4 m from where the last one ended, over 10 m one time in six, and the shapes turn round
+when the ball changes hands, so an event opens with both elevens where the last left them, and they walk to their places over its first 0.9 s (`SETTLE`: at most 70 % of a
+short event, 0.6 s where nothing moves). Nobody walks in reduced motion. GOAL is written 1.7 times a result's size,
+with a floor of 16 px on a phone.
 
 ## Shared files this work touches
 

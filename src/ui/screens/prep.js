@@ -306,7 +306,7 @@ const drillResult = (passed, badge, msg, last) =>
     <div class="drill-result ${passed ? 'pass' : 'fail'}" role="status">
       <b id="drill-title">${badge}</b>
       <p>${esc(msg)}</p>
-      ${btn(t(last ? 'practice.finish' : 'practice.nextDrill'), 'practice-next', 'primary')}
+      ${btn(t(last ? 'practice.finish' : (practiceOf(state).next ?? 'practice.nextDrill')), 'practice-next', 'primary')}
     </div>`;
 // The run is over (every card played, or the dialog closed): the sessions that passed leave their days, which the board
 // then shows as run, and a missed drill's card stays in a day that is still open.
@@ -372,9 +372,11 @@ export function nextDrill() {
       else if (E.plans[key]) E.train(state, key);
       else E.talk(state, key);
       save();
-      msg = E.plans[key]
-        ? t('sportScreens.sessionDone', { name, log: logText(state.log[0], state) })
-        : logText(state.log[0], state);
+      // (a sport whose entry has a `practice.next` runs sessions, not drills, and its log's line names the one just run)
+      msg =
+        E.plans[key] && !practiceOf(state).next
+          ? t('sportScreens.sessionDone', { name, log: logText(state.log[0], state) })
+          : logText(state.log[0], state);
     } catch (err) {
       ok = false;
       msg = translateError(err.message);

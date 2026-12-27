@@ -5,7 +5,7 @@ import { random } from '../../engine.js';
 import { RULES, other } from './rules.js';
 import { TACTICS } from './tactics.js';
 import { levels } from './players.js';
-import { spotKick, kickChance, finish } from './shot.js';
+import { spotKick, kickChance, kickRole, finish } from './shot.js';
 import { point } from './cast.js';
 import { decided, kicker } from './kicks.js';
 
@@ -13,19 +13,22 @@ const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
 /* The order a team kicks in: only the players on the pitch when overtime ends (rules.js), its best outfield player
    from the mark first (in the slot he plays, as for a penalty in the match), and the keeper last, as a coach sends
-   them. A team with more of them than the other leaves out its weakest kickers, never its keeper, until both have
+   them. A team with more players than the other leaves out its weakest kickers, never its keeper, until both have
    `most`. */
 function orderOf(m, side, most) {
   const { players } = m.teams[side],
     shape = TACTICS.formation[m.tactics[side].formation].slots,
-    ranked = m.lineup[side].slots
+    { slots } = m.lineup[side],
+    outfield = slots
       .flatMap((i, s) =>
-        i === null ? [] : [{ i, keeper: s === 0, skill: levels(players[i], shape[s].role, 'penalty')[3] }],
+        i === null || s === 0
+          ? []
+          : [{ i, skill: levels(players[i], kickRole(shape, s, players[i]), 'penalty')[3] }],
       )
-      .sort((a, b) => a.keeper - b.keeper || b.skill - a.skill || a.i - b.i),
-    outfield = ranked.filter(k => !k.keeper),
-    left = new Set(outfield.slice(outfield.length - Math.max(0, ranked.length - most)));
-  return ranked.filter(k => !left.has(k)).map(k => k.i);
+      .sort((a, b) => b.skill - a.skill || a.i - b.i)
+      .map(k => k.i),
+    keeper = slots[0] === null ? [] : [slots[0]];
+  return [...outfield.slice(0, most - keeper.length), ...keeper];
 }
 const onPitch = (m, side) => m.lineup[side].slots.filter(i => i !== null).length;
 /* The chance of each kicker in a team's order against the other team's keeper, as the kick itself will have it. */

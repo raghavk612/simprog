@@ -14,6 +14,7 @@ export { resultsReport } from '../summary.js';
 
 const GRAPH = { w: 640, h: 170, pad: 6 }; // the plot only: its labels are words beside it, so they keep their size
 const MARK = 6;
+const XG_EXAMPLE = 0.25; // the note under the timeline: a shot scored one time in four
 const PITCH = { w: RULES.pitch.length, h: RULES.pitch.width }; // the shot map, in metres
 /* A shot's mark on the map: its area goes with its expected goals over a floor, in metres on the pitch. */
 const DOT = { floor: 0.9, perRootXg: 3.4 };
@@ -103,11 +104,13 @@ export function shotMapHtml(c, report) {
             : `<path class="${cls}" d="${diamond(cx, cy, round(r * 1.15))}">`;
       return `${shape}<title>${esc(said(shot))}</title>${shot.side === report.side ? '</circle>' : '</path>'}`;
     },
-    tally = side =>
-      ui(c, 'res.tally', {
-        shots: counted(c, 'res.shotCount', report.shots.filter(shot => shot.side === side).length),
-        goals: counted(c, 'res.goalCount', report.goals.filter(g => g.side === side).length),
-      }),
+    tally = side => {
+      const own = report.shots.filter(shot => shot.side === side);
+      return ui(c, 'res.tally', {
+        shots: counted(c, 'res.shotCount', own.length),
+        goals: counted(c, 'res.goalCount', own.filter(shot => shot.kind === 'goal').length),
+      });
+    },
     label = ui(c, 'res.shotsAria', {
       home: report.teams.home.name,
       hs: tally('home'),
@@ -191,6 +194,7 @@ export function resultsHtml(base, report) {
         <h2>${esc(ui(c, 'res.xg'))}</h2>
         ${xgChartHtml(c, report)}
         <p class="fbr-key scr-key"><span class="mine"><i></i>${esc(report.teams[report.side].name)}</span><span><i></i>${esc(report.teams[them].name)}</span></p>
+        <p class="fbg-hint scr-xg-note">${esc(ui(c, 'res.xgNote', { xg: c.n(XG_EXAMPLE, 2) }))}</p>
       </section>
       <div class="fbr-cols scr-cols">
         <section class="fbr-sec">

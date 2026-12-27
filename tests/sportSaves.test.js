@@ -335,6 +335,30 @@ test('picking this page’s own sport after another tab picked another remembers
   openSport(null);
 });
 
+test('picking this page’s sport again stores it when another tab stored another, as the picker asks: with no storage given', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'),
+    shared = new Map([[SPORT_KEY, 'basketball']]);
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: { getItem: k => shared.get(k) ?? null, setItem: (k, v) => shared.set(k, String(v)) },
+    configurable: true,
+    writable: true,
+  });
+  try {
+    withFootball(() => {
+      setCurrentSport('basketball');
+      openSport('basketball');
+      shared.set(SPORT_KEY, 'football'); // the other tab's pick
+      assert.equal(pageSport(), 'basketball', 'this page plays on as it was');
+      rememberSport(pageSport());
+      assert.equal(shared.get(SPORT_KEY), 'basketball', 'the next page opens on the sport picked last');
+    });
+  } finally {
+    openSport(null);
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('picking this page’s own sport when it is already the remembered one writes nothing at all', () => {
   const writes = [];
   const st = memory({ [SPORT_KEY]: 'basketball' });

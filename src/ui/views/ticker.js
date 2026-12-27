@@ -14,7 +14,6 @@ import { scorebugData } from '../scorebug.js';
 import { esc, html } from '../html.js';
 import { ordinalKey } from './sectionHub.js';
 import { recordText } from '../record.js';
-import { shootoutText } from './gameTile.js';
 import { pointsTable, otherSport, nameKey } from '../../sports/screens.js';
 
 // The most headlines one rotation holds.
@@ -95,10 +94,11 @@ function resultItem(s) {
   if (!r?.opponent || !Number.isFinite(r.home) || !Number.isFinite(r.away)) return null;
   const figures = { h: formatNumber(r.home), a: formatNumber(r.away) },
     away = rows(s.schedule)[r.week]?.home === false,
-    level = () => t(pointsTable(s) ? 'ticker.drew' : 'ticker.tied', figures);
+    level = () => t(pointsTable(s) ? 'ticker.drew' : 'ticker.tied', figures),
+    kicks = r.shootout ? otherSport(s)?.result?.kicks?.(r.shootout).short : null; // how kicks settled a level match
   return item(
     'result',
-    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)} ${away ? t('data.at') : t('data.vs')} ${r.opponent}${r.shootout ? ` · ${shootoutText(r.shootout)}` : ''}`,
+    `${r.forfeit ? t('ticker.forfeit', figures) : r.tied ? level() : r.won ? t('bracket.status.won', figures) : t('bracket.status.lost', figures)}${kicks ? ` ${t(...kicks)}` : ''} ${away ? t('data.at') : t('data.vs')} ${r.opponent}`,
   );
 }
 // A result's outcome: another sport's level game is neither a win nor a loss (basketball has none).

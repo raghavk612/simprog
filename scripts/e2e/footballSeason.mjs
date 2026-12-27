@@ -322,11 +322,18 @@ export const scenarios = [
       const before = (await liveNow(page)).events;
       await page.click('#app [data-fb="choose"][data-id="go"]');
       await atRest(page);
-      const went = await page.evaluate(from => {
-        const l = window.__fbPage.live;
-        const e = l.m.events.slice(from).find(x => x.path); // the snap the call was played on
-        return { kind: e?.kind ?? null, down: e?.down ?? null };
-      }, before);
+      const goneFor = () =>
+        page.evaluate(from => {
+          const l = window.__fbPage.live;
+          const e = l.m.events.slice(from).find(x => x.path); // the snap the call was played on
+          return { kind: e?.kind ?? null, down: e?.down ?? null };
+        }, before);
+      // a timeout or the quarter's end comes before that snap about once in twenty: the call waits for it
+      for (let i = 0; i < 3 && !(await goneFor()).kind; i++) {
+        await nextSnap(page);
+        await atRest(page);
+      }
+      const went = await goneFor();
       h.check(
         (await liveNow(page)).events > before && went.down === 4 && !['punt', 'fg'].includes(went.kind),
         `going for it is played from scrimmage (${JSON.stringify(went)})`,

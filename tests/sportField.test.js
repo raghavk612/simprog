@@ -1,5 +1,5 @@
 // The field another sport's pages stand on in the gym's place (src/ui/views/sportField.js): a football field with its
-// yard lines, hashes and numbers, a soccer pitch with its circle, boxes and spots, both drawn to scale.
+// yard lines, hashes and numbers drawn to scale, or the ground a sport draws itself (soccer's).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sportFieldHtml } from '../src/ui/views/sportField.js';
@@ -20,16 +20,21 @@ test('football stands on a field with a line every five yards, a hash every yard
   assert.equal(count(html, /class="sf-zone /g), 2, 'two end zones');
 });
 
-test('soccer stands on a 105 by 68 m pitch with its centre circle, two boxes, two goal areas and three spots', () => {
-  // Arrange / Act
-  const html = sportFieldHtml('soccer', 'hub-arena');
+test('a sport that draws its own ground (soccer’s stadium, its entry’s art.field) stands on that, not a drawn field', () => {
+  // Arrange
+  const own = '<svg class="fs"></svg>';
+  // Act
+  const html = sportFieldHtml('soccer', 'hub-arena', own);
   // Assert
-  assert.match(html, /data-sport="soccer"/);
-  assert.match(html, /<rect x="0" y="0" width="1050" height="680"\/>/, 'the touchlines and goal lines');
-  assert.match(html, /<circle cx="525" cy="340" r="91\.5"\/>/, 'the centre circle, 9.15 m');
-  assert.equal(count(html, /width="165" height="403\.2"/g), 2, 'the penalty areas');
-  assert.equal(count(html, /width="55" height="183\.2"/g), 2, 'the goal areas');
-  assert.equal(count(/<g class="sf-spots">(.*?)<\/g>/s.exec(html)[1], /<circle /g), 3);
+  assert.equal(
+    html,
+    `<div class="sport-field hub-arena" data-sport="soccer" aria-hidden="true">${own}</div>`,
+  );
+  assert.equal(
+    sportFieldHtml('soccer', 'hub-arena'),
+    '<div class="sport-field hub-arena" data-sport="soccer" aria-hidden="true"><div class="sf-ground"></div></div>',
+    'without it, soccer has no field drawn here',
+  );
 });
 
 test('a sport with no field drawn gets the night and the turf alone, and the page class is escaped', () => {

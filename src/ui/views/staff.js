@@ -7,8 +7,10 @@ import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { shortText } from '../../shopFit.js';
 import { drawing } from '../drawings/index.js';
+import { otherSport } from '../../sports/screens.js';
 import { esc, html } from '../html.js';
 import { plateHtml, whyHtml, stampHtml, CHECK, LOCK } from './buyPlate.js';
+import { artFor } from './sportArt.js';
 import { coachBust, nutritionArt } from './staffArt.js';
 
 // The prep session each card's art and colour come from: the session a coach works on, and the nearest one to what an
@@ -78,10 +80,13 @@ const meterHtml = (n, total, words) => html`
   </p>`;
 
 // The art: the session's drawing (or the card's own scene), the scrim under whatever stands on it, the coach's portrait,
-// and the medal that says owned or locked. All decoration.
-const artHtml = (session, own, bust, state) => html`
+// and the medal that says owned or locked. All decoration. A sport that has a picture of its own for each session here
+// (its entry's `art.staff`: soccer's) shows those, for the shared ones are of a hoop, a court and a basketball.
+const sessionArt = (s, session) =>
+  otherSport(s)?.art?.staff ? artFor(s, 'sessions', session) : drawing('sessions', session);
+const artHtml = (session, own, bust, state, s) => html`
   <div class="sf-art" aria-hidden="true">
-    ${own ? own() : drawing('sessions', session)}<span class="ka-scrim"></span>${bust}
+    ${own ? own() : sessionArt(s, session)}<span class="ka-scrim"></span>${bust}
     ${state === 'owned' ? `<span class="sf-medal sf-check">${CHECK}</span>` : state === 'open' ? '' : `<span class="sf-medal sf-lock">${LOCK}</span>`}
   </div>`;
 
@@ -97,18 +102,18 @@ const buyHtml = (c, { action, word }) => {
 };
 
 // A card: the art at its top (with `over`, what stands on the art: a tile's figure), then the words and the foot.
-const cardHtml = (c, kind, art, { over = '', body, foot }) => html`
+const cardHtml = (c, kind, art, { over = '', body, foot, s }) => html`
   <article class="sf-card sf-${kind} is-${c.state}" data-key="${esc(c.key)}" data-tone="${art}">
     <div class="sf-in">
       <div class="sf-top">
-        ${artHtml(art, kind === 'perk' ? OWN_ART[c.key] : null, kind === 'coach' ? coachBust(c.key) : '', c.state)}${over}
+        ${artHtml(art, kind === 'perk' ? OWN_ART[c.key] : null, kind === 'coach' ? coachBust(c.key) : '', c.state, s)}${over}
       </div>
       <div class="sf-body">${body}<div class="sf-act">${foot}</div></div>
     </div>
   </article>`;
 
 // A coach's card. Hired, its plate is the gold "On staff" stamp, with Dismiss beside it.
-export function coachCardHtml(c) {
+export function coachCardHtml(c, s = null) {
   const hired = c.state === 'owned',
     whyId = `sf-why-dismiss-${c.key}`;
   const foot = hired
@@ -120,10 +125,11 @@ export function coachCardHtml(c) {
   return cardHtml(c, 'coach', COACH_ART[c.key], {
     body: `<h3 class="sf-name">${esc(c.name)}</h3>${statHtml(c)}<p class="sf-line">${esc(c.line)}</p>`,
     foot,
+    s,
   });
 }
 // An upgrade's tile. Owned, its plate is the gold "Owned" stamp.
-export function perkCardHtml(c) {
+export function perkCardHtml(c, s = null) {
   const foot =
     c.state === 'owned'
       ? stampHtml(t('office.upgOwned'))
@@ -132,6 +138,7 @@ export function perkCardHtml(c) {
     over: statHtml(c),
     body: `<h3 class="sf-name">${esc(c.name)}</h3><p class="sf-line">${esc(c.line)}</p>`,
     foot,
+    s,
   });
 }
 
@@ -161,7 +168,7 @@ export function staffHtml(s, { blocked = '' } = {}) {
         <h2 class="sf-h">${t('office.buildStaff')}</h2>
         ${meterHtml(s.assistant ? 1 : 0, 1, s.assistant ? t('office.onStaff') : blocked ? '' : t('office.vacant'))}
       </div>
-      <div class="sf-grid sf-coaches">${coaches.map(coachCardHtml).join('')}</div>
+      <div class="sf-grid sf-coaches">${coaches.map(c => coachCardHtml(c, s)).join('')}</div>
     </section>
     <section class="office-section sf-sec sf-upgrades">
       <div class="sf-head">
@@ -169,7 +176,7 @@ export function staffHtml(s, { blocked = '' } = {}) {
         ${meterHtml(owned, perks.length, t('office.upgOwned'))}
         <span class="sf-tag">${t('office.permanent')}</span>
       </div>
-      <div class="sf-grid sf-perks">${perks.map(perkCardHtml).join('')}</div>
+      <div class="sf-grid sf-perks">${perks.map(c => perkCardHtml(c, s)).join('')}</div>
       ${budgetHtml(s)}
     </section>`;
 }

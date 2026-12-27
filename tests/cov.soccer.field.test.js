@@ -352,8 +352,6 @@ test('a shot’s stopper by side when the page knows them, and by the engine’s
   );
 });
 
-// castOf looks the shot's point up in its own cleaned path (cleanPath returns new objects each time), so the point
-// before it, where the player who set the shot up played it, is found.
 test('the player who set a shot up runs to the point he played it from', () => {
   // Arrange
   const sideOf = id => SIDES_OF[id] ?? null;

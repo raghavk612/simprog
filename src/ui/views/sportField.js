@@ -1,7 +1,7 @@
 // The backdrop another sport's pages stand on where basketball's 3D gym would be (shell.js stage): its field at night,
-// seen from the stands, as markup only (no DOM). The field is drawn flat, top down, in its own units (a tenth of a
-// yard, a tenth of a metre), and css/sport.css lays it back in perspective under a dark sky with the floodlights'
-// glow; its colours are classes there, from theme tokens. Decoration: hidden from screen readers.
+// seen from the stands, as markup only (no DOM), or the ground the sport draws itself. Football's field is drawn flat,
+// top down, in its own units (a tenth of a yard), and css/sport.css lays it back in perspective under a dark sky with
+// the floodlights' glow; its colours are classes there, from theme tokens. Decoration: hidden from screen readers.
 import { esc } from '../html.js';
 
 const r = n => +n.toFixed(1);
@@ -65,50 +65,11 @@ function footballField() {
   </svg>`;
 }
 
-/* ---- Soccer: 105 metres by 68, ten units a metre ---- */
-const M = 10;
-const SC = {
-  long: 105 * M,
-  wide: 68 * M,
-  box: [16.5 * M, 40.32 * M], // the penalty area: deep, wide
-  goalArea: [5.5 * M, 18.32 * M],
-  spot: 11 * M,
-  circle: 9.15 * M,
-  corner: 1 * M,
-  goal: [2 * M, 7.32 * M], // drawn behind the goal line: deep, wide
-  stripes: 14,
-};
-function soccerPitch() {
-  const { long, wide, box, goalArea, spot, circle, corner, goal, stripes } = SC,
-    mid = wide / 2,
-    band = long / stripes,
-    mown = Array.from({ length: stripes }, (_, i) =>
-      i % 2 ? '' : `<rect x="${r(i * band)}" y="0" width="${r(band)}" height="${wide}"/>`,
-    ).join(''),
-    area = ([deep, across]) =>
-      [0, long - deep]
-        .map(x => `<rect x="${x}" y="${r(mid - across / 2)}" width="${deep}" height="${across}"/>`)
-        .join(''),
-    // the penalty arc: the part of the circle round the spot outside the area
-    half = Math.sqrt(circle ** 2 - (box[0] - spot) ** 2),
-    arcs = `<path d="M${box[0]} ${r(mid - half)}A${circle} ${circle} 0 0 1 ${box[0]} ${r(mid + half)}M${long - box[0]} ${r(mid - half)}A${circle} ${circle} 0 0 0 ${long - box[0]} ${r(mid + half)}"/>`,
-    corners = `<path d="M${corner} 0A${corner} ${corner} 0 0 1 0 ${corner}M${long - corner} 0A${corner} ${corner} 0 0 0 ${long} ${corner}M0 ${wide - corner}A${corner} ${corner} 0 0 1 ${corner} ${wide}M${long} ${wide - corner}A${corner} ${corner} 0 0 0 ${long - corner} ${wide}"/>`,
-    goals = [-goal[0], long]
-      .map(x => `<rect x="${x}" y="${r(mid - goal[1] / 2)}" width="${goal[0]}" height="${goal[1]}"/>`)
-      .join(''),
-    spots = [spot, long / 2, long - spot].map(x => `<circle cx="${x}" cy="${mid}" r="${0.4 * M}"/>`).join('');
-  return `<svg class="sf-plane" viewBox="${-4 * M} ${-4 * M} ${long + 8 * M} ${wide + 8 * M}" focusable="false">
-    <rect class="sf-turf" x="${-4 * M}" y="${-4 * M}" width="${long + 8 * M}" height="${wide + 8 * M}"/>
-    <g class="sf-stripe">${mown}</g>
-    <g class="sf-lines"><rect x="0" y="0" width="${long}" height="${wide}"/>${line(long / 2, 0, long / 2, wide)}<circle cx="${long / 2}" cy="${mid}" r="${circle}"/>${area(box)}${area(goalArea)}${arcs}${corners}${goals}</g>
-    <g class="sf-spots">${spots}</g>
-  </svg>`;
-}
-
-const FIELDS = { football: footballField, soccer: soccerPitch };
-/** The backdrop for `sport`'s pages, with `cls` (the page's stage class); a sport with no field drawn gets the plain
- *  night and turf alone. */
-export function sportFieldHtml(sport, cls = '') {
-  const field = FIELDS[sport]?.() ?? '';
-  return `<div class="sport-field ${esc(cls)}" data-sport="${esc(sport)}" aria-hidden="true"><div class="sf-ground">${field}</div></div>`;
+const FIELDS = { football: footballField };
+/** The backdrop for `sport`'s pages, with `cls` (the page's stage class): `own`, the ground a sport draws itself (its
+ *  entry's `art.field`, soccer's stadium: css/sport.css .fs), else its field drawn here; a sport with neither gets the
+ *  plain night and turf alone. */
+export function sportFieldHtml(sport, cls = '', own = '') {
+  const ground = own || `<div class="sf-ground">${FIELDS[sport]?.() ?? ''}</div>`;
+  return `<div class="sport-field ${esc(cls)}" data-sport="${esc(sport)}" aria-hidden="true">${ground}</div>`;
 }

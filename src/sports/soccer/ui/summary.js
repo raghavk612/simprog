@@ -118,7 +118,10 @@ export function resultsReport(m, side) {
       away: kicks.away,
       kicks: kicks.kicks.map(k => ({ ...k, name: names[k.id]?.name ?? '' })),
     },
-    minutes: REGULATION_MIN + (r.overtime ? OVERTIME_MIN : 0),
+    minutes: Math.max(
+      REGULATION_MIN + (r.overtime ? OVERTIME_MIN : 0),
+      r.overtime ? (m.events.at(-1)?.minute ?? 0) : 0,
+    ),
     half: REGULATION_MIN / RULES.periods,
     regulation: REGULATION_MIN,
     box: boxScore(r.stats),

@@ -26,7 +26,7 @@ function team(c, bug, side, record) {
         <b aria-hidden="true">${esc(c.up(t.name))}</b>
         <small>${record ? `<span class="fbg-rec">${esc(record)}</span>` : ''}${cards(c, bug.tally[side])}</small>
       </span>
-      <strong class="fbg-pts">${bug.score[side]}</strong>
+      <strong class="fbg-pts${bug.scored === side ? ' scg-scored' : ''}">${bug.score[side]}</strong>
     </div>`;
 }
 const stat = (label, value) =>

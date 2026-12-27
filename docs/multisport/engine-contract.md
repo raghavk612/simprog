@@ -39,8 +39,8 @@ foundation makes the one small, flagged hook for the picker).
 - **High-school rules (WIAA / NFHS).** Football: four 12-minute quarters, 11 a side, 4 downs to make 10 yards,
   kickoffs, punts, field goals, PAT kick (1) or run/pass (2), safeties, 3 timeouts per half. Soccer: two 40-minute
   halves, 11 a side, substitutions at stoppages, yellow/red cards, corners, free kicks, penalties; a playoff tie goes
-  to two 10-minute golden-goal overtime periods, then penalty kicks. Cite the rule in a comment where a number comes
-  from one.
+  to two 5-minute golden-goal overtime periods (WIAA's postseason; the owner's decision of 2026-12-25, ten before),
+  then penalty kicks. Cite the rule in a comment where a number comes from one.
 - **No pay-to-win.** Every edge in a match comes from ratings, fitness, morale and the coach's choices.
 
 ## The interface each sport exports (`src/sports/<sport>/engine.js`)

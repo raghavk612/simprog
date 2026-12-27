@@ -70,9 +70,13 @@ const TEAM_VALUE = {
   xg: (c, v) => c.n(v, 2),
   possession: (c, v) => ui(c, 'team.share', { pct: c.n(v) }),
   passing: (c, v) => ui(c, 'team.ofAtt', v),
-  cards: (c, v) => ui(c, 'team.cardsLine', { y: v.yellow, r: v.red }),
 };
 const teamValue = (c, row, value) => (TEAM_VALUE[row] ? TEAM_VALUE[row](c, value) : String(value));
+// A team's cards in the comparison: each card's own shape with its count, as the bug draws them, and the sentence
+// ("2 yellow · 0 red") as their label. Written out, the sentence was wider than the column in most languages.
+const cardsCell = (c, v) =>
+  html`<span class="scg-cards" role="img" aria-label="${esc(ui(c, 'team.cardsLine', { y: v.yellow, r: v.red }))}"><span class="scg-card yellow"><i></i>${v.yellow}</span><span class="scg-card red"><i></i>${v.red}</span></span>`;
+const teamCell = (c, row, value) => (row === 'cards' ? cardsCell(c, value) : esc(teamValue(c, row, value)));
 /** The two teams head to head: summary.js boxScore's team rows. */
 export function teamStatsHtml(c, box) {
   return html`
@@ -87,9 +91,9 @@ export function teamStatsHtml(c, box) {
         ${TEAM_ROWS.map(
           row => html`
             <tr>
-              <td>${esc(teamValue(c, row, box.home.team[row]))}</td>
+              <td>${teamCell(c, row, box.home.team[row])}</td>
               <th scope="row">${esc(ui(c, `team.${row}`))}</th>
-              <td>${esc(teamValue(c, row, box.away.team[row]))}</td>
+              <td>${teamCell(c, row, box.away.team[row])}</td>
             </tr>`,
         ).join('')}
       </tbody>

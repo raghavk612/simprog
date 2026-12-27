@@ -1,17 +1,21 @@
 // A shot: the chance it goes in, with every part of it named, and what happens when it does not. Open play, a
 // corner, a free kick and a penalty all end here, so "Why that shot?" reads the same everywhere.
 import { random } from '../../engine.js';
-import { LANES, laneOf } from './grid.js';
+import { RULES } from './rules.js';
+import { LANES, laneOf, zoneAt, mirror } from './grid.js';
 import { xg, shotGeometry, XG } from './xg.js';
-import { factors } from './chance.js';
+import { factors, buildChance } from './chance.js';
 import { levels } from './players.js';
 import { edge } from './sectors.js';
-import { WEIGHTS, pickSlot, playerAt, keeperOf, point } from './cast.js';
+import { WEIGHTS, pickSomeone, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 
 /* The numbers of a shot. `par`: the points an average shooter is behind the keeper he faces (shots come from
    midfielders and defenders as well as strikers, and the base chance already counts that), so that is the gap at
-   which the finishing factor is nothing. `perPoint`: the share of the base chance a point of the shooter's edge
+   which the finishing factor is nothing. (Measured over 400 matches of generated squads: the average shooter is 7
+   behind at a rating of 60, 11 at 70 and 14 at 80, because a squad's untrained attributes do not grow with its
+   rating (opponent.js): so the average shot shows −0.1, −0.5 and −1.2 points here, and better squads score a
+   little less, 1.5 goals a team at 45 and 1.2 at 95.) `perPoint`: the share of the base chance a point of the shooter's edge
    over the keeper beyond it is worth (chance.js bends big gaps). `pressure`: the share a whole edge of the lane's attack over its defence
    adds. `counter`: the share added when the ball was just won high. `direct`: a free kick struck at goal is taken
    at leisure, so it is worth this many times an open shot from the same place (one swung into the area is not: the
@@ -30,10 +34,15 @@ export const SHOT = {
   saveCorner: 0.4,
   blockCorner: 0.4,
   far: 20,
-  penaltyPerPoint: 0.004,
+  rebound: 22, // how far back out a shot blocked in open play drops, loose (pitch units)
   penaltySave: 0.6,
 };
-const GOAL_Y = 3.2; // half the goal's width in pitch units, less a ball
+/* Across the pitch a post stands (goal / width) × 50 = 5.4 units from the middle of the goal. A goal or a save ends
+   within `GOAL_Y` of the middle, well between the posts; a miss at least `WIDE[0]` from it (a unit and a half
+   outside a post) and at most `WIDE[1]`. */
+const GOAL_Y = 3.2,
+  POST = (RULES.pitch.goal / RULES.pitch.width) * 50,
+  WIDE = [POST + 1.5, 14.2];
 const ids = (...players) => players.filter(Boolean).map(p => p.id);
 const spread = (m, lo, hi) => (random(m) < 0.5 ? -1 : 1) * (lo + random(m) * (hi - lo));
 
@@ -63,15 +72,33 @@ function chanceOf(c, a, shooter, keeper, header) {
     );
   return f.chance(base);
 }
+/** The role a kick from the mark is taken in: the slot the player stands in, except in goal (and off the pitch):
+    a keeper is no worse from the mark for being the keeper, nor an outfield player who stands in for one. */
+export const kickRole = (shape, slot, player) => (slot > 0 ? shape[slot].role : player.pos);
+/* A kick from the mark. Penalties go in about three times in four at every level of the game, whoever takes them:
+   so the chance is the base (xg.js XG.penalty) moved by `perPoint` for every point the kicker (finishing and
+   composure) is over or under the keeper he faces (his saving), in a straight line and no more than `most`
+   points either way, and held between `lo` and `hi`. Tired legs count for `tired` of what they do to a rating (a
+   kick is one stride, not a run), and so does a place in the team that is not the kicker's own (`fit`). Without
+   these the open-play curve for a mismatch made a tired midfielder's kick against a fresh keeper worth 20%, and
+   the better team won 43 shootouts of 46 over the seasons measured. Now, over 150 shootouts on tired legs each:
+   level teams score 73% and the better of two twenty points apart wins 67% (76% of its kicks for 67%). */
+export const SPOT = { perPoint: 0.0025, most: 40, lo: 0.55, hi: 0.88, tired: 0.25, fit: 0.25 };
 function penaltyChance(c, slot, shooter, keeper) {
-  const f = factors();
-  f.duel(
-    'finishing',
-    SHOT.penaltyPerPoint,
-    levels(shooter, c.att.shape[slot]?.role ?? shooter.pos, 'penalty'),
-    keeper ? levels(keeper, 'GK', 'save') : [0, 0, 0, 0],
+  const mine = levels(shooter, kickRole(c.att.shape, slot, shooter), 'penalty'),
+    theirs = keeper ? levels(keeper, 'GK', 'save') : mine.map(level => level - SPOT.most),
+    gap = level => Math.max(-SPOT.most, Math.min(SPOT.most, mine[level] - theirs[level])) * SPOT.perPoint;
+  return buildChance(
+    XG.penalty,
+    [
+      ['finishing', gap(0)],
+      ['fit', (gap(1) - gap(0)) * SPOT.fit],
+      ['fatigue', (gap(2) - gap(1)) * SPOT.tired],
+      ['morale', gap(3) - gap(2)],
+    ],
+    SPOT.lo,
+    SPOT.hi,
   );
-  return f.chance(XG.penalty);
 }
 
 /** The chance a kick from the mark by `shooter` (in slot `slot`) goes in against the keeper, before it is taken. */
@@ -89,7 +116,7 @@ export function finish(m, how, x, y, t) {
   if (how === 'goal') return point(100, 50 + spread(m, 0, GOAL_Y), t, 'goal');
   if (how === 'save') return point(99, 50 + spread(m, 0, GOAL_Y), t, 'save');
   if (how === 'block') return point(x + (100 - x) * 0.3, y + (50 - y) * 0.3, t, 'block');
-  return point(100, 50 + spread(m, GOAL_Y + 1.2, GOAL_Y + 11), t, 'miss');
+  return point(100, 50 + spread(m, WIDE[0], WIDE[1]), t, 'miss');
 }
 
 function stemOf(a, how, header, distance, corner, maker) {
@@ -102,8 +129,12 @@ function stemOf(a, how, header, distance, corner, maker) {
     // set up by a team-mate's pass, or his own work: he carried it there, or won it himself
     return maker && a.via !== 'carry' ? 'goal.assist' : 'goal.shot';
   }
-  if (how === 'save') return a.from === 'penalty' ? 'save.penalty' : corner ? 'save.corner' : 'save.hold';
-  if (how === 'block') return corner ? 'block.corner' : 'block.loose';
+  // a header has its own lines: "shoots", "his shot" are a foot's
+  if (how === 'save' && a.from === 'penalty') return 'save.penalty';
+  if (how === 'save')
+    return header ? (corner ? 'save.cornerHead' : 'save.head') : corner ? 'save.corner' : 'save.hold';
+  if (how === 'block')
+    return header ? (corner ? 'block.cornerHead' : 'block.head') : corner ? 'block.corner' : 'block.loose';
   if (struck) return `miss.${a.from}`;
   return header ? 'miss.header' : distance > SHOT.far ? 'miss.far' : 'miss.shot';
 }
@@ -135,11 +166,22 @@ export function shoot(m, c, a) {
       !penalty &&
       ((how === 'save' && random(m) < SHOT.saveCorner) || (how === 'block' && random(m) < SHOT.blockCorner)),
     blocker =
-      how === 'block' ? playerAt(def, pickSlot(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true)) : null,
+      how === 'block' ? playerAt(def, pickSomeone(m, def, a.spot.x, a.spot.y, WEIGHTS.defend, true)) : null,
     onTarget = how === 'goal' || how === 'save',
     t = a.t + 0.5 + distance / 28;
   a.path.at(-1).a = 'shot';
   a.path.push(finish(m, how, a.spot.x, a.spot.y, t));
+  // a shot blocked in open play comes back off the defender: loose, out past where it was struck
+  if (how === 'block' && !corner)
+    a.path.push(
+      point(
+        Math.max(0, a.spot.x - SHOT.rebound),
+        Math.min(100, Math.max(0, a.spot.y + (a.spot.y < 50 ? 10 : -10))),
+        t + 1.2,
+        'loose',
+      ),
+    );
+  const end = a.path.at(-1);
   creditTeam(m, att.side, { shots: 1, onTarget: onTarget ? 1 : 0, xg: chance.base, corners: corner ? 1 : 0 });
   credit(m, att.side, shooter, { shots: 1, onTarget: onTarget ? 1 : 0, xg: chance.base });
   if (how === 'goal') {
@@ -179,11 +221,13 @@ export function shoot(m, c, a) {
     stop: how === 'goal' ? 'goal' : corner ? 'corner' : how === 'miss' ? 'goalKick' : undefined,
     next:
       how === 'goal'
-        ? { side: def.side, kind: 'restart', zone: 5 * 8 + 4 }
+        ? { side: def.side, kind: 'restart', put: 'kickOff', zone: 5 * 8 + 4 }
         : corner
           ? { side: att.side, kind: 'corner' }
           : how === 'miss'
-            ? { side: def.side, kind: 'restart', zone: 1 * 8 + 4 }
-            : null,
+            ? { side: def.side, kind: 'restart', put: 'goalKick', zone: 1 * 8 + 4 }
+            : how === 'save'
+              ? { side: def.side, kind: 'restart', zone: mirror(zoneAt(end.x, end.y)) } // the keeper holds it
+              : { kind: 'loose', by: att.side, zone: zoneAt(end.x, end.y) }, // off a defender: anybody's
   };
 }

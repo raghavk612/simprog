@@ -10,7 +10,7 @@ import { state } from './store.js';
 import { html, esc, btn, LOGO_WHITE } from './markup.js';
 import { railModel } from './seasonModel.js';
 import { crestHtml } from './views/crest.js';
-import { openWord, shootoutText } from './views/gameTile.js';
+import { kicksHtml, openWord } from './views/gameTile.js';
 
 // A side's crest (views/crest.js): the Kangs' own mark, a school's logo, or its letters where it has none.
 const crest = (name, own = false) =>
@@ -69,7 +69,7 @@ function lastCard(r) {
         <span class="mu-side">${score(r.against, !r.won && !r.level)}<span class="sr-only">${esc(r.opponent)}</span>${crest(r.opponent)}</span>
       </p>
       </div>
-      <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}${r.shootout ? ` · ${esc(shootoutText(r.shootout))}` : ''}</p>
+      <p class="rail-when">${esc(r.opponent)} · ${esc(formatDate(r.date))}${r.forfeit ? ` · ${t('journal.forfeit')}` : ''}${kicksHtml(r.kicks)}</p>
       ${btn(openWord(r), 'result', 'secondary small', `data-index="${r.index}"`)}`,
   );
 }

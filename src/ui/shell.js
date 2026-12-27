@@ -20,8 +20,9 @@ import {
   backControl,
   TAB_ICONS,
   NAV_GLYPHS,
+  tokenCoin,
 } from './markup.js';
-import { glyphImage, isLiveMatch } from './art.js';
+import { isLiveMatch } from './art.js';
 import { stageOf } from './stage.js';
 import { DEFAULT_SPORT, sportById } from '../sports/index.js';
 import { pageSport } from '../sports/saves.js';
@@ -102,9 +103,11 @@ export function syncGfxClass() {
   document.documentElement.classList.toggle('gfx-low', getA11y().graphics === 'low' || arena.level === 'low');
 }
 // The 3D gym's frame on a page: the venue tag, and on Game day the camera buttons. Another sport than basketball never
-// mounts the gym (no #arena, so render() hides it): its pages stand on its field at night (views/sportField.js).
+// mounts the gym (no #arena, so render() hides it): its pages stand on its field at night (views/sportField.js), or on
+// the ground the sport draws itself (its entry's `art.field`: soccer's).
 export function stage(cls = '', { controls = true } = {}) {
-  if (pageSport() !== 'basketball') return sportFieldHtml(pageSport(), cls);
+  if (pageSport() !== 'basketball')
+    return sportFieldHtml(pageSport(), cls, sportById(pageSport()).art?.field);
   const cams = [
     ['auto', 'camAuto', 'stage.auto', 'stage.autoTitle'],
     ['broadcast', 'camWide', 'stage.wide'],
@@ -185,7 +188,7 @@ function bar(live) {
             <div class="gb-tiles">
               <dl class="gb-tile gb-tokens">
                 <dt>${t('scorebug.tokens')}</dt>
-                <dd class="gb-val">${glyphImage('coin', NAV_GLYPHS.coin, 'gb-coin', pageSport() !== DEFAULT_SPORT)}${formatNumber(d.tokens)}</dd>
+                <dd class="gb-val">${tokenCoin('gb-coin')}${formatNumber(d.tokens)}</dd>
               </dl>
               ${game ? nextGameTileHtml(game) : ''}
             </div>`

@@ -3,6 +3,7 @@
 // sessions, awards, the pages it does not have), and the pages read it through here. Basketball's pages are the
 // shell's own: `otherSport(s)` is how a shared page asks whether another sport's drawing takes its place. No DOM.
 import { shortRoster } from '../engine.js';
+import { gearNameKey as sharedGearKey } from '../gear.js';
 import { formatNumber, localeTag } from '../i18n/index.js';
 import { DEFAULT_SPORT, sportById } from './index.js';
 import { matchRating } from './season.js';
@@ -72,6 +73,19 @@ export function sessionWords(s, key) {
     ? { name: nameKey(entry, 'prep', `${key}.name`), desc: nameKey(entry, 'prep', `${key}.desc`) }
     : null;
 }
+/** The name of a piece of gear as a locale key: the sport's own for the pieces it calls its own way (its entry's `gear`:
+    soccer's cleats and gloves, <names>.gear.<piece>), else the shared one. */
+export const gearNameKey = (s, key) =>
+  otherSport(s)?.gear?.includes(key)
+    ? nameKey(otherSport(s), 'gear', key)
+    : sharedGearKey(key, !!otherSport(s)); // cleats and a sleeve for any sport but basketball
+/** The words of an inbox event (src/events.js) as a locale key: `part` is 'title', 'text' or 'o.<choice>'. The sport's own
+    for the ones it says its own way (its entry's `events`: ['shots.title', ...], <names>.ev.<event>.<part>), else the
+    shared ones. */
+export const eventKey = (s, id, part) =>
+  otherSport(s)?.events?.includes(`${id}.${part}`)
+    ? nameKey(otherSport(s), 'ev', `${id}.${part}`)
+    : `ev.${id}.${part}`;
 /** The rating another sport's next opponent plays at this week, film study and the one-game edges taken off (the
     shared season layer's matchRating), rounded as the pages show a rating; null for basketball, whose pages show its
     own model's, and once the season is over. */

@@ -6,7 +6,8 @@
 //
 // The head (the roster's count, the eleven's rating, the captain, Full stats, "Pick my best eleven") is the depth
 // chart's own (views/depthChart.js headHtml). Every player is one button that opens his profile; nothing is dragged,
-// because the eleven is the sport's own to pick (the best who may play, picked again at kick-off).
+// because the eleven is the sport's own to pick (the best who may play, picked again at kick-off). Under the board a
+// key spells out the positions' codes (a player's button already says his in full, so it is for the eye alone).
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { nameKey } from '../../sports/screens.js';
@@ -224,6 +225,7 @@ export function pitchBoardHtml(s, entry, ctx) {
           ${listHtml(model.out, each, { id: 'pt-out-h', title: t('sportScreens.rest'), where: 'offChart' })}
         </div>
       </div>
+      <p class="footnote pt-key" aria-hidden="true">${entry.positions.map(pos => `<span><b>${esc(pos)}</b> ${esc(posName(entry, pos))}</span>`).join(' ')}</p>
       <p class="footnote dc-note">${t(nameKey(entry, 'chart', 'note'), { n: formatNumber(entry.roster.starters) })}</p>
     </div>`;
 }

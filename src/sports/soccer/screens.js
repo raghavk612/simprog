@@ -9,6 +9,8 @@ import { TACTICS } from './tactics.js';
 import { ATTRS, ROLE_WEIGHTS, rated } from './players.js';
 import { SPEC, depthChart, kangsTeam, planOf } from './season.js';
 import { art } from './art.js';
+import { credits } from './credits.js';
+import { controls, help } from './help.js';
 import { pitchMarks, PITCH_VIEW } from './pitch.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -255,6 +257,9 @@ const TABLE = [
    planned (`drills: false`), and the two skill sessions are named in soccer's words (`named`). */
 const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
 
+/* The kicks from the mark in words, the Kangs' first, as every page writes a score. */
+const saidKicks = ({ us, them }) => ['soccer.ui.res.kicks', { home: us, away: them }];
+
 export const screens = {
   names: 'soccer', // the locale block: <names>.pos.<position>, .attr.<attribute>, .stat.<column>, .group.<line>...
   roster: {
@@ -282,23 +287,58 @@ export const screens = {
     stat: statOf,
     leaders,
   },
-  practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'] },
+  practice: {
+    sessions: SESSIONS,
+    drills: false,
+    named: ['shooting', 'defense'],
+    film: 'soccer.prep.filmDesc', // soccer has no styles to learn: film takes its level's points off the opponent
+    next: 'soccer.prep.next', // the run's button between two sessions, which are no drills
+  },
+  /* The log's lines soccer says its own way, by the entry's kind (src/narrative.js logText). */
+  log: { scout: 'soccer.log.scout' },
   awards,
   /* The panels' and Prep's pictures: soccer's own, and the shared drawings that fit it (./art.js). */
   art,
+  /* Real Kangs data has soccer's schedules and scores, and no real player's name (scripts/refresh-sport-data.py). */
+  realData: {
+    intro: 'soccer.data.intro',
+    noRoster: 'soccer.data.noRoster',
+    footer: 'soccer.data.footer', // under Settings and on the saved report card
+  },
+  /* The inbox's words soccer says its own way (<names>.ev.<event>.<part>): the shared ones run a basketball play. */
+  events: ['shots.title', 'shots.text', 'shots.o.plays'],
+  /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
+     are basketball's shoes and a shooter's sleeve. What each gives is the shared piece's. */
+  gear: ['courtshoes', 'speedshoes', 'shootingsleeve'],
   /* Pages basketball has and soccer does not, each with the reason it gives (<names>.hidden.<reason>). */
   hidden: { skills: 'noSkills', locker: 'noJerseys' },
   lessons: false,
+  /* Help in soccer's words (./help.js) in place of the handbook's basketball topics, and the keys Settings lists. */
+  help,
+  keys: controls,
+  /* The lines soccer adds to Credits & sources (./credits.js): its schedule, its rules and its methods. */
+  credits,
   /* The league table counts points, three for a win and one for a draw, and so a record reads W–D–L (the table's
      and the record's words are <names>.table.<word>). */
   table: { points: { win: 3, draw: 1 } },
-  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`. */
+  /* A past match's dialog (the Journal's): the two teams' lines head to head, read from a result's `stats`; how a
+     level playoff went on, under the score; the key moments, each with its minute and never without a goal, a
+     sending-off (the only cards among them) or the whistle that ended it early. `kicks` is the mark beside the score
+     wherever a match is one line (a tile, the trail, the rail). */
   result: {
+    always: ['goal', 'card', 'period'], // (the one whistle among them ends a match abandoned for a side under seven)
+    never: ['pk'],
+    minute: 'soccer.ui.minute',
+    after: r => (r.shootout ? saidKicks(r.shootout) : r.overtime ? ['soccer.ui.res.overtime'] : null),
+    kicks: ({ us, them }) => ({
+      short: ['soccer.result.kicks', { us, them }],
+      said: saidKicks({ us, them }),
+    }),
     rows: [
       { key: 'possession', of: line => line.possession },
       { key: 'shots', of: line => line.shots },
       { key: 'onTarget', of: line => line.onTarget },
-      { key: 'xg', of: line => round1(line.xg) },
+      { key: 'xg', of: line => round1(line.xg), text: decimal },
       { key: 'corners', of: line => line.corners },
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],

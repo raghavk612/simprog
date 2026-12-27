@@ -40,14 +40,15 @@ import { setPlanOf } from '../src/sports/soccer/ui/adapters.js';
 import { NAV } from '../src/ui/nav.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
 import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
+import { LONG_ONLY } from './fixtures/soccerMatches.mjs';
 import en from '../src/i18n/locales/en.js';
 import { setLanguage } from '../src/i18n/index.js';
 import fs from 'node:fs';
 
-const root = new URL('..', import.meta.url).pathname;
-const hoops = buildSaves(root),
-  soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football');
+const hoops = lazySaves('basketball'),
+  soccer = lazySaves('soccer'),
+  football = lazySaves('football');
 const entry = sportById('soccer');
 const at = key => key.split('.').reduce((o, k) => o?.[k], en);
 const LINES = ['keeper', 'defense', 'midfield', 'attack'];
@@ -249,7 +250,7 @@ test('season figures are counted totals by position: nothing before a match, an 
   for (const p of soccer.new.players)
     for (const f of figures(p)) assert.deepEqual([f.value, f.text], [0, null], `${p.pos} ${f.key}`);
   const s = soccer.mid,
-    keeper = s.players.find(p => p.id === s.depth.slots[0]),
+    keeper = s.players.find(p => p.pos === 'GK' && p.games > 0),
     line = Object.fromEntries(figures(keeper).map(f => [f.key, f]));
   assert.deepEqual(Object.keys(line).slice(0, 3), ['saves', 'cleanSheets', 'avg'], 'a keeper’s card');
   assert.equal(line.saves.value, keeper.stats.saves);
@@ -265,7 +266,7 @@ test('season figures are counted totals by position: nothing before a match, an 
   );
   assert.equal(statOf(striker, 'goals').value, striker.stats.goals || 0);
   assert.equal(statOf(striker, 'goals').text, null);
-  const shooter = s.players.find(p => p.stats.xg > 0);
+  const shooter = s.players.find(p => p.stats.xg >= 0.1); // (less than that is written as nothing)
   assert.match(statOf(shooter, 'xg').text, /^\d+\.\d$/, 'expected goals to one decimal');
   for (const save of Object.values(soccer))
     for (const p of save.players) {
@@ -369,13 +370,15 @@ test('soccer hides the skill tree and the jerseys, has no lessons, and runs its 
     for (const part of ['name', 'desc'])
       assert.equal(typeof at(nameKey(entry, 'prep', `${key}.${part}`)), 'string', `${key}.${part}`);
   }
-  assert.match(at('soccer.prep.note'), /drills are not in this build/);
+  assert.match(at('soccer.prep.note'), /no mini-game/);
   assert.deepEqual(entry.noTrophies, ['perfectDrill', 'fullStrength']);
 });
 
 test('the pictures are soccer’s own or a shared one with nothing of basketball in it', () => {
-  for (const key of entry.practice.named) assert.match(entry.art.own.sessions[key], /^<svg /, key);
-  for (const svg of Object.values(entry.art.own.sessions)) assert.doesNotMatch(svg, /#[0-9a-f]{3,6}\b/i);
+  for (const [key, svg] of Object.entries(entry.art.own.sessions)) assert.match(svg, /^<svg /, key);
+  // the two tactics boards are drawn in the session's own colour (the scenes have theirs: soccer.screens.art.test.js)
+  for (const key of entry.practice.named)
+    assert.doesNotMatch(entry.art.own.sessions[key], /#[0-9a-f]{3,6}\b/i);
   assert.deepEqual(entry.art.shared, sportById('football').art.shared);
 });
 
@@ -419,7 +422,11 @@ test('seven may start a match: the short roster and the grade watch count to sev
   assert.equal(E.startMin(football.mid), 11);
   assert.equal(E.rosterMin(football.mid), 11);
   assert.equal(E.startMin(hoops.mid), E.MIN_PLAYERS);
-  assert.equal(E.shortRoster(structuredClone(hoops.short)).need, 5);
+  const four = structuredClone(hoops.mid);
+  four.players.forEach((p, i) => {
+    if (i >= 4) p.gpa = E.GPA_LINE - 0.1;
+  });
+  assert.equal(E.shortRoster(four).need, 5);
 });
 
 test('soccer’s strings: seven languages with the same keys and placeholders, applied, real translations', async () => {
@@ -454,7 +461,9 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
     ...CHART_WORDS.map(word => nameKey(entry, 'chart', word)),
     nameKey(entry, 'chart', 'string.0'),
     nameKey(entry, 'chart', 'bench'),
-    nameKey(entry, 'help', 'note'),
+    'soccer.data.noRoster',
+    ...['courtshoes', 'speedshoes', 'shootingsleeve'].map(key => nameKey(entry, 'gear', key)),
+    nameKey(entry, 'result', 'kicks'),
     nameKey(entry, 'prep', 'note'),
     ...Object.values(entry.hidden).map(reason => nameKey(entry, 'hidden', reason)),
     ...ATTRS.map(attr => nameKey(entry, 'attr', attr)),
@@ -481,10 +490,15 @@ test('soccer’s strings: seven languages with the same keys and placeholders, a
       'board',
       'chart',
       'col',
+      'credits',
+      'data',
+      'ev',
+      'gear',
       'group',
       'help',
       'hidden',
       'leader',
+      'log',
       'posCard',
       'prep',
       'result',
@@ -514,11 +528,8 @@ test('an award’s figure on the report card is in the reader’s number format,
     'another sport’s figure is formatted; basketball’s is not',
   );
   // the scoring line too, on the card and on its picture: goals a game are "1,5–0,8" in French, not "1.5–0.8"
-  assert.match(
-    screen,
-    /const scoringParams = R =>\s*otherSport\(state\) \? \{ f: awardFigure\(R\.ppg\), a: awardFigure\(R\.oppg\) \} : \{ f: R\.ppg, a: R\.oppg \};/,
-  );
-  assert.equal(screen.match(/t\('report\.scoring', scoringParams\(R\)\)/g)?.length, 2, 'both scoring lines');
+  assert.equal(screen.match(/t\('report\.scoring', words\.scoring\)/g)?.length, 2, 'both scoring lines');
+  assert.match(screen, /pointsTable\(s\) \? perGame\(v\) : sport \? awardFigure\(v\) : v\]/);
   assert.ok(!screen.includes("t('report.scoring', { f: R.ppg"), 'no scoring line left unformatted');
 });
 
@@ -535,3 +546,20 @@ test('the headlines read a draw as a draw, and a draw ends a run of wins or loss
   assert.equal(text([loss, r, loss, loss], 'streak'), 'Lost 2 in a row');
   assert.equal(text([r, win, win, win], 'streak'), 'Won 3 in a row');
 });
+
+test(
+  'the saves these tests open are the ones the browser checks open (scripts/fixtures.mjs), save for save',
+  LONG_ONLY,
+  () => {
+    const root = new URL('..', import.meta.url).pathname;
+    for (const [id, theirs] of [
+      ['soccer', buildSportSaves(root, 'soccer')],
+      ['football', buildSportSaves(root, 'football')],
+      ['basketball', buildSaves(root)],
+    ])
+      for (const name of ['new', 'pre', 'mid', 'live', 'finished']) {
+        const ours = lazySaves(id)[name];
+        if (ours) assert.deepEqual(ours, theirs[name], `${id} ${name}`);
+      }
+  },
+);

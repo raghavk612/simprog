@@ -156,9 +156,8 @@ function stage(state, overrides = {}) {
     scrollTop: 0,
     // a control the test has put the focus on says which part it is in
     contains: el => el?.within === id,
-    // a repainted part is no control itself; a control asked for inside it is there
     matches: () => false,
-    querySelector: selector => ({ focus: () => focused.push(selector) }),
+    querySelector: selector => root.querySelector(selector),
     focus() {
       focused.push(`#${id}`);
     },

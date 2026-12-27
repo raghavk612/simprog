@@ -28,8 +28,8 @@ export function creditTeam(m, side, changes) {
   for (const key in changes) line[key] += changes[key];
 }
 
-/** The minute of the match a clock shows, from 1: 1–40, 41–80, then overtime's 81–100 (kicks from the mark, which
-    no clock times, stay at 100). */
+/** The minute of the match a clock shows, from 1: 1–40, 41–80, then overtime's 81–90 (kicks from the mark, which
+    no clock times, stay at 90). */
 export function minuteOf(clock) {
   const { periods, periodSec, overtime } = RULES,
     regulation = periods * periodSec;
@@ -48,15 +48,17 @@ export function minuteOf(clock) {
    log of the ratio of the two rates per point of difference in the elevens' ratings as they play now, tired legs
    and spirits included, so fresh legs off the bench count), and so does a team with more men (`red`: the same per
    player sent off). A level playoff match goes to golden-goal overtime and kicks from the mark: the better team
-   wins most of those, a logistic in the difference of the elevens (`extra` per point: about 70% for ten points,
-   80% for fifteen); once the kicks begin, their chance is worked out from each kicker against the keeper he faces
-   (kicks.js). The numbers are fitted to this engine's own matches so that the number is honest
+   wins a little more than half of those, a logistic in the difference of the elevens (`extra` per point, fitted to
+   6,600 overtimes of two five-minute periods, 70% of which went to kicks: 4 points apart the better team won 54% of
+   them, 8 points 57%, 14 points 65%);
+   once the kicks begin, their chance is worked out from each kicker against the keeper
+   he faces (kicks.js). The numbers are fitted to this engine's own matches so that the number is honest
    (tests/soccer.realism.test.js: of the moments it says 70%, about 70% are won). */
 export const WP = {
   goals: 1.45,
   perPoint: 0.062,
   red: 0.47,
-  extra: 0.09,
+  extra: 0.039,
   most: 12,
 };
 function poisson(mean) {
@@ -152,7 +154,11 @@ function winnerOf(m) {
   return home === away ? null : home > away ? 'home' : 'away';
 }
 
-/* A player's mark out of ten: six for an ordinary match, moved by what he did. */
+/* A player's mark out of ten: six for an ordinary match, moved by what he did. What is ordinary depends on where
+   he plays (a central midfielder moves the ball up the pitch all match, a centre-back hardly ever), so `par` is
+   what a player of each position adds up to over a full match between equal teams (measured over 3,000 matches
+   at ratings 62, 70 and 78: without it midfielders averaged 7.8, defenders 6.7 and the best mark of a match was a
+   centre-back's once in 150). It is taken off in proportion to the minutes he played. */
 export const RATING = {
   base: 6,
   goals: 1.1,
@@ -172,6 +178,7 @@ export const RATING = {
   won: 0.3,
   lost: -0.3,
   cleanSheet: 0.5, // a keeper or defender who played half the match or more without conceding
+  par: { GK: 0.45, CB: 0.65, FB: 0.55, DM: 1.7, CM: 2, AM: 2, W: 1.4, ST: 1.9 },
 };
 const BACK = new Set(['GK', 'CB', 'FB']);
 function ratingOf(line, won, cleanSheet) {
@@ -181,6 +188,8 @@ function ratingOf(line, won, cleanSheet) {
   for (const key of ['blocks', 'saves', 'conceded', 'fouls', 'yellow', 'red'])
     rating += RATING[key] * (line[key] ?? 0);
   rating += RATING.onTarget * ((line.onTarget ?? 0) - (line.goals ?? 0));
+  rating -=
+    (RATING.par[line.pos] ?? 0) * Math.min(1, line.minutes / (RULES.periods * (RULES.periodSec / 60)));
   if (cleanSheet && BACK.has(line.pos) && line.minutes >= 40) rating += RATING.cleanSheet;
   return Math.round(clamp(rating, 1, 10) * 10) / 10;
 }
@@ -205,6 +214,10 @@ function keyMoments(m) {
   return [...picked].sort((a, b) => a.n - b.n);
 }
 
+/** The goals a side let in. The score says the same but for a match abandoned for a side under seven, which goes
+    down as 1–0 whatever was scored before it (engine.js abandon). */
+export const conceded = (m, side) =>
+  m.abandoned ? m.events.filter(e => e.kind === 'goal' && e.side !== side).length : m.score[other(side)];
 export function result(m) {
   const { home, away } = m.score,
     winner = winnerOf(m),
@@ -233,7 +246,7 @@ export function result(m) {
       };
       line.xg = Math.round(line.xg * 100) / 100;
       if (line.threat !== undefined) line.threat = Math.round(line.threat * 1000) / 1000 || 0;
-      line.rating = ratingOf(line, winner && winner === side, m.over && m.score[other(side)] === 0);
+      line.rating = ratingOf(line, winner && winner === side, m.over && conceded(m, side) === 0);
       players[p.id] = line;
     });
   }

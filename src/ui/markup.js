@@ -2,6 +2,8 @@
 // Text from the save or the team data goes through esc(); translated strings from t() are trusted.
 import { ariaKey, keyLabel } from '../keys.js';
 import { t, has, up } from '../i18n/index.js';
+import { DEFAULT_SPORT, sportById } from '../sports/index.js';
+import { pageSport } from '../sports/saves.js';
 import { crestText, opponentLogo } from '../logos.js';
 import { keys, state, ui, view } from './store.js';
 import { glyphImage, isLiveMatch, logoMark, uiPicture } from './art.js';
@@ -157,6 +159,12 @@ export const NAV_GLYPHS = {
   coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2"/><path d="M12 9.2v5.6"/>',
   home: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.6V20h13V9.6"/><path d="M9.5 20v-6h5v6"/>',
 };
+/** The token's coin beside the season's tokens (the bar, Home's strip), its SVG in class `cls`. Its render is a
+    basketball, so a sport whose entry says `art.coin: 'plain'` has the Shop's gold coin (css/plates.css .sf-coin). */
+export const tokenCoin = cls =>
+  sportById(pageSport()).art?.coin === 'plain'
+    ? '<span class="art-glyph" aria-hidden="true"><i class="sf-coin"></i></span>'
+    : glyphImage('coin', NAV_GLYPHS.coin, cls, pageSport() !== DEFAULT_SPORT);
 export const TOAST_ICONS = {
   success: '<path d="M5 12.5l4.2 4.2L19 7"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
@@ -166,3 +174,6 @@ export const TOAST_ICONS = {
   ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
   film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
 };
+/** A notification's or an inbox event's icon by name, its ball the one the season is played with (a sport's entry can
+    bring its own as `art.ball`: soccer's). */
+export const toastIcon = name => (name === 'ball' && sportById(pageSport()).art?.ball) || TOAST_ICONS[name];

@@ -241,7 +241,7 @@ test('the report of a playoff decided on kicks: the kicks named, overtime counte
   // Assert
   assert.equal(report.side, 'away');
   assert.equal(report.playoff, true);
-  assert.equal(report.minutes, 100, '80 minutes and two overtime periods of 10');
+  assert.equal(report.minutes, 90, '80 minutes and two overtime periods of five');
   assert.ok(report.shootout.kicks.length >= 6);
   assert.ok(report.shootout.kicks.every(k => typeof k.name === 'string' && k.name.length > 0));
   assert.notEqual(report.shootout.home, report.shootout.away);

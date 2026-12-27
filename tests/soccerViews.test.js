@@ -26,10 +26,9 @@ import { trailHtml } from '../src/ui/views/journal.js';
 import { standingsRows } from '../src/ui/lists.js';
 import { standingsRank, weekSnapshot, whatChanged } from '../src/recap.js';
 import { nowText } from '../src/ui/nav.js';
-import { homePanels, homeHtml } from '../src/ui/views/hub.js';
+import { homePanels } from '../src/ui/views/hub.js';
 import { sportArt } from '../src/ui/views/sportArt.js';
 import { tickerModel } from '../src/ui/views/ticker.js';
-import { lastGame } from '../src/ui/sportGameDay.js';
 import { scoreValues } from '../src/ui/navMotion.js';
 import { recordText, recordParams } from '../src/ui/record.js';
 import {
@@ -39,12 +38,11 @@ import {
 } from '../src/ui/views/data.js';
 import { tableKey } from '../src/sports/screens.js';
 import { t } from '../src/i18n/index.js';
-import { buildSaves, buildSportSaves } from '../scripts/fixtures.mjs';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 
-const root = new URL('..', import.meta.url).pathname;
-const soccer = buildSportSaves(root, 'soccer'),
-  football = buildSportSaves(root, 'football'),
-  hoops = buildSaves(root),
+const soccer = lazySaves('soccer'),
+  football = lazySaves('football'),
+  hoops = lazySaves('basketball'),
   entry = sportById('soccer');
 const avatar = (p, px = 0) => `<i data-avatar="${p.id}" data-px="${px}"></i>`;
 const count = (html, piece) => html.split(piece).length - 1;
@@ -80,7 +78,7 @@ test('the pitch board: eleven places in four lines, each player one button that 
   const side = html.slice(html.indexOf('class="pt-side'));
   assert.equal(count(side, ', on the bench,'), s.depth.bench.length);
   assert.match(side, new RegExp(`Bench <span class="pt-n">${s.depth.bench.length}</span>`));
-  assert.match(html, /11 start: the best player who may play in each position of your formation\./);
+  assert.match(html, /11 start\. The eleven is the best available player at each position/);
 });
 
 test('the board’s pitch has the markings the match pages draw, with the penalty marks and the centre spot', () => {
@@ -180,7 +178,7 @@ test('Full stats: soccer’s columns under their groups, a new season all dashes
 
 test('the profile and the card: soccer’s position, ten attributes and counted figures', () => {
   const s = soccer.mid,
-    keeper = s.players.find(p => p.id === s.depth.slots[0]),
+    keeper = s.players.find(p => p.pos === 'GK' && p.games > 0),
     profile = profileHtml(keeper, { state: s, avatar }, { index: 0, total: s.players.length });
   clean(profile);
   assert.match(profile, /Goalkeeper/);
@@ -360,40 +358,6 @@ test('a drawn match is a draw wherever a result is shown: the Journal’s tiles 
   assert.ok(gameTiles(hoops.mid).tiles.every(x => !('level' in x)));
 });
 
-// The same result's kicks seen from the other screens (and the test below, the result dialog and Game day): views/
-// gameTile.js shootoutText, one wording wherever the match is shown.
-test('a match won on kicks says so after its score: the tiles, the climb, the trail, the rail and the headlines', () => {
-  const s = structuredClone(soccer.mid),
-    at = s.results.length - 1;
-  Object.assign(s.results[at], { won: true, home: 1, away: 1, shootout: { us: 5, them: 4 } });
-  delete s.results[at].tied;
-  const tile = gameTiles(s).tiles[at],
-    kicks = { us: 5, them: 4 },
-    words = '5–4 on penalty kicks';
-  assert.deepEqual(tile.shootout, kicks);
-  assert.match(
-    resultHtml(tile),
-    /<span class="gt-score sn-i">1–1<\/span><span class="gt-tag gt-pk sn-l" aria-hidden="true">PKs 5–4<\/span><span class="sr-only"> 5–4 on penalty kicks<\/span>/,
-  );
-  assert.match(tileHtml(tile, { lead: '01', said: 'Game 1' }), /PKs 5–4/);
-  const rows = trailRows(s);
-  assert.deepEqual(rows.find(r => r.index === at).shootout, kicks);
-  assert.ok(trailHtml(rows).includes(words));
-  assert.deepEqual(railModel(s, 'standings').last.shootout, kicks);
-  assert.match(
-    tickerModel(s).items.find(x => x.id === 'result').text,
-    /^Won 1–1 (at|vs) .+ · 5–4 on penalty kicks$/,
-  );
-  // a match settled in play has none, and basketball's tiles never do
-  assert.ok(
-    gameTiles(s)
-      .tiles.slice(0, at)
-      .every(x => !('shootout' in x)),
-  );
-  assert.ok(!('shootout' in railModel(soccer.mid, 'standings').last));
-  assert.ok(gameTiles(hoops.mid).tiles.every(x => !('shootout' in x)));
-});
-
 test('a school’s record on the rail counts its draws, in the sport’s order', () => {
   const s = structuredClone(soccer.mid),
     opp = s.schedule[s.week].opponent;
@@ -407,7 +371,7 @@ test('a school’s record on the rail counts its draws, in the sport’s order',
   assert.deepEqual(Object.keys(b), ['w', 'l']);
 });
 
-test('Prep: soccer’s seven sessions in its words, and the note that its drills are not in this build', () => {
+test('Prep: soccer’s seven sessions in its words, and the note that a session has no mini-game', () => {
   const s = structuredClone(soccer.mid);
   s.press = { week: s.week, questions: [], done: true };
   const model = boardModel(s, [null, null, null]),
@@ -418,28 +382,15 @@ test('Prep: soccer’s seven sessions in its words, and the note that its drills
   assert.equal(sessionName('defense', s), 'Defensive shape');
   assert.equal(sessionName('recovery', s), sessionName('recovery', hoops.mid));
   assert.match(html, /Attacking patterns/);
-  assert.match(html, /Soccer drills are not in this build/);
+  assert.match(html, /In soccer a session has no mini-game/);
   assert.ok(!/Shooting lab|1v1|Offense install/.test(html));
   assert.match(sportArt(s, 'sessions', 'shooting'), /class="ka-art sa-art"/);
-  assert.equal(sportArt(s, 'sessions', 'study'), '', 'a basketball picture is left out');
+  assert.match(
+    sportArt(s, 'sessions', 'study'),
+    /sa-art/,
+    'soccer has its own where the shared one is basketball’s',
+  );
   assert.equal(sportArt(s, 'sessions', 'recovery'), null, 'a shared one that fits is kept');
-});
-
-test('Home draws soccer’s own This week, Team and Shop, and the shared trophy: nothing of basketball', () => {
-  // Arrange
-  const drawn = html => [...html.matchAll(/ka-key-(\w+)-([\w-]+)/g)].map(m => `${m[1]}.${m[2]}`);
-  // Act
-  const html = homeHtml(soccer.mid);
-  // Assert
-  assert.deepEqual(drawn(html), [
-    'sections.week-soccer',
-    'sections.team-soccer',
-    'sections.season',
-    'sections.shop-soccer',
-  ]);
-  for (const key of ['week', 'team', 'shop'])
-    assert.match(sportArt(soccer.mid, 'sections', key), new RegExp(`ka-key-sections-${key}-soccer`));
-  assert.equal(sportArt(soccer.mid, 'pages', 'gear'), '', 'the gear rack is basketball’s');
 });
 
 test('Tryouts: a position’s own attributes and the lower-rated line, never basketball’s ratings', () => {
@@ -524,9 +475,9 @@ test('the Data page writes soccer’s real records W–D–L and a level game as
     /<span class="dk-chip dk-t sn-i"><span aria-hidden="true">D<\/span><span class="sr-only">Draw<\/span>/,
   );
   assert.ok(!/aria-hidden="true">T<\/span>|sr-only">Tie</.test(html), 'no T or Tie on soccer’s page');
-  // football and basketball: unchanged
+  // football and basketball: won–lost–tied
   assert.equal(dataRecordText(jv, sportById('football')), `${jv.wins}–${jv.losses}–${jv.ties}`);
-  assert.equal(page(sportById('football')), page(null));
+  assert.match(page(sportById('football')), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
   assert.match(page(null), /aria-hidden="true">T<\/span><span class="sr-only">Tie<\/span>/);
 });
 
@@ -552,7 +503,7 @@ test('the Data page of a sport with fictional players shows no empty roster tabl
       clean(html);
       assert.ok(!html.includes('<table'), `${file} ${pick}: no roster table`);
       assert.ok(!html.includes('dk-opps'), `${file} ${pick}: no opponent rosters`);
-      assert.ok(html.includes(t('data.noRoster')), `${file} ${pick}`);
+      assert.ok(html.includes(t(sport.realData?.noRoster ?? 'data.noRoster')), `${file} ${pick}`);
       assert.equal((html.match(/class="primary/g) || []).length, 0, 'no purple button of its own');
     }
   const hoopsPage = page('kangs', null);
@@ -562,7 +513,7 @@ test('the Data page of a sport with fictional players shows no empty roster tabl
   );
   assert.ok(!hoopsPage.includes(t('data.noRoster')));
   const screen = fs.readFileSync(new URL('../src/ui/screens/season.js', import.meta.url), 'utf8');
-  assert.match(screen, /t\(otherSport\(state\) \? 'data\.sportIntro' : 'data\.intro'/);
+  assert.match(screen, /\?\? \(otherSport\(state\) \? 'data\.sportIntro' : 'data\.intro'\)/);
 });
 
 test('the result’s “What changed” keeps the standings move after a season that opened with draws only', () => {
@@ -576,7 +527,10 @@ test('the result’s “What changed” keeps the standings move after a season 
 });
 
 test('a leader nobody has yet says “nobody yet” once games are played, and waits for the first game before', () => {
-  const mid = sportLeadersHtml(sportLeadersModel(soccer.mid, entry), { avatar, team: 'JV' }),
+  // the season so far, with no clean sheet kept in it
+  const played = structuredClone(soccer.mid);
+  for (const p of played.players) delete p.stats.cleanSheets;
+  const mid = sportLeadersHtml(sportLeadersModel(played, entry), { avatar, team: 'JV' }),
     fresh = sportLeadersHtml(sportLeadersModel(soccer.new, entry), { avatar, team: 'JV' });
   assert.ok(soccer.mid.results.length > 0);
   assert.match(mid, /<span class="ld-stat">Clean sheets<\/span><span class="ld-wait">nobody yet<\/span>/);
@@ -690,51 +644,5 @@ test('the pitch’s markup is in the order it is seen: the lines from the keeper
       fs.readFileSync(new URL('../src/ui/css/pitchboard.css', import.meta.url), 'utf8'),
     ),
     'no CSS reorders the places',
-  );
-});
-
-// A level playoff match decided by kicks from the mark (soccer/season.js finish: `won` from the kicks, `shootout`
-// { us, them } kept on the result and on s.lastGame) says so wherever its result is shown, so a "Win 2–2" is never
-// left unexplained: the Journal's tile, the result dialog, the rail's last game, the ticker and Game day's last line.
-test('a playoff match won or lost on penalty kicks says so wherever its result is shown', () => {
-  for (const won of [true, false]) {
-    const s = structuredClone(soccer.mid),
-      r = s.results.at(-1);
-    Object.assign(r, { home: 2, away: 2, won, shootout: won ? { us: 5, them: 4 } : { us: 3, them: 4 } });
-    delete r.tied;
-    s.lastGame = {
-      ...s.lastGame,
-      week: r.week,
-      opp: r.opponent,
-      won,
-      tied: false,
-      score: { us: 2, them: 2 },
-      shootout: r.shootout,
-    };
-    const kicks = won ? '5–4' : '3–4',
-      words = `${kicks} on penalty kicks`;
-    assert.ok(entry.validSave(JSON.parse(JSON.stringify(s))), 'a valid save');
-    const tile = gameTiles(s).tiles[s.results.length - 1];
-    assert.deepEqual(tile.shootout, r.shootout);
-    const shown = resultHtml(tile);
-    assert.ok(shown.includes(`PKs ${kicks}`) && shown.includes(words), shown);
-    clean(tileHtml(tile, { lead: '01', said: 'Game 1' }));
-    assert.ok(trailHtml(trailRows(s)).includes(words), 'the decision trail’s row');
-    const dialog = sportResultHtml(r, entry, { state: s, avatar, reason: 'Why', recap: '', next: '' });
-    assert.ok(dialog.includes(words), 'the result dialog');
-    assert.deepEqual(railModel(s, 'bracket').last.shootout, r.shootout, 'the rail’s last game');
-    const ticker = tickerModel(s).items.find(x => x.id === 'result');
-    assert.ok(ticker.text.includes(words), ticker.text);
-    assert.ok(lastGame(s).text.includes(words), lastGame(s).text);
-  }
-  // a game with no kicks says nothing of them
-  const plain = gameTiles(soccer.mid).tiles.find(x => x.score);
-  assert.equal(plain.shootout, undefined);
-  assert.ok(!resultHtml(plain).includes('PKs'));
-  const rail = fs.readFileSync(new URL('../src/ui/rail.js', import.meta.url), 'utf8');
-  assert.match(
-    rail,
-    /r\.shootout \? ` · \$\{esc\(shootoutText\(r\.shootout\)\)\}` : ''/,
-    'the rail card says it',
   );
 });

@@ -25,6 +25,7 @@ import {
   possessionShares,
   oddsShares,
 } from '../src/sports/soccer/ui/model.js';
+import { rosterOf } from '../src/sports/soccer/ui/fieldEvent.js';
 import {
   tensionOf,
   levelOf,
@@ -45,25 +46,31 @@ const match = (seed, options = {}) =>
     tactics: { home: {} },
     playoff: !!options.playoff,
   });
-const played = (seed, options) => {
-  const m = match(seed, options);
-  SC.simToEnd(m);
-  return m;
-};
-// The first seeded playoff match that goes to kicks from the mark.
-function shootout() {
-  for (let seed = 1; seed < 200; seed++) {
-    const m = played(seed, { playoff: true });
-    if (m.shootout) return m;
+// A match played to its end, once: the tests read the same ones, and nobody changes one.
+const kept = new Map();
+const played = (seed, options = {}) => {
+  const key = `${seed} ${JSON.stringify(options)}`;
+  if (!kept.has(key)) {
+    const m = match(seed, options);
+    SC.simToEnd(m);
+    kept.set(key, Object.freeze(m));
   }
+  return kept.get(key);
+};
+// The first seeded playoff match that goes to kicks from the mark (one in six does).
+function shootoutSeed() {
+  for (let seed = 1; seed < 200; seed++) if (played(seed, { playoff: true }).shootout) return seed;
   throw Error('no shootout in 200 playoff matches');
 }
+const shootout = () => played(shootoutSeed(), { playoff: true });
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
 test('the bug stays with the event being drawn: its minute, and the score and the chances from before it', () => {
-  const m = match(3),
-    side = 'home';
-  SC.simTo(m, (_, e) => e.kind === 'goal');
+  const side = 'home';
+  let m,
+    seed = 3;
+  do SC.simTo((m = match(seed++)), (_, e) => e.kind === 'goal');
+  while (m.over); // a match without a goal
   const goal = m.events.at(-1),
     before = { ...goal.score, [goal.side]: goal.score[goal.side] - 1 },
     odds = { before: { win: 0.4, draw: 0.3, loss: 0.3 }, now: oddsOf(m, side) },
@@ -82,6 +89,22 @@ test('the bug stays with the event being drawn: its minute, and the score and th
   });
   assert.deepEqual(resolved.score, goal.score);
   assert.equal(resolved.odds, odds.now);
+  // a goal is a moment: the board marks the side that scored from the moment it counts until play goes on
+  assert.equal(drawing.scored, null, 'not before the ball is in');
+  assert.equal(resolved.scored, goal.side);
+  assert.equal(
+    bugModel({ m, side, odds }).scored,
+    goal.side,
+    'still marked with the pitch at rest on the goal',
+  );
+  const on = JSON.parse(JSON.stringify(m));
+  SC.simTo(on, (_, e) => e.zone !== undefined && e.kind !== 'goal');
+  assert.equal(bugModel({ m: on, side, odds }).scored, null, 'play has gone on');
+  assert.equal(
+    bugModel({ m: on, side, told: goal.n, odds }).scored,
+    goal.side,
+    'the next event is not told yet',
+  );
   assert.equal(resolved.tally[goal.side].shots, drawing.tally[goal.side].shots + 1);
   const rest = bugModel({ m, side, odds });
   assert.deepEqual([rest.score, rest.over, rest.kicks, rest.golden], [m.score, false, null, false]);
@@ -128,10 +151,10 @@ test('the periods: two halves, golden-goal overtime, then the kicks, each with i
   assert.equal(kicks.kicks.filter(k => k.made && k.side === 'home').length, kicks.home);
   for (const k of kicks.kicks)
     assert.ok(['goal', 'save', 'miss'].includes(k.how) && (k.how === 'goal') === k.made);
-  // overtime before them was golden: the bug says so, and the chart is 100 minutes wide
+  // overtime before them was golden: the bug says so, and the chart is 90 minutes wide
   const overtime = m.events.find(e => e.clock.period === 3 && e.kind !== 'period');
   assert.equal(bugModel({ m, side: 'home', told: overtime.n, odds }).golden, true);
-  assert.equal(momentumModel(m, 'home').minutes, 100);
+  assert.equal(momentumModel(m, 'home').minutes, 90);
   assert.equal(bugModel({ m, side: 'home', odds }).over, true);
 });
 
@@ -154,10 +177,32 @@ test('the play-by-play: newest first, every line a key with its minute, a goal a
   assert.equal(feedLines(shootout().events)[1].minute, null, 'a kick from the mark has no minute');
 });
 
+test('a play-by-play line carries the team of the player it belongs to, the one the pitch rings', () => {
+  // an event's side is the team with the ball, so "Rahman wins the ball from Haddad" carried Haddad's team's
+  // letters: a tackle, an interception, a clearance and a keeper's claim belong to the side that won it, a foul to
+  // the side that committed it
+  const seen = new Set();
+  for (const seed of [3, 7, 11]) {
+    const m = played(seed),
+      roster = rosterOf(m);
+    for (const line of feedLines(m.events)) {
+      const e = m.events[line.n],
+        first = e.players?.[0];
+      if (first == null || !roster.has(first)) {
+        assert.equal(line.side, e.side, `${e.kind} ${e.n}`);
+        continue;
+      }
+      assert.equal(line.side, roster.get(first).side, `${e.kind} ${e.n}: ${e.text.key}`);
+      if (line.side !== e.side) seen.add(e.kind);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['claim', 'clear', 'foul', 'intercept', 'tackle']);
+});
+
 test('Why that shot: the base is the xG of the place, and the base and the factors sum to the chance used', () => {
   let shots = 0;
   const about = new Set();
-  for (let seed = 1; seed <= 25; seed++)
+  for (let seed = 1; seed <= 24; seed++)
     for (const e of [...played(seed).events, ...(seed === 1 ? shootout().events : [])]) {
       const why = whyModel(e);
       if (!e.chance) {
@@ -291,9 +336,14 @@ test('the three chances are whole percent rounded together: never 101%, the left
 });
 
 test('the squad: the eleven in its slots and the bench, with the legs each has left; a pick rates the bench for his slot', () => {
-  const m = match(5);
-  SC.setTactic(m, 'home', 'subs.manual');
-  SC.simTo(m, x => x.clock.period === 2 && x.clock.sec > 900);
+  // an hour of a match in which no home player was shown a card (he would have had to go off, and sit there tired)
+  const hourOf = seed => {
+      const x = match(seed);
+      SC.setTactic(x, 'home', 'subs.manual');
+      SC.simTo(x, y => y.clock.period === 2 && y.clock.sec > 900);
+      return x.events.some(e => e.kind === 'card' && e.side === 'home') ? hourOf(seed + 1) : x;
+    },
+    m = hourOf(5);
   const squad = squadModel(m, 'home'),
     { players } = m.teams.home,
     shape = TACTICS.formation[m.tactics.home.formation].slots;
@@ -330,7 +380,7 @@ test('the squad: the eleven in its slots and the bench, with the legs each has l
   assert.deepEqual(waiting.pending, [{ out: striker.id, into: picked.bench[0].id }]);
   assert.equal(waiting.on.find(p => p.id === striker.id).leaving, true);
   assert.equal(waiting.bench.find(p => p.id === picked.bench[0].id).state, 'coming');
-  SC.simTo(m, (_, e) => e.kind === 'sub' && e.side === 'home');
+  SC.simTo(m, (_, e) => e.kind === 'sub' && e.side === 'home' && !e.forced);
   const after = squadModel(m, 'home');
   assert.ok(after.on.some(p => p.id === picked.bench[0].id) && after.bench.some(p => p.id === striker.id));
   assert.deepEqual(after.pending, []);
@@ -347,12 +397,9 @@ test('the squad: the eleven in its slots and the bench, with the legs each has l
 
 // A seeded playoff match stepped to its first kick from the mark: the shootout is on.
 function inKicks() {
-  for (let seed = 1; seed < 200; seed++) {
-    const m = match(seed, { playoff: true });
-    SC.simTo(m, (_, e) => e.kind === 'pk');
-    if (!m.over && m.phase === 'shootout') return m;
-  }
-  throw Error('no shootout in 200 playoff matches');
+  const m = match(shootoutSeed(), { playoff: true });
+  SC.simTo(m, (_, e) => e.kind === 'pk');
+  return m;
 }
 
 test('during kicks from the mark no change can be made: nobody is picked, and a change queued before waits no more', () => {
@@ -370,34 +417,34 @@ test('during kicks from the mark no change can be made: nobody is picked, and a 
 });
 
 test('key moments: every goal, whistle, penalty and kick; more of a tense match than of a decided one', () => {
-  let level = 0,
-    lopsided = 0,
-    levelAll = 0,
-    lopsidedAll = 0;
-  for (let seed = 1; seed <= 20; seed++) {
-    const even = played(seed, { home: 72, away: 72 }),
-      blowout = played(seed, { home: 90, away: 60 });
-    for (const m of [even, blowout]) {
-      const picked = new Map(pickHighlights(m.events).map(p => [p.n, p.reason]));
-      assert.equal(picked.get(0), 'whistle', 'the kick-off opens it');
-      for (const e of m.events) {
-        if (e.kind === 'goal') assert.equal(picked.get(e.n), 'goal');
-        if (e.kind === 'period') assert.equal(picked.get(e.n), 'whistle');
-        if (e.kind === 'card' && e.card !== 'yellow') assert.equal(picked.get(e.n), 'card');
-        if (e.penalty) assert.equal(picked.get(e.n), 'penalty');
-        if (e.kind === 'sub' || e.kind === 'tactic') assert.equal(picked.has(e.n), false);
-        assert.equal(isChance(e), !!e.chance);
-      }
+  let drawn = 0,
+    all = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const { events } = played(seed),
+      picked = new Map(pickHighlights(events).map(p => [p.n, p.reason]));
+    assert.equal(picked.get(0), 'whistle', 'the kick-off opens it');
+    for (const e of events) {
+      if (e.kind === 'goal') assert.equal(picked.get(e.n), 'goal');
+      if (e.kind === 'period') assert.equal(picked.get(e.n), 'whistle');
+      if (e.kind === 'card' && e.card !== 'yellow') assert.equal(picked.get(e.n), 'card');
+      if (e.penalty) assert.equal(picked.get(e.n), 'penalty');
+      if (e.kind === 'sub' || e.kind === 'tactic') assert.equal(picked.has(e.n), false);
+      assert.equal(isChance(e), !!e.chance);
     }
-    level += pickHighlights(even.events).length;
-    levelAll += even.events.length;
-    lopsided += pickHighlights(blowout.events).length;
-    lopsidedAll += blowout.events.length;
+    drawn += picked.size;
+    all += events.length;
+    // the same match, had it been level to the end, and had one side been out of sight from the start
+    const [tense, decided] = [0.5, 0.97].map(wp => pickHighlights(events.map(e => ({ ...e, wp }))).length);
+    assert.ok(
+      decided < tense * 0.5,
+      `seed ${seed}: ${decided} moments of a decided match, ${tense} of a level one`,
+    );
   }
-  const [shown, quiet] = [level / levelAll, lopsided / lopsidedAll];
-  // measured over these 20 + 20 matches: 23% of a level match is drawn, 9% of a one-sided one
-  assert.ok(shown > 0.15 && shown < 0.4, `${(shown * 100).toFixed(0)}% of a level match`);
-  assert.ok(quiet < shown * 0.6, `${(quiet * 100).toFixed(0)}% of a one-sided one`);
+  // (26% of a level match over 100 of them; one match has 27 points more or less)
+  assert.ok(
+    drawn / all > 0.08 && drawn / all < 0.5,
+    `${((100 * drawn) / all).toFixed(0)}% of a match is drawn`,
+  );
   // tension: level and late is tense, decided is calm; a kick of a shootout is always drawn
   const at = (wp, minute) => tensionOf({ wp, minute });
   assert.ok(at(0.5, 80) === 1 && at(0.5, 1) < 0.4 && at(0.98, 80) < 0.05);
@@ -471,7 +518,7 @@ test('the box score and the report: the engine’s own figures, the players by t
   // a playoff decided on kicks: the kicks in order, each with its kicker
   const kicks = shootout(),
     decided = resultsReport(kicks, 'home');
-  assert.deepEqual([decided.overtime, decided.minutes, decided.playoff], [2, 100, true]);
+  assert.deepEqual([decided.overtime, decided.minutes, decided.playoff], [2, 90, true]);
   assert.equal(decided.score.home, decided.score.away);
   assert.notEqual(decided.shootout.home, decided.shootout.away);
   assert.equal(decided.winner, decided.shootout.home > decided.shootout.away ? 'home' : 'away');

@@ -81,7 +81,8 @@ position, year, height, skill, skill0, energy, morale, gpa, injury, starter, min
   `budget`, `pog`, and the sport's `extra`.
 - **The shared coaching rules are basketball's functions**, called on the same fields: `train`, `talk`, `scout`, `hire`,
   `buyUpgrade`, `buyGear`, `setCaptain`, `endBreak`, the press room and the inbox. Film study (`s.scouted`) takes 1 rating
-  point off the opponent; the one-game `nextMods` `offense` and `defense` take half a point a step.
+  point off the opponent, or what the sport says it does (`setScoutEdge`; soccer's `LEVEL` has a number a level), and
+  every reader asks `scoutEdge(s)`; the one-game `nextMods` `offense` and `defense` take half a point a step.
 - **The playoffs are the schedule's last four games**, because `engine.js` `seasonPlan` makes the last four the
   elimination run and sets the qualifying gate (46 % of the games before it). They are generated rows
   (`generated: true`, `round: 'round16' | 'quarter' | 'semi' | 'final'`, `type: 'Postseason'`), a week apart after the

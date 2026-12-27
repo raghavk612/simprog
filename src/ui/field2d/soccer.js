@@ -40,8 +40,15 @@ const SIDES = ['home', 'away'];
    towards the other (`up`), and it leans a little to the ball's side (`across`). A keeper stays by his goal. */
 const FOLLOW = { share: 0.5, back: 55, up: 70, across: 0.12, keeper: 0.08, own: 3, far: 97, edge: 2 };
 const RUN_S = 1.2;
+/* The engine tells a match as phases, and the next one need not start where the last ended: 4 m from it as a rule,
+   but over 10 m one time in six (a goal kick, a throw-in taken upfield), and the elevens' shapes turn round with the
+   ball. So an event opens with everybody where the last
+   one left him, and the elevens walk to their places over its first `walk` seconds (a short event: over `share` of
+   it, so everybody has arrived before it ends; one with no path at all: over `still` seconds from its whistle,
+   inside the time the view holds a result). Nothing travels in reduced motion, so nobody walks then. */
+const SETTLE = { walk: 0.9, share: 0.7, still: 0.6 };
 const NO_TALLY = Object.freeze({ shots: 0, onTarget: 0 });
-const EMPTY_MODEL = Object.freeze({ last: null, lastOnField: null, shots: Object.freeze([]) });
+const EMPTY_MODEL = Object.freeze({ last: null, lastOnField: null, before: null, shots: Object.freeze([]) });
 const EMPTY_CELL = '–';
 
 /** Three events in the contract's shape, for the preview page and as an example of what this draws. */
@@ -117,11 +124,13 @@ function markOf(event) {
 }
 
 /** Everything read from the events so far, worked out once per play: the last event with a place on the pitch (the
-    ball rests where it ended) and every shot of the match. */
+    ball rests where it ended), the one with a place on the pitch before the last event (where it left the players)
+    and every shot of the match. */
 function model(events) {
   return Object.freeze({
     last: events.at(-1) ?? null,
     lastOnField: events.findLast(onField) ?? null,
+    before: events.slice(0, -1).findLast(onField) ?? null,
     shots: Object.freeze(events.map(markOf).filter(Boolean)),
   });
 }
@@ -196,6 +205,27 @@ function dotsOf(shape, cast, time, ball) {
   return dots;
 }
 
+// Where the event before left everybody, by id: its last frame, with the eleven as it stands now (an earlier event of
+// a match opened again carries no shape of its own).
+function leftBy(before, shape, sideOf) {
+  const path = cleanPath(before.path),
+    ball = ballAt(path, Infinity, soccerTravel);
+  return new Map(
+    dotsOf(before.shape ?? shape, castOf(before, sideOf), Infinity, ball ?? { x: 50, y: 50 }).map(d => [
+      d.id,
+      d,
+    ]),
+  );
+}
+// The dots of a moment, each on his way from where the last event left him: `k` of the way, 1 once arrived.
+function walking(dots, left, k) {
+  if (k >= 1) return dots;
+  return dots.map(d => {
+    const was = left.get(d.id);
+    return was ? { ...d, x: mix(was.x, d.x, k), y: mix(was.y, d.y, k) } : d;
+  });
+}
+
 function tallyOf(shots, upTo) {
   const tally = { home: { ...NO_TALLY }, away: { ...NO_TALLY } };
   for (const shot of shots) {
@@ -236,7 +266,15 @@ export function soccerScene(frame) {
     time = live ? frame.pathTime : Infinity,
     at = ballAt(path, time, soccerTravel),
     cast = live ? castOf(event, sideOf) : [],
-    dots = dotsOf(event.shape ?? shown?.shape ?? null, cast, time, at ?? { x: 50, y: 50 }),
+    shape = event.shape ?? shown?.shape ?? null,
+    placed = dotsOf(shape, cast, time, at ?? { x: 50, y: 50 }),
+    // an event that goes nowhere (a foul as the free kick is taken) has no path to walk along: its walk is timed from
+    // the moment it is decided, and done before the view lets go of it
+    length = pathDuration(path),
+    walk = length > 0 ? Math.min(SETTLE.walk, length * SETTLE.share) : SETTLE.still,
+    clock = length > 0 ? time : (frame.sinceResolved ?? Infinity),
+    arriving = live && m.before && !frame.reduced && !frame.atRest && clock < walk,
+    dots = arriving ? walking(placed, leftBy(m.before, shape, sideOf), ease(clock / walk)) : placed,
     mark = live ? markOf(event) : null,
     struck = live && isStrike(event) ? shotPoint(event) : null,
     stop = path.find(p => p.t >= decided(shown ?? {})) ?? path.at(-1) ?? null,

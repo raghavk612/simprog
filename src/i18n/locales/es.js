@@ -993,8 +993,6 @@ export default {
     forfeitWhy:
       'Solo {{n}} de {{of}} jugadores podían jugar. Un equipo necesita {{need}} para empezar, así que el partido fue para {{opp}}.',
     forfeitFree: 'Nadie jugó: no hay estadísticas ni taquilla, y el equipo descansó.',
-    shootout: '{{score}} en penales',
-    pkShort: 'Pen. {{score}}',
   },
   notify: {
     storage:
@@ -4005,8 +4003,8 @@ export default {
   soccer: {
     pbp: {
       kickoff: {
-        1: 'Saca {{team}}.',
-        2: 'Rueda el balón: la tiene {{team}}.',
+        1: 'Saca de centro {{team}}.',
+        2: 'Rueda el balón: lo tiene {{team}}.',
       },
       goal: {
         shot: {
@@ -4029,7 +4027,7 @@ export default {
         },
         counter: {
           1: 'Roban arriba y castigan: ¡gol de {{name}}!',
-          2: '¡Gol a la contra! {{name}} culmina el contragolpe.',
+          2: 'Recuperan en campo contrario y {{name}} no perdona.',
         },
         freekick: {
           1: '¡Gol! {{name}} clava la falta.',
@@ -4043,7 +4041,7 @@ export default {
       save: {
         hold: {
           1: '{{keeper}} detiene el disparo de {{name}}.',
-          2: 'Dispara {{name}} y {{keeper}} lo evita.',
+          2: 'Dispara {{name}}, pero {{keeper}} evita el gol.',
           3: 'Buena parada de {{keeper}} ante {{name}}.',
         },
         corner: {
@@ -4054,6 +4052,14 @@ export default {
         penalty: {
           1: '¡Parado! {{keeper}} detiene el penalti de {{name}}.',
           2: '{{keeper}} adivina el lado y le para el penalti a {{name}}.',
+        },
+        head: {
+          1: '{{keeper}} detiene el cabezazo de {{name}}.',
+          2: '{{name}} remata de cabeza, pero {{keeper}} evita el gol.',
+        },
+        cornerHead: {
+          1: '{{keeper}} desvía a córner el cabezazo de {{name}}.',
+          2: '{{name}} cabecea a puerta y {{keeper}} la manda a córner.',
         },
       },
       miss: {
@@ -4072,7 +4078,7 @@ export default {
         },
         freekick: {
           1: 'La falta de {{name}} se va fuera.',
-          2: '{{name}} lanza la falta junto al palo, fuera.',
+          2: '{{name}} tira la falta y el balón sale junto al palo.',
         },
         penalty: {
           1: '¡{{name}} falla el penalti!',
@@ -4088,6 +4094,14 @@ export default {
           1: '{{def}} bloquea el disparo de {{name}} y lo manda a córner.',
           2: 'El disparo de {{name}} sale desviado por {{def}}. Córner.',
         },
+        head: {
+          1: '{{def}} bloquea el cabezazo de {{name}}.',
+          2: '{{name}} cabecea a puerta, pero {{def}} se interpone.',
+        },
+        cornerHead: {
+          1: '{{def}} bloquea el cabezazo de {{name}} y lo manda a córner.',
+          2: 'El cabezazo de {{name}} sale desviado por {{def}}. Córner.',
+        },
       },
       tackle: {
         1: '{{name}} le quita el balón a {{on}}.',
@@ -4101,7 +4115,7 @@ export default {
       },
       out: {
         1: 'El envío de {{name}} se pierde fuera.',
-        2: '{{name}} la manda fuera.',
+        2: '{{name}} manda el balón fuera del campo.',
       },
       offside: {
         1: '{{name}} cae en fuera de juego.',
@@ -4133,7 +4147,7 @@ export default {
           2: '{{on}} cae en el área tras la entrada de {{name}}: penalti.',
         },
         attacker: {
-          1: '{{name}} hace falta a {{on}} en la disputa. Tiro libre en contra.',
+          1: '{{name}} comete falta sobre {{on}} en la disputa. Tiro libre para el rival.',
           2: 'Falta de {{name}} sobre {{on}}: ahí muere el ataque.',
         },
       },
@@ -4188,7 +4202,7 @@ export default {
         },
         overtimeBreak: {
           1: 'Fin del primer tiempo de la prórroga. Sigue el {{home}}–{{away}}.',
-          2: 'Aún no hay gol de oro. Diez minutos más.',
+          2: 'Aún no hay gol de oro. Cinco minutos más.',
         },
         shootout: {
           1: 'Sigue el empate tras la prórroga: habrá tanda de penaltis.',
@@ -4206,7 +4220,7 @@ export default {
       pk: {
         goal: {
           1: '{{name}} marca.',
-          2: '{{name}} no falla desde el punto.',
+          2: '{{name}} no falla desde el punto de penalti.',
           3: '¡Adentro! {{name}} convierte.',
         },
         save: {
@@ -4223,7 +4237,7 @@ export default {
       finishing: 'Rematador contra el portero',
       pressure: 'Ataque contra la defensa de ese carril',
       tactics: 'Tácticas y el espacio que dejan',
-      fit: 'Fuera de posición',
+      fit: 'Fuera de su posición',
       fatigue: 'Cansancio',
       morale: 'Moral',
       limit: 'Nada es seguro del todo',
@@ -4261,7 +4275,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Tres centrales y dos laterales: difícil de romper, poco ataque por las bandas.',
+          hint: 'Tres centrales y dos laterales: sólido por el centro, poco por las bandas en ataque.',
         },
       },
       pressing: {
@@ -4281,7 +4295,7 @@ export default {
       line: {
         low: {
           name: 'Retrasada',
-          hint: 'Puebla el área: peores tiros en contra, pero cede el medio campo.',
+          hint: 'Puebla el área: tiros rivales menos peligrosos, pero cede el centro del campo.',
         },
         mid: {
           name: 'Media',
@@ -4289,7 +4303,7 @@ export default {
         },
         high: {
           name: 'Adelantada',
-          hint: 'Achica el campo y los deja en fuera de juego; un balón a la espalda es ocasión clara.',
+          hint: 'Achica el campo y los deja en fuera de juego; un balón a la espalda les da una ocasión clara.',
         },
       },
       tempo: {
@@ -4308,16 +4322,16 @@ export default {
       },
       width: {
         narrow: {
-          name: 'Estrecho',
+          name: 'Estrecha',
           hint: 'Ataca por dentro y lo protege; las bandas quedan libres.',
         },
         balanced: {
-          name: 'Equilibrado',
+          name: 'Equilibrada',
           hint: 'Usa todo el campo.',
         },
         wide: {
-          name: 'Abierto',
-          hint: 'Ataca por las bandas y centra; el centro de la defensa queda más débil.',
+          name: 'Abierta',
+          hint: 'Ataca por las bandas; el centro de la defensa queda más débil.',
         },
       },
       tweaks: {
@@ -4331,7 +4345,7 @@ export default {
         },
         wings: {
           name: 'Atacar por las bandas',
-          hint: 'La mayoría de los ataques van por fuera y acaban en centro.',
+          hint: 'Más de la mitad de los ataques van por las bandas.',
         },
         shootOnSight: {
           name: 'Tirar sin esperar',
@@ -4349,7 +4363,7 @@ export default {
       subs: {
         auto: {
           name: 'Decide el cuerpo técnico',
-          hint: 'El cuerpo técnico refresca al equipo en las pausas.',
+          hint: 'En las interrupciones, el cuerpo técnico cambia a los cansados por jugadores frescos.',
         },
         manual: {
           name: 'Decido yo',
@@ -4385,7 +4399,7 @@ export default {
         win: 'Victoria',
         draw: 'Empate',
         loss: 'Derrota',
-        cards: '{{y}} amonestados, {{r}} expulsados',
+        cards: 'Amonestados: {{y}}, expulsados: {{r}}',
         oddsAria: '{{team}}: victoria {{win}} %, empate {{draw}} %, derrota {{loss}} %',
         oddsAriaKo: '{{team}}: victoria {{win}} %, derrota {{loss}} %',
       },
@@ -4416,7 +4430,8 @@ export default {
       side: {
         title: 'Desde la banda',
         tweaksHint: 'Grita todos los que quieras: cada uno se suma al plan.',
-        takes: 'Un cambio cuenta desde la siguiente jugada.',
+        takes: 'Una táctica nueva cuenta desde la siguiente jugada.',
+        kicks: 'No se puede cambiar la táctica durante la tanda de penaltis.',
       },
       tab: {
         feed: 'Jugadas',
@@ -4435,7 +4450,7 @@ export default {
         from: 'Desde {{m}} m.',
         yes: 'Gol',
         no: 'Sin gol',
-        base: 'Solo la posición (xG)',
+        base: 'Solo el lugar del tiro (xG)',
         total: 'Probabilidad aplicada',
         none: 'Aún no hay tiros. Cada tiro muestra la probabilidad con la que se decidió.',
       },
@@ -4450,7 +4465,7 @@ export default {
         offsides: 'Fueras de juego',
         cards: 'Tarjetas',
         ofAtt: '{{made}} de {{att}}',
-        cardsLine: '{{y}} amarillas · {{r}} rojas',
+        cardsLine: 'Amarillas {{y}} · Rojas {{r}}',
         share: '{{pct}} %',
       },
       box: {
@@ -4527,6 +4542,8 @@ export default {
           header: 'cabezazo',
         },
         continue: 'Continuar',
+        xgNote:
+          'El xG suma la calidad de las ocasiones de cada equipo: un tiro que entra una de cada cuatro veces suma {{xg}}.',
         tally: '{{shots}} y {{goals}}',
         shotCount: {
           one: '{{n}} tiro',
@@ -4550,7 +4567,7 @@ export default {
       },
       kicks: {
         title: 'Tanda de penaltis',
-        rowAria: '{{team}}: {{made}} marcados de {{taken}} lanzados',
+        rowAria: '{{team}}: marcados {{made}} de {{taken}}',
         goal: 'Marcado',
         save: 'Parado',
         miss: 'Fallado',
@@ -4619,15 +4636,15 @@ export default {
         },
       },
       hattrick: {
-        q: '¡Triplete de {{name}}: {{n}} goles! ¿Es el hombre del partido?',
+        q: '¡{{n}} goles de {{name}}! ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           service: 'Mérito de los pases que recibió',
-          fans: 'Ese es para la afición',
+          fans: 'Es para la afición',
         },
       },
       brace: {
-        q: '{{name}} marcó dos goles. ¿Es el hombre del partido?',
+        q: '{{name}} marcó dos goles. ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           service: 'Mérito de los pases que recibió',
@@ -4635,7 +4652,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} marcó el gol. ¿Es el hombre del partido?',
+        q: '{{name}} marcó el gol del equipo. ¿Es su hombre clave?',
         a: {
           praise: 'Elogiarlo',
           team: 'Es un esfuerzo de equipo',
@@ -4651,7 +4668,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué importancia tiene su visión?',
+        q: '{{name}} fue el asistidor del partido (asistencias: {{n}}). ¿Qué tan importante es su visión de juego?',
         a: {
           praise: 'Elogiarlo',
           vision: 'Es el pase que entrenamos toda la semana',
@@ -4667,7 +4684,7 @@ export default {
         },
       },
       lucky: {
-        q: 'Ellos generaron más (goles esperados {{us}} a {{them}}) y aun así ganaron. ¿Tuvieron suerte?',
+        q: 'Ellos generaron más (goles esperados {{us}} a {{them}}) y aun así ganaron ustedes. ¿Tuvieron suerte?',
         a: {
           honest: 'Tuvimos suerte',
           earned: 'Nos lo ganamos a pulso',
@@ -4675,7 +4692,7 @@ export default {
         },
       },
       unlucky: {
-        q: 'Generaron más (goles esperados {{us}} a {{them}}) y aun así no ganaron. ¿Mala suerte?',
+        q: 'Ustedes generaron más (goles esperados {{us}} a {{them}}) y aun así no ganaron. ¿Mala suerte?',
         a: {
           keepgoing: 'Si seguimos así, los goles llegarán',
           finishing: 'Tenemos que definir nuestras ocasiones',
@@ -4683,7 +4700,7 @@ export default {
         },
       },
       cleansheet: {
-        q: 'Portería a cero para {{name}}. ¿Qué tal fue la defensa?',
+        q: 'Portería a cero para {{name}}. ¿Qué tal estuvo la defensa?',
         a: {
           praise: 'Elogiar al portero',
           backline: 'Mérito de la línea defensiva',
@@ -4707,7 +4724,7 @@ export default {
         },
       },
       shootoutwon: {
-        q: 'Pasan en los penaltis, {{us}} a {{them}}. ¿Cómo mantuvieron los nervios los lanzadores?',
+        q: 'Pasan en los penaltis, {{us}} a {{them}}. ¿Cómo controlaron los nervios los lanzadores?',
         a: {
           nerve: 'Mérito de su temple',
           practice: 'Los practicamos cada semana',
@@ -4727,19 +4744,19 @@ export default {
         a: {
           hungry: 'Seguimos con hambre',
           bench: 'Elogiar al banquillo',
-          confident: 'Somos el mejor equipo aquí',
+          confident: 'Somos el mejor equipo',
         },
       },
       routed: {
         q: 'Derrota por {{n}} goles. ¿Cómo se levantan?',
         a: {
-          reset: 'Reiniciar y seguir',
+          reset: 'Pasar página y seguir',
           shape: 'Tenemos que defender como bloque',
           deflect: 'Sin comentarios',
         },
       },
       tight: {
-        q: 'Un partido de un gol hasta el final. ¿Cómo respondió el equipo?',
+        q: 'Un solo gol de diferencia hasta el final. ¿Cómo respondió el equipo?',
         a: {
           composure: 'Elogiar su temple',
           details: 'Señalar los detalles',
@@ -4779,7 +4796,7 @@ export default {
         },
       },
       crowd: {
-        q: 'La afición sonó fuerte hoy. ¿Importa?',
+        q: 'La afición se hizo oír hoy. ¿Importa?',
         a: {
           fans: 'Nos da energía',
           earn: 'Nos lo ganamos nosotros',
@@ -4792,7 +4809,7 @@ export default {
       set: 'Mejor once elegido',
       stands: 'Ya es tu mejor once',
       stale:
-        'El once está desactualizado: un titular no puede jugar, espera un jugador mejor o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.',
+        'El once está desactualizado: un titular no puede jugar, hay un jugador mejor esperando o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.',
       note: 'Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación en el Día de partido.',
       back: 'Volver al once',
       weakUnit: 'Línea con peor valoración',
@@ -4884,15 +4901,17 @@ export default {
       cleanSheets: 'Porterías a cero',
     },
     prep: {
-      note: 'Los ejercicios de fútbol no están en esta versión: una sesión planificada se realiza tal cual, con los efectos que se muestran.',
+      note: 'En fútbol una sesión no tiene minijuego: se realiza según lo previsto, con los efectos de su carta.',
       shooting: {
         name: 'Jugadas de ataque',
         desc: 'Ensaya las jugadas que acaban en tiro. Mejora la habilidad pero cuesta energía.',
       },
       defense: {
         name: 'Bloque defensivo',
-        desc: 'Mantén la línea y presiona en bloque. Mejora la habilidad y la química del equipo.',
+        desc: 'Mantengan la línea y presionen juntos. Mejora la habilidad y la química del equipo.',
       },
+      filmDesc: 'Resta {{n}} a la fuerza de {{opp}} en el próximo partido.',
+      next: 'Siguiente sesión',
     },
     award: {
       mvp: 'Jugador de la temporada',
@@ -4915,6 +4934,7 @@ export default {
       xg: 'Goles esperados',
       corners: 'Córners',
       fouls: 'Faltas',
+      kicks: 'Pen. {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4923,7 +4943,33 @@ export default {
         'El muro de camisetas es de baloncesto, así que el fútbol no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     },
     help: {
-      note: 'Esta guía describe el juego de baloncesto. En fútbol, el Día de partido explica sus propias decisiones a medida que las tomas.',
+      figures: 'Cifras',
+      goalDraw:
+        'Un partido de liga que acaba igualado es un empate: da un punto en la tabla, pero no cuenta entre las victorias que te clasifican.',
+      weekNote:
+        'Pon una sesión en cada día de la semana y luego empieza la semana. Cada carta muestra lo que hace su sesión, y cada una se usa una vez por semana. Entrenar mejora la habilidad pero gasta energía, Recuperación la devuelve y Sala de estudio protege las notas.',
+      weekCosts:
+        'Los partidos también cuestan fichas: {{upkeep}} por el asistente y {{travel}} por cada viaje. Pruebas, cuerpo técnico, mejoras y equipamiento están en la Tienda en todo momento.',
+      squadLead: 'Salen de inicio los mejores que pueden jugar en cada puesto de tu formación.',
+      squadNeed: 'deben poder jugar',
+      squadPick:
+        '«{{button}}», en la Plantilla, vuelve a elegir el once tras una lesión o una semana de entrenamiento. La formación la eliges tú, en el Día de partido.',
+      squadForfeit:
+        'Si pueden jugar menos de {{need}} jugadores, el partido se pierde por incomparecencia: una derrota, registrada 0–{{goals}}. El control de notas en Resumen y Preparación te avisa con semanas de antelación; Sala de estudio y Recuperación devuelven jugadores.',
+      matchLead: 'Prepara el plan, haz el saque inicial y dirige desde la banda.',
+      matchMinutes: 'minutos por partido',
+      matchGolden: 'minutos de gol de oro en una eliminatoria igualada',
+      matchSubs:
+        'Para hacer un cambio, abre Banquillo, pulsa el jugador del campo que sale y después el que entra. Se hace en la siguiente interrupción.',
+      matchCards:
+        'La tarjeta amarilla es una amonestación: el jugador sale enseguida, otro puede entrar por él y podrá volver en una interrupción posterior. Una segunda amarilla, o una roja, lo expulsa del todo, y su equipo sigue sin él.',
+      figuresLead: 'Qué significan los números y las abreviaturas.',
+      figuresScale: 'El OVR, la valoración del equipo y cada atributo van de 1 a 99.',
+      dataLead: 'El calendario es real. Los jugadores son inventados y tu temporada es una simulación.',
+      matchPlan:
+        'La formación, la presión, la línea defensiva, el ritmo y la amplitud se pueden cambiar en cualquier momento, hasta el pitido final o la tanda de penaltis.',
+      matchLevel:
+        'Un partido de liga que acaba igualado es un empate. Una eliminatoria sigue: prórroga con gol de oro y después tanda de penaltis.',
     },
     table: {
       draw: 'Empate',
@@ -4946,6 +4992,41 @@ export default {
       AM: 'Enganche',
       W: 'Extremo',
       ST: 'Delantero',
+    },
+    gear: {
+      courtshoes: 'Botas para terreno firme',
+      speedshoes: 'Botas ligeras',
+      shootingsleeve: 'Guantes con agarre',
+    },
+    data: {
+      noRoster:
+        'En fútbol no aparece ningún jugador real: todos los de tu temporada, y los de los equipos rivales, son inventados.',
+      intro:
+        'Calendarios y resultados publicados de {{season}} de Varsity, Junior Varsity y Equipo C, separados de tu simulación.',
+      footer: 'Guardado automático local · Jugadores y simulación ficticios / calendario público con fuentes',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrado por los tiros',
+        text: '{{name}} siente que el balón nunca le llega donde puede tirar.',
+        o: {
+          plays: 'Montar los ataques en torno a él',
+        },
+      },
+    },
+    log: {
+      scout: 'Video sobre {{opp}} estudiado: la fuerza del rival baja en el próximo partido.',
+    },
+    ticker: {},
+    credits: {
+      schedule:
+        '{{link}}: calendarios y marcadores finales publicados del fútbol masculino de Lake Washington, primavera de 2026.',
+      rules:
+        '{{nfhs}}, para el partido, y {{wiaa}}, para la prórroga y la tanda de penaltis de los playoffs. Aquí las reglas están simplificadas; esto no es un reglamento oficial.',
+      threat:
+        '{{link}}: cómo se valora cada pase, un método que también está en {{project}} (MIT). Los números son propios de este juego y no se copió código.',
+      xg: '{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, a partir de la distancia, el ángulo y la parte del cuerpo. Los números son propios de este juego y no se copió código.',
+      players: 'Todos los futbolistas del juego, los nuestros y los rivales, son inventados.',
     },
   },
 };

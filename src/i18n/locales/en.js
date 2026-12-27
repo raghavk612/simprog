@@ -982,8 +982,6 @@ export default {
     forfeitWhy:
       'Only {{n}} of {{of}} players could play. A team needs {{need}} to start, so the game went to {{opp}}.',
     forfeitFree: 'Nobody played: no box score and no gate income, and the team rested.',
-    shootout: '{{score}} on penalty kicks',
-    pkShort: 'PKs {{score}}',
   },
   notify: {
     storage: 'Browser storage is unavailable. Export your season to keep progress.',
@@ -3806,7 +3804,7 @@ export default {
         },
         counter: {
           1: 'They win it high and punish it: {{name}} scores!',
-          2: 'Goal on the break! {{name}} finishes the counter.',
+          2: 'They steal it high up the pitch, and {{name}} finishes!',
         },
         freekick: {
           1: 'Goal! {{name}} curls the free kick in.',
@@ -3831,6 +3829,14 @@ export default {
         penalty: {
           1: 'Saved! {{keeper}} stops {{name}}’s penalty.',
           2: '{{keeper}} guesses right and keeps out {{name}}’s penalty.',
+        },
+        head: {
+          1: '{{keeper}} saves {{name}}’s header.',
+          2: '{{name}} gets his head to it, but {{keeper}} keeps it out.',
+        },
+        cornerHead: {
+          1: '{{keeper}} tips {{name}}’s header behind. Corner.',
+          2: '{{name}} heads at goal and {{keeper}} turns it behind for a corner.',
         },
       },
       miss: {
@@ -3864,6 +3870,14 @@ export default {
         corner: {
           1: '{{def}} blocks {{name}}’s shot behind for a corner.',
           2: '{{name}}’s shot is deflected out by {{def}}. Corner.',
+        },
+        head: {
+          1: '{{def}} blocks {{name}}’s header.',
+          2: '{{name}} heads at goal, but {{def}} gets in the way.',
+        },
+        cornerHead: {
+          1: '{{def}} blocks {{name}}’s header behind for a corner.',
+          2: '{{name}}’s header is deflected out by {{def}}. Corner.',
         },
       },
       tackle: {
@@ -3965,7 +3979,7 @@ export default {
         },
         overtimeBreak: {
           1: 'End of the first overtime period. Still {{home}}–{{away}}.',
-          2: 'No golden goal yet. Ten more minutes.',
+          2: 'No golden goal yet. Five more minutes.',
         },
         shootout: {
           1: 'Still level after overtime: it goes to kicks from the penalty mark.',
@@ -4038,7 +4052,7 @@ export default {
         },
         f532: {
           name: '5-3-2',
-          hint: 'Three center-backs and two full-backs: hard to break down, little on the wings going forward.',
+          hint: 'Three center-backs and two full-backs: solid through the middle, little on the wings going forward.',
         },
       },
       pressing: {
@@ -4066,7 +4080,7 @@ export default {
         },
         high: {
           name: 'High',
-          hint: 'Squeezes the pitch and catches them offside; a ball over the top is a big chance.',
+          hint: 'Squeezes the pitch and catches them offside; a ball over the top gives them a big chance.',
         },
       },
       tempo: {
@@ -4094,7 +4108,7 @@ export default {
         },
         wide: {
           name: 'Wide',
-          hint: 'Attacks down the wings and crosses; the middle is thinner at the back.',
+          hint: 'Attacks down the wings; the middle is thinner at the back.',
         },
       },
       tweaks: {
@@ -4108,7 +4122,7 @@ export default {
         },
         wings: {
           name: 'Go down the wings',
-          hint: 'Most attacks go wide and end in a cross.',
+          hint: 'More than half the attacks go down the wings.',
         },
         shootOnSight: {
           name: 'Shoot on sight',
@@ -4193,7 +4207,8 @@ export default {
       side: {
         title: 'Sideline',
         tweaksHint: 'Shout as many as you like: each one stacks on the plan.',
-        takes: 'A change counts from the next phase of play.',
+        takes: 'A new tactic counts from the next phase of play.',
+        kicks: 'No tactic can be changed during kicks from the mark.',
       },
       tab: {
         feed: 'Play-by-play',
@@ -4212,9 +4227,9 @@ export default {
         from: 'From {{m}} m.',
         yes: 'Goal',
         no: 'No goal',
-        base: 'The place alone (xG)',
+        base: 'Where the shot was taken (xG)',
         total: 'Chance used',
-        none: 'No shot yet. Every shot shows the chance it was decided by.',
+        none: 'No shot yet. Each shot shows the chance that decided it.',
       },
       team: {
         shots: 'Shots',
@@ -4250,7 +4265,7 @@ export default {
         empty: 'Nobody is on the bench.',
         pickHint: 'Pick a player to take off, then his replacement. The change is made at the next stoppage.',
         bringHint:
-          'Who comes on for {{name}}? He plays {{pos}} at {{n}} now; each substitute shows what he would play it at.',
+          'Who comes on for {{name}}? He rates {{n}} at {{pos}} now; each substitute shows what he would rate there.',
         energy: 'Energy {{n}}',
         leaving: 'Coming off',
         coming: 'Coming on',
@@ -4302,6 +4317,8 @@ export default {
           header: 'header',
         },
         continue: 'Continue',
+        xgNote:
+          'xG adds up how good each team’s chances were: a shot that is scored one time in four adds {{xg}}.',
         tally: '{{shots}} and {{goals}}',
         shotCount: {
           one: '{{n}} shot',
@@ -4394,15 +4411,15 @@ export default {
         },
       },
       hattrick: {
-        q: 'A hat trick for {{name}}: {{n}} goals! Is he your player of the match?',
+        q: '{{n}} goals for {{name}}! Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
-          fans: 'That one’s for the fans',
+          fans: 'That’s for the fans',
         },
       },
       brace: {
-        q: '{{name}} scored twice. Is he your player of the match?',
+        q: '{{name}} scored twice. Is he your key man?',
         a: {
           praise: 'Praise him',
           service: 'Credit the service he got',
@@ -4410,7 +4427,7 @@ export default {
         },
       },
       scorer: {
-        q: '{{name}} got the goal. Is he your player of the match?',
+        q: '{{name}} scored your goal. Is he your key man?',
         a: {
           praise: 'Praise him',
           team: 'It’s a team effort',
@@ -4426,7 +4443,7 @@ export default {
         },
       },
       provider: {
-        q: '{{name}} turned provider today (assists: {{n}}). How important is his vision?',
+        q: '{{name}} was the playmaker today (assists: {{n}}). How important is his vision?',
         a: {
           praise: 'Praise him',
           vision: 'That’s the pass we drill all week',
@@ -4444,7 +4461,7 @@ export default {
       lucky: {
         q: 'They created more (expected goals {{us}} to {{them}}) and you still won. Were you lucky?',
         a: {
-          honest: 'We rode our luck',
+          honest: 'We got lucky',
           earned: 'We earned every bit of it',
           deflect: 'No comment',
         },
@@ -4474,15 +4491,15 @@ export default {
         },
       },
       latewinner: {
-        q: '{{name}} won it in minute {{min}}. Did you believe until the end?',
+        q: '{{name}} won it {{min}} minutes in. Did you believe until the end?',
         a: {
           belief: 'We never stopped believing',
           fitness: 'Our legs lasted longer than theirs',
-          fans: 'The crowd pulled it in',
+          fans: 'The crowd carried us',
         },
       },
       shootoutwon: {
-        q: 'Through on penalties, {{us}} to {{them}}. How did the kickers keep their nerve?',
+        q: 'You advance on penalties, {{us}} to {{them}}. How did your kickers keep their nerve?',
         a: {
           nerve: 'Credit their nerve',
           practice: 'We practice them every week',
@@ -4568,7 +4585,7 @@ export default {
       stands: 'Already your best eleven',
       stale:
         'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
-      note: '{{n}} start: the best player who may play in each position of your formation. The eleven is picked again at kickoff and after every match. Change the formation on Game day.',
+      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4659,7 +4676,7 @@ export default {
       cleanSheets: 'Clean sheets',
     },
     prep: {
-      note: 'Soccer drills are not in this build: a planned session is run as it is, with the effects shown.',
+      note: 'In soccer a session has no mini-game: it runs as planned, with the effects on its card.',
       shooting: {
         name: 'Attacking patterns',
         desc: 'Rehearse the moves that end in a shot. Builds skill but costs energy.',
@@ -4668,13 +4685,15 @@ export default {
         name: 'Defensive shape',
         desc: 'Hold the line and press together. Builds skill and team chemistry.',
       },
+      filmDesc: 'Takes {{n}} off {{opp}}’s strength in the next match.',
+      next: 'Next session',
     },
     award: {
       mvp: 'Player of the season',
       boot: 'Golden Boot',
       glove: 'Golden Glove',
       improved: 'Most improved',
-      pog: 'Most Player of the Match awards',
+      pog: 'Most Player of the Game awards',
     },
     awardValue: {
       mvp: '{{v}} average rating',
@@ -4690,6 +4709,7 @@ export default {
       xg: 'Expected goals',
       corners: 'Corners',
       fouls: 'Fouls',
+      kicks: 'PK {{us}}–{{them}}',
     },
     hidden: {
       noSkills:
@@ -4698,7 +4718,33 @@ export default {
         'The jersey wall is basketball’s, so soccer has no jersey shop in this build. The captain is named from a player’s profile.',
     },
     help: {
-      note: 'This guide describes the basketball game. In soccer, Game day explains its own choices as you make them.',
+      figures: 'Figures',
+      goalDraw:
+        'A league match that ends level is a draw: a point in the table, but not one of the wins that qualify you.',
+      weekNote:
+        'Give each of the week’s days a session, then run the week. A card shows what its session does, and each can be used once a week. Practice builds skill but costs energy, Recovery gives energy back and Study hall protects grades.',
+      weekCosts:
+        'Matches cost tokens too: {{upkeep}} for assistant upkeep and {{travel}} for each away trip. Tryouts, staff, upgrades and gear are in the Shop at any time.',
+      squadLead: 'The best who can play in each place of your formation start.',
+      squadNeed: 'must be able to play',
+      squadPick:
+        '“{{button}}”, on the Roster, picks the eleven again after an injury or a week’s practice. The formation is yours to choose, on Game day.',
+      squadForfeit:
+        'If fewer than {{need}} players can play, the match is a forfeit: a loss, recorded 0–{{goals}}. The grade watch on Overview and Prep warns you weeks ahead; Study hall and Recovery bring players back.',
+      matchLead: 'Set the plan, kick off, then coach from the sideline.',
+      matchMinutes: 'minutes a match',
+      matchGolden: 'minutes of golden goal in a level playoff',
+      matchSubs:
+        'To make a change, open Bench, press a player on the pitch, then the one who comes on. It is made at the next stoppage.',
+      matchCards:
+        'A yellow card is a caution: the player goes off at once, another may come on for him, and he can return at a later stoppage. A second yellow, or a red, sends him off for good, and his team plays on without him.',
+      figuresLead: 'What the numbers and the short names mean.',
+      figuresScale: 'OVR, the team rating and every attribute run from 1 to 99.',
+      dataLead: 'The schedule is real. The players are made up, and your season is a simulation.',
+      matchPlan:
+        'Formation, pressing, the defensive line, tempo and width can change at any time until the final whistle or kicks from the mark.',
+      matchLevel:
+        'A league match that ends level is a draw. A playoff plays on: golden-goal overtime, then kicks from the mark.',
     },
     table: {
       draw: 'Draw',
@@ -4721,6 +4767,40 @@ export default {
       AM: 'Playmaker',
       W: 'Winger',
       ST: 'Striker',
+    },
+    gear: {
+      courtshoes: 'Firm-ground cleats',
+      speedshoes: 'Lightweight cleats',
+      shootingsleeve: 'Grip gloves',
+    },
+    data: {
+      noRoster:
+        'No real player is named in soccer: everyone in your season, and on the teams you meet, is made up.',
+      intro:
+        'Published {{season}} Varsity, Junior Varsity and C-Team schedules and results, kept separate from your simulation.',
+      footer: 'Auto-saved locally · Fictional players and simulation / sourced public schedule',
+    },
+    ev: {
+      shots: {
+        title: 'Frustrated about shots',
+        text: '{{name}} feels the ball never reaches him where he can shoot.',
+        o: {
+          plays: 'Build attacks around him',
+        },
+      },
+    },
+    log: {
+      scout: 'Film study on {{opp}}: their strength is lower in the next match.',
+    },
+    ticker: {},
+    credits: {
+      schedule: '{{link}}: Lake Washington’s published boys soccer schedules and final scores, spring 2026.',
+      rules:
+        '{{nfhs}}, for the match, and {{wiaa}}, for playoff overtime and kicks from the mark. The rules are simplified here; this is not an official rule book.',
+      threat:
+        '{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.',
+      xg: '{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.',
+      players: 'Every soccer player in the game, ours and theirs, is made up.',
     },
   },
 };
