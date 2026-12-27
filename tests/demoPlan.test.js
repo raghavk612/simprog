@@ -10,8 +10,11 @@ import { ROUTES } from '../src/ui/nav.js';
 import * as P from '../src/ui/demoPlan.js';
 import * as F from '../src/ui/fastsim.js';
 import { advice, applyAdvice } from '../src/advice.js';
+import { demoCopy } from './fixtures/demoCopy.mjs';
 
-const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+// the demo's own copy of the data (public/data/demo-kangs.json), as the demo builds its season: its pinned close finish
+// holds whatever public/data/kangs.json holds (a refresh, KANGS_SNAPSHOT, `npm run test:long`)
+const data = demoCopy();
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 test('the chapters follow the talk: in order, inside its 7 minutes, each on a screen that exists', () => {
@@ -466,8 +469,9 @@ test('“Why that shot?” marks only the rows a timeout moved, and the huddle�
   );
 });
 
-// The moment the demo lands in and what the guide's own steps then give, on the committed snapshot. Choosing the
-// moment is allowed; the result is whatever the engine computes, so this fails when a data refresh moves it.
+// The moment the demo lands in and what the guide's own steps then give, on the demo's copy of the data. Choosing the
+// moment is allowed; the result is whatever the engine computes, so this fails when a re-pin of the copy or a change
+// to the engine moves it.
 const CLOSE_FINISH = {
   opponent: 'Issaquah',
   land: { home: 52, away: 57, clock: '3:30' },
@@ -487,18 +491,9 @@ const CLOSE_FINISH = {
   season: { wins: 15, losses: 3, champion: true },
 };
 const NEW_LANDING =
-  'The pinned close finish no longer plays as documented (was the data refreshed?). Pick a new landing: play every ' +
-  'candidate with the guide’s script, set CLOSE_PIN in src/ui/fastsim.js, and update CLOSE_FINISH in this test.';
-// the snapshot in the repository, read past the redirect of `KANGS_SNAPSHOT` and `npm run test:long` (they replace
-// reads of the path; this reads an open file)
-function committedData() {
-  const fd = fs.openSync(new URL('../public/data/kangs.json', import.meta.url), 'r');
-  try {
-    return JSON.parse(fs.readFileSync(fd, 'utf8'));
-  } finally {
-    fs.closeSync(fd);
-  }
-}
+  'The pinned close finish no longer plays as documented (was the demo’s copy of the data re-pinned, or the engine ' +
+  'changed?). Pick a new landing: play every candidate with the guide’s script, set CLOSE_PIN in src/ui/fastsim.js, ' +
+  'and update CLOSE_FINISH in this test.';
 // Plays chapter 4 as a presenter who does exactly what the guide says, with the real engine.
 function followGuide(s) {
   const flags = { huddle: false, advised: false, why: false, held: false },
@@ -537,18 +532,19 @@ function followGuide(s) {
   throw Error(`the guide never reached the end: ${seen.trail.join(' → ')}`);
 }
 
-test('the guide’s steps play the close finish to its end on any snapshot: one action at a time, never stuck', () => {
-  const s = F.demoClose(data);
-  assert.ok(s?.match, 'a live game to land in');
-  const seen = followGuide(s);
-  assert.equal(seen.trail.at(-1), 'done');
-  assert.equal(s.match, null, 'the game is over');
-  assert.ok(seen.trail.includes('watch') || seen.trail.includes('toLast'), seen.trail.join(' → '));
+// From the pinned landing, and from the rule's, which a re-pin of the copy can land in (fastsim.js demoClose).
+test('the guide’s steps play the close finish to its end from any landing: one action at a time, never stuck', () => {
+  for (const pin of [F.CLOSE_PIN, null]) {
+    const s = F.demoClose(data, () => {}, pin);
+    assert.ok(s?.match, 'a live game to land in');
+    const seen = followGuide(s);
+    assert.equal(seen.trail.at(-1), 'done');
+    assert.equal(s.match, null, 'the game is over');
+    assert.ok(seen.trail.includes('watch') || seen.trail.includes('toLast'), seen.trail.join(' → '));
+  }
 });
 
-test('the pinned close finish, played by the guide’s own steps, ends as documented', t => {
-  if (JSON.stringify(data) !== JSON.stringify(committedData()))
-    return t.skip('another snapshot or season length: the pin is for the committed data');
+test('the pinned close finish, played by the guide’s own steps, ends as documented', () => {
   const s = F.demoClose(data),
     W = CLOSE_FINISH;
   assert.deepEqual([s.week, s.match.possession], [F.CLOSE_PIN.week, F.CLOSE_PIN.possession], NEW_LANDING);

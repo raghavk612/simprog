@@ -401,14 +401,15 @@ export const scenarios = [
     run: async (page, h) => {
       await enterDemo(page, h);
       // the demo's own season, ended without the title: a real seeded season put in its place (the presenter's own
-      // choices can end one this way; the engine decides, the guide only reports)
+      // choices can end one this way; the engine decides, the guide only reports), from the demo's copy of the data
       await page.evaluate(async () => {
-        const [S, P, shell] = await Promise.all([
+        const [S, P, D, shell] = await Promise.all([
           import('/src/ui/store.js'),
           import('/src/ui/demoPlan.js'),
+          import('/src/ui/demoData.js'),
           import('/src/ui/shell.js'),
         ]);
-        S.setState(P.otherSeason(S.data).state);
+        S.setState(P.otherSeason(D.demoData()).state);
         S.save();
         shell.go('hub');
       });

@@ -2,7 +2,8 @@
 //
 // From the moment the demo is entered, everything the talk will show is loaded during the silent set-up, so nothing
 // loads mid-talk: the drills' code (the chunk drills.js imports when a drill first opens: the shooting drill and the Q&A
-// list's 1v1), the data, the fonts, the gym's models, the three athletes and their detail maps (as textures, shared with
+// list's 1v1), the demo's copy of the data (demoData.js; the live data chapter 6 shows is in memory since the page
+// started), the fonts, the gym's models, the three athletes and their detail maps (as textures, shared with
 // the gym and the drills, at the levels they will draw; on Auto the Medium maps are downloaded too, in case Auto steps
 // down), the opponents' crests (through the scoreboard's own loader), the page renders the device draws, the Gear strips
 // and the logos. Two files at a time, with a pause between, so the guide and the gym stay responsive. The drill's scene
@@ -30,6 +31,7 @@ import { uiPicture, glyphImage, logoMark } from './art.js';
 import { LOGO_WHITE, btn, esc, html } from './markup.js';
 import { arena, app } from './page.js';
 import { data } from './store.js';
+import { DEMO_DATA_FILE, demoData } from './demoData.js';
 import { noteA11y } from './demoPlan.js';
 import { readiness, mapLevels, MENU_LEVELS, loadedBytes, workerStatus } from './demoReadyPlan.js';
 
@@ -182,13 +184,17 @@ function athleteItems(warm, spare) {
     );
   return [...glbs, ...maps(warm, true), ...maps(spare, false)];
 }
+// The opponents' crests, each once: those the demo season meets (its copy of the data) and those chapter 6's data page
+// lists (the live data: the same schools, unless the schedule has gained one since the copy was taken).
 function crestItems() {
-  const names = new Map();
-  for (const level of Object.values(data?.levels ?? {}))
-    for (const g of level.games ?? []) {
-      const url = opponentLogo(g.opponent);
-      if (url && !names.has(url)) names.set(url, g.opponent);
-    }
+  const names = new Map(),
+    games = [demoData(), data].flatMap(d =>
+      Object.values(d?.levels ?? {}).flatMap(level => level.games ?? []),
+    );
+  for (const g of games) {
+    const url = opponentLogo(g.opponent);
+    if (url && !names.has(url)) names.set(url, g.opponent);
+  }
   return [...names].map(([url, name]) => ({
     kind: 'image',
     url,
@@ -207,7 +213,7 @@ function preloadItems() {
     { warm, spare } = mapLevels(a.graphics, arena.level);
   return [
     codeItem(),
-    urlItem('data', `${BASE}data/kangs.json`, fetched),
+    urlItem('data', `${BASE}${DEMO_DATA_FILE}`, fetched),
     ...fontItems(),
     ...PROPS.map(p => urlItem('model', `${BASE}models/${p}.glb`, fetched)),
     ...athleteItems(warm, spare),

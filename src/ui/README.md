@@ -74,6 +74,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `demoOutcome.js`        | the demo's outcomes chapter: the result with its shot chart leading, the season's end, the gym's camera on the banners, the other seeded season                 |
 | `demoQa.js`             | the demo's last chapter: the Q&A list (1v1, the close game's box score, Skill tree, Gear), each one press back                                                  |
 | `demoReady.js`          | the demo's set-up preload, its offline cache check and the guide's Ready check (the check's rows: `demoReadyPlan.js`, no DOM)                                   |
+| `demoData.js`           | the demo's own frozen copy of the data (`public/data/demo-kangs.json`), loaded once per page before it opens; no DOM                                            |
 | `css/demo.css`          | the guide's compact form and where it stands in the live game; its forward button (`.demo-way`, never purple); the topic's plates and the line over a drill     |
 | `css/demo.full.css`     | the demo's larger type on the live game (`html.demo-on`) and the topic's column of plates beside Tryouts, a laptop only                                         |
 | `handbook.js`           | Help                                                                                                                                                            |

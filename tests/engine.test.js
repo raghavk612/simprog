@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as E from '../src/engine.js';
+import { demoCopy } from './fixtures/demoCopy.mjs';
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+// the judge demo's season is built from its own copy of the data (public/data/demo-kangs.json), never the live data
+const demoData = demoCopy();
 const game = () => {
   const s = E.createGame(data, 'Test coach', 'standard', 42);
   E.autoLineup(s);
@@ -410,8 +413,8 @@ test('lineup issues name who cannot play and why', () => {
   assert.deepEqual(E.lineupIssues(s), []);
 });
 test('the judge demo is a repeatable mid-season save that can still be won', () => {
-  const a = E.demoSeason(data),
-    b = E.demoSeason(data);
+  const a = E.demoSeason(demoData),
+    b = E.demoSeason(demoData);
   assert.deepEqual(a, b);
   assert.ok(E.validSave(a));
   const P = E.seasonPlan(a);
@@ -430,7 +433,7 @@ test('the judge demo is a repeatable mid-season save that can still be won', () 
   assert.equal(v.week, a.week, 'playing to an earlier week changes nothing');
 });
 test('the judge demo shows the skill tree: the slasher branch through the dunk is already learned', () => {
-  const a = E.demoSeason(data);
+  const a = E.demoSeason(demoData);
   assert.deepEqual(a.skills, ['euro', 'dunk']);
   assert.ok(E.unlockedMoves(a).includes('dunk'));
   assert.ok(

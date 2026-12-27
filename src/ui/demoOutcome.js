@@ -11,12 +11,14 @@
 //      drag would set them; any other screen puts the usual camera back (shell.js show), and so does leaving the step.
 // Nothing is made up: a season that ends without the title says there is no banner this time.
 //
-// "A season without the title" shows one, from a real seeded season (demoPlan.js otherSeason): the demo's own save is
+// "A season without the title" shows one, from a real seeded season (demoPlan.js otherSeason, on the demo's own copy of
+// the data, demoData.js, as the demo season is): the demo's own save is
 // set aside, untouched and unsaved-over, the other season's journal opens labelled as another seed, and one press (or
 // any chapter, Restart, J or C) puts the demo's season back exactly.
 import { t } from '../i18n/index.js';
 import { gymBanners } from '../banners.js';
-import { state, data, view, save, setState, ui } from './store.js';
+import { state, view, save, setState, ui } from './store.js';
+import { demoData } from './demoData.js';
 import { go, render, syncCameraButtons } from './shell.js';
 import { arena, app, modal } from './page.js';
 import { notify } from './toast.js';
@@ -202,7 +204,7 @@ export function demoOther() {
     notify(t('demo.busy'), { type: 'error' });
     return;
   }
-  const other = otherSeason(data);
+  const other = otherSeason(demoData());
   if (!other) {
     notify(t('demo.other.none'), { type: 'error' });
     return;

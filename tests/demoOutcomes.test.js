@@ -11,18 +11,11 @@ import { ROUTES } from '../src/ui/nav.js';
 import { DRILLS } from '../src/drills.js';
 import * as P from '../src/ui/demoPlan.js';
 import * as F from '../src/ui/fastsim.js';
+import { demoCopy } from './fixtures/demoCopy.mjs';
 
-const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
-// the snapshot in the repository, read past the redirect of `KANGS_SNAPSHOT` and `npm run test:long`
-function committedData() {
-  const fd = fs.openSync(new URL('../public/data/kangs.json', import.meta.url), 'r');
-  try {
-    return JSON.parse(fs.readFileSync(fd, 'utf8'));
-  } finally {
-    fs.closeSync(fd);
-  }
-}
-const committed = () => JSON.stringify(data) === JSON.stringify(committedData());
+// the demo's own copy of the data (public/data/demo-kangs.json), as the demo builds its seasons: its pinned outcomes
+// hold whatever public/data/kangs.json holds (a refresh, KANGS_SNAPSHOT, `npm run test:long`)
+const data = demoCopy();
 
 test('the outcomes chapter has one next action in every state it can start from', () => {
   const live = { match: {}, finished: false },
@@ -92,13 +85,12 @@ test('chapter 5 from a live close game: its result, the season’s end, the bann
   assert.deepEqual(trail.slice(0, 2), ['finish', 'season']);
 });
 
-test('chapter 5 with chapter 4 skipped plays the close game to its end honestly, then goes on the same way', t => {
+test('chapter 5 with chapter 4 skipped plays the close game to its end honestly, then goes on the same way', () => {
   const s = E.demoSeason(data),
     start = s.results.length;
   const trail = followOutcomes(s, { played: false, view: 'bracket' });
   assert.equal(trail[0], 'play');
   assert.ok(s.results.length > start && s.finished);
-  if (!committed()) return t.skip('another snapshot: the pinned outcome is for the committed data');
   // the close game with the default plan and no timeout, as the engine plays it: a win, and the title
   assert.deepEqual(trail, ['play', 'season', 'banner', 'done']);
   const r = s.results[F.CLOSE_PIN.week];
@@ -140,13 +132,12 @@ test('a season’s end is named for what happened: the title, the final lost, ou
   assert.ok(kinds.size >= 2, `several endings exist among real seeds: ${[...kinds].join(', ')}`);
 });
 
-test('the season without the title is a real seeded season: the demo’s twin on another seed', t => {
+test('the season without the title is a real seeded season: the demo’s twin on another seed', () => {
   const other = P.otherSeason(data);
   assert.ok(other.state.finished && !other.state.champion, 'it ends without the title');
   assert.ok(Number.isInteger(other.seed));
   assert.ok(!gymBanners(other.state).some(b => b.id === 'champion'), 'no champions banner hangs for it');
   assert.equal(other.state.level, E.demoSeason(data).level, 'the same team');
-  if (!committed()) return t.skip('another snapshot: the pinned seed’s story is for the committed data');
   // seed 37: the same 5–2 midpoint as the demo season, into the final run 10–4, and the final lost to Bothell
   assert.equal(other.seed, P.OTHER_SEED);
   assert.equal(P.OTHER_SEED, 37);

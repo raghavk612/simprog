@@ -1,7 +1,8 @@
 import * as E from '../engine.js';
 import { t, formatNumber, translateError } from '../i18n/index.js';
 import { keyLabel } from '../keys.js';
-import { state, data, save, view, plan, setSaveKey, setState, ui, keys } from './store.js';
+import { state, save, view, plan, setSaveKey, setState, ui, keys } from './store.js';
+import { demoData, loadDemoData } from './demoData.js';
 import { stopLessons } from './tutorial.js';
 import { clearPlan } from './screens/prep.js';
 import { go, render } from './shell.js';
@@ -65,6 +66,8 @@ import {
 } from './demoPlan.js';
 
 // Judge demo: a repeatable mid-season save kept under its own key, so a player's own season is never overwritten.
+// It is built from the demo's own frozen copy of the data (demoData.js), loaded before the demo is entered, so the
+// talk's numbers never move with the daily refresh; the rest of the game reads the live data, chapter 6's page too.
 // Its guide walks the chapters of the 7-minute talk in order (demoPlan.js CHAPTERS, words demo.ch.<id>), from Home:
 // Next and Back, or a chapter's number to jump to it. A chapter opens its screen and, where the talk needs it, its state
 // (the close fourth quarter, the finished game's result). The guide's clock counts the talk from the moment it
@@ -112,10 +115,11 @@ function putBackA11y() {
 }
 putBackA11y();
 
-// The demo season, fresh: the same save every time. Its coach has talked to the press, so no press room waits on Home
-// or over the topic's pages (demoPlan.js settlePress: what E.demoPrep does before each game the demo plays).
+// The demo season, fresh: the same save every time, from the demo's copy of the data. Its coach has talked to the
+// press, so no press room waits on Home or over the topic's pages (demoPlan.js settlePress: what E.demoPrep does
+// before each game the demo plays).
 function freshSeason() {
-  setState(E.demoSeason(data));
+  setState(E.demoSeason(demoData()));
   try {
     E.autoLineup(state);
   } catch {}
@@ -138,15 +142,28 @@ async function demoInBasketball() {
   if (!(await confirmDialog(t('demo.basketballOnly'), { yes: t('demo.switchYes') }))) return;
   if (!(await switchToBasketball())) return;
   try {
-    enterDemo();
+    await enterDemo();
   } catch (err) {
     play('error');
     notify(translateError(err.message), { type: 'error' });
   }
 }
-export function enterDemo() {
+// Opens the demo once its copy of the data is in memory (demoData.js: fetched once per page, so only the first entry
+// waits). Without it nothing of the demo is set up: it says so, and the next press asks again. A press given up while
+// the copy loads (the title left, another sport picked) ends quietly, and a second press waits for the same request.
+export async function enterDemo() {
   if (demo) return;
   if (pageSport() !== 'basketball') return void demoInBasketball();
+  const from = view;
+  try {
+    await loadDemoData();
+  } catch (error) {
+    console.warn('Judge demo: its copy of the data did not load', error);
+    play('error');
+    notify(t('demo.noData'), { type: 'error' });
+    return;
+  }
+  if (demo || view !== from || pageSport() !== 'basketball') return;
   realState = state;
   setSaveKey(DEMOKEY);
   const a = getA11y();
@@ -307,7 +324,7 @@ export function demoClose() {
    (it says so when there is none). The close chapter then shows it (landClose); the outcomes chapter, with chapter 4
    skipped, plays it straight to its end (demoOutcome.js). */
 export function placeClose() {
-  const s = closeGame(data, noteWeek);
+  const s = closeGame(demoData(), noteWeek);
   if (!s) {
     notify(t('demo.noClose'), { type: 'error' });
     return false;

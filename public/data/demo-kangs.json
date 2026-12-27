@@ -1,0 +1,2900 @@
+{
+  "season": "2026\u201327",
+  "checkedAt": "2026-12-16T05:57:56.958827+00:00",
+  "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3",
+  "levels": {
+    "varsity": {
+      "label": "Varsity",
+      "levelId": 12,
+      "difficulty": "elite",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2026-27&levelid=12",
+      "rosterSeason": "2025\u201326",
+      "players": [
+        {
+          "number": 0,
+          "name": "Matthew Adeeb",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 1,
+          "name": "Ajay Ikeda",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 2,
+          "name": "Hunter Phipps",
+          "position": "Guard",
+          "height": "6' 1\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 3,
+          "name": "Jayden Hunt",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 4,
+          "name": "Mason Mazandarany",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 10,
+          "name": "Logan O'Hare",
+          "position": "Guard",
+          "height": "6' 3\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 11,
+          "name": "Mateo Cummings",
+          "position": "Forward",
+          "height": "6' 7\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 12,
+          "name": "Drew Roberts",
+          "position": "Forward",
+          "height": "6' 4\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 13,
+          "name": "Omer Ziklik",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 20,
+          "name": "Jacob Fox",
+          "position": "Forward",
+          "height": "6' 3\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 21,
+          "name": "Connor Fagan",
+          "position": "Forward",
+          "height": "6' 7\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        },
+        {
+          "number": 30,
+          "name": "Julien Deblieck",
+          "position": "Forward",
+          "height": "6' 7\"",
+          "year": "Senior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=12"
+        }
+      ],
+      "games": [
+        {
+          "date": "12/1/2026",
+          "opponent": "Bothell",
+          "points": 72,
+          "against": 40,
+          "venue": "Bothell HS",
+          "time": "7:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/4/2026",
+          "opponent": "Redmond",
+          "points": 65,
+          "against": 53,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/8/2026",
+          "opponent": "Juanita",
+          "points": 68,
+          "against": 27,
+          "venue": "Juanita HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/11/2026",
+          "opponent": "North Creek",
+          "points": 81,
+          "against": 32,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/14/2026",
+          "opponent": "Woodinville",
+          "points": 74,
+          "against": 65,
+          "venue": "Lake Washington HS",
+          "time": "7:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/18/2026",
+          "opponent": "Hazen",
+          "points": null,
+          "against": null,
+          "venue": "Hazen HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/19/2026",
+          "opponent": "Arlington",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "1/5/2027",
+          "opponent": "Eastlake",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/8/2027",
+          "opponent": "Newport",
+          "points": null,
+          "against": null,
+          "venue": "Newport HS",
+          "time": "6:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/12/2027",
+          "opponent": "Issaquah",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/15/2027",
+          "opponent": "Skyline",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/16/2027",
+          "opponent": "Mount Si",
+          "points": null,
+          "against": null,
+          "venue": "Mount Si HS",
+          "time": "3:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/18/2027",
+          "opponent": "Bellevue",
+          "points": null,
+          "against": null,
+          "venue": "ShoWare Center",
+          "time": "2:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/20/2027",
+          "opponent": "Redmond",
+          "points": null,
+          "against": null,
+          "venue": "Redmond HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/23/2027",
+          "opponent": "Juanita",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "6:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/26/2027",
+          "opponent": "North Creek",
+          "points": null,
+          "against": null,
+          "venue": "North Creek HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/29/2027",
+          "opponent": "Woodinville",
+          "points": null,
+          "against": null,
+          "venue": "Woodinville HS",
+          "time": "6:10 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "2/2/2027",
+          "opponent": "Bothell",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:00 PM",
+          "type": "Conference",
+          "home": true
+        }
+      ],
+      "refPointsPerGame": 67.7,
+      "refPointsNote": "2025\u201326 team average points per game over 30 completed games (previous snapshot).",
+      "opponents": {
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": [
+            {
+              "number": 1,
+              "name": "Jaylen McLaughlin"
+            },
+            {
+              "number": 2,
+              "name": "Carter Vance"
+            },
+            {
+              "number": 3,
+              "name": "Kendric Harris"
+            },
+            {
+              "number": 4,
+              "name": "Mateo Fonseca"
+            },
+            {
+              "number": 5,
+              "name": "Nahom Teshome"
+            },
+            {
+              "number": 10,
+              "name": "Ethan Ma"
+            },
+            {
+              "number": 12,
+              "name": "Brent Hall"
+            },
+            {
+              "number": 15,
+              "name": "Matt Hackenmiller"
+            },
+            {
+              "number": 20,
+              "name": "Tyler Johnson"
+            },
+            {
+              "number": 23,
+              "name": "Weston Beget"
+            },
+            {
+              "number": 24,
+              "name": "Javier Utter"
+            },
+            {
+              "number": 25,
+              "name": "Kentrel Thomas"
+            }
+          ]
+        },
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": [
+            {
+              "number": 0,
+              "name": "Matthew Grabarski"
+            },
+            {
+              "number": 1,
+              "name": "Baer Epple"
+            },
+            {
+              "number": 2,
+              "name": "Adrian Higgs"
+            },
+            {
+              "number": 3,
+              "name": "Lane Asobo"
+            },
+            {
+              "number": 4,
+              "name": "Michael Grabarski"
+            },
+            {
+              "number": 5,
+              "name": "Beckett Cushman"
+            },
+            {
+              "number": 11,
+              "name": "Yahia Ahmed"
+            },
+            {
+              "number": 13,
+              "name": "Lincoln Hunter"
+            },
+            {
+              "number": 22,
+              "name": "Coleman Helwig"
+            },
+            {
+              "number": 24,
+              "name": "Jack Christenson"
+            },
+            {
+              "number": 33,
+              "name": "Emir Erdinc"
+            },
+            {
+              "number": 34,
+              "name": "Jay Sud"
+            }
+          ]
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": [
+            {
+              "number": 0,
+              "name": "Cooper Williams"
+            },
+            {
+              "number": 1,
+              "name": "Josiah Lee"
+            },
+            {
+              "number": 2,
+              "name": "Mason Rockwood"
+            },
+            {
+              "number": 3,
+              "name": "Lucca Marcello"
+            },
+            {
+              "number": 4,
+              "name": "Ryland Thomas"
+            },
+            {
+              "number": 5,
+              "name": "Owen Dhara"
+            },
+            {
+              "number": 11,
+              "name": "Marquis Dolan"
+            },
+            {
+              "number": 13,
+              "name": "Carson Edmonds"
+            },
+            {
+              "number": 15,
+              "name": "Ayden Kinnard"
+            },
+            {
+              "number": 20,
+              "name": "Griffin Paulsen"
+            },
+            {
+              "number": 22,
+              "name": "Caleb Hutchison"
+            },
+            {
+              "number": 24,
+              "name": "Mohannad Benmaatoug"
+            },
+            {
+              "number": 31,
+              "name": "Will Hinnebusch"
+            },
+            {
+              "number": 33,
+              "name": "Mainor Valentin-goings"
+            }
+          ]
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": [
+            {
+              "number": 1,
+              "name": "Jarik Mohamud"
+            },
+            {
+              "number": 2,
+              "name": "Shayan Kanji"
+            },
+            {
+              "number": 3,
+              "name": "Thon Gatdet"
+            },
+            {
+              "number": 5,
+              "name": "Maddox Keim"
+            },
+            {
+              "number": 10,
+              "name": "Nirav Advanapu"
+            },
+            {
+              "number": 11,
+              "name": "Ved Dalvi"
+            },
+            {
+              "number": 12,
+              "name": "Ishaan Sharma"
+            },
+            {
+              "number": 15,
+              "name": "Brandon Lin"
+            },
+            {
+              "number": 20,
+              "name": "Alec Hansen"
+            },
+            {
+              "number": 21,
+              "name": "Ajay Joshi"
+            },
+            {
+              "number": 44,
+              "name": "Elliott Hawksworth"
+            },
+            {
+              "number": 45,
+              "name": "Eric Shema"
+            }
+          ]
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": [
+            {
+              "number": 0,
+              "name": "Connor McPherson"
+            },
+            {
+              "number": 1,
+              "name": "Mason Hwang"
+            },
+            {
+              "number": 2,
+              "name": "Drake Spooner"
+            },
+            {
+              "number": 4,
+              "name": "Dexter Chastney"
+            },
+            {
+              "number": 5,
+              "name": "Drake Penberthy"
+            },
+            {
+              "number": 10,
+              "name": "Michael Baker"
+            },
+            {
+              "number": 11,
+              "name": "Mekhi Clanton"
+            },
+            {
+              "number": 12,
+              "name": "Jonathan Adams"
+            },
+            {
+              "number": 20,
+              "name": "Rowan Kelly"
+            },
+            {
+              "number": 21,
+              "name": "Hudson Peterson"
+            },
+            {
+              "number": 22,
+              "name": "Ryder Kelsey"
+            },
+            {
+              "number": 33,
+              "name": "Ben Miller"
+            }
+          ]
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": [
+            {
+              "number": 0,
+              "name": "Malakai Cortez"
+            },
+            {
+              "number": 1,
+              "name": "Simon Marith"
+            },
+            {
+              "number": 2,
+              "name": "John Costa"
+            },
+            {
+              "number": 3,
+              "name": "Habib Jallow"
+            },
+            {
+              "number": 4,
+              "name": "Abraham Zwitt"
+            },
+            {
+              "number": 5,
+              "name": "Bode Korda"
+            },
+            {
+              "number": 10,
+              "name": "Josiah Zwitt"
+            },
+            {
+              "number": 12,
+              "name": "Chase Sims"
+            },
+            {
+              "number": 20,
+              "name": "Kayson Billingsley"
+            },
+            {
+              "number": 22,
+              "name": "Jayjay Saechao"
+            },
+            {
+              "number": 24,
+              "name": "Alex Kunigk"
+            }
+          ]
+        },
+        "Arlington": {
+          "real": true,
+          "schoolId": 25,
+          "players": [
+            {
+              "number": 2,
+              "name": "Mac Crews"
+            },
+            {
+              "number": 3,
+              "name": "Carson Rowell"
+            },
+            {
+              "number": 4,
+              "name": "Nash Miller"
+            },
+            {
+              "number": 5,
+              "name": "Will Nations"
+            },
+            {
+              "number": 10,
+              "name": "Cameron Lowber"
+            },
+            {
+              "number": 12,
+              "name": "Nicholas Mathieson"
+            },
+            {
+              "number": 14,
+              "name": "Drew Brown"
+            },
+            {
+              "number": 20,
+              "name": "Kade Martin"
+            },
+            {
+              "number": 22,
+              "name": "Hudson Bodewig"
+            },
+            {
+              "number": 23,
+              "name": "Micah Robison"
+            },
+            {
+              "number": 24,
+              "name": "Jordan Cardona"
+            },
+            {
+              "number": 32,
+              "name": "Porter Clement"
+            }
+          ]
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": [
+            {
+              "number": 0,
+              "name": "Joshua Moore"
+            },
+            {
+              "number": 3,
+              "name": "Ernesto Soliani"
+            },
+            {
+              "number": 4,
+              "name": "Owen Eason"
+            },
+            {
+              "number": 5,
+              "name": "Myles Thompson"
+            },
+            {
+              "number": 10,
+              "name": "Jackson Boulter"
+            },
+            {
+              "number": 11,
+              "name": "Anthony Zaffarano"
+            },
+            {
+              "number": 12,
+              "name": "Iman Dabbagh"
+            },
+            {
+              "number": 13,
+              "name": "Kayson Goldie"
+            },
+            {
+              "number": 20,
+              "name": "Wes Huleen"
+            },
+            {
+              "number": 22,
+              "name": "Brady Baumgartner"
+            },
+            {
+              "number": 23,
+              "name": "Rohan Kalra"
+            },
+            {
+              "number": 24,
+              "name": "Tavish Khandelwal"
+            },
+            {
+              "number": 35,
+              "name": "Tate Dehaan"
+            }
+          ]
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": [
+            {
+              "number": 0,
+              "name": "Joseph Fenton"
+            },
+            {
+              "number": 1,
+              "name": "Isaac Kwan"
+            },
+            {
+              "number": 2,
+              "name": "Elliot Feng"
+            },
+            {
+              "number": 3,
+              "name": "Danny Kang"
+            },
+            {
+              "number": 5,
+              "name": "Zachary Kwan"
+            },
+            {
+              "number": 11,
+              "name": "William Ma"
+            },
+            {
+              "number": 15,
+              "name": "Charles Picciotto"
+            },
+            {
+              "number": 20,
+              "name": "Alex Song"
+            },
+            {
+              "number": 23,
+              "name": "Eniola Aje"
+            },
+            {
+              "number": 30,
+              "name": "Noah Feng"
+            },
+            {
+              "number": 32,
+              "name": "William Kang"
+            },
+            {
+              "number": 33,
+              "name": "Kai Furtado"
+            },
+            {
+              "number": 34,
+              "name": "Weisheng Wu"
+            }
+          ]
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": [
+            {
+              "number": 0,
+              "name": "West Woodland"
+            },
+            {
+              "number": 1,
+              "name": "Neil Sharma"
+            },
+            {
+              "number": 2,
+              "name": "Jack Kodosky"
+            },
+            {
+              "number": 3,
+              "name": "Cade Sunderland"
+            },
+            {
+              "number": 4,
+              "name": "William Wung"
+            },
+            {
+              "number": 5,
+              "name": "Tyler Kirkpatrick"
+            },
+            {
+              "number": 10,
+              "name": "Murray Brightbill"
+            },
+            {
+              "number": 11,
+              "name": "Miles Ellison"
+            },
+            {
+              "number": 13,
+              "name": "Kasen Fernando"
+            },
+            {
+              "number": 22,
+              "name": "Adam Desouky"
+            },
+            {
+              "number": 23,
+              "name": "Joshua Navarro"
+            },
+            {
+              "number": 24,
+              "name": "Antony Nakhoul"
+            },
+            {
+              "number": 32,
+              "name": "Zach Stone O'Brien"
+            }
+          ]
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": [
+            {
+              "number": 0,
+              "name": "Sawyer Hudman"
+            },
+            {
+              "number": 2,
+              "name": "Jameson Born"
+            },
+            {
+              "number": 4,
+              "name": "Harper McGillis"
+            },
+            {
+              "number": 10,
+              "name": "Jaiden Walcolm"
+            },
+            {
+              "number": 12,
+              "name": "Aalay Shah"
+            },
+            {
+              "number": 13,
+              "name": "Leo Houpis"
+            },
+            {
+              "number": 15,
+              "name": "Brady Wilson"
+            },
+            {
+              "number": 20,
+              "name": "Kamran Ghassemieh"
+            },
+            {
+              "number": 21,
+              "name": "Aiden Kurisingal"
+            },
+            {
+              "number": 22,
+              "name": "Gavin Simmons"
+            },
+            {
+              "number": 23,
+              "name": "Neel Kapoor"
+            },
+            {
+              "number": 31,
+              "name": "Brandon Parker"
+            },
+            {
+              "number": 32,
+              "name": "Siddharth Koneru"
+            }
+          ]
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": [
+            {
+              "number": 1,
+              "name": "Carter Templeton"
+            },
+            {
+              "number": 2,
+              "name": "Cooper Hansen"
+            },
+            {
+              "number": 3,
+              "name": "Kayden Adams"
+            },
+            {
+              "number": 4,
+              "name": "Max Crawford"
+            },
+            {
+              "number": 5,
+              "name": "Lohena Heide"
+            },
+            {
+              "number": 10,
+              "name": "Eli Wilmot"
+            },
+            {
+              "number": 11,
+              "name": "Hudson Michals"
+            },
+            {
+              "number": 20,
+              "name": "Grayson Rock"
+            },
+            {
+              "number": 23,
+              "name": "Nash Williamson"
+            },
+            {
+              "number": 24,
+              "name": "Blake Thompson"
+            },
+            {
+              "number": 32,
+              "name": "Owen Kriner"
+            },
+            {
+              "number": 33,
+              "name": "Parker Stokesbary"
+            },
+            {
+              "number": 40,
+              "name": "Liam Heide"
+            },
+            {
+              "number": 41,
+              "name": "Henry Englehart"
+            }
+          ]
+        },
+        "Bellevue": {
+          "real": true,
+          "schoolId": 86,
+          "players": [
+            {
+              "number": 1,
+              "name": "Matthew Fredrickson"
+            },
+            {
+              "number": 2,
+              "name": "Avery Carter"
+            },
+            {
+              "number": 3,
+              "name": "Linkin King"
+            },
+            {
+              "number": 4,
+              "name": "Trey Garrett"
+            },
+            {
+              "number": 5,
+              "name": "Will Oeltjen"
+            },
+            {
+              "number": 10,
+              "name": "Hugo Kim"
+            },
+            {
+              "number": 11,
+              "name": "Ben Reed"
+            },
+            {
+              "number": 12,
+              "name": "Paras Duggal"
+            },
+            {
+              "number": 13,
+              "name": "Braden Tam"
+            },
+            {
+              "number": 20,
+              "name": "Connor Darko"
+            },
+            {
+              "number": 21,
+              "name": "Solon Jones"
+            },
+            {
+              "number": 22,
+              "name": "Xavier Avril"
+            },
+            {
+              "number": 23,
+              "name": "Gabriel Tran"
+            }
+          ]
+        }
+      }
+    },
+    "jv": {
+      "label": "Junior Varsity",
+      "levelId": 11,
+      "difficulty": "standard",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2026-27&levelid=11",
+      "rosterSeason": "2025\u201326",
+      "players": [
+        {
+          "number": 1,
+          "name": "Karter Martin",
+          "position": "Guard",
+          "height": "5' 11\"",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 2,
+          "name": "Faris Alamran",
+          "position": "Guard",
+          "height": "5' 10\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 3,
+          "name": "Mitchell Balser",
+          "position": "Guard",
+          "height": "5' 11\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 10,
+          "name": "Brock Roberts",
+          "position": "Forward",
+          "height": "6' 4\"",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 11,
+          "name": "Malhar Pawar",
+          "position": "Guard",
+          "height": "5' 10\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 14,
+          "name": "Nadav Schlafman",
+          "position": "Guard",
+          "height": "5' 10\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 15,
+          "name": "Noah Torgenrud",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 21,
+          "name": "Noah Citron",
+          "position": "Forward",
+          "height": "6' 4\"",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 24,
+          "name": "Ryan Darwazeh",
+          "position": "Forward",
+          "height": "6' 5\"",
+          "year": "Junior",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 33,
+          "name": "Jacoby Dickens",
+          "position": "Guard",
+          "height": "6' 0\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 34,
+          "name": "Sreehari Thachoth",
+          "position": "Guard",
+          "height": "5' 11\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        },
+        {
+          "number": 35,
+          "name": "Liam O'Hare",
+          "position": "Forward",
+          "height": "6' 5\"",
+          "year": "Sophomore",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=11"
+        }
+      ],
+      "games": [
+        {
+          "date": "12/1/2026",
+          "opponent": "Bothell",
+          "points": 57,
+          "against": 58,
+          "venue": "Bothell HS",
+          "time": "5:40 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/5/2026",
+          "opponent": "Redmond",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "10:00 AM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/8/2026",
+          "opponent": "Juanita",
+          "points": 48,
+          "against": 38,
+          "venue": "Juanita HS",
+          "time": "3:40 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/10/2026",
+          "opponent": "North Creek",
+          "points": 74,
+          "against": 29,
+          "venue": "Lake Washington HS",
+          "time": "5:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/14/2026",
+          "opponent": "Woodinville",
+          "points": 48,
+          "against": 64,
+          "venue": "Lake Washington HS",
+          "time": "5:40 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/18/2026",
+          "opponent": "Hazen",
+          "points": null,
+          "against": null,
+          "venue": "Hazen HS",
+          "time": "3:40 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/19/2026",
+          "opponent": "Arlington",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "3:30 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "1/5/2027",
+          "opponent": "Eastlake",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "3:40 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/8/2027",
+          "opponent": "Newport",
+          "points": null,
+          "against": null,
+          "venue": "Newport HS",
+          "time": "3:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/12/2027",
+          "opponent": "Issaquah",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "3:45 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/14/2027",
+          "opponent": "Skyline",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "3:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/16/2027",
+          "opponent": "Mount Si",
+          "points": null,
+          "against": null,
+          "venue": "Mount Si HS",
+          "time": "12:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/20/2027",
+          "opponent": "Redmond",
+          "points": null,
+          "against": null,
+          "venue": "Redmond HS",
+          "time": "2:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/23/2027",
+          "opponent": "Juanita",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "3:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/26/2027",
+          "opponent": "North Creek",
+          "points": null,
+          "against": null,
+          "venue": "North Creek HS",
+          "time": "3:45 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/29/2027",
+          "opponent": "Woodinville",
+          "points": null,
+          "against": null,
+          "venue": "Woodinville HS",
+          "time": "3:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "2/1/2027",
+          "opponent": "Woodinville",
+          "points": null,
+          "against": null,
+          "venue": "Redmond HS",
+          "time": "3:50 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "2/3/2027",
+          "opponent": "Bothell",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "5:30 PM",
+          "type": "Conference",
+          "home": true
+        }
+      ],
+      "refPointsPerGame": 60.3,
+      "refPointsNote": "2025\u201326 team average points per game over 19 completed games (previous snapshot).",
+      "opponents": {
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": [
+            {
+              "number": 2,
+              "name": "Julius Burke"
+            },
+            {
+              "number": 3,
+              "name": "Toni Oladosu"
+            },
+            {
+              "number": 4,
+              "name": "Mateo Fonseca"
+            },
+            {
+              "number": 5,
+              "name": "Mac Purefoy"
+            },
+            {
+              "number": 10,
+              "name": "Ethan Ma"
+            },
+            {
+              "number": 11,
+              "name": "Carter Malachowski"
+            },
+            {
+              "number": 12,
+              "name": "Brent Hall"
+            },
+            {
+              "number": 21,
+              "name": "Jairo Utter"
+            },
+            {
+              "number": 23,
+              "name": "Weston Beget"
+            },
+            {
+              "number": 24,
+              "name": "Ryan Rook"
+            },
+            {
+              "number": 25,
+              "name": "Jake Giordano"
+            }
+          ]
+        },
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": [
+            {
+              "number": 0,
+              "name": "Reyansh Gupta"
+            },
+            {
+              "number": 1,
+              "name": "Sohrab Majeed"
+            },
+            {
+              "number": 3,
+              "name": "Luke Lawless"
+            },
+            {
+              "number": 11,
+              "name": "Namit Jose"
+            },
+            {
+              "number": 22,
+              "name": "Jordan Ebale"
+            },
+            {
+              "number": 23,
+              "name": "Kaloyan Aleksiev"
+            },
+            {
+              "number": 24,
+              "name": "Arhaant Atri"
+            },
+            {
+              "number": 30,
+              "name": "Roi Ronen"
+            },
+            {
+              "number": 32,
+              "name": "Jai Mittal"
+            },
+            {
+              "number": 42,
+              "name": "Anand Adgaonkar"
+            },
+            {
+              "number": 44,
+              "name": "Jordan Spurgeon"
+            }
+          ]
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": [
+            {
+              "number": 0,
+              "name": "Gavin Caparas"
+            },
+            {
+              "number": 1,
+              "name": "Lucas Burns"
+            },
+            {
+              "number": 3,
+              "name": "Roman Ashe"
+            },
+            {
+              "number": 4,
+              "name": "Ryland Thomas"
+            },
+            {
+              "number": 10,
+              "name": "Henry Killian"
+            },
+            {
+              "number": 11,
+              "name": "Axel Long"
+            },
+            {
+              "number": 12,
+              "name": "Khuslen Khasherdene"
+            },
+            {
+              "number": 13,
+              "name": "Amardios Powell"
+            },
+            {
+              "number": 20,
+              "name": "Griffin Paulsen"
+            },
+            {
+              "number": 22,
+              "name": "Caleb Hutchison"
+            },
+            {
+              "number": 23,
+              "name": "Parker Larson"
+            },
+            {
+              "number": 24,
+              "name": "Andrew Keller"
+            },
+            {
+              "number": 30,
+              "name": "Deklan Johnson"
+            },
+            {
+              "number": 32,
+              "name": "Ian St Clair"
+            },
+            {
+              "number": 34,
+              "name": "Jude Kiyemba"
+            }
+          ]
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": [
+            {
+              "number": 1,
+              "name": "Micah Gallup"
+            },
+            {
+              "number": 3,
+              "name": "Aaryan Krishnan"
+            },
+            {
+              "number": 5,
+              "name": "Isaiah Mawindi"
+            },
+            {
+              "number": 11,
+              "name": "Mukil Pasupathi"
+            },
+            {
+              "number": 13,
+              "name": "Armaninder Sidhu"
+            },
+            {
+              "number": 15,
+              "name": "Luke Lim"
+            },
+            {
+              "number": 21,
+              "name": "Connor Cavanaugh"
+            },
+            {
+              "number": 23,
+              "name": "Adhrit Pahwa"
+            },
+            {
+              "number": 24,
+              "name": "Aarav Jaswal"
+            },
+            {
+              "number": 25,
+              "name": "Garrett Coulter"
+            },
+            {
+              "number": 31,
+              "name": "Atiksh Matharu"
+            },
+            {
+              "number": 33,
+              "name": "Nicolas Li"
+            },
+            {
+              "number": 35,
+              "name": "Sushanth Vegineti"
+            },
+            {
+              "number": 43,
+              "name": "Arnavjit Pawar"
+            },
+            {
+              "number": 45,
+              "name": "Ritvik Kumar"
+            }
+          ]
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": [
+            {
+              "number": 13,
+              "name": "Samuel Farris"
+            },
+            {
+              "number": 21,
+              "name": "Hudson Peterson"
+            },
+            {
+              "number": 23,
+              "name": "Max Bowen"
+            },
+            {
+              "number": 24,
+              "name": "Jackson Harris"
+            },
+            {
+              "number": 30,
+              "name": "Cooper Streit"
+            },
+            {
+              "number": 31,
+              "name": "Jaxon Penberthy"
+            },
+            {
+              "number": 32,
+              "name": "Michael Hampton"
+            },
+            {
+              "number": 42,
+              "name": "Rowan Lockmiller"
+            },
+            {
+              "number": 50,
+              "name": "Carter Elzinga"
+            }
+          ]
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": [
+            {
+              "number": 1,
+              "name": "Cherif Sane"
+            },
+            {
+              "number": 2,
+              "name": "Hayden Lee"
+            },
+            {
+              "number": 3,
+              "name": "Keith Foster"
+            },
+            {
+              "number": 4,
+              "name": "Trevor Mo"
+            },
+            {
+              "number": 5,
+              "name": "Milo McCormick"
+            },
+            {
+              "number": 10,
+              "name": "Ash McCormick"
+            },
+            {
+              "number": 12,
+              "name": "Chase Sims"
+            },
+            {
+              "number": 21,
+              "name": "Markell Vialpando Perry"
+            },
+            {
+              "number": 22,
+              "name": "Brayden Carroll"
+            },
+            {
+              "number": 23,
+              "name": "Moses Zwitt"
+            },
+            {
+              "number": 24,
+              "name": "Braylon Glaefke"
+            }
+          ]
+        },
+        "Arlington": {
+          "real": true,
+          "schoolId": 25,
+          "players": [
+            {
+              "number": 3,
+              "name": "Kyler Rowell"
+            },
+            {
+              "number": 4,
+              "name": "Trent Ostrom"
+            },
+            {
+              "number": 5,
+              "name": "Jax Blacklock"
+            },
+            {
+              "number": 10,
+              "name": "Charlie Linton"
+            },
+            {
+              "number": 10,
+              "name": "Cameron Lowber"
+            },
+            {
+              "number": 12,
+              "name": "Reece Eckendorf"
+            },
+            {
+              "number": 20,
+              "name": "Gus Bayha"
+            },
+            {
+              "number": 22,
+              "name": "Hudson Bodewig"
+            },
+            {
+              "number": 22,
+              "name": "Tucker Pelser"
+            },
+            {
+              "number": 23,
+              "name": "Jj Dillon"
+            },
+            {
+              "number": 24,
+              "name": "Austin Klein"
+            },
+            {
+              "number": 44,
+              "name": "Thijs Thompson"
+            }
+          ]
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": [
+            {
+              "number": 1,
+              "name": "Dalton Friend"
+            },
+            {
+              "number": 11,
+              "name": "Anthony Zaffarano"
+            },
+            {
+              "number": 13,
+              "name": "Kayson Goldie"
+            },
+            {
+              "number": 21,
+              "name": "Bode Cobun"
+            },
+            {
+              "number": 22,
+              "name": "Brady Baumgartner"
+            },
+            {
+              "number": 25,
+              "name": "Jaxon Dolan"
+            },
+            {
+              "number": 30,
+              "name": "Omar Hassan"
+            },
+            {
+              "number": 34,
+              "name": "LeBron Jones"
+            },
+            {
+              "number": 42,
+              "name": "Matthew Xu"
+            },
+            {
+              "number": 44,
+              "name": "Aravind Sathish"
+            }
+          ]
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": [
+            {
+              "number": 0,
+              "name": "Noah Fenton"
+            },
+            {
+              "number": 1,
+              "name": "Cayden Chen"
+            },
+            {
+              "number": 2,
+              "name": "Duncan Losoya"
+            },
+            {
+              "number": 3,
+              "name": "Gavin Dychinco"
+            },
+            {
+              "number": 5,
+              "name": "Nicholas Pelto"
+            },
+            {
+              "number": 10,
+              "name": "Nathaniel Low"
+            },
+            {
+              "number": 11,
+              "name": "Aiden Carl"
+            },
+            {
+              "number": 15,
+              "name": "Jason Yin"
+            },
+            {
+              "number": 21,
+              "name": "Thienlac Tran"
+            },
+            {
+              "number": 22,
+              "name": "Jayden Whitley"
+            },
+            {
+              "number": 23,
+              "name": "Lawrence King"
+            },
+            {
+              "number": 30,
+              "name": "Aaron Guo"
+            },
+            {
+              "number": 32,
+              "name": "Noah Nguyen"
+            }
+          ]
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": [
+            {
+              "number": 3,
+              "name": "Bd Rut"
+            },
+            {
+              "number": 0,
+              "name": "Christian Batta"
+            },
+            {
+              "number": 0,
+              "name": "West Woodland"
+            },
+            {
+              "number": 1,
+              "name": "Edran Buno"
+            },
+            {
+              "number": 2,
+              "name": "Daniel Rohwer"
+            },
+            {
+              "number": 4,
+              "name": "Landon Kariel"
+            },
+            {
+              "number": 12,
+              "name": "Owen Stepan"
+            },
+            {
+              "number": 13,
+              "name": "Kasen Fernando"
+            },
+            {
+              "number": 20,
+              "name": "Greyson Meissner"
+            },
+            {
+              "number": 22,
+              "name": "James Jones"
+            },
+            {
+              "number": 23,
+              "name": "Joshua Navarro"
+            }
+          ]
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": [
+            {
+              "number": 1,
+              "name": "Jameson Born"
+            },
+            {
+              "number": 2,
+              "name": "Langston Winkler"
+            },
+            {
+              "number": 3,
+              "name": "Henry Chung"
+            },
+            {
+              "number": 4,
+              "name": "Daniel Koresh"
+            },
+            {
+              "number": 10,
+              "name": "Brandon Parker"
+            },
+            {
+              "number": 14,
+              "name": "James Simmons"
+            },
+            {
+              "number": 21,
+              "name": "Jp O'Hare"
+            },
+            {
+              "number": 22,
+              "name": "Wyatt Reid"
+            },
+            {
+              "number": 24,
+              "name": "Aaron Matsuda"
+            },
+            {
+              "number": 34,
+              "name": "Kevin Yesiltas"
+            },
+            {
+              "number": 40,
+              "name": "Leon Kozlowski"
+            }
+          ]
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": [
+            {
+              "number": 0,
+              "name": "Prayaan Chahar"
+            },
+            {
+              "number": 1,
+              "name": "Dominic Scappini Simon"
+            },
+            {
+              "number": 2,
+              "name": "Adam Wyckoff"
+            },
+            {
+              "number": 3,
+              "name": "Micah Griffith"
+            },
+            {
+              "number": 4,
+              "name": "Kaden Elgammal"
+            },
+            {
+              "number": 5,
+              "name": "Elliot Ankrim"
+            },
+            {
+              "number": 11,
+              "name": "Hayden Mergenthaler"
+            },
+            {
+              "number": 21,
+              "name": "Noah Burch"
+            },
+            {
+              "number": 22,
+              "name": "Nathan Arnold"
+            },
+            {
+              "number": 24,
+              "name": "Jake Harrison"
+            },
+            {
+              "number": 32,
+              "name": "Braden Fowler"
+            },
+            {
+              "number": 40,
+              "name": "Cooper Price"
+            }
+          ]
+        }
+      }
+    },
+    "c": {
+      "label": "C-Team",
+      "levelId": 10,
+      "difficulty": "rookie",
+      "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2026-27&levelid=10",
+      "rosterSeason": "2025\u201326",
+      "players": [
+        {
+          "number": 3,
+          "name": "Donald Barham",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 5,
+          "name": "Weis Behrens",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 10,
+          "name": "Von'trell Carter",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 11,
+          "name": "Xavier Gauthier",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 12,
+          "name": "Axel Holmberg",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 13,
+          "name": "Trey Johnson",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 14,
+          "name": "Ivan Knight",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 15,
+          "name": "Carter Martin",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 20,
+          "name": "William Mylet",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 21,
+          "name": "Joah Ostgaard",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 22,
+          "name": "Rehmmat Pohar",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 23,
+          "name": "Keanu Thomas",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        },
+        {
+          "number": 24,
+          "name": "Marcus Wu",
+          "position": "Not listed",
+          "height": "Not listed",
+          "year": "Freshman",
+          "source": "https://www.kingcoathletics.com/team/?schoolid=66&sportid=3&schoolyear=2025-26&levelid=10",
+          "numberAssigned": true
+        }
+      ],
+      "games": [
+        {
+          "date": "12/5/2026",
+          "opponent": "Redmond",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "8:30 AM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/8/2026",
+          "opponent": "Juanita",
+          "points": 41,
+          "against": 50,
+          "venue": "Juanita HS",
+          "time": "2:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/10/2026",
+          "opponent": "North Creek",
+          "points": 58,
+          "against": 61,
+          "venue": "Lake Washington HS",
+          "time": "3:40 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/14/2026",
+          "opponent": "Woodinville",
+          "points": 45,
+          "against": 66,
+          "venue": "Lake Washington HS",
+          "time": "4:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "12/18/2026",
+          "opponent": "Hazen",
+          "points": null,
+          "against": null,
+          "venue": "Hazen HS",
+          "time": "2:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "12/19/2026",
+          "opponent": "Arlington",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "2:00 PM",
+          "type": "Non-Conference",
+          "home": true
+        },
+        {
+          "date": "12/22/2026",
+          "opponent": "Bothell",
+          "points": null,
+          "against": null,
+          "venue": "Bothell HS",
+          "time": "12:00 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/5/2027",
+          "opponent": "Eastlake",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "2:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/9/2027",
+          "opponent": "Newport",
+          "points": null,
+          "against": null,
+          "venue": "Newport HS",
+          "time": "12:30 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/12/2027",
+          "opponent": "Issaquah",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "2:15 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/14/2027",
+          "opponent": "Skyline",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "2:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "1/16/2027",
+          "opponent": "Mount Si",
+          "points": null,
+          "against": null,
+          "venue": "Mount Si HS",
+          "time": "11:00 AM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/21/2027",
+          "opponent": "Redmond",
+          "points": null,
+          "against": null,
+          "venue": "Redmond HS",
+          "time": "2:15 PM",
+          "type": "Conference",
+          "home": false
+        },
+        {
+          "date": "1/23/2027",
+          "opponent": "Juanita",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "12:00 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "2/1/2027",
+          "opponent": "Woodinville",
+          "points": null,
+          "against": null,
+          "venue": "Redmond HS",
+          "time": "2:30 PM",
+          "type": "Conference",
+          "home": true
+        },
+        {
+          "date": "2/3/2027",
+          "opponent": "Bothell",
+          "points": null,
+          "against": null,
+          "venue": "Lake Washington HS",
+          "time": "2:30 PM",
+          "type": "Conference",
+          "home": true
+        }
+      ],
+      "refPointsPerGame": 47.9,
+      "refPointsNote": "2025\u201326 team average points per game over 18 completed games (previous snapshot).",
+      "opponents": {
+        "Redmond": {
+          "real": true,
+          "schoolId": 68,
+          "players": [
+            {
+              "number": 1,
+              "name": "Haneef Ameer"
+            },
+            {
+              "number": 2,
+              "name": "Kevin Huang"
+            },
+            {
+              "number": 3,
+              "name": "Kellen Weller"
+            },
+            {
+              "number": 5,
+              "name": "Chase Jose"
+            },
+            {
+              "number": 10,
+              "name": "Kush Dhingra"
+            },
+            {
+              "number": 11,
+              "name": "Jai Budhraja"
+            },
+            {
+              "number": 20,
+              "name": "Michael Shepard"
+            },
+            {
+              "number": 23,
+              "name": "Swanik Adgaonkar"
+            },
+            {
+              "number": 24,
+              "name": "Connor Nitta"
+            },
+            {
+              "number": 30,
+              "name": "Benjamin Marcu"
+            },
+            {
+              "number": 32,
+              "name": "Kian Verma"
+            },
+            {
+              "number": 33,
+              "name": "Vihaan Patidar"
+            }
+          ]
+        },
+        "Juanita": {
+          "real": true,
+          "schoolId": 88,
+          "players": [
+            {
+              "number": 1,
+              "name": "Elliott Secan"
+            },
+            {
+              "number": 4,
+              "name": "Spike Dujenski"
+            },
+            {
+              "number": 10,
+              "name": "Henry Killian"
+            },
+            {
+              "number": 12,
+              "name": "Khuslen Khasherdene"
+            },
+            {
+              "number": 13,
+              "name": "Amardios Powell"
+            },
+            {
+              "number": 15,
+              "name": "Daniel Christensen"
+            },
+            {
+              "number": 23,
+              "name": "Carson Giles"
+            },
+            {
+              "number": 24,
+              "name": "Eljin Staples"
+            },
+            {
+              "number": 25,
+              "name": "Yasin Ibrahim"
+            },
+            {
+              "number": 33,
+              "name": "Samuel Hail"
+            },
+            {
+              "number": 34,
+              "name": "Albert Yan"
+            },
+            {
+              "number": 44,
+              "name": "Isaiah Abelarde"
+            }
+          ]
+        },
+        "North Creek": {
+          "real": true,
+          "schoolId": 2616,
+          "players": [
+            {
+              "number": 1,
+              "name": "Ethan Lucas"
+            },
+            {
+              "number": 3,
+              "name": "Shubh Sachdeva"
+            },
+            {
+              "number": 5,
+              "name": "Michael Ward"
+            },
+            {
+              "number": 10,
+              "name": "Johnny McCoy"
+            },
+            {
+              "number": 11,
+              "name": "Ibrahim Kareem"
+            },
+            {
+              "number": 15,
+              "name": "Gunnar Ballesta"
+            },
+            {
+              "number": 21,
+              "name": "Eli Keim"
+            },
+            {
+              "number": 23,
+              "name": "Sahil Desai"
+            },
+            {
+              "number": 25,
+              "name": "Avyukt Agarwal"
+            },
+            {
+              "number": 31,
+              "name": "Edison Kim"
+            },
+            {
+              "number": 33,
+              "name": "Anthony Elriachy"
+            },
+            {
+              "number": 35,
+              "name": "Taseen Ahamed Mohamad Saleem"
+            },
+            {
+              "number": 43,
+              "name": "Musa Yousuf"
+            },
+            {
+              "number": 45,
+              "name": "Artur Amarbayasgalan"
+            }
+          ]
+        },
+        "Woodinville": {
+          "real": true,
+          "schoolId": 71,
+          "players": [
+            {
+              "number": 25,
+              "name": "Amani Tuiasosopo"
+            },
+            {
+              "number": 34,
+              "name": "Brady True"
+            },
+            {
+              "number": 35,
+              "name": "Tyler Saarinen"
+            },
+            {
+              "number": 40,
+              "name": "Jieming Xu"
+            },
+            {
+              "number": 41,
+              "name": "Luke McKinnon"
+            },
+            {
+              "number": 43,
+              "name": "Justin Markey"
+            },
+            {
+              "number": 44,
+              "name": "Luke Henneberry"
+            },
+            {
+              "number": 45,
+              "name": "Luca D'Andrea"
+            },
+            {
+              "number": 51,
+              "name": "Owen Hansen"
+            },
+            {
+              "number": 52,
+              "name": "Hudson Spooner"
+            },
+            {
+              "number": 53,
+              "name": "Carson Willenbrock"
+            },
+            {
+              "number": 55,
+              "name": "Maxim Mikheev"
+            }
+          ]
+        },
+        "Hazen": {
+          "real": true,
+          "schoolId": 152,
+          "players": [
+            {
+              "number": 1,
+              "name": "William Vo"
+            },
+            {
+              "number": 2,
+              "name": "Aiden Choi"
+            },
+            {
+              "number": 3,
+              "name": "Max Dara"
+            },
+            {
+              "number": 4,
+              "name": "Tyler Steffen"
+            },
+            {
+              "number": 5,
+              "name": "Michael Glenn"
+            },
+            {
+              "number": 10,
+              "name": "Ash McCormick"
+            },
+            {
+              "number": 11,
+              "name": "Braxton Guy"
+            },
+            {
+              "number": 12,
+              "name": "Jacob Esayas"
+            },
+            {
+              "number": 21,
+              "name": "Markell Vialpando Perry"
+            },
+            {
+              "number": 22,
+              "name": "Taj Mahmood"
+            },
+            {
+              "number": 23,
+              "name": "JuJu Cole"
+            }
+          ]
+        },
+        "Arlington": {
+          "real": true,
+          "schoolId": 25,
+          "players": [
+            {
+              "number": 2,
+              "name": "Kale Nobach"
+            },
+            {
+              "number": 3,
+              "name": "Jackson Rix"
+            },
+            {
+              "number": 4,
+              "name": "Austin Leemauk"
+            },
+            {
+              "number": 5,
+              "name": "Damien Durfee"
+            },
+            {
+              "number": 12,
+              "name": "Ethan Otto"
+            },
+            {
+              "number": 14,
+              "name": "Jayden Burke"
+            },
+            {
+              "number": 20,
+              "name": "Easton Peek"
+            },
+            {
+              "number": 21,
+              "name": "Drake Miller"
+            },
+            {
+              "number": 22,
+              "name": "Jett Trinidad"
+            },
+            {
+              "number": 24,
+              "name": "Keller Strand"
+            },
+            {
+              "number": 33,
+              "name": "Hunter DeFreece"
+            },
+            {
+              "number": 43,
+              "name": "Diego Smith"
+            },
+            {
+              "number": 44,
+              "name": "John Timm"
+            }
+          ]
+        },
+        "Bothell": {
+          "real": true,
+          "schoolId": 61,
+          "players": [
+            {
+              "number": 0,
+              "name": "Mason Ma"
+            },
+            {
+              "number": 4,
+              "name": "Bodey Hoover"
+            },
+            {
+              "number": 10,
+              "name": "Colin Moore"
+            },
+            {
+              "number": 11,
+              "name": "Carter Malachowski"
+            },
+            {
+              "number": 12,
+              "name": "Ben King"
+            },
+            {
+              "number": 13,
+              "name": "Connor Weiss"
+            },
+            {
+              "number": 14,
+              "name": "Tyler Young"
+            },
+            {
+              "number": 20,
+              "name": "Brady Ryan"
+            },
+            {
+              "number": 23,
+              "name": "Matt Regalado"
+            },
+            {
+              "number": 32,
+              "name": "Maksim Ulasov"
+            },
+            {
+              "number": 33,
+              "name": "Logan Mitchell"
+            }
+          ]
+        },
+        "Eastlake": {
+          "real": true,
+          "schoolId": 62,
+          "players": [
+            {
+              "number": 1,
+              "name": "Matthew Xu"
+            },
+            {
+              "number": 2,
+              "name": "Enoch Shen"
+            },
+            {
+              "number": 3,
+              "name": "Aravind Sathish"
+            },
+            {
+              "number": 4,
+              "name": "Parth Doshi"
+            },
+            {
+              "number": 10,
+              "name": "Peter McMichael"
+            },
+            {
+              "number": 11,
+              "name": "Srihaan Chintalapudi"
+            },
+            {
+              "number": 15,
+              "name": "Ahaan Aggarwal"
+            },
+            {
+              "number": 22,
+              "name": "Steven Khawand"
+            },
+            {
+              "number": 23,
+              "name": "David Torres"
+            },
+            {
+              "number": 25,
+              "name": "Smyan Gattu"
+            },
+            {
+              "number": 31,
+              "name": "Ronav Mahal"
+            },
+            {
+              "number": 33,
+              "name": "Ruhan Iyer"
+            },
+            {
+              "number": 34,
+              "name": "Rishaan Doshi"
+            }
+          ]
+        },
+        "Newport": {
+          "real": true,
+          "schoolId": 67,
+          "players": [
+            {
+              "number": 1,
+              "name": "Ryder Choate"
+            },
+            {
+              "number": 3,
+              "name": "Jackson Tong"
+            },
+            {
+              "number": 5,
+              "name": "Kingston Lee"
+            },
+            {
+              "number": 10,
+              "name": "Coleson Haight"
+            },
+            {
+              "number": 11,
+              "name": "Leonardo Kim"
+            },
+            {
+              "number": 21,
+              "name": "Tyson Nuezca"
+            },
+            {
+              "number": 22,
+              "name": "Gabe Bisson"
+            },
+            {
+              "number": 23,
+              "name": "Youxi Chen"
+            },
+            {
+              "number": 32,
+              "name": "Brady Stern"
+            },
+            {
+              "number": 33,
+              "name": "Jack Stern"
+            },
+            {
+              "number": 40,
+              "name": "Ayo Aje"
+            },
+            {
+              "number": 40,
+              "name": "Alexander Xie"
+            },
+            {
+              "number": 50,
+              "name": "Mello Harris"
+            }
+          ]
+        },
+        "Issaquah": {
+          "real": true,
+          "schoolId": 65,
+          "players": [
+            {
+              "number": 0,
+              "name": "Bradley Magnusen"
+            },
+            {
+              "number": 1,
+              "name": "Tate Tsuchikawa"
+            },
+            {
+              "number": 2,
+              "name": "Elijah Brown"
+            },
+            {
+              "number": 4,
+              "name": "Anthony Romero"
+            },
+            {
+              "number": 10,
+              "name": "Jones Niegowski"
+            },
+            {
+              "number": 12,
+              "name": "William Tehero"
+            },
+            {
+              "number": 13,
+              "name": "Jenson Vanderwel"
+            },
+            {
+              "number": 20,
+              "name": "Carter Jarreau"
+            },
+            {
+              "number": 21,
+              "name": "Jameson Wetherbee"
+            }
+          ]
+        },
+        "Skyline": {
+          "real": true,
+          "schoolId": 70,
+          "players": [
+            {
+              "number": 1,
+              "name": "Saaketh Panta"
+            },
+            {
+              "number": 2,
+              "name": "Ryder Dillon"
+            },
+            {
+              "number": 3,
+              "name": "Eli Ho"
+            },
+            {
+              "number": 4,
+              "name": "Agam Shah"
+            },
+            {
+              "number": 5,
+              "name": "Arshvir Jodhka"
+            },
+            {
+              "number": 10,
+              "name": "Stefan Radakovic"
+            },
+            {
+              "number": 11,
+              "name": "Mustafa Syed"
+            },
+            {
+              "number": 13,
+              "name": "Lincoln Little"
+            },
+            {
+              "number": 15,
+              "name": "Sujay Koneru"
+            },
+            {
+              "number": 20,
+              "name": "Jeremy Gao"
+            },
+            {
+              "number": 22,
+              "name": "Garrett Anderson"
+            },
+            {
+              "number": 23,
+              "name": "Yatharth Chaudhary"
+            }
+          ]
+        },
+        "Mount Si": {
+          "real": true,
+          "schoolId": 91,
+          "players": [
+            {
+              "number": 0,
+              "name": "Jayce Cohen"
+            },
+            {
+              "number": 2,
+              "name": "Collin Hoerman"
+            },
+            {
+              "number": 4,
+              "name": "Felipe De Souza Patterson"
+            },
+            {
+              "number": 5,
+              "name": "Dustin Clark"
+            },
+            {
+              "number": 10,
+              "name": "Rushil Singh"
+            },
+            {
+              "number": 11,
+              "name": "Weston Meserve"
+            },
+            {
+              "number": 14,
+              "name": "Elijah Bunnell"
+            },
+            {
+              "number": 15,
+              "name": "Andrew Peterson"
+            },
+            {
+              "number": 32,
+              "name": "Markiese Smith"
+            },
+            {
+              "number": 33,
+              "name": "Otto Burin"
+            },
+            {
+              "number": 40,
+              "name": "Rodrigo Lopez"
+            },
+            {
+              "number": 41,
+              "name": "Justin Symonds"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "notes": "Dated public snapshot of the Lake Washington boys basketball Varsity, Junior Varsity and C-Team 2026\u201327 schedules from KingCo Athletics (WPA Network). Games without a final score are upcoming and keep points/against as null; final scores are filled in when KingCo publishes them. Kangs rosters (Varsity, Junior Varsity, C-Team) are the 2025\u201326 KingCo rosters, kept for the 2026\u201327 schedule by policy. refPointsPerGame is the previous season's team scoring average, used only to estimate player stats before any score exists. C-Team jersey numbers, heights and positions are not published; the game assigns jersey numbers and marks them numberAssigned. Opponent rosters come from each school's KingCo/WPA team page at the same level (latest published); opponents without one get fictional names (real: false). Skills, energy, morale, GPA and all simulated statistics are fictional."
+}

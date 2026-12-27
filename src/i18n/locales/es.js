@@ -2114,6 +2114,8 @@ export default {
       offlineUnavailable:
         'Sin conexión: no, la caché sin conexión no se instaló. Recarga con conexión para intentarlo de nuevo',
     },
+    noData:
+      'La demo para jueces no pudo cargar los datos de su temporada, así que no se abrió. Revisa la conexión e inténtalo de nuevo.',
   },
   report: {
     kicker: 'Boletín de la temporada',

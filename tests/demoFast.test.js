@@ -9,12 +9,16 @@ import { DEFAULT_KEYS } from '../src/keys.js';
 import { ADVICE, advice } from '../src/advice.js';
 import * as F from '../src/ui/fastsim.js';
 import { fastBarHtml } from '../src/ui/views/fastBar.js';
+import { demoCopy } from './fixtures/demoCopy.mjs';
 
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
+// the demo's own copy of the data (public/data/demo-kangs.json): the demo season and its close fourth quarter are built
+// from it, whatever public/data/kangs.json holds
+const demoData = demoCopy();
 const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 // Two saves at tip-off: the judge demo's and an ordinary seeded season's.
-const demoBase = E.demoSeason(data);
+const demoBase = E.demoSeason(demoData);
 function tipped(base) {
   const s = structuredClone(base);
   E.autoLineup(s);
@@ -200,8 +204,8 @@ test('key moments: the plays the crowd reacts to, and every possession of a clos
 });
 
 test('the close fourth quarter: the same every time, in the fourth, within the close margin', () => {
-  const a = F.demoClose(data),
-    b = F.demoClose(data);
+  const a = F.demoClose(demoData),
+    b = F.demoClose(demoData);
   assert.equal(JSON.stringify(a), JSON.stringify(b), 'deterministic');
   const m = a.match;
   assert.ok(m, 'a live game');
@@ -240,7 +244,7 @@ test('the close fourth quarter is the chosen moment when the season has it, and 
     const m = base.match;
     if (m && Math.abs(m.home - m.away) <= F.CLOSE_MARGIN && !F.inLate(m)) byHand = base;
   }
-  const landed = F.demoClose(data);
+  const landed = F.demoClose(demoData);
   if (byHand)
     assert.equal(JSON.stringify(landed), JSON.stringify(byHand), 'the chosen moment, exactly as played');
   // a chosen moment the season does not have (no such week; not close there): the rule's first close fourth quarter
@@ -248,7 +252,7 @@ test('the close fourth quarter is the chosen moment when the season has it, and 
     { week: 999, possession: 57 },
     { week: pin.week, possession: 200 },
   ]) {
-    const s = F.demoClose(data, () => {}, none),
+    const s = F.demoClose(demoData, () => {}, none),
       m = s.match;
     assert.ok(
       m.possession > E.BREAKS.at(-1) && m.possession <= F.CLOSE_LAND_BY,
@@ -257,7 +261,7 @@ test('the close fourth quarter is the chosen moment when the season has it, and 
     assert.ok(Math.abs(m.home - m.away) <= F.CLOSE_MARGIN);
     assert.equal(
       JSON.stringify(s),
-      JSON.stringify(F.demoClose(data, () => {}, null)),
+      JSON.stringify(F.demoClose(demoData, () => {}, null)),
       'the same as with no choice',
     );
   }
