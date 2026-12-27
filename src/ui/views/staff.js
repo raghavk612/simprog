@@ -80,8 +80,9 @@ const meterHtml = (n, total, words) => html`
   </p>`;
 
 // The art: the session's drawing (or the card's own scene), the scrim under whatever stands on it, the coach's portrait,
-// and the medal that says owned or locked. All decoration. A sport that has a picture of its own for each session here
-// (its entry's `art.staff`: soccer's) shows those, for the shared ones are of a hoop, a court and a basketball.
+// and the medal that says owned or locked. All decoration. A sport whose entry says `art.staff` (soccer's, football's)
+// shows each session as its Prep does, in its own picture or none, for the shared ones are of a hoop, a court and a
+// basketball.
 const sessionArt = (s, session) =>
   otherSport(s)?.art?.staff ? artFor(s, 'sessions', session) : drawing('sessions', session);
 const artHtml = (session, own, bust, state, s) => html`

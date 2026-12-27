@@ -2,10 +2,13 @@
 // This week, Team and Shop as the shared scenes with football's field, ball and kit; its own still chalkboards where a
 // session is named in its words; and which of the shared drawings (src/ui/drawings) fit football too. Every other
 // shared drawing shows basketball (a court, a hoop, a ball, a jersey), so a football panel or card that has no picture
-// here shows none: its plate's own scrim and gradient. Markup only, no DOM.
+// here shows none: its plate's own scrim and gradient. The Staff page, the empty Journal and the ball on a notice's
+// icon are football's too (tests/football.screens.art.test.js). Markup only, no DOM.
 
-// The scenes' purple, and their rounding (src/ui/drawings/scenes.js)
-const P = '#7c4dff';
+// The scenes' purple, gold and red, and their rounding (src/ui/drawings/scenes.js)
+const P = '#7c4dff',
+  G = '#f5b82e',
+  RED = '#c23b4a';
 const f = n => +n.toFixed(1);
 
 // The ball at (x, y), r its half height: leather, laces and the white stripes near its points, tipped up the field.
@@ -29,7 +32,19 @@ const LINE = [64, 82, 100, 118, 136];
 const board = body =>
   `<svg viewBox="14 8 172 104" preserveAspectRatio="xMidYMid slice" focusable="false">${BOARD}${body}</svg>`;
 
+// The Journal before the first game (css/theme.css .empty-art gives it its size), where the shared picture has a
+// basketball on the bench: the team's bench with the playbook open at a play (the line, a route, two defenders), a
+// pencil, and the ball lying on the plank.
+const cross = (cx, cy) => `M${cx - 4} ${cy - 4}l8 8m0-8l-8 8`;
+const emptyJournal = `<span class="empty-art journal-art" aria-hidden="true"><svg viewBox="0 0 400 300" focusable="false"><ellipse cx="200" cy="262" rx="150" ry="14" fill="#000" opacity=".3"/><path d="M92 182V258M308 182V258" stroke="#4a4d5c" stroke-width="14" stroke-linecap="round"/><path d="M52 164H348V184H52Z" fill="#d9a45c"/><path d="M52 164H348V170H52Z" fill="#f0c98c"/><g transform="translate(222 158)"><path d="M0 0Q-34 -20 -78 -6V-58Q-34 -72 0 -52Q34 -72 78 -58V-6Q34 -20 0 0Z" fill="#f4efe2"/><path d="M0 0V-52" stroke="#cfc6ae" stroke-width="3"/><path d="M-66 -44Q-36 -54 -12 -40M-66 -30Q-36 -40 -12 -26M-66 -16Q-40 -24 -24 -18" fill="none" stroke="#b6acd8" stroke-width="4" stroke-linecap="round"/><path d="M10 -24H70" stroke="#b6acd8" stroke-width="2.5" stroke-dasharray="4 4"/>${[22, 36, 50].map(cx => `<circle cx="${cx}" cy="-16" r="4.5" fill="none" stroke="${P}" stroke-width="3"/>`).join('')}<path d="M50 -22V-38L64 -46M64 -46l-7 -0.6M64 -46l-3 6.3" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="${cross(26, -42)}${cross(42, -50)}" stroke="${RED}" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(304 156) rotate(-24)"><path d="M-22 -4H22V4H-22Z" fill="${G}"/><path d="M22 -4L34 0L22 4Z" fill="#e8c9a0"/></g><g transform="translate(100 141) rotate(32)">${ball(0, 0, 26)}</g></svg></span>`;
+
 export const art = {
+  staff: true, // the Staff cards show football's own sessions, as Prep's do (src/ui/views/staff.js)
+  office: false, // the coaches' office stands over a basketball court (src/ui/screens/breaks.js)
+  // the ball on an achievement's and an inbox event's icon, a line drawing in 24 x 24 (src/ui/markup.js toastIcon):
+  // the ball tipped up, its seam and two laces
+  ball: '<path d="M3.6 20.4C1.4 10.3 10.3 1.4 20.4 3.6C22.6 13.7 13.7 22.6 3.6 20.4Z"/><path d="M8.9 15.1l6.2-6.2M9.8 12l2.2 2.2M12 9.8l2.2 2.2"/>',
+  emptyJournal, // the Journal before the first game, where the shared picture has a basketball on the bench
   // Home's This week, Team and Shop: the shared scenes with football's pieces (src/ui/drawings/scenes.js
   // sectionScenes builds them; views/sportArt.js draws them): its field on the clipboard, its ball run in for a score
   // and held up, and the kit with shoulder pads and cleats

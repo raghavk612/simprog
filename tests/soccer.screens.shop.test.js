@@ -51,19 +51,18 @@ test('what a purchase says, now and in the Journal, is the piece’s soccer name
   assert.match(trailHtml(trailRows(s), s), /Lightweight cleats/);
 });
 
-test('the Staff cards show soccer’s sessions, never a hoop or a court; the other sports’ cards are the shared ones', () => {
+test('the Staff cards show soccer’s sessions, never a hoop or a court; basketball’s cards are the shared ones', () => {
+  // football's have no basketball either: tests/football.screens.art.test.js
   const pictures = s => (staffHtml(s).match(/class="ka-art[^"]*"/g) ?? []).map(c => c.slice(7, -1)),
     own = pictures(soccer.mid);
   assert.equal(own.length, 7, 'three coaches and four upgrades');
   assert.equal(own.filter(c => c === 'ka-art sa-art').length, 4, own.join(' | '));
   assert.ok(!/ka-key-sessions-(shooting|defense|film|study)/.test(staffHtml(soccer.mid)));
   assert.equal(entry.art.office, false, 'the office looks out on a basketball court');
-  for (const s of [hoops.mid, football.mid]) {
-    assert.ok(!pictures(s).includes('ka-art sa-art'));
-    for (const key of ['shooting', 'defense', 'film', 'study'])
-      assert.ok(staffHtml(s).includes(`ka-key-sessions-${key}`), key);
-    assert.notEqual(sportById(s.sport ?? 'basketball').art?.office, false);
-  }
+  assert.ok(!pictures(hoops.mid).includes('ka-art sa-art'));
+  for (const key of ['shooting', 'defense', 'film', 'study'])
+    assert.ok(staffHtml(hoops.mid).includes(`ka-key-sessions-${key}`), key);
+  assert.notEqual(sportById('basketball').art?.office, false);
 });
 
 test('basketball’s gear is as it was; football’s has the same pictures and the shared names of a sport played outdoors', () => {

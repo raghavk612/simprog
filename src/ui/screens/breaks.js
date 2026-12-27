@@ -260,7 +260,7 @@ function celebrate(key, tokensBefore, { inSheet, held }) {
 // Staff: the office behind the page, with the props of the upgrades the save owns lit (views/staffScene.js), then the
 // coaches' cards and the upgrades' tiles (views/staff.js). Hire and Buy are secondary plates; the page's one purple
 // button is the docked way forward. The office looks out on a basketball court, so a sport whose entry says
-// `art.office: false` (soccer) has the plain page every other Shop page of its is.
+// `art.office: false` (soccer, football) has the plain page every other Shop page of its is.
 export function staffView() {
   const room =
     sportEntry(state).art?.office === false
