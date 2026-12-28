@@ -50,3 +50,8 @@ export function referenceMs(units = 1) {
 export function slowdown(units = 1) {
   return Math.max(1, referenceMs(units) / REF_MS);
 }
+
+// A budget written for the idle dev machine, raised for this one: by `busy` (slowdown()), or by `standing` (an
+// allowance a kind of machine always gets, such as a CI runner's) when that is larger. Both say how much slower this
+// machine runs than the dev machine, so they are never multiplied. Tested in tests/slowdown.test.js.
+export const raised = (budgetMs, busy, standing = 1) => budgetMs * Math.max(busy, standing);

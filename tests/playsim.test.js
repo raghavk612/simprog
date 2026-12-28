@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from '../src/basketball.js';
 import * as L from '../scripts/motion-lib.mjs';
-import { cpuTime, slowdown } from './slowdown.js';
+import { cpuTime, raised, slowdown } from './slowdown.js';
 
 // a spread of plays: every shot kind, each outcome, both teams (the full set is npm run motion:qa)
 const SAMPLE = L.clipSet().filter((_, i) => i % 23 === 0);
@@ -121,8 +121,11 @@ test('motion version 3: a play is worked out once, in a few milliseconds', () =>
       ) / FRAMES,
     slow = Math.min(...busy);
   assert.ok(
-    worked < WORK_MS * slow,
+    worked < raised(WORK_MS, slow),
     `worked out in ${worked.toFixed(1)} ms of CPU at best (budget ${WORK_MS}, ×${slow.toFixed(2)} for a machine this busy)`,
   );
-  assert.ok(read < READ_MS * slow, `then each frame only reads it (${read.toFixed(3)} ms a frame at best)`);
+  assert.ok(
+    read < raised(READ_MS, slow),
+    `then each frame only reads it (${read.toFixed(3)} ms a frame at best)`,
+  );
 });
