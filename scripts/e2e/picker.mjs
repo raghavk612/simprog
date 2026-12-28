@@ -5,7 +5,10 @@
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
 const SHORT = [1100, 520]; // a window with little room under the Jerseys trigger
-const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
+// How much taller that window grows, so the list fits under the trigger. The page grows with the window up to about
+// 1000 px tall (jerseys.css: the hero band's 19vh, the jerseys' windows' 100dvh - 650px), so the trigger stays as far
+// over the foot of a page scrolled to its end; past that the page stops growing and the room is the window's.
+const ROOM_BELOW_PX = 780;
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const PLAY_MS = 20_000; // the longest a possession may take to play at 4× (quickGame), Next play off until it ends
@@ -798,6 +801,10 @@ export const scenarios = [
       h.check(
         taller.popOpen && taller.onScreen,
         `a taller window keeps the panel open and whole (${taller.box})`,
+      );
+      h.check(
+        taller.roomBelow >= OPENS_OVER_UNDER_PX,
+        `the taller window leaves room under the trigger (${taller.roomBelow} px; ROOM_BELOW_PX for this page)`,
       );
       h.check(
         taller.below,
