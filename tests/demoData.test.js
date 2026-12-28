@@ -28,8 +28,9 @@ const REPIN =
   'it: copy the new public/data/kangs.json over it; play every candidate with the guide’s script (followGuide in ' +
   'tests/demoPlan.test.js) and set CLOSE_PIN in src/ui/fastsim.js and OTHER_SEED in src/ui/demoPlan.js; update the ' +
   'pinned expectations (CLOSE_FINISH in tests/demoPlan.test.js, tests/demoOutcomes.test.js, CLOSE in ' +
-  'scripts/e2e/demo.mjs, scripts/e2e/demoOutcomes.mjs) and docs/presentation-outline.md; then set PINNED in ' +
-  'tests/demoData.test.js to the new file’s sha256 and checkedAt.';
+  'scripts/e2e/demo.mjs, scripts/e2e/demoOutcomes.mjs and scripts/e2e/demoData.mjs, whose stand-in refresh must ' +
+  'still move the close landing) and docs/presentation-outline.md; then set PINNED in tests/demoData.test.js to the ' +
+  'new file’s sha256 and checkedAt.';
 
 test('the demo’s copy is the pinned snapshot: KingCo’s data as of December 16, 2026', () => {
   assert.ok(fs.existsSync(DEMO_COPY), `${fileURLToPath(DEMO_COPY)} is missing. ${REPIN}`);
@@ -182,4 +183,52 @@ test('the daily refresh writes public/data/kangs.json only, never the demo’s c
   assert.doesNotMatch(refresh, /demo-kangs/);
   const deploy = read('../.github/workflows/pages.yml');
   assert.doesNotMatch(deploy, /demo-kangs/, 'the deploy neither refreshes nor restores it');
+});
+
+// The browser scenario's stand-in for the daily refresh (scripts/e2e/demoData.mjs refreshed): the live data with one JV
+// result more than the copy holds. It is derived from the copy, so whatever copy a re-pin brings it is never a result
+// the copy holds already (a re-pin brings the results KingCo had published by then, the one this stood in for too), and
+// never a game the copy's schedule lacks; and the demo season built from it lands its close fourth quarter elsewhere,
+// so the scenario shows that the demo does not follow it.
+const jv = d => d.levels.jv.games;
+// The JV games `live` changes from `copy`, and whether anything else differs.
+function changes(live, copy) {
+  const rest = d => JSON.stringify({ ...d, levels: { ...d.levels, jv: { ...d.levels.jv, games: [] } } });
+  return {
+    games: jv(live).filter((g, i) => JSON.stringify(g) !== JSON.stringify(jv(copy)[i])),
+    same: jv(live).length === jv(copy).length && rest(live) === rest(copy),
+  };
+}
+const final = g => Number.isInteger(g.points) && Number.isInteger(g.against);
+async function standInRefresh(copy, what) {
+  const { refreshed } = await import('../scripts/e2e/demoData.mjs');
+  const before = JSON.stringify(copy),
+    { live, game } = refreshed(copy),
+    c = changes(live, copy);
+  assert.equal(JSON.stringify(copy), before, `${what}: the copy is left as it was`);
+  assert.ok(c.same, `${what}: only JV results change`);
+  assert.deepEqual(c.games, [game], `${what}: one JV game changes, the one it names`);
+  assert.ok(final(game), `${what}: it is a final`);
+  return { live, game };
+}
+test('the browser scenario’s stand-in refresh is a JV result the copy does not hold, after a re-pin too, and it moves the close landing', async () => {
+  const F = await import('../src/ui/fastsim.js');
+  const copy = demoCopy(),
+    { live, game } = await standInRefresh(copy, 'the pinned copy');
+  const was = F.demoClose(copy).match,
+    now = F.demoClose(live).match;
+  assert.notDeepEqual(
+    [now.home, now.away],
+    [was.home, was.away],
+    `built from it, the close fourth quarter lands elsewhere (${now.home}–${now.away}, pinned ${was.home}–${was.away})`,
+  );
+  // re-pinned copies: one taken after KingCo published that result, one whose schedule has no such game, and one taken
+  // after the season's last game, every JV result in
+  await standInRefresh(live, 'a copy that holds that result already');
+  const without = structuredClone(copy);
+  without.levels.jv.games = jv(copy).filter(g => g.opponent !== game.opponent);
+  await standInRefresh(without, `a copy with no game against ${game.opponent}`);
+  const over = structuredClone(copy);
+  jv(over).forEach((g, i) => final(g) || Object.assign(g, { points: 60 + (i % 7), against: 50 + (i % 5) }));
+  await standInRefresh(over, 'a copy with every JV result in');
 });

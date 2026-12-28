@@ -74,13 +74,15 @@ export const scenarios = ['no', 'yes'].map(button => ({
 
 // ---- The dialogs in the game pages' look (src/ui/css/dialogs.css): Settings and Help as sheets with the same tabs, the
 // option plate of the press room, the inbox and the huddle (src/ui/views/optionPlate.js), Settings' way out, the close
-// control on a phone, and the notification's Undo. ----
+// control on a phone, the notification's Undo, and where a notification stands on a phone's title. ----
 
 const DESKTOP = [1280, 800],
-  PHONE = [390, 844];
+  PHONE = [390, 844],
+  SIDEWAYS = [844, 390];
 const MIN_TARGET_PX = 44;
 const LARGEST_TEXT = 1.8;
 const NO_CLOCK_MS = 1500; // long enough that a choice on a clock would have moved on
+const SLID_IN_MS = 450; // a notification's slide in (--t-screen, 260 ms) is over
 const LOW = { graphics: 'low' }; // the gym's look plays no part here
 
 const openSettings = (page, tab) =>
@@ -529,6 +531,78 @@ const closeOnPhone = {
   },
 };
 
+// ---- A notification on a phone's title ----
+// The title's buttons a notification covers, each hit-tested at nine points (the stack lets the pointer through
+// between its cards), and whether every card is whole in the window.
+const overTitle = page =>
+  page.evaluate(() => {
+    const at = [0.15, 0.5, 0.85],
+      under = (x, y) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight,
+      covered = [];
+    for (const el of document.querySelectorAll('#app :is(button, a[href], input, summary, label.tt-opt)')) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility === 'hidden') continue;
+      const hits = at
+        .flatMap(fx => at.map(fy => [r.left + r.width * fx, r.top + r.height * fy]))
+        .filter(([x, y]) => under(x, y) && document.elementFromPoint(x, y)?.closest('#toast')).length;
+      if (hits)
+        covered.push(
+          `${(el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' ')} ${hits}/9`,
+        );
+    }
+    const cards = [...document.querySelectorAll('#toast .toast-card')].map(c => c.getBoundingClientRect());
+    return { covered, whole: cards.length > 0 && cards.every(r => r.top >= 0 && r.bottom <= innerHeight) };
+  });
+const titleNotice = (viewport, browser) => ({
+  name: `dialog: on a ${viewport.join('×')} phone’s title in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} a notification covers none of its buttons: the sport switch’s, the judge demo’s “Demo closed” and one over the start form`,
+  viewport,
+  touch: true,
+  browser,
+  at: 'title',
+  save: 'mid',
+  settings: LOW,
+  run: async (page, h) => {
+    const press = sel => page.evaluate(s => document.querySelector(s).click(), sel);
+    const clear = async (what, words) => {
+      await page.waitForFunction(w => document.querySelector('#toast')?.innerText.includes(w), words);
+      await page.waitForTimeout(SLID_IN_MS);
+      const o = await overTitle(page);
+      h.check(
+        !o.covered.length && o.whole,
+        `${what}: “${words}” is whole in view and covers no button (${o.covered.join(', ') || 'none'})`,
+      );
+    };
+    const pick = async sport => {
+      await press('#sport-switch');
+      await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
+      await press(`#modal .sp-card[data-sport="${sport}"]`);
+      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 10_000 });
+    };
+    await pick('soccer');
+    await clear('the sport switched', 'You are coaching Soccer now.');
+    await pick('basketball');
+    await clear('the sport switched back', 'You are coaching Basketball now.');
+    await press('#app [data-action="demo-start"]');
+    await page.waitForSelector('#app .demo-guide h3');
+    await press('#app .demo-guide [data-action="demo-exit"]');
+    await clear('the judge demo left', 'Demo closed. Your own season is back.');
+    await press('#app .tt-menu [data-action="new-season-form"]');
+    await page.waitForSelector('#start-sheet:not([hidden]) #coach');
+    await page.evaluate(() => {
+      document.querySelector('#coach').value = 'Coach';
+      document.querySelector('#code').value = 'NOT-A-CODE';
+      document.querySelector('#start-form').requestSubmit();
+    });
+    await clear('the start form open', 'That is not a valid season code.');
+  },
+});
+const titleNotices = [
+  [PHONE, 'chrome'],
+  [PHONE, 'webkit'],
+  [SIDEWAYS, 'chrome'],
+  [SIDEWAYS, 'webkit'],
+].map(([size, browser]) => titleNotice(size, browser));
+
 const toastUndo = {
   name: 'dialog: a notification’s Undo runs once and closes the card; the card waits while focus is on it, grows with the text size and is still under Fewer flashes',
   viewport: DESKTOP,
@@ -742,6 +816,7 @@ scenarios.push(
   backToTitle,
   closeOnPhone,
   toastUndo,
+  ...titleNotices,
   themes,
   ...largeText,
 );

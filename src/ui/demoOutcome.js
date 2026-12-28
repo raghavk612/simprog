@@ -26,7 +26,7 @@ import { btn, esc, html, hintJ } from './markup.js';
 import { result } from './screens/results.js';
 import { clearPlan } from './screens/prep.js';
 import { simFast } from './playback.js';
-import { demo, demoEnd, placeClose, gameInProgress } from './demo.js';
+import { demo, demoEnd, placeClose, gameInProgress, labelWithKey } from './demo.js';
 import {
   CHAPTERS,
   outcomeStep,
@@ -98,7 +98,7 @@ export function outcomeHtml(full) {
     <p>${esc(state.finished ? endText(state) : t('demo.ch.outcomes.body'))}</p>
     ${action}
     <div class="demo-actions">
-      ${btn(`${esc(t('demo.jump'))} · J`, 'demo-jump', 'secondary small', hintJ)}
+      ${btn(labelWithKey(esc(t('demo.jump')), 'J'), 'demo-jump', 'secondary small', hintJ)}
       ${btn(esc(t('demo.other.open')), 'demo-other', 'secondary small')}
     </div>`;
 }

@@ -4,6 +4,9 @@
 //   titles with "Switch and open") and as it moves to another chapter, no notice covers the guide's heading or any of
 //   its buttons, and what was said before it opened is gone, as what it said is once it is closed; a notice the page
 //   raises covers neither the guide (on a phone, hidden too) nor a phone's docked way forward;
+// - every way out: left by the Season journal's "Start a new season" (chapter 5's season's end, its notice up), by
+//   Settings' "Back to title screen" or by the guide's Exit from the live game (what was said there waiting for a
+//   break), the title says only that the demo closed, as after Exit;
 // - a phone's docked way forward: on the chapters whose page docks it at the window's foot, the guide stands above it,
 //   whole (its sheet, the compact guide and the hidden guide's button), and its notices on the sheet;
 // - the close finish: the guide says what the assistant's advice changed, so no "Adjustment made" notice opens over
@@ -12,7 +15,9 @@
 //   chapter 9) and Overview's next step (chapter 8) are whole in view and never under the guide, with Larger text too,
 //   nor under the season's end's notice (at 1024x768 too, never under the guide);
 // - key caps: on a touch screen and in a window 620 px wide or less the guide's next action shows no key cap, as no
-//   button there does; a laptop shows it.
+//   button there does; a laptop shows it. Nor do its buttons' words for their keys show (Compact · G, Help · H, Close
+//   4th quarter · C, Jump to the final run · J, Settings · O), in the full guide or the compact one, and their names
+//   have no key in them then; a laptop shows them all.
 import { DESKTOP, PHONE, LOW, at, press, enterDemo, CLIP_TIMEOUT_MS } from './demo.mjs';
 
 const GUIDE = '#app .demo-guide';
@@ -121,15 +126,18 @@ async function opened(page, h, moment, before) {
     `${moment}: what was said before it opened is gone (${before}); its own notice shows (${said.join(' | ')})`,
   );
 }
-// Exit, just after the demo opened: the title says the demo closed, and nothing the demo said is left with it.
-async function closed(page, h) {
+// The words of the notices on screen.
+const said = page =>
+  page.evaluate(() => [...document.querySelectorAll('#toast .toast-card p')].map(p => p.textContent.trim()));
+// The demo was left (by Exit, unless `how` says another way): the title says the demo closed, and nothing the demo said
+// is left with it, on screen or set aside for a live game's break (toast.js lets those out once the game is off screen).
+async function closed(page, h, how = 'Exit') {
+  await page.waitForSelector('#app [data-action="demo-start"]', { state: 'attached' });
   await page.waitForTimeout(SETTLE_MS);
-  const said = await page.evaluate(() =>
-    [...document.querySelectorAll('#toast .toast-card p')].map(p => p.textContent.trim()),
-  );
+  const left = await said(page);
   h.check(
-    said.length === 1 && /^Demo closed/.test(said[0]),
-    `after Exit the title has only its own notice (${said.join(' | ') || 'none'})`,
+    left.length === 1 && /^Demo closed/.test(left[0]),
+    `after ${how} the title has only its own notice (${left.join(' | ') || 'none'})`,
   );
 }
 // The title's sport switch, then a sport's card: its season is loaded and the title says so in a notice.
@@ -202,6 +210,72 @@ const noticesClear = ([w, hpx], browser, phone = w < 761) => ({
     await pickSport(page, 'soccer');
     await switchAndOpen(page);
     await opened(page, h, 'opened from soccer’s title', '“Demo closed.”, “You are coaching Soccer now.”');
+  },
+});
+
+// ---- Every way out ----
+// The live close game (chapter 4), with something said there: during a live game a notice waits for the next break
+// (toast.js), so none is on screen.
+async function liveWithNotice(page, h, moment) {
+  await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at('close')}"]`);
+  await until(page, 'toLate');
+  await notice(page, 'Something the close game said.');
+  const up = await said(page);
+  h.check(
+    (await page.evaluate(() => document.body.classList.contains('live-match'))) &&
+      !up.includes('Something the close game said.'),
+    `${moment}: the live game sets the notice aside for its next break (${up.join(' | ') || 'none on screen'})`,
+  );
+}
+// Settings' way out, on its Game tab, asks first: Yes.
+async function backToTitle(page) {
+  await press(page, '#app .gbar [data-action="settings"]');
+  await page.waitForSelector('#modal[open] [data-s-tab="game"]');
+  await press(page, '#modal [data-s-tab="game"]');
+  await page.waitForSelector('#modal[open] [data-action="title"]');
+  await press(page, '#modal [data-action="title"]');
+  await page.waitForSelector('.confirm-dlg[open] [data-yes]', { timeout: 5000 });
+  await press(page, '.confirm-dlg[open] [data-yes]');
+}
+const waysOut = browser => ({
+  name: `demo: in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} left by Settings’ Back to title screen or Exit from the live game, or by the Season journal’s Start a new season, the title says only that the demo closed`,
+  viewport: DESKTOP,
+  browser,
+  settings: LOW,
+  run: async (page, h) => {
+    await enterDemo(page, h);
+    await liveWithNotice(page, h, 'Settings');
+    await backToTitle(page);
+    await closed(page, h, 'Settings’ Back to title screen from the live game');
+
+    await press(page, '#app [data-action="demo-start"]');
+    await page.waitForSelector(`${GUIDE} h3`);
+    await liveWithNotice(page, h, 'Exit');
+    await press(page, `${GUIDE} [data-action="demo-size"]`); // the full guide, whose foot has Exit
+    await exitDemo(page);
+    await closed(page, h, 'Exit from the live game');
+
+    // chapter 5's season's end: the Season journal, with its notice of how the season ended still up
+    await press(page, '#app [data-action="demo-start"]');
+    await page.waitForSelector(`${GUIDE} h3`);
+    await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at('outcomes')}"]`);
+    await onView(page, 'bracket');
+    await stepIs(page, 'play');
+    await act(page); // the close game, played to its end: its result opens
+    await page.waitForSelector('#modal[open] .result-charts', { timeout: 30_000 });
+    await press(page, '#modal [data-action="close"]');
+    await onView(page, 'bracket');
+    await stepIs(page, 'season');
+    await act(page);
+    await onView(page, 'season');
+    await notice(page, 'Something the journal’s page said.');
+    const up = await said(page);
+    h.check(
+      up.length >= 2 && !up.some(x => /^Demo closed/.test(x)),
+      `the season’s end has its notices up as the journal opens (${up.join(' | ')})`,
+    );
+    await press(page, '#app [data-action="new-season"]');
+    await closed(page, h, 'the Season journal’s Start a new season');
   },
 });
 
@@ -422,7 +496,97 @@ const keyCap = async page => {
   });
 };
 
+// The key hints the guide shows: its key caps, and its buttons' words for their keys (“Help · H”), as on screen (a
+// small button's capitals are its look; a line break in them, the key laid out apart from the words); and the names a
+// screen reader hears for the buttons that have a key.
+const HINT_WORDS = /·\s*\S$/,
+  ONE_RUN = /\S · (\S)$/; // the words and the key one run of text, a laptop's look: its key
+async function keyHints(page) {
+  const shown = await page.evaluate(
+    ([g, hint]) => {
+      const guide = document.querySelector(g),
+        seen = el => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
+      return {
+        caps: [...(guide?.querySelectorAll('kbd') ?? [])].filter(seen).map(k => k.textContent.trim()),
+        words: [...(guide?.querySelectorAll('button') ?? [])]
+          .filter(seen)
+          .map(b => b.innerText.trim())
+          .filter(x => new RegExp(hint).test(x)),
+      };
+    },
+    [GUIDE, HINT_WORDS.source],
+  );
+  const names = [];
+  for (const b of await page.locator(`${GUIDE} button[aria-keyshortcuts]`).all())
+    if (await b.isVisible()) names.push((await b.ariaSnapshot()).match(/^- button "(.*)"/m)?.[1] ?? '?');
+  return { ...shown, names };
+}
+const toSize = async (page, size) => {
+  await press(page, `${GUIDE} [data-action="demo-size"]`);
+  await page.waitForSelector(`${GUIDE}.${size}`);
+};
+const toChapter = async (page, id) => {
+  await press(page, `${GUIDE} [data-action="demo-go"][data-step="${at(id)}"]`);
+  await onStep(page, at(id));
+};
+// The walk: the chapters whose guide has a button with a key (and the first), each in the full guide and then the
+// compact one; last the close finish, live, in its compact guide and then its full one. With each, the hints a laptop
+// shows there: the keys of the words, and the caps.
+const HINT_WALK = [
+  { id: 'opening', full: ['G'], compact: [] },
+  { id: 'rules', full: ['H', 'G'], compact: ['H'] },
+  { id: 'outcomes', full: ['J', 'G'], compact: [] },
+  { id: 'access', full: ['O', 'G'], compact: ['O'] },
+];
+const LIVE_HINTS = { compact: { caps: ['D'], words: [] }, full: { caps: ['D'], words: ['C', 'G'] } };
+const keyHintsSeen = (laptop, browser) => ({
+  name: laptop
+    ? `demo: at 1366×768 with a mouse in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} the guide shows its key hints, caps and words, full and compact`
+    : `demo: at 390×844 on a touch screen in ${browser === 'webkit' ? 'WebKit' : 'Chrome'} the guide shows no key hint, cap or word, full or compact, and names its buttons without them`,
+  viewport: laptop ? DESKTOP : PHONE,
+  touch: !laptop,
+  browser,
+  settings: LOW,
+  run: async (page, h) => {
+    const look = async (where, want) => {
+      const k = await keyHints(page),
+        words = k.words.map(x => x.match(ONE_RUN)?.[1]),
+        missing = [
+          ...want.caps.filter(c => !k.caps.includes(c)),
+          ...want.words.filter(w => !words.includes(w)),
+        ];
+      if (laptop) h.check(!missing.length, `${where}: shows ${JSON.stringify(want)} (${JSON.stringify(k)})`);
+      else {
+        h.check(!k.caps.length && !k.words.length, `${where}: no key hint (${JSON.stringify(k)})`);
+        h.check(
+          k.names.every(n => !HINT_WORDS.test(n)),
+          `${where}: its buttons with a key are named without it (${k.names.join(' | ') || 'none'})`,
+        );
+      }
+    };
+    await enterDemo(page, h);
+    for (const { id, full, compact } of HINT_WALK) {
+      if (id !== 'opening') await toChapter(page, id);
+      await look(`chapter ${at(id) + 1}, full guide`, { caps: [], words: full });
+      await toSize(page, 'compact');
+      await look(`chapter ${at(id) + 1}, compact guide`, { caps: [], words: compact });
+      await toSize(page, 'full');
+    }
+    await toChapter(page, 'close');
+    await until(page, 'toLate');
+    await look('the close finish live, compact guide', LIVE_HINTS.compact);
+    await toSize(page, 'full');
+    await look('the close finish live, full guide', LIVE_HINTS.full);
+  },
+});
+
 export const scenarios = [
+  ...[
+    [false, 'chrome'],
+    [false, 'webkit'],
+    [true, 'chrome'],
+    [true, 'webkit'],
+  ].map(([laptop, browser]) => keyHintsSeen(laptop, browser)),
   {
     name: 'demo: on a touch phone the guide’s next action shows no key cap, as no button there does',
     viewport: PHONE,
@@ -459,6 +623,8 @@ export const scenarios = [
     [PHONE, 'chrome'],
     [PHONE, 'webkit'],
   ].map(([size, browser]) => noticesClear(size, browser)),
+  waysOut('chrome'),
+  waysOut('webkit'),
   barClear('chrome'),
   barClear('webkit'),
   {

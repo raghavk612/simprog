@@ -41,7 +41,8 @@ export function releaseToasts() {
 }
 
 // Forgets the notifications that waited. The judge demo lands in a game of its own (demo.js): what was on screen was
-// about the season it left, and must not open over that game's result.
+// about the season it left, and must not open over that game's result; and what waited in the demo's game must not
+// open on the title once the demo is left (demo.js exitDemo).
 export function dropHeldToasts() {
   hold.release();
 }
@@ -130,7 +131,7 @@ export function notify(msg, opt = {}) {
   }
 }
 // Takes notices that no longer apply off the screen at once: those with the key `key` (as a newer notice with the same
-// key does, above), or with no key every one (the judge demo opening or moving to another chapter, demo.js).
+// key does, above), or with no key every one (the judge demo opening, moving to another chapter or being left, demo.js).
 export function dismissToasts(key) {
   const box = $('#toast');
   for (const card of [...(box?.children ?? [])])

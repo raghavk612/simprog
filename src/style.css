@@ -1432,6 +1432,23 @@ body {
     width: auto;
   }
 }
+/* On the title a phone's notifications stand where none of its buttons is, as its layout has them
+   (css/title.compact.css, css/sport.compact.css). Held upright, the plates, the tools and the sport switch fill the
+   lower half, so they hang from the top, over the brand. On its side, the menu or the start form is a strip down the
+   left (56% of the window at most, 440px) and the sport switch is at the top right, so they stand at the bottom right,
+   clear of the strip. scripts/e2e/dialogs.mjs hit-tests both. */
+:root[data-mode='compact'][data-facing='upright'] body[data-view='landing'] #toast {
+  top: max(12px, env(safe-area-inset-top, 0px));
+  bottom: auto !important;
+}
+:root[data-mode='compact'][data-facing='sideways'] body[data-view='landing'] #toast {
+  --toast-r: max(20px, env(safe-area-inset-right, 0px), var(--sat-r, 0px));
+  top: auto;
+  right: var(--toast-r);
+  bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+  left: auto;
+  width: min(calc(410px * var(--ts, 1)), calc(100vw - min(440px, 56vw) - 24px - var(--toast-r)));
+}
 @media (max-width: 620px) {
   .quick strong {
     padding-right: 28px;

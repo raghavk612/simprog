@@ -170,10 +170,12 @@
   pointer-events: auto;
 }
 
-/* The next action's key cap: none on a touch screen or in a window 620px wide or less, where no button shows its key
-   either (style.css button kbd.key). */
+/* The guide's key hints, the next action's key cap and its buttons' words for their keys (" · H", demo.js
+   labelWithKey): none on a touch screen or in a window 620px wide or less, where no button shows its key either
+   (style.css button kbd.key). */
 @media (hover: none), (max-width: 620px) {
-  .demo-next-do kbd.key {
+  .demo-next-do kbd.key,
+  .demo-guide .demo-key {
     display: none;
   }
 }

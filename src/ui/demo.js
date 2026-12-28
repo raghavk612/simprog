@@ -208,10 +208,17 @@ export function leaveDemo() {
   setState(realState);
   realState = null;
 }
+/* Every way out of the demo: the guide's Exit, and whatever else opens the title while it is on (Settings' Back to
+   title screen, the Season journal's Start a new season), which shell.js show hands here. The player's season is put
+   back and the title opens; what the demo said was about its season, not the one put back, so it goes with it, on
+   screen or set aside for a live game's break (toast.js lets those out once the game is off screen), and the title says
+   only that the demo closed. */
 export function exitDemo() {
+  if (!demo) return;
   leaveDemo();
   go('landing');
-  dismissToasts(); // what the demo said was about its season, not the one put back
+  dropHeldToasts();
+  dismissToasts();
   notify(t('demo.closed'), { type: 'info', title: t('demo.jumpedTitle') });
 }
 // The same season again, at chapter 1; the talk clock keeps running (a restart mid-talk is a recovery, not a new talk).
@@ -698,6 +705,11 @@ const wayNow = () =>
     outcome: outcomeNow(),
     other: !!demo.aside,
   });
+/* A guide button's words with its key (" · H"; `words` is HTML), one run of text as before (in a button laid out as a
+   flex box, a key of its own would be a flex item, its space dropped and the gap in its place). css/demo.css hides
+   the key where no button shows its key cap (a touch screen, a window 620px wide or less), and the button's name
+   drops it with it; aria-keyshortcuts still gives the key. */
+export const labelWithKey = (words, key) => `<span>${words}<span class="demo-key"> · ${key}</span></span>`;
 // What a chapter adds under its words.
 function extras(id) {
   const a = getA11y();
@@ -705,9 +717,13 @@ function extras(id) {
   if (id === 'closing') return qaNow() === 'away' ? qaBackHtml() : qaHtml();
   const row = inner => `<div class="demo-actions">${inner}</div>`;
   if (id === 'rules')
-    return row(btn(`${esc(t('top.help'))} · H`, 'rules', 'secondary small', 'aria-keyshortcuts="H"'));
+    return row(
+      btn(labelWithKey(esc(t('top.help')), 'H'), 'rules', 'secondary small', 'aria-keyshortcuts="H"'),
+    );
   if (id === 'close')
-    return row(btn(`${esc(t('demo.close'))} · C`, 'demo-close', 'secondary small', 'aria-keyshortcuts="C"'));
+    return row(
+      btn(labelWithKey(esc(t('demo.close')), 'C'), 'demo-close', 'secondary small', 'aria-keyshortcuts="C"'),
+    );
   if (id === 'access')
     return row(
       btn(
@@ -722,7 +738,12 @@ function extras(id) {
           'secondary small',
           `data-kind="text" ${pressed(a11yPressed('text', a, demo.a11yBefore))}`,
         ) +
-        btn(`${esc(t('top.settings'))} · O`, 'settings', 'secondary small', 'aria-keyshortcuts="O"'),
+        btn(
+          labelWithKey(esc(t('top.settings')), 'O'),
+          'settings',
+          'secondary small',
+          'aria-keyshortcuts="O"',
+        ),
     );
   return '';
 }
@@ -748,7 +769,7 @@ const sizeButton = mode => {
     keys = `aria-keyshortcuts="${SIZE_KEY}"`;
   return mode === 'compact'
     ? `<button class="demo-size" data-action="demo-size" ${keys} aria-label="${name}" title="${name} · ${SIZE_KEY}">${EXPAND}</button>`
-    : btn(`${name} · ${SIZE_KEY}`, 'demo-size', 'text-button', keys);
+    : btn(labelWithKey(name, SIZE_KEY), 'demo-size', 'text-button', keys);
 };
 const chapterTitle = n => t(`demo.ch.${CHAPTERS[n].id}.title`);
 // The compact guide: the chapter's title, one thing to do (demoPlan.js compactBody), Back and Next, the talk clock;
