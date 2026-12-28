@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareCloth } from '../src/clothFit.js';
+import { cpuMs, slowdown } from './slowdown.js';
+
+const REF_UNITS = 3; // the reference work timed beside each fit (tests/slowdown.js)
 
 const load = v => {
   const buf = fs.readFileSync(new URL(`../public/models/players/${v}.glb`, import.meta.url));
@@ -13,17 +16,23 @@ const load = v => {
 };
 test('cloth fit: skin under the kit and sleeves is marked, skin at the openings and on the face and hands is not', async () => {
   for (const v of ['guard', 'forward', 'center']) {
-    // its own CPU time, not the wall clock (the suite runs files in parallel: a busy machine is not a slow fit)
+    // its own CPU time, not the wall clock (the suite runs files in parallel: a busy machine is not a slow fit), against
+    // the budget raised by as much as the machine is slowed right now (tests/slowdown.js; the less of two measures, just
+    // before and just after the fit): on a loaded Mac the same fit took 680-790 ms of CPU, its cores and caches shared
     const g = await load(v),
-      c0 = process.cpuUsage(),
+      before = slowdown(REF_UNITS),
+      t0 = cpuMs(),
       r = prepareCloth(g),
-      c = process.cpuUsage(c0),
-      ms = (c.user + c.system) / 1000;
+      ms = cpuMs() - t0,
+      busy = Math.min(before, slowdown(REF_UNITS));
     // GitHub's shared runners (CI=true) run this fit about 1.7x slower than a dev machine, so they get 1.5x the
     // budget; a real regression still fails both. The players-look kit (binding, sleeves, socks) made the first,
     // cold fit slower: 350-520 ms here against 200-270 before, 680-700 ms on the runners
     const budget = process.env.CI ? 900 : 600;
-    assert.ok(ms < budget, `${v}: worked out at load in ${ms.toFixed(0)} ms of CPU (budget ${budget})`);
+    assert.ok(
+      ms < budget * busy,
+      `${v}: worked out at load in ${ms.toFixed(0)} ms of CPU (budget ${budget}, ×${busy.toFixed(2)} for a machine this busy)`,
+    );
     assert.equal(prepareCloth(g), r, 'once per template');
     const named = {};
     g.scene.traverse(o => o.isMesh && (named[o.name] = o));

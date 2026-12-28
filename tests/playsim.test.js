@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as B from '../src/basketball.js';
 import * as L from '../scripts/motion-lib.mjs';
+import { cpuTime, slowdown } from './slowdown.js';
 
 // a spread of plays: every shot kind, each outcome, both teams (the full set is npm run motion:qa)
 const SAMPLE = L.clipSet().filter((_, i) => i % 23 === 0);
@@ -81,16 +82,47 @@ test('motion version 3: the play keeps its promises (phases, flags, the release 
   }
 });
 
+// Timed by CPU time at the best of several tries, against budgets raised by as much as the machine is slowed right now
+// (tests/slowdown.js): on a loaded Mac one play's wall-clock time ran past 40 ms with nothing in it changed.
+const WORK_MS = 40, // working a play out
+  READ_MS = 0.2, // then reading a frame of it
+  FRAMES = 265; // the clip's frames at 60 Hz
 test('motion version 3: a play is worked out once, in a few milliseconds', () => {
-  const c = {
-    ...L.clipOf('hook', { outcome: 'block', recovery: 'offense', putback: 'made' }, 'tight', 'away', -1),
-    v: 3,
-    fresh: 1,
-  };
-  B.sampleClip(c, 0);
-  const m = B.motionOf(c);
-  assert.ok(m.ms < 40, `worked out in ${m.ms.toFixed(1)} ms`);
-  const t0 = performance.now();
-  for (let f = 0; f < 265; f++) B.sampleClip(c, f / 60);
-  assert.ok((performance.now() - t0) / 265 < 0.2, 'then each frame only reads it');
+  // the same play from both teams' ends and both lanes, tight and contested: plays no earlier test works out, so each
+  // is worked out here
+  const plays = ['tight', 'contested'].flatMap(contest =>
+      ['away', 'home'].flatMap(team =>
+        [-1, 1].map(lane => ({
+          ...L.clipOf(
+            'hook',
+            { outcome: 'block', recovery: 'offense', putback: 'made' },
+            contest,
+            team,
+            lane,
+          ),
+          v: 3,
+        })),
+      ),
+    ),
+    busy = [],
+    // each try beside the reference work, and the best of each against the best of that
+    timed = work => {
+      busy.push(slowdown());
+      return cpuTime(work);
+    },
+    worked = Math.min(...plays.map(c => timed(() => B.sampleClip(c, 0)))),
+    read =
+      Math.min(
+        ...plays.map(() =>
+          timed(() => {
+            for (let f = 0; f < FRAMES; f++) B.sampleClip(plays[0], f / 60);
+          }),
+        ),
+      ) / FRAMES,
+    slow = Math.min(...busy);
+  assert.ok(
+    worked < WORK_MS * slow,
+    `worked out in ${worked.toFixed(1)} ms of CPU at best (budget ${WORK_MS}, ×${slow.toFixed(2)} for a machine this busy)`,
+  );
+  assert.ok(read < READ_MS * slow, `then each frame only reads it (${read.toFixed(3)} ms a frame at best)`);
 });
