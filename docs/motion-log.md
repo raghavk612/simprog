@@ -29,6 +29,13 @@ while reusing seed/index IDs. Later engine rules and the `fadb641` snapshot refr
 For example, the frozen first engine clip's anchors describe a roll, while its current input is an open catch-and-shoot
 on the opposite lane. This is fixture-input drift, not an old-physics change. The frozen baseline was left unchanged.
 
+**Later (December 27):** the engine plays are now kept as the baseline was frozen from them, so `motion:qa` passes again
+with the baseline untouched. `docs/motion/qa-engine-clips.json` holds the 96 plays that `e4b55eb`'s `engineClips()`
+played from its own engine and snapshot, and `engineClips()` reads them instead of playing the current engine. Sampled
+by today's code, all 96 give the frozen version 1, 2 and 3 hashes and the frozen anchors (0 of 288 hashes differ; with
+the plays the current engine writes, 93 plays differ), which also proves no old version's motion changed. A retune or
+the deploy's data refresh can no longer move them (`tests/motionQaInputs.test.js`).
+
 ## Setup
 
 - Branch: `polish-pass` (the realism and polish work), as the brief says; no new branch.

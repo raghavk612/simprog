@@ -81,25 +81,15 @@ export function clipSet() {
             });
   return out;
 }
-/* The plays of four seeded engine seasons' first games, as the engine wrote them (without their version field). */
+/* The plays of four seeded engine seasons' first games (seeds 3, 7, 11 and 19, ids engine/<seed>/<n>/<k>), as the engine
+   wrote them (without their version field) when docs/motion/qa-baseline.json was frozen: docs/motion/qa-engine-clips.json
+   holds them as e4b55eb's engineClips() played them from its engine and snapshot. They are kept rather than played again,
+   because the baseline holds only what they gave (hashes, anchors): a retune of the engine or a refresh of
+   public/data/kangs.json plays other plays under the same ids, and "old versions replay exactly" would then compare other
+   plays and fail with no motion changed (93 of the 96 by December 2026; tests/motionQaInputs.test.js). */
+const ENGINE_PLAYS = new URL('../docs/motion/qa-engine-clips.json', import.meta.url);
 export async function engineClips(n = 120) {
-  const E = await import('../src/engine.js'),
-    root = new URL('..', import.meta.url).pathname,
-    data = JSON.parse(fs.readFileSync(`${root}public/data/kangs.json`, 'utf8')),
-    out = [];
-  for (const seed of [3, 7, 11, 19]) {
-    const s = E.createGame(data, 'QA', 'standard', seed);
-    E.autoLineup(s);
-    E.endBreak(s);
-    E.startMatch(s);
-    while (s.match) E.possession(s);
-    for (const ev of s.results.at(-1).events)
-      for (const [k, p] of (ev.plays || []).entries()) {
-        const { v, ...clip } = p;
-        out.push({ id: `engine/${seed}/${out.length}/${k}`, clip });
-      }
-  }
-  return out.slice(0, n);
+  return JSON.parse(fs.readFileSync(ENGINE_PLAYS, 'utf8')).clips.slice(0, n);
 }
 
 /* Samples a clip at 60 Hz: [{actors, ball, phase, resolved, flying, ...}] (the pose objects as sampleClip returns them). */
