@@ -19,6 +19,7 @@ import { ui } from './store.js';
 import { show } from './dialogs.js';
 import { esc } from './html.js';
 import { stepIndex, typeaheadIndex, STAND_IN } from './views/picker.js';
+import { held, resized, scrolled } from './pickerHold.js';
 
 const TYPEAHEAD_MS = 500; // a pause this long starts a new word
 const PAGE_ROWS = 10; // PageUp and PageDown
@@ -29,7 +30,7 @@ const SHEET_PREFIX = 'sheet-'; // the sheet's rows are copies: their ids must no
 
 let typed = '',
   typedAt = 0,
-  openWidth = 0; // the window's width when the panel opened
+  hold = held(0); // what the window's scrolls and resizes do to the open panel (pickerHold.js)
 
 const byId = id => document.getElementById(id);
 const sheetWanted = () =>
@@ -175,7 +176,7 @@ function openPicker(trigger, active) {
     trigger.setAttribute('aria-expanded', 'true');
     pop.hidden = false;
     if (pop.showPopover && !pop.matches(':popover-open')) pop.showPopover();
-    openWidth = window.innerWidth;
+    hold = held(window.innerWidth);
     place(trigger, pop);
   }
   setActive(active ?? Math.max(0, chosen));
@@ -320,9 +321,9 @@ export function onPickerKey(e) {
 }
 
 // Wires what is not a click on a button or a key: a press outside the open panel, focus leaving its trigger, the page
-// scrolling or the window's width changing under it all close it; a press inside the panel leaves focus on the trigger; Space's
-// keyup on the trigger clicks nothing; and the
-// sheet closing by itself (Esc, its scrim, its close button) is the dropdown closed.
+// scrolling or the window's width changing under it all close it (a new height alone keeps it: pickerHold.js); a press
+// inside the panel leaves focus on the trigger; Space's keyup on the trigger clicks nothing; and the sheet closing by
+// itself (Esc, its scrim, its close button) is the dropdown closed.
 export function bindPickers(doc = document) {
   const inside = node =>
     !!ui.picker && !!node?.closest?.(`.pk-drop[data-picker="${CSS.escape(ui.picker.id)}"]`);
@@ -345,21 +346,31 @@ export function bindPickers(doc = document) {
     if (!ui.picker || ui.picker.sheet || !e.target.closest?.('.pk-trigger')) return;
     if (!inside(e.relatedTarget)) closePicker();
   });
+  // the open panel placed again where its trigger is now, or closed if either has gone
+  const placeAgain = () => {
+    const trigger = byId(ui.picker.id),
+      pop = byId(`${ui.picker.id}-pop`);
+    if (trigger && pop) place(trigger, pop);
+    else closePicker();
+  };
   doc.addEventListener(
     'scroll',
     e => {
-      if (ui.picker && !ui.picker.sheet && !e.target.closest?.('.pk-pop')) closePicker();
+      if (!ui.picker || ui.picker.sheet || e.target.closest?.('.pk-pop')) return;
+      if (scrolled(hold, { now: performance.now() }) === 'place') placeAgain();
+      else closePicker();
     },
     { capture: true, passive: true },
   );
   // A window whose width changes lays the page out again, so the panel closes; one that only grows or shrinks in height
-  // (a tablet's address bar sliding away) keeps it, placed again in the room there now is
+  // (a tablet's address bar sliding away) keeps it, placed again in the room there now is, and so do the scrolls the
+  // browser makes by itself right after
   window.addEventListener('resize', () => {
     if (!ui.picker || ui.picker.sheet) return;
-    const trigger = byId(ui.picker.id),
-      pop = byId(`${ui.picker.id}-pop`);
-    if (window.innerWidth !== openWidth || !trigger || !pop) closePicker();
-    else place(trigger, pop);
+    const next = resized(hold, { width: window.innerWidth, now: performance.now() });
+    hold = next.hold;
+    if (next.act === 'close') closePicker();
+    else placeAgain();
   });
   modal.addEventListener('close', () => {
     if (ui.picker?.sheet) ui.picker = null;

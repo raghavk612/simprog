@@ -563,10 +563,8 @@ test('a typed space is part of the word, a resize keeps the panel unless the wid
     picker.indexOf("e.key === ' ' && typing()") < picker.indexOf("e.key === 'Enter' || e.key === ' '"),
     'checked before Space takes the row',
   );
-  assert.match(
-    picker,
-    /window\.innerWidth !== openWidth[^\n]*closePicker\(\);\s*else place\(trigger, pop\);/,
-  );
+  // the width the panel opened at decides (pickerHold.js resized, tests/pickerHold.test.js)
+  assert.match(picker, /if \(next\.act === 'close'\) closePicker\(\);\s*else placeAgain\(\);/);
   assert.doesNotMatch(read('src/ui/playback.js'), /SELECT|lastInteract/);
   assert.doesNotMatch(read('src/ui/store.js') + read('src/main.js'), /lastInteract/);
 });
