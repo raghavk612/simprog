@@ -1,16 +1,12 @@
-// The title's sport switch and the sport dialog's markup (src/ui/views/sportPicker.js): three cards that are real
-// buttons, the one being played marked, a sport not ready yet off with its reason beside it, and the switch outside
-// the title menu (so the menu's plates, titlePad and the title tests are as they were).
+// The title's sport group and the sport dialog's markup (src/ui/views/sportPicker.js): on the title three plates that
+// are real buttons in one labelled group, the sport being played pressed; in the dialog three cards, the one being
+// played marked, a sport not ready yet off with its reason beside it. The group stands outside the title's menu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { allSports } from '../src/sports/index.js';
-import {
-  sportSwitchHtml,
-  sportPickerHtml,
-  sportReloadHtml,
-  SPORT_ICONS,
-} from '../src/ui/views/sportPicker.js';
+import { LANGUAGES, setLanguage, t } from '../src/i18n/index.js';
+import { sportTabsHtml, sportPickerHtml, sportReloadHtml, SPORT_ICONS } from '../src/ui/views/sportPicker.js';
 import { PAD, padHeld, padStep } from '../src/ui/views/title.js';
 
 const cards = markup => [...markup.matchAll(/<button[^>]*class="sp-card[^"]*"[^>]*>/g)].map(m => m[0]);
@@ -85,27 +81,103 @@ test('a failed pick offers a reload into the sport, under the status line', () =
   assert.equal(sportReloadHtml(null), '', 'nothing to offer: empty');
 });
 
-test('the switch names the sport, opens the dialog, and is not one of the menu’s plates', () => {
-  const m = sportSwitchHtml('basketball');
-  assert.match(m, /^<button/);
-  assert.equal(attr(m, 'id'), 'sport-switch');
-  assert.equal(attr(m, 'data-action'), 'sport-picker');
-  assert.equal(attr(m, 'aria-haspopup'), 'dialog');
-  assert.match(m, /Sport/);
-  assert.match(m, /Basketball/);
-  assert.doesNotMatch(m, /\b(primary|secondary|tt-plate)\b/);
+// The title's own sport choice (sportTabsHtml): what the coach sees first, between the headline and the lead plate.
+const tabs = markup =>
+  [...markup.matchAll(/<button[^>]*class="tt-plate tt-sportopt[^"]*"[^>]*>/g)].map(m => m[0]);
+const group = markup => markup.match(/<div class="tt-sports"[^>]*>/)?.[0] ?? '';
+// every sport ready, as in the game once each sport's season layer has registered (here only basketball's has)
+const READY = allSports().map(s => ({ ...s, ready: true }));
+
+test('the title’s sport group is one labelled group of three real buttons, each a plate with its icon and name', () => {
+  const m = sportTabsHtml({ current: 'basketball', sports: READY });
+  assert.equal(attr(group(m), 'role'), 'group');
+  assert.equal(attr(group(m), 'aria-label'), 'Sport');
+  assert.equal(attr(group(m), 'aria-busy'), null, 'nothing is loading');
+  const tags = tabs(m);
+  assert.deepEqual(
+    tags.map(t => attr(t, 'data-sport')),
+    ['basketball', 'football', 'soccer'],
+  );
+  for (const tag of tags) {
+    assert.equal(attr(tag, 'type'), 'button');
+    assert.equal(attr(tag, 'data-action'), 'sport-pick', 'pressed through the code the dialog’s cards use');
+    assert.doesNotMatch(tag, /\b(primary|secondary)\b/, 'New season stays the title’s one purple plate');
+    assert.equal(attr(tag, 'aria-disabled'), null);
+    assert.equal(attr(tag, 'aria-busy'), null);
+  }
+  assert.equal((m.match(/<svg/g) || []).length, 3, 'an icon on each');
+  for (const name of ['Basketball', 'Football', 'Soccer'])
+    assert.match(m, new RegExp(`<span class="tt-sportopt-name">${name}</span>`));
+  assert.match(
+    m,
+    /<span class="tt-sports-cap" aria-hidden="true">Choose a sport<\/span>/,
+    'the caption says what the row is for; the group’s label names it for a screen reader',
+  );
+  assert.doesNotMatch(m, /<select|<input/);
 });
 
-test('the title hooks the switch into its footer, outside the menu, and its tag names the sport', () => {
+test('the sport being played is the pressed one, and only it', () => {
+  for (const current of ['basketball', 'football', 'soccer']) {
+    const tags = tabs(sportTabsHtml({ current, sports: allSports() }));
+    assert.deepEqual(
+      tags.map(t => [attr(t, 'data-sport'), attr(t, 'aria-pressed')]),
+      ['basketball', 'football', 'soccer'].map(id => [id, String(id === current)]),
+    );
+  }
+});
+
+test('while a sport loads, the group and its plate say so; a sport not ready stays focusable and off', () => {
+  const loading = sportTabsHtml({ current: 'basketball', sports: READY, loading: 'soccer' });
+  assert.equal(attr(group(loading), 'aria-busy'), 'true');
+  assert.deepEqual(
+    tabs(loading).map(t => attr(t, 'aria-busy')),
+    [null, null, 'true'],
+  );
+  const sports = READY.map(s => (s.id === 'football' ? { ...s, ready: false } : s));
+  const [, f, sc] = tabs(sportTabsHtml({ current: 'basketball', sports }));
+  assert.equal(attr(sc, 'aria-disabled'), null);
+  assert.equal(attr(f, 'aria-disabled'), 'true');
+  assert.doesNotMatch(f, /\sdisabled[\s>]/, 'aria-disabled: it still takes focus and says why when pressed');
+});
+
+test('the group is labelled and its sports named in all 7 languages', async () => {
+  assert.equal(LANGUAGES.length, 7);
+  try {
+    for (const { code } of LANGUAGES) {
+      await setLanguage(code, { persist: false });
+      const m = sportTabsHtml({ current: 'football', sports: allSports() });
+      assert.equal(attr(group(m), 'aria-label'), t('sport.title'), code);
+      assert.ok(t('sport.title') && t('sport.pick'), code);
+      const names = [...m.matchAll(/<span class="tt-sportopt-name">([^<]+)<\/span>/g)].map(x => x[1]);
+      assert.deepEqual(
+        names,
+        ['basketball', 'football', 'soccer'].map(id => t(`sport.name.${id}`)),
+        code,
+      );
+      assert.equal(new Set(names).size, 3, `${code}: three different names`);
+      if (code !== 'en')
+        assert.notDeepEqual(
+          [t('sport.pick'), ...names],
+          ['Choose a sport', 'Basketball', 'Football', 'Soccer'],
+          `${code} has its own words`,
+        );
+    }
+  } finally {
+    await setLanguage('en', { persist: false });
+  }
+});
+
+test('the title stands the group between its headline and its menu, and its footer holds no sport tag', () => {
   const landing = fs.readFileSync(new URL('../src/ui/screens/landing.js', import.meta.url), 'utf8');
-  const menu = landing.slice(landing.indexOf('<nav class="tt-menu"'), landing.indexOf('</nav>'));
-  assert.doesNotMatch(menu, /sportSwitchHtml/, 'not inside .tt-menu');
-  assert.match(landing, /<footer class="tt-foot">\$\{sportSwitchHtml\(/);
+  const [h1, at, nav] = ['</h1>', '${sportTabsHtml(', '<nav class="tt-menu"'].map(x => landing.indexOf(x));
+  assert.ok(h1 > 0 && h1 < at && at < nav, 'after the headline, before the menu (so outside .tt-menu)');
+  assert.doesNotMatch(landing, /sportSwitchHtml/);
+  assert.match(landing, /<footer class="tt-foot"><span>/, 'the footer is the disclaimer alone');
   assert.match(landing, /class="tt-sport"><span>\$\{tu\(sportById\(pageSport\(\)\)\.labelKey\)\}/);
 });
 
-// A controller reaches the switch by View (the standard mapping's button 8, Select or Back on older pads): its d-pad
-// keeps to the menu's plates, as the arrow keys do (scripts/e2e/title.mjs pins both).
+// A controller reaches the group with its d-pad, up from the lead plate, and View (the standard mapping's button 8,
+// Select or Back on older pads) opens the sport dialog (scripts/e2e/title.mjs and sportTabs.mjs pin both).
 const pad = (pressed = []) => ({
   buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) })),
 });
@@ -118,25 +190,23 @@ test('a controller’s View button is read from the standard mapping and presses
   assert.deepEqual(padStep(first.state, ['view'], 5000).fired, [], 'held, it does not repeat');
 });
 
-test('View opens the sport dialog from the title with nothing over it; the d-pad and arrows keep to the menu', () => {
+test('View opens the sport dialog from the title with nothing over it; the d-pad and arrows walk the group too', () => {
   const src = fs.readFileSync(new URL('../src/ui/titlePad.js', import.meta.url), 'utf8');
   const press = src.slice(src.indexOf('function press('), src.indexOf('\nfunction poll('));
   assert.match(
     press,
-    /if \(key === 'view'\) \{\s*if \(!box\) page\.querySelector\('#sport-switch'\)\?\.click\(\);\s*return;\s*\}/,
-    'View presses the switch when no dialog or start form is open',
+    /if \(key === 'view'\) \{\s*if \(!box\) openSports\(\);\s*return;\s*\}/,
+    'View opens the dialog when no dialog or start form is open',
   );
+  assert.match(src, /export function startPad\(\{ close, onQuit, onView \}\)/);
   assert.match(
     src,
-    /querySelectorAll\('\.tt-menu button'\)/,
-    'the plates the d-pad walks are the menu’s only',
+    /const PLATES = '\.tt-sports button, \.tt-menu button';/,
+    'the plates the arrows and the d-pad walk: the sport group’s and the menu’s',
   );
-});
-
-test('the switch shows the View button’s mark for a controller, hidden from screen readers', () => {
-  const m = sportSwitchHtml('basketball');
-  const mark = m.match(/<span class="tt-sportsw-pad"[^>]*>/)?.[0];
-  assert.ok(mark, 'the mark is there');
-  assert.equal(attr(mark, 'aria-hidden'), 'true');
-  assert.match(m, /<span class="tt-sportsw-pad"[^>]*><svg/, 'drawn, no words to translate');
+  const landing = fs.readFileSync(new URL('../src/ui/screens/landing.js', import.meta.url), 'utf8');
+  assert.match(
+    landing,
+    /startPad\(\{ close: closeStartForm, onQuit: quitTitle, onView: openSportPicker \}\)/,
+  );
 });

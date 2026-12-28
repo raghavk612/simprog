@@ -206,8 +206,8 @@ positions, roster shape, stats, practice sessions, awards and the pages it has n
 - **The judge demo**: still basketball's season, its plate on every sport's title. On football's or soccer's it asks
   "The judge demo is a basketball season. Switch to basketball and open it? The season you are coaching now stays saved
   as it is." (`demo.basketballOnly`, `demo.switchYes`): No changes nothing; "Switch and open" makes basketball the
-  page's sport as a press of its card in the sport switch does (`ui/sport.js` `switchToBasketball`: the open season is
-  saved under its own key, basketball's season and data are loaded and the title is drawn again, with no notice of its
+  page's sport as a press of its plate in the title's sport group does (`ui/sport.js` `switchToBasketball`: the open
+  season is saved under its own key, basketball's season and data are loaded and the title is drawn again, with no notice of its
   own), then opens the demo (`ui/demo.js` `enterDemo`). Left, the demo ends on basketball's title with basketball's
   season as it was; football or soccer is a pick of its card away. When basketball's data file does not come, a notice
   says so and the sport stays; when the demo's own copy of the data does not come, the sport is basketball now and the

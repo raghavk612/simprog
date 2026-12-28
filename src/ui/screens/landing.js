@@ -24,10 +24,11 @@ import { titlePlates, matchupLine, titleWords, quitGame } from '../views/title.j
 import { announce } from '../../a11y.js';
 import { startReel } from '../titleReel.js';
 import { startPad } from '../titlePad.js';
-// Multi-sport hook (another session owns this title screen): the sport tag and the footer's sport switch only.
-import { DEFAULT_SPORT, sportById } from '../../sports/index.js';
+// Multi-sport hook (another session owns this title screen): the sport tag and the sport group over the menu only.
+import { DEFAULT_SPORT, sportById, allSports } from '../../sports/index.js';
 import { pageSport } from '../../sports/saves.js';
-import { sportSwitchHtml } from '../views/sportPicker.js';
+import { sportTabsHtml } from '../views/sportPicker.js';
+import { openSportPicker, loadingSport } from '../sport.js';
 import { otherSport, titleCount } from '../../sports/screens.js';
 import { recordText } from '../record.js';
 
@@ -248,6 +249,7 @@ export function landing() {
         <span class="tt-line tt-line-b">${lineB.map(w => word(w, lineA.length, ' tt-w-b')).join(' ')}</span>
         ${SWOOSH}
       </h1>
+      ${sportTabsHtml({ current: pageSport(), sports: allSports(), loading: loadingSport() })}
       <nav class="tt-menu" aria-label="${esc(t('landing.menu'))}">
         <div class="tt-row tt-row-lead">
           ${
@@ -267,7 +269,7 @@ export function landing() {
       </nav>
       ${ended ? endSheet() : startSheet(startQuestionDefault())}
       <div class="tt-third" aria-hidden="true" hidden><span class="tt-third-who"></span><b class="tt-third-move"></b><i class="tt-third-slash"></i></div>
-      <footer class="tt-foot">${sportSwitchHtml(pageSport())}<span>${tu('landing.footerNote')}</span></footer>
+      <footer class="tt-foot"><span>${tu('landing.footerNote')}</span></footer>
     </main>`;
 }
 // After each draw of the title (shell.js render): the gym's pause, the reel's overlays and the controller start (each
@@ -276,7 +278,7 @@ export function mountTitle(redrawn) {
   if (!gymShown && $('#arena')) menuFirst(); // multi-sport hook: another sport's title holds no gym to show
   syncTitlePause();
   startReel({ paused: bgPaused, opened: !redrawn });
-  startPad({ close: closeStartForm, onQuit: quitTitle });
+  startPad({ close: closeStartForm, onQuit: quitTitle, onView: openSportPicker });
   if (!redrawn) $('.tt-lead')?.focus({ preventScroll: true });
 }
 // The first time the title opens, the menu paints before the gym draws. The gym's first frame compiles its shaders,

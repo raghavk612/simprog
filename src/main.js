@@ -176,11 +176,13 @@ modal.addEventListener('close', () => {
 });
 modal.addEventListener('keydown', pickWithNumberKeys);
 modal.addEventListener('keydown', onSportKey); // the sport dialog's arrow keys (ui/sport.js)
-// A sport's card under the pointer or the focus starts downloading that sport's code, so picking it rarely waits
-// (sports/load.js; basketball, the sport in and a sport not offered fetch nothing).
-const preloadCard = e => preloadSport(e.target.closest?.('.sp-card')?.dataset.sport);
+// A sport's card, or its plate on the title, under the pointer or the focus starts downloading that sport's code, so
+// picking it rarely waits (sports/load.js; basketball, the sport in and a sport not offered fetch nothing).
+const preloadCard = e => preloadSport(e.target.closest?.('.sp-card, .tt-sportopt')?.dataset.sport);
 modal.addEventListener('pointerover', preloadCard);
 modal.addEventListener('focusin', preloadCard);
+app.addEventListener('pointerover', preloadCard); // the title's sport group (views/sportPicker.js)
+app.addEventListener('focusin', preloadCard);
 modal.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'rename-form') renamePlayer(e.target);

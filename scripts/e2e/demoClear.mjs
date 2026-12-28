@@ -140,12 +140,9 @@ async function closed(page, h, how = 'Exit') {
     `after ${how} the title has only its own notice (${left.join(' | ') || 'none'})`,
   );
 }
-// The title's sport switch, then a sport's card: its season is loaded and the title says so in a notice.
+// A sport's plate in the title's sport group: its season is loaded and the title says so in a notice.
 async function pickSport(page, sport) {
-  await press(page, '#sport-switch');
-  await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
-  await press(page, `#modal .sp-card[data-sport="${sport}"]`);
-  await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 10_000 });
+  await press(page, `#app .tt-sportopt[data-sport="${sport}"]`);
   await page.waitForFunction(
     s => new RegExp(s, 'i').test(document.querySelector('#toast')?.innerText ?? ''),
     sport,

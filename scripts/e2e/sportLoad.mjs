@@ -39,9 +39,32 @@ const waitFor = async (asked, path, ms = 15000) => {
 // The registry, as the app has it: the dev server serves the same module to the page and to this import.
 const loaded = (page, id) =>
   page.evaluate(async id => (await import('/src/sports/index.js')).sportLoaded(id), id);
+// A controller in the standard mapping, held by the test (as scripts/e2e/sportPicker.mjs plugs one; once a page).
+function plugPad() {
+  if (window.__pad) return;
+  const pad = {
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+    axes: [0, 0, 0, 0],
+    mapping: 'standard',
+  };
+  const VIEW = 8;
+  navigator.getGamepads = () => [pad];
+  window.__pad = {
+    view: (ms = 160) =>
+      new Promise(done => {
+        pad.buttons[VIEW].pressed = true;
+        setTimeout(() => {
+          pad.buttons[VIEW].pressed = false;
+          setTimeout(done, 120);
+        }, ms);
+      }),
+  };
+  window.dispatchEvent(new Event('gamepadconnected'));
+}
+// The sport dialog's way in: a controller's View button (the title's own sport group switches without the dialog).
 const openPicker = async page => {
-  await page.focus('#sport-switch');
-  await page.keyboard.press('Enter');
+  await page.evaluate(plugPad);
+  await page.evaluate(() => window.__pad.view());
   return !!(await page.waitForSelector('#modal[open] .sp-card', { timeout: 4000 }).catch(() => null));
 };
 const cardMiddle = (page, id) =>

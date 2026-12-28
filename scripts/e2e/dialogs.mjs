@@ -572,12 +572,7 @@ const titleNotice = (viewport, browser) => ({
         `${what}: “${words}” is whole in view and covers no button (${o.covered.join(', ') || 'none'})`,
       );
     };
-    const pick = async sport => {
-      await press('#sport-switch');
-      await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
-      await press(`#modal .sp-card[data-sport="${sport}"]`);
-      await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 10_000 });
-    };
+    const pick = sport => press(`#app .tt-sportopt[data-sport="${sport}"]`);
     await pick('soccer');
     await clear('the sport switched', 'You are coaching Soccer now.');
     await pick('basketball');

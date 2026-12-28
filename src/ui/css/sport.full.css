@@ -1,7 +1,14 @@
-/* The sport switch and the sport dialog on a laptop (sport.css holds what both layouts share). The switch leads the
-   disclaimer's row under the tools' bar. */
-:root[data-mode='full'] .tt-foot > .tt-sportsw {
-  min-height: 24px;
+/* The title's sport group and the sport dialog on a laptop (sport.css holds what both layouts share). The group has a
+   row of the title's left column, between the headline and the lead plate (title.full.css names the row). Its type
+   is a size of its own, not the window's (tests/zoomSafe.test.js), so it keeps it at Safari's page zoom. */
+/* the menu's rows reach half the page's column gap past the left column (their own gap is none: title.full.css), and
+   the group's row ends where the lead plate does */
+:root[data-mode='full'] .tt-sports {
+  grid-area: sports;
+  margin-right: calc(clamp(16px, 2.4vw, 36px) / -2);
+}
+:root[data-mode='full']:lang(ja) .tt-sportopt {
+  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 }
 :root[data-mode='full'] #modal .sp-pick {
   min-width: min(640px, 80vw);

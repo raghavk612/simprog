@@ -658,13 +658,17 @@ export const scenarios = [
       await step('ArrowDown', 'credits', 'down to the plate that starts nearest');
       await step('ArrowUp', 'demo-start', 'and up again');
       await step('ArrowUp', 'continue', 'and to Continue');
-      await step('ArrowUp', 'continue', 'the top holds');
+      // the sport group over the menu is a row of plates too (views/sportPicker.js; scripts/e2e/sportTabs.mjs)
+      await step('ArrowUp', 'sport-pick', 'up to the sport group');
+      await step('ArrowUp', 'sport-pick', 'the top holds');
+      await step('ArrowDown', 'continue', 'and down to Continue again');
 
       for (const a of ['new-season-form', 'demo-start', ...QUIET]) await step('Tab', a, 'Tab order');
       await page.focus('#app [data-action="continue"]');
+      for (let i = 0; i < 3; i++) await step('Shift+Tab', 'sport-pick', 'Shift+Tab through the sport group');
       await page.keyboard.press('Shift+Tab');
       const skip = await page.evaluate(() => document.activeElement?.classList.contains('skip-link'));
-      h.check(skip, 'Shift+Tab from Continue reaches the skip link');
+      h.check(skip, 'Shift+Tab from the sport group reaches the skip link');
       await page.keyboard.press('Enter');
       h.check((await menu(page)).focus === 'main', 'and the skip link moves focus to the page');
 

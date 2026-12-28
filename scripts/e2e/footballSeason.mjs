@@ -1,5 +1,5 @@
 // Scenarios for a football season in the real app (src/sports/chunks/football.js registers football's live game page,
-// src/sports/football/ui/game.js): from the title, the sport switch picks Football and a new season starts; the hub's
+// src/sports/football/ui/game.js): from the title, its sport group picks Football and a new season starts; the hub's
 // next step opens the preseason break; Game day kicks off (asking first about the prep days it skips), plays a few
 // snaps, takes a defensive call and a fourth-down decision, goes to the final and opens the results dialog with its
 // win-probability graph; closing it runs basketball's post-game flow (the press room, maybe the inbox) and lands on
@@ -83,11 +83,9 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/real-football-${n
 
 // ---- doing ----
 
-// The title's sport switch, then Football's card: the title names the sport once the dialog has closed.
+// Football's plate in the title's sport group: the title then names the sport.
 async function pickFootball(page) {
-  await page.click('#sport-switch');
-  await page.waitForSelector('#modal[open] .sp-card[data-sport="football"]');
-  await page.click('#modal .sp-card[data-sport="football"]');
+  await page.click('#app .tt-sportopt[data-sport="football"]');
   await page.waitForFunction(
     () =>
       /football/i.test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
@@ -263,7 +261,7 @@ async function quickGame(page, h, rounds = []) {
 
 export const scenarios = [
   {
-    name: 'footballSeason: from the title’s sport switch to a football game played, decided, finished and its post-game, on to the next week',
+    name: 'footballSeason: from the title’s sport group to a football game played, decided, finished and its post-game, on to the next week',
     viewport: LAPTOP,
     run: async (page, h) => {
       const errors = [];

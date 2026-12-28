@@ -100,7 +100,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `views/profile.js`      | the player profile: the ratings hexagon, the figures, `profileHtml`; no DOM                                                                                     |
 | `views/hub.js`          | Home: its four panels' lines (`homePanels`), the strip, `homeHtml`; no DOM                                                                                      |
 | `views/title.js`        | the title: its plates (`titlePlates`), focus and controller maths; no DOM                                                                                       |
-| `views/sportPicker.js`  | the title footer's sport switch and the sport dialog's cards; no DOM                                                                                            |
+| `views/sportPicker.js`  | the title's sport group (three plates) and the sport dialog's cards; no DOM                                                                                     |
 | `views/nextGame.js`     | the next game as a matchup: its model, the bar's tile, Home's item; no DOM                                                                                      |
 | `views/playFeed.js`     | what the call and the play-by-play tell as a possession is drawn; no DOM                                                                                        |
 | `views/ticker.js`       | the ticker's headlines from the save (`tickerModel`), `tickerHtml`; no DOM                                                                                      |
@@ -237,18 +237,27 @@ for it.
   (by the rows the window stands the plates in) and with a controller (d-pad or left stick, A presses, B closes the
   start form or a dialog), polled only while the title shows and a controller is connected.
   `scripts/e2e/title.mjs` checks all of it.
-- **The sport switch** (`views/sportPicker.js`, `sport.js`, `css/sport.css` with `sport.full.css` and
-  `sport.compact.css`; the sports themselves are `src/sports/index.js`): "Sport · Basketball" leads the title's footer,
-  outside the menu, so the plates and their arrow keys are untouched. It opens a dialog of three cards, real buttons
-  (the arrow keys, Home and End move between them, 1 to 3 press one, Escape closes and focus goes back to the switch).
-  A controller's View button opens it too (`titlePad.js`; the d-pad keeps to the plates), and while a controller is in
-  use the switch shows that button's mark.
+- **The sport choice** (`views/sportPicker.js`, `sport.js`, `css/sport.css` with `sport.full.css` and
+  `sport.compact.css`; the sports themselves are `src/sports/index.js`): the title itself holds it, between the
+  headline and the lead plate (`sportTabsHtml`, outside `.tt-menu`): one group labelled "Sport", a gold caption
+  ("Choose a sport") and three of the title's slanted plates, real buttons, each a sport's icon and name. The sport
+  being played is the pressed one (`aria-pressed`), a gold plate: purple stays New season's. One press switches,
+  through the code the dialog's cards use (`pickSport`). While its code loads the plate and the group are busy
+  (`aria-busy`; `loadingSport()` keeps that through a redraw) and more presses wait; a wait longer than a moment is
+  announced. The arrow keys and a controller's d-pad walk the group as a row of the menu (`titlePad.js`: up from the
+  lead plate reaches it, left and right move along it; Tab meets it before the menu). On a laptop it is a row of the
+  left column; on a phone upright a row over the lead plate, the icon over the name; on a phone on its side, where
+  the strip has no row to spare, it stands in the window's top right corner. The start form's sheet hides it. A
+  controller's View button opens the sport dialog, three cards, real buttons (the arrow keys, Home and End move
+  between them, 1 to 3 press one, Escape closes and focus goes back to where it was); a press on the group that
+  cannot switch (a sport not ready, a download that failed) opens the dialog to say why, with the reload it offers.
   A sport not ready yet stays focusable with "Coming in this build" beside it and says why when pressed. Picking a
   ready sport saves the open season under its own key, remembers the sport (`kangs-sport`), loads its data and save
   (`store.js switchSport`, through `src/sports/saves.js`: each season under its own sport's key, jerseys waiting for
-  Continue kept per sport) and redraws the title, whose sport tag names it. An imported season file is checked with
-  the current sport's own validator, and one of another sport with that sport's, whose code is fetched first
-  (`src/sports/saves.js importProblem`, `src/sports/load.js preloadSport`). `scripts/e2e/sportPicker.mjs` checks it.
+  Continue kept per sport) and redraws the title, whose group and sport tag name it; a notice says so. An imported
+  season file is checked with the current sport's own validator, and one of another sport with that sport's, whose
+  code is fetched first (`src/sports/saves.js importProblem`, `src/sports/load.js preloadSport`).
+  `scripts/e2e/sportTabs.mjs` checks the group and `scripts/e2e/sportPicker.mjs` the dialog.
 - **Home** (`screens/hub.js`, `css/shell-hubs.css`): the four panels stand over the gym (`stage('hub-arena')`), which is
   hidden behind them (`render()` hides its host, so it draws nothing); it shows only while Home arrives. That
   arrival plays once, after the title screen's fly-in (`arriveHome()`, the class `hm-arrive` through `playOnce`), within

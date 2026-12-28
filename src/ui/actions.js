@@ -23,7 +23,7 @@ import { confirmDialog, openSettings, credits } from './dialogs.js';
 import { pickOption, togglePicker, pickItem } from './picker.js';
 import { rules } from './handbook.js';
 import { exportSeason, importSeason } from './files.js';
-import { openSportPicker, pickSport, reloadIntoSport } from './sport.js';
+import { pickSport, reloadIntoSport } from './sport.js';
 import { sportById } from '../sports/index.js';
 import { pageSport } from '../sports/saves.js';
 import { lessonOk, hideLessons, showMe, replayLesson } from './tutorial.js';
@@ -175,8 +175,7 @@ const ACTIONS = {
   'start-close': click(() => closeStartForm()),
   quit: click(() => quitTitle()),
   'quit-back': click(() => leaveEnd()),
-  // Multi-sport hook (another session owns the title): the footer's sport switch and the sport dialog's cards.
-  'sport-picker': click(() => openSportPicker()),
+  // Multi-sport hook (another session owns the title): the title's sport plates and the sport dialog's cards.
   'sport-pick': el => pickSport(el),
   'sport-reload': el => reloadIntoSport(el.dataset.sport),
   continue: () => enterSeason(true),

@@ -1,5 +1,5 @@
 // Scenarios for a soccer season in the real app (src/sports/chunks/soccer.js registers soccer's game-day page,
-// src/sports/soccer/ui/game.js): from the title, the sport switch picks Soccer and a new season starts. Soccer's match
+// src/sports/soccer/ui/game.js): from the title, its sport group picks Soccer and a new season starts. Soccer's match
 // clock (live.js tick) runs only while a match is on, so a session of another sport carries none. A final whistle
 // still being drawn when the coach leaves Game day opens its result on Game day, not over the page he went to. Kick off
 // asks first when it would skip prep days, the press room or a break, and waits for the inbox; closing the results
@@ -44,22 +44,18 @@ const modalOpen = page => page.evaluate(() => !!document.querySelector('#modal[o
 
 // ---- doing ----
 
-// The title's sport switch, then Soccer's card: the title names the sport once the dialog has closed.
+// Soccer's plate in the title's sport group: the title then names the sport.
 async function pickSoccer(page) {
-  await page.click('#sport-switch');
-  await page.waitForSelector('#modal[open] .sp-card[data-sport="soccer"]');
-  await page.click('#modal .sp-card[data-sport="soccer"]');
+  await page.click('#app .tt-sportopt[data-sport="soccer"]');
   await page.waitForFunction(
     () =>
       /soccer/i.test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
       !document.querySelector('#modal[open]'),
   );
 }
-// The title's sport switch, then the card of `sport`; the title names it once the dialog has closed.
+// The plate of `sport` in the title's sport group; the title then names it.
 async function pickSport(page, sport) {
-  await page.click('#sport-switch');
-  await page.waitForSelector(`#modal[open] .sp-card[data-sport="${sport}"]`);
-  await page.click(`#modal .sp-card[data-sport="${sport}"]`);
+  await page.click(`#app .tt-sportopt[data-sport="${sport}"]`);
   await page.waitForFunction(
     id =>
       new RegExp(id, 'i').test(document.querySelector('#app .tt-sport')?.textContent ?? '') &&
@@ -419,7 +415,7 @@ export const scenarios = [
       h.check(await h.open('game'), 'football’s Game day opens');
       h.check(!!(await page.$('#app [data-fbg]')), 'and is football’s page');
       await page.evaluate(async () => (await import('/src/ui/shell.js')).go('landing'));
-      await page.waitForSelector('#sport-switch');
+      await page.waitForSelector('#app .tt-sports');
       await startFromTitle(page);
       h.check(await h.open('game'), 'soccer’s Game day opens');
       h.check(await kickOff(page), 'the match is on');

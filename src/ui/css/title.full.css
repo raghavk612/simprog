@@ -1,6 +1,7 @@
 /* The title screen on a laptop (title.css holds what both layouts share): a deep purple panel down the left, fading
    into the gym, with a band of jersey mesh down its left edge and, over the brand, a hard slanted edge with a thin
-   gold rule. On it the brand lockup, the title close under it, the lead tile and the secondary plates; the tools are
+   gold rule. On it the brand lockup, the title close under it, the sport group (css/sport.full.css), the lead tile and
+   the secondary plates; the tools are
    one dark bar across the foot with the disclaimer under it; the lower third stands at the bottom right, above the
    bar. The start form's sheet takes the plates' place. The left column is as wide as its widest piece (the title, as
    a rule), short of half the window. */
@@ -11,7 +12,7 @@
   /* the title and the brand follow the window, wide or short, and never crowd the menu off a short one */
   --tt-title: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
-    max(min(8.05vw, 13.8vh) * var(--tt-give), 44px),
+    max(min(8.05vw, 11.4vh) * var(--tt-give), 44px),
     calc(150px * var(--ts, 1) * var(--ls, 1))
   );
   --tt-brand: clamp(
@@ -25,7 +26,7 @@
     min(6.3vw, 10.2vh) * (0.86 + 0.14 * var(--ts, 1)),
     calc(96px * var(--ts, 1) * var(--ls, 1))
   );
-  --tt-crest: clamp(56px, min(14.3vw, 22vh) * var(--tt-give), 210px);
+  --tt-crest: clamp(56px, min(14.3vw, 19vh) * var(--tt-give), 210px);
   /* the plates' names follow the window too, and grow with the text size as far as the column lets them */
   --tt-lead-name: clamp(
     calc(12px * var(--ts, 1) * var(--ls, 1)),
@@ -47,7 +48,7 @@
   --tt-gap: clamp(8px, 2vh * var(--tt-give), 20px);
   display: grid;
   grid-template:
-    'brand .' auto 'title .' 1fr 'lead third' auto 'alt third' auto 'bar bar' auto 'foot foot' auto / minmax(
+    'brand .' auto 'title .' 1fr 'sports .' auto 'lead third' auto 'alt third' auto 'bar bar' auto 'foot foot' auto / minmax(
       0,
       min(740px, 43vw)
     )
@@ -180,7 +181,7 @@
 :root[data-mode='full'] .tt-title {
   grid-area: title;
   align-self: start;
-  margin-top: clamp(0px, 2.2vh * var(--tt-give), 24px);
+  margin-top: clamp(0px, 1.4vh * var(--tt-give), 24px);
 }
 /* The menu spans the lead tile's row to the bar's and both columns, on the page's own tracks: its first two rows
    keep to the left column, its tools run the window's width. */
@@ -233,7 +234,7 @@
   justify-content: space-evenly;
   gap: 0;
   /* a little air over the bar, as the title has under it; none once a bigger text size needs the room */
-  margin-top: clamp(0px, 3.4vh * (4 * var(--tt-give) - 3), 40px);
+  margin-top: clamp(0px, 2.2vh * (4 * var(--tt-give) - 3), 40px);
   padding: 2px calc(var(--s) + 0.4em);
   font-size: var(--tt-tool);
 }

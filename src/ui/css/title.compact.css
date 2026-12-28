@@ -89,7 +89,7 @@
 :root[data-mode='compact'][data-facing='upright'] .tt {
   --tt-title: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), min(15.4vw, 9vh), 96px);
   --tt-third: clamp(calc(12px * var(--ts, 1) * var(--ls, 1)), 7.4vw, 44px);
-  grid-template: 'brand' auto 'title' auto 'band' 1fr 'menu' auto 'foot' auto / minmax(0, 1fr);
+  grid-template: 'brand' auto 'title' auto 'band' 1fr 'sports' auto 'menu' auto 'foot' auto / minmax(0, 1fr);
   gap: 8px;
 }
 :root[data-mode='compact'][data-facing='upright'] .tt > .ka-scrim {

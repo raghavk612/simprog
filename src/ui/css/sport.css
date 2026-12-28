@@ -1,57 +1,105 @@
-/* The sport switch in the title's footer, the sport dialog's cards (src/ui/views/sportPicker.js) and the plain field
+/* The title's sport group, the sport dialog's cards (src/ui/views/sportPicker.js) and the plain field
    backdrop another sport's pages stand on in the gym's place (shell.js stage). The laptop's and the phone's own
    placements are in sport.full.css and sport.compact.css. */
 
-/* ---- The switch: a small slab before the disclaimer, its sport in gold. ---- */
-.tt-sportsw {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: baseline;
-  gap: 0.6em;
-  order: -1;
-  padding: 0.3em 0.9em;
-  border: 1px solid color-mix(in srgb, var(--score) 70%, transparent);
-  background: var(--tt-slab);
-  color: var(--ink-2);
-  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
-  letter-spacing: 0.12em;
+/* ---- The title's sport group (views/sportPicker.js sportTabsHtml): a gold caption with a rule running from it, and
+   under it a row of three plates, the title's own slanted plates (css/title.css .tt-plate: their rim, their focus,
+   their high contrast), each an icon before its name. The sport being played is the gold plate: purple stays the way
+   forward's alone. ---- */
+.tt-sports {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.tt-form .tt-sports {
+  display: none; /* the start form's sheet (or the end screen) stands in the menu's place, and in the group's */
+}
+.tt-sports-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  color: var(--score);
+  font: italic 800 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-.tt-sportsw-v {
-  color: var(--score);
-  font-weight: 700;
+.tt-sports-cap::after {
+  content: '';
+  flex: 1 1 0;
+  min-width: 0.8em;
+  height: 1px;
+  background: color-mix(in srgb, var(--score) 70%, transparent);
 }
-/* the View button's mark: only while a controller is in use (titlePad.js puts .tt-pad on the title) */
-.tt-sportsw-pad {
-  display: none;
-  align-self: center;
+.tt-sports-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
 }
-.tt-pad .tt-sportsw-pad {
-  display: inline-flex;
+/* Each plate is as wide as its name asks, and the three fill the row; a name of two words takes two lines (between
+   its words, as the secondary plates' names do) before a plate crowds its neighbours. */
+.tt-sportopt {
+  --h: 2.4em;
+  flex: 1 1 auto;
+  gap: 0.45em;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  padding-inline: calc(var(--s) * 0.5 + 0.45em);
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  line-height: 0.95;
 }
-.tt-sportsw-pad svg {
-  width: 1.3em;
-  height: 1.3em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.tt-sportopt > .sp-icon {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  stroke-width: 3;
 }
-.tt-sportsw:hover:not(:disabled) {
-  filter: none;
-  background: var(--tt-slab-lit);
+/* a name that takes two lines splits them evenly, never leaving a letter alone on the second */
+.tt-sportopt-name {
+  min-width: 0;
+  text-wrap: balance;
 }
-/* focus: the outline, a contrasting fill and heavier type */
-.tt-sportsw:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  background: var(--score);
+/* Japanese has no spaces to break at and its names are long: they are set a little smaller (each layout's file), so
+   the three keep to one line on a laptop, and where one must break it breaks between its phrases if the browser
+   knows them */
+:root:lang(ja) .tt-sportopt-name {
+  overflow-wrap: anywhere; /* a phrase wider than a phone's plate breaks inside rather than run out of it */
+  word-break: auto-phrase;
+}
+/* The sport being played: a gold plate in a white rim, its words dark. Under the pointer it stays as it is. */
+.tt-sportopt[aria-pressed='true'],
+.tt-sportopt[aria-pressed='true']:is(:hover, :focus-visible),
+.tt-pad .tt-sportopt[aria-pressed='true']:focus {
+  --tt-fill: var(--score);
+  --tt-rim: var(--ink);
   color: var(--on-score);
-  font-weight: 800;
 }
-.tt-sportsw:focus-visible .tt-sportsw-v {
-  color: var(--on-score);
-  font-weight: 900;
+/* its rim is light already and its face gold, as the focus colour is: focus doubles the white rim, as on the lead */
+.tt-sportopt[aria-pressed='true']:focus-visible,
+.tt-pad .tt-sportopt[aria-pressed='true']:focus {
+  --tt-rim-w: calc(var(--tt-focus-w) + 1px);
+}
+/* a sport not ready is aria-disabled, never :disabled (it still takes focus to say why): quiet, and it does not light */
+.tt-sportopt[aria-disabled='true'] {
+  --tt-fill: var(--tt-slab);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+/* While a press loads a sport (ui/sport.js): its plate is lit in a gold rim and the others wait, dimmed. */
+.tt-sportopt[aria-busy='true'] {
+  --tt-fill: var(--tt-slab-lit);
+  --tt-rim: var(--score);
+  cursor: progress;
+}
+.tt-sports[aria-busy='true'] .tt-sportopt:not([aria-busy='true']) {
+  opacity: 0.6;
+}
+/* the group leaves with the menu (css/title.css) */
+.landing.leaving .tt-sports {
+  animation: tt-out calc(var(--t-screen) * 1.6) var(--ease-game) forwards;
 }
 
 /* ---- The dialog: three large cards, the reason or the state under each. ---- */

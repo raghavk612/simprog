@@ -1,7 +1,8 @@
-// The title's sport switch and the sport dialog (markup only, no DOM; src/ui/sport.js shows it and handles its keys,
-// css/sport.css draws it). The switch stands in the title's footer, outside the menu (`.tt-menu`), so the menu's plates,
-// its arrow keys (titlePad.js) and its tests are as they were. The dialog is three large cards, real buttons, one per
-// sport (src/sports): an icon and the name; the sport being played says so; a sport not ready yet stays focusable
+// The title's sport group and the sport dialog (markup only, no DOM; src/ui/sport.js presses them and handles the
+// dialog's keys, css/sport.css draws them). The group stands on the title itself, between its headline and its menu
+// (`.tt-menu`): three plates, one per sport, the one being played pressed; one press switches. The dialog (a
+// controller's View button opens it, and a pick that fails is explained there) is three large cards, real buttons, one
+// per sport (src/sports): an icon and the name; the sport being played says so; a sport not ready yet stays focusable
 // (aria-disabled, so the arrow keys reach it) with "Coming in this build" beside it, and pressing it fills the status
 // line with why. The number keys 1–3 press a card (data-pick, keyboard.js pickWithNumberKeys).
 import { t } from '../../i18n/index.js';
@@ -23,18 +24,29 @@ export const SPORT_ICONS = Object.freeze({
 });
 const name = s => t(s.labelKey);
 
-// A controller's View button (two overlapping windows), shown on the switch while a controller is in use (.tt-pad).
-const VIEW_MARK =
-  '<svg viewBox="0 0 16 16" focusable="false"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/><path d="M13.5 5.5v7a1.5 1.5 0 0 1-1.5 1.5H5.5"/></svg>';
-
-/** The footer's switch: "Sport · Basketball", opening the dialog (a controller's View button opens it too). */
-export function sportSwitchHtml(current) {
+// One of the title's sport plates: the sport being played is the pressed one (aria-pressed); a sport whose code is
+// loading says so (aria-busy); a sport not ready yet stays focusable (aria-disabled) and says why when pressed.
+function tab(s, current, loading) {
+  const state =
+    `aria-pressed="${s.id === current}"` +
+    (s.ready ? '' : ' aria-disabled="true"') +
+    (s.id === loading ? ' aria-busy="true"' : '');
   return html`
-    <button type="button" id="sport-switch" class="tt-sportsw" data-action="sport-picker" aria-haspopup="dialog">
-      <span class="tt-sportsw-pad" aria-hidden="true">${VIEW_MARK}</span>
-      <span class="tt-sportsw-k">${esc(t('sport.title'))}</span>
-      <b class="tt-sportsw-v">${esc(t(`sport.name.${current}`))}</b>
+    <button type="button" class="tt-plate tt-sportopt" data-action="sport-pick" data-sport="${s.id}" ${state}>
+      ${SPORT_ICONS[s.icon] ?? ''}
+      <span class="tt-sportopt-name">${esc(name(s))}</span>
     </button>`;
+}
+/** The title's sport choice, between its headline and its menu: one group labelled "Sport", a caption over it that
+ *  says what it is for ("Choose a sport": the label already names the group, so the caption is hidden from a screen
+ *  reader), and a plate per sport, real buttons pressed as the dialog's cards are (ui/sport.js pickSport). `loading`
+ *  is the sport whose code a press is loading, or null. */
+export function sportTabsHtml({ current, sports, loading = null }) {
+  return html`
+    <div class="tt-sports" role="group" aria-label="${esc(t('sport.title'))}"${loading ? ' aria-busy="true"' : ''}>
+      <span class="tt-sports-cap" aria-hidden="true">${esc(t('sport.pick'))}</span>
+      <div class="tt-sports-row">${sports.map(s => tab(s, current, loading)).join('')}</div>
+    </div>`;
 }
 function card(s, i, current) {
   const now = s.id === current,

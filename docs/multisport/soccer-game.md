@@ -7,7 +7,7 @@ page (`src/sports/soccer/ui/`). The match engine under them is `src/sports/socce
 Look at it: `npm run dev`, then <http://127.0.0.1:5173/soccer-preview.html> (`?level=rookie|standard|elite`, `?seed=7`,
 `?week=3`, `?playoff=1`, `?boost=12`, `?theme=light`, `?contrast=high`, `?motion=reduced`, `?lang=es`). The preview
 runs the real page on a real soccer season (the fixture schedule), without the shell or the gym; the build's one entry
-is still `index.html`. In the app: the title's Sport switch, Soccer, a new season, Game day.
+is still `index.html`. In the app: Soccer in the title's sport group, a new season, Game day.
 
 | File                                                                            | What                                                                                                                                                       |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

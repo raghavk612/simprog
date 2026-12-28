@@ -1,10 +1,13 @@
-// The sport picker (the title footer's switch opens it; views/sportPicker.js is its markup, css/sport.css its look) and
-// loading a sport's data file. Picking a ready sport loads its code (sports/load.js: usually already fetched while its
-// card was hovered or focused; a wait longer than a moment says so in the status line) and its data, saves the open
-// season under its own sport's key, makes the new sport the page's and the shared choice (`kangs-sport`), loads its
-// saved season (store.js switchSport) and redraws the title, whose tag then names the sport. The sport this page plays
+// Picking a sport: the title's own group of three plates and the sport dialog's cards (a controller's View button
+// opens it; views/sportPicker.js is their markup, css/sport.css their look), and loading a sport's data file. Both are
+// pressed through pickSport. Picking a ready sport loads its code (sports/load.js: usually already fetched while its
+// plate or card was hovered or focused; a wait longer than a moment says so, in the dialog's status line or aloud,
+// and the title's plate shows it meanwhile) and its data, saves the open season under its own sport's key, makes the
+// new sport the page's and the shared choice (`kangs-sport`), loads its saved season (store.js switchSport) and
+// redraws the title, whose group and tag then name the sport; a notice says so. The sport this page plays
 // (sports/saves.js pageSport) only closes the dialog, remembered again as the shared choice in case another tab picked
-// another since. A sport not ready yet does nothing but say why in the dialog's status line. A pick that fails says so.
+// another since. A sport not ready yet does nothing but say why in the dialog's status line, and a pick that fails
+// says so there: a press on the title's group opens the dialog for it.
 // When the sport's code (one file, its chunk: scripts/sportCopies.mjs) did not come, though the loader asked for it
 // twice (sports/load.js: the second time under a URL of its own, as a browser may keep a failure under the file's), it
 // also offers to reload into the sport: after a deploy the page's file is gone, and the next page loads the remembered
@@ -12,7 +15,7 @@
 // the card again fetches it again (sports/load.js loadPick). A pick given up while it loads (the dialog closed, or the
 // title left) ends quietly. The judge demo on another sport's title switches to basketball the same way
 // (switchToBasketball), once its coach says yes. The arrow keys move between the cards (Home and End to the ends);
-// Escape closes the dialog and focus goes back to the switch (dialogs.js).
+// Escape closes the dialog and focus goes back to where it was (dialogs.js).
 import { t } from '../i18n/index.js';
 import { play } from '../audio.js';
 import { allSports, sportById, rememberSport } from '../sports/index.js';
@@ -23,13 +26,15 @@ import { show } from './dialogs.js';
 import { modal, $ } from './page.js';
 import { render } from './shell.js';
 import { notify } from './toast.js';
+import { announce } from '../a11y.js';
 import { clearPreviews } from './screens/landing.js';
 import { sportPickerHtml, sportReloadHtml } from './views/sportPicker.js';
 
 const SPORT_NOTICE = 'sport'; // one sport notice at a time: a newer one replaces the older
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const SLOW_PICK_MS = 300; // a pick still loading after this says so in the status line
-let picking = null; // the card whose pick is loading its sport: another press waits for it, unless it was given up
+// The pick that is loading its sport ({ el, id, from, dialog }): another press waits for it, unless it was given up.
+let picking = null;
 const sportName = id => t(sportById(id).labelKey);
 const TYPED = ['#coach', '#code']; // the start form's text fields
 
@@ -90,39 +95,71 @@ export async function switchToBasketball() {
   render();
   return true;
 }
-// A pick given up while its sport loaded: the dialog closed (or holds another picker), or the title left for the
-// season. Switching then would change the sport under the page on screen.
-const givenUp = card => !modal.open || !modal.contains(card) || view !== 'landing';
-/** A card was pressed (a click, Enter, Space or its number key). A pick given up while it loads ends quietly. */
+// A pick given up while its sport loaded. From the dialog: the dialog closed (or holds another picker), or the title
+// left for the season. From the title's group: the title left, or leaving (Continue's fly-in), a dialog opened over it
+// since, or another pick already changed the sport. Switching then would change the sport under the page on screen.
+const givenUp = pick =>
+  view !== 'landing' ||
+  (pick.dialog
+    ? !modal.open || !modal.contains(pick.el)
+    : modal.open || !!$('.landing.leaving') || pageSport() !== pick.from);
+/** The sport a press on the title's group is loading, or null: the title draws its plate as busy (landing.js). */
+export const loadingSport = () => (picking && !picking.dialog && !givenUp(picking) ? picking.id : null);
+// A press on the title's group that cannot switch says why in the dialog, opened for it: its status line holds the
+// reason and, under it, the reload into the sport when one is offered.
+function explain(pick, text, reloadInto = null) {
+  if (!pick.dialog) openSportPicker();
+  say(text, reloadInto);
+}
+// The title's group while a press loads a sport (or once it has): busy, with the pressed plate, or neither.
+function markLoading(id) {
+  const group = $('.tt-sports');
+  if (!group) return;
+  const mark = (el, on) => (on ? el.setAttribute('aria-busy', 'true') : el.removeAttribute('aria-busy'));
+  mark(group, !!id);
+  for (const b of group.querySelectorAll('.tt-sportopt')) mark(b, b.dataset.sport === id);
+}
+/** A sport was pressed (a click, Enter or Space; a card's number key): one of the dialog's cards, or one of the plates
+ *  of the title's group. A pick given up while it loads ends quietly. */
 export async function pickSport(el) {
   const id = el.dataset.sport,
-    now = pageSport();
+    now = pageSport(),
+    pick = { el, id, from: now, dialog: modal.contains(el) };
   if (!sportById(id)?.ready) {
     play('error');
-    say(t('sport.soonNote', { sport: sportName(id), current: sportName(now) }));
+    explain(pick, t('sport.soonNote', { sport: sportName(id), current: sportName(now) }));
     return;
   }
   if (id === now) {
     rememberSport(id); // another tab may have picked another sport since: the next page opened starts on this one again
-    modal.close();
+    if (pick.dialog) modal.close();
     return;
   }
-  if (picking && !givenUp(picking)) return;
-  picking = el;
-  el.setAttribute('aria-busy', 'true');
-  const slow = setTimeout(() => say(t('sport.loading', { sport: sportName(id) })), SLOW_PICK_MS);
+  if (picking && !givenUp(picking)) return; // a sport is loading: more presses wait for it
+  picking = pick;
+  if (pick.dialog) el.setAttribute('aria-busy', 'true');
+  else markLoading(id);
+  // a wait longer than a moment says so: in the dialog's status line, or aloud for the title's group (its plate shows it)
+  const slow = setTimeout(() => {
+    const text = t('sport.loading', { sport: sportName(id) });
+    if (pick.dialog) say(text);
+    else announce(text);
+  }, SLOW_PICK_MS);
   let got;
   try {
     got = await loadPick(id, loadSportData);
   } finally {
     clearTimeout(slow);
-    if (picking === el) picking = null;
-    el.removeAttribute('aria-busy');
+    const mine = picking === pick;
+    if (mine) picking = null;
+    if (pick.dialog) el.removeAttribute('aria-busy');
+    else if (mine) markLoading(null);
   }
-  if (givenUp(el)) return;
+  if (givenUp(pick)) return;
   if (got.failed) {
     play('error');
-    say(
+    explain(
+      pick,
       t('sport.dataFailed', { sport: sportName(id), current: sportName(now) }),
       got.failed === 'code' ? id : null,
     );
@@ -132,10 +169,10 @@ export async function pickSport(el) {
   // the start form's typed fields live only in the page (its team is landing.js's own): carried over the redraw
   const typed = TYPED.map(sel => [sel, $(sel)?.value ?? '']);
   takeSport(id, got.data);
-  modal.close();
+  if (pick.dialog) modal.close();
   render();
   for (const [sel, value] of typed) if (value && $(sel)) $(sel).value = value;
-  $('#sport-switch')?.focus({ preventScroll: true });
+  $('.tt-sportopt[aria-pressed="true"]')?.focus({ preventScroll: true });
   notify(t('sport.switched', { sport: sportName(id) }), {
     type: 'success',
     title: t('sport.title'),
