@@ -6,6 +6,7 @@
 // the rail's draws, Prep and the pages it hides. Each starts on the title screen, puts the sport's save in the page's
 // storage and continues.
 import { buildSportSaves } from '../fixtures.mjs';
+import { tapThrough } from '../e2e-touch.mjs';
 import { sportById } from '../../src/sports/index.js';
 
 const DESKTOP = [1366, 768],
@@ -29,6 +30,10 @@ async function enter(page, build = saves => saves.mid, sport = FOOTBALL) {
   await page.waitForFunction(() => document.body.dataset.view && document.body.dataset.view !== 'landing');
   return save;
 }
+// The title's gym models still loading, left to arrive before enter() reloads the page: Safari's engine reports a
+// download a reload cuts off as a script error (as in sportLoad.mjs).
+const MODELS_MS = 30_000;
+const modelsLoaded = page => page.waitForLoadState('networkidle', { timeout: MODELS_MS }).catch(() => {});
 const saved = (page, sport = FOOTBALL) =>
   page.evaluate(key => JSON.parse(localStorage.getItem(key)), sportById(sport).saveKey);
 const text = (page, selector) =>
@@ -234,6 +239,36 @@ const sparesMoved =
       moved = new Map(spare.slice(0, to.length).map((p, i) => [p.id, to[i]]));
     return { ...mid, players: mid.players.map(p => (moved.has(p.id) ? { ...p, pos: moved.get(p.id) } : p)) };
   };
+// The mid season with three players named Chen, the quarterback and two who start nowhere, and every other surname a
+// player's own: a phone's chart shows a later string's surname alone, which three Chens would share.
+const CHENS = { 'Tobias Chen': 'T.', 'Isaiah Chen': 'Is.', 'Ivan Chen': 'Iv.' }; // each with what tells him apart
+const threeChens = ({ mid }) => {
+  const d = mid.depth,
+    starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]),
+    [isaiah, ivan] = mid.players.filter(p => !starting.has(p.id)).map(p => p.id),
+    named = new Map([
+      [d.off[0], 'Tobias Chen'],
+      [isaiah, 'Isaiah Chen'],
+      [ivan, 'Ivan Chen'],
+    ]);
+  return {
+    ...mid,
+    players: mid.players.map((p, i) => ({ ...p, name: named.get(p.id) ?? `Kai Player${i}` })),
+  };
+};
+// Each plate on the chart as the page draws it: whose it is, whether it is a first string's, and the parts of his
+// name it shows (not hidden, and not given way to nothing).
+const platesShown = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#app .dc-p')].map(b => ({
+      id: Number(b.dataset.id),
+      first: b.classList.contains('dc-first'),
+      shown: [...b.querySelectorAll('.dc-name > *')]
+        .filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width >= 1)
+        .map(e => e.textContent.trim())
+        .join(' '),
+    })),
+  );
 // The chart's grid as the page lays it out: each group (and the list of everyone else) with its box, and those that
 // stand alone in part of a row, with nothing beside them, other than the last (the special teams may end the chart
 // beside an empty half, as they stand beside the list of everyone else).
@@ -614,6 +649,38 @@ export const scenarios = [
     },
     { viewport: PHONE, touch: true },
   ),
+  football(
+    'sport screens: on a phone three players named Chen are told apart where a later string shows a surname alone, and a laptop shows their given names',
+    async (page, h) => {
+      const save = await enter(page, threeChens),
+        nameOf = new Map(save.players.map(p => [p.id, p.name])),
+        chens = async () => (await platesShown(page)).filter(x => nameOf.get(x.id) in CHENS);
+      await h.open('roster');
+      const phone = await chens();
+      h.log(phone.map(x => `${x.first ? '1st' : 'later'}: ${x.shown}`).join('; '));
+      h.check(
+        phone.some(x => !x.first),
+        'no Chen stands in a later string: this scenario looks at nothing',
+      );
+      for (const x of phone.filter(x => !x.first))
+        h.check(
+          x.shown === `${CHENS[nameOf.get(x.id)]} Chen`,
+          `${nameOf.get(x.id)}’s later string reads “${x.shown}”`,
+        );
+      h.check(
+        phone.every(x => x.shown !== 'Chen'),
+        `a Chen’s plate shows his surname alone: ${phone.map(x => x.shown).join('; ')}`,
+      );
+      await page.setViewportSize({ width: DESKTOP[0], height: DESKTOP[1] });
+      await h.open('roster');
+      const laptop = await chens();
+      h.check(
+        laptop.length > 0 && laptop.every(x => x.shown === nameOf.get(x.id)),
+        `on a laptop the Chens read ${laptop.map(x => x.shown).join('; ')}`,
+      );
+    },
+    { viewport: PHONE, touch: true },
+  ),
   // The Modern and Readable fonts set a surname wider than the game's own condensed face (Readable with Verdana where
   // Atkinson Hyperlegible is not installed), so the chart needs more room for the same strings in them.
   football(
@@ -786,6 +853,19 @@ export const scenarios = [
       );
     },
     { viewport: PHONE, touch: true },
+  ),
+  // Safari's engine told the hub's panels of their size, then the docked way forward's height moved them in the same
+  // frame (shell.js once wrote it there): a ResizeObserver loop, reported as a script error on the way to the chart.
+  football(
+    'sport screens: in Safari’s engine a phone reaches the depth chart by touch, through Home’s Team panel, with no ResizeObserver loop',
+    async (page, h) => {
+      await modelsLoaded(page);
+      await enter(page);
+      const loops = await tapThrough(page, ['hubTeam', 'roster']);
+      h.check((await count(page, '#app .dc-p')) > 0, 'the Roster shows no depth chart');
+      h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+    },
+    { viewport: PHONE, touch: true, browser: 'webkit' },
   ),
   football(
     'sport screens: the title’s Continue line counts a football tie and a soccer draw, as every other record line does',
@@ -1268,5 +1348,17 @@ scenarios.push(
       }
     },
     { viewport: PHONE, touch: true },
+  ),
+  // As football's, on the way to the pitch.
+  soccer(
+    'in Safari’s engine a phone reaches the pitch by touch, through Home’s Team panel, with no ResizeObserver loop',
+    async (page, h) => {
+      await modelsLoaded(page);
+      await h.enter();
+      const loops = await tapThrough(page, ['hubTeam', 'roster']);
+      h.check((await count(page, '#app .pt-slot')) > 0, 'the Roster shows no pitch');
+      h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+    },
+    { viewport: PHONE, touch: true, browser: 'webkit' },
   ),
 );

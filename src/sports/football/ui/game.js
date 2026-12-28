@@ -24,7 +24,7 @@ import { app, modal } from '../../../ui/page.js';
 import { render, goByHand } from '../../../ui/shell.js';
 import { show, confirmDialog } from '../../../ui/dialogs.js';
 import { notify } from '../../../ui/toast.js';
-import { lastGame, seasonOver } from '../../../ui/sportGameDay.js';
+import { lastGame, seasonOver, shortWarning } from '../../../ui/sportGameDay.js';
 import { skipWords } from '../../../ui/views/tipoff.js';
 import { result } from '../../../ui/screens/results.js';
 import { postGame } from '../../../ui/postgame.js';
@@ -44,7 +44,7 @@ const blocked = s => (s.pendingEvent ? t('game.blocked.inbox') : '');
 // Fewer than eleven may play: Kick off stays on, and the game is forfeited.
 function notice(s) {
   const short = s.finished ? null : shortRoster(s, SPEC);
-  return short ? t('sportSeason.game.short', { n: short.eligible, need: short.need }) : '';
+  return short ? shortWarning(short) : '';
 }
 // Kicking off would leave something undone for good (unused prep days, the press room and its fans, an open break):
 // ask first, as basketball's Tip off does. "Back to prep" opens Prep while a prep day is left.
@@ -86,6 +86,7 @@ const host = {
   t,
   up,
   number,
+  plural: n => new Intl.PluralRules(localeTag()).select(n),
   dialog: { el: modal, show, close: () => modal.close() },
   confirm: (question, options) => confirmDialog(question, options),
   announce,

@@ -52,6 +52,10 @@
 :root[data-mode='compact'] .dc-p:not(.dc-first) .dc-name > i {
   display: none;
 }
+/* ... but one who shares his surname with another player of the squad keeps what tells them apart (sportpages.css). */
+:root[data-mode='compact'] .dc-p:not(.dc-first) .dc-tell {
+  display: block;
+}
 :root[data-mode='compact'] .dc-meter {
   flex: 1 1 100%;
 }

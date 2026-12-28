@@ -1015,9 +1015,7 @@ test('one event from the end: Next chance finds none and lands on the whistle; T
     page2.click('final');
     await flush();
     // Assert
-    assert.ok(
-      page2.said.some(x => x === 'soccer.ui.say.simmedOne' || x.startsWith('soccer.ui.say.simmedOne ')),
-    );
+    assert.ok(page2.said.some(x => x.startsWith('soccer.ui.say.simmed.one ')));
     // Act: the buttons that play have nothing left to do once the match is over
     assert.equal(m2.over, true);
     const n = m2.events.length,

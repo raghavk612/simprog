@@ -3488,10 +3488,13 @@ export default {
         finalOt: '终场 · 加时',
         title: '{{home}} {{hs}}，{{away}} {{as}}',
         wp: '获胜概率',
-        wpAria: '{{team}}全场的获胜概率：最低{{low}}%，最高{{high}}%，标出了{{n}}次得分。',
         leaders: '数据领先者',
         drives: '进攻回合汇总',
         continue: '继续',
+        wpAria: {
+          one: '{{team}}全场的获胜概率：最低{{low}}%，最高{{high}}%，标出了{{n}}次得分。',
+          other: '{{team}}全场的获胜概率：最低{{low}}%，最高{{high}}%，标出了{{n}}次得分。',
+        },
       },
       drv: {
         team: '球队',
@@ -3535,9 +3538,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
-        simmed: '已模拟{{n}}档。',
         chose: '你的决定：{{choice}}。',
-        simmedOne: '已模拟1档。',
+        simmed: {
+          one: '已模拟{{n}}档。',
+          other: '已模拟{{n}}档。',
+        },
       },
       tab: {
         feed: '比赛进程',
@@ -3679,9 +3684,15 @@ export default {
     },
     awardValue: {
       mvp: '场均影响力 {{v}}',
-      defense: '{{v}} 次擒抱',
       improved: '自第一天起技术 +{{v}}',
-      pog: '{{v}} 场',
+      defense: {
+        one: '{{v}} 次擒抱',
+        other: '{{v}} 次擒抱',
+      },
+      pog: {
+        one: '{{v}} 场',
+        other: '{{v}} 场',
+      },
     },
     result: {
       totalYards: '总码数',
@@ -3974,12 +3985,15 @@ export default {
       final: '冠军赛',
     },
     game: {
-      short: '只有 {{n}} 名球员可以上场，而一支球队需要 {{need}} 名：现在比赛将被判弃权。',
       last: '上一场比赛',
       final: '终场：{{team}} {{us}}，{{opp}} {{them}}',
       forfeited: '对阵 {{opp}} 弃权：可上场的球员不足。',
       over: '赛季已结束。',
       record: '战绩 {{wins}}–{{losses}}',
+      short: {
+        one: '只有 {{n}} 名球员可以上场，而一支球队需要 {{need}} 名：现在比赛将被判弃权。',
+        other: '只有 {{n}} 名球员可以上场，而一支球队需要 {{need}} 名：现在比赛将被判弃权。',
+      },
     },
   },
   sportScreens: {
@@ -4020,7 +4034,6 @@ export default {
       other: '{{n}} 场判负：可上场球员不足 {{need}} 人',
     },
     reportRecord: '战绩 {{w}}–{{l}}–{{t}}',
-    reportPractice: '完成了 {{n}} 次训练',
     railRating: '评分',
     gameEnergy: '开球时体力',
     keyMoments: '关键时刻',
@@ -4031,6 +4044,10 @@ export default {
     openResult: '结果',
     leaderNoneYet: '暂无',
     noPlayerAt: '{{slot}}位置无人',
+    reportPractice: {
+      one: '完成了 {{n}} 次训练',
+      other: '完成了 {{n}} 次训练',
+    },
   },
   soccer: {
     pbp: {
@@ -4587,11 +4604,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}，{{away}} {{as}}。',
-        simmed: '已跳过{{n}}个回合。',
-        simmedOne: '已跳过1个回合。',
         tactic: '{{group}}：{{name}}。',
         tweakOn: '{{name}}：开启。',
         tweakOff: '{{name}}：关闭。',
+        simmed: {
+          one: '已跳过{{n}}个回合。',
+          other: '已跳过{{n}}个回合。',
+        },
       },
       kicks: {
         title: '点球大战',
@@ -4950,10 +4969,19 @@ export default {
     },
     awardValue: {
       mvp: '场均评分 {{v}}',
-      boot: '{{v}} 个进球',
-      glove: '{{v}} 场零封',
       improved: '自第一天起技能 +{{v}}',
-      pog: '{{v}} 场',
+      boot: {
+        one: '{{v}} 个进球',
+        other: '{{v}} 个进球',
+      },
+      glove: {
+        one: '{{v}} 场零封',
+        other: '{{v}} 场零封',
+      },
+      pog: {
+        one: '{{v}} 场',
+        other: '{{v}} 场',
+      },
     },
     result: {
       possession: '控球率（%）',

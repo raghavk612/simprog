@@ -264,19 +264,36 @@ let scoreMemo = null;
 let nextMemo = null;
 const NEXT_GAME = '.gbar .gb-next, .hm-strip .hm-next'; // the bar's tile, and Home's strip on a phone
 // On a phone the page's .page-action is a bar docked at the bottom: its height goes into --action-bar-h, so the page
-// keeps that much room at its foot and notifications sit above it (theme.css).
+// keeps that much room at its foot and notifications sit above it (theme.css). The page's own boxes lean on it (a
+// hub's rows share the height above the bar: shell.compact.css), so it is never written while the ResizeObservers are
+// told sizes: written in the bar's own callback, it moved the hub's rows after their observer (containerSize.js) had
+// been told their size that frame, and Safari reported "ResizeObserver loop completed with undelivered notifications".
+// It is measured as the page is drawn, so the page's first frame has it, and a later change of the bar's height (the
+// phone turned, another text size) is written at the next frame.
+const BAR_HEIGHT = '--action-bar-h';
+function holdBarHeight(bar) {
+  const height = `${Math.ceil(bar.offsetHeight)}px`;
+  if (document.body.style.getPropertyValue(BAR_HEIGHT) !== height)
+    document.body.style.setProperty(BAR_HEIGHT, height);
+}
+let barFrame = 0;
 const actionBar =
   typeof ResizeObserver === 'function'
-    ? new ResizeObserver(([e]) =>
-        document.body.style.setProperty('--action-bar-h', `${Math.ceil(e.target.offsetHeight)}px`),
-      )
+    ? new ResizeObserver(([e]) => {
+        cancelAnimationFrame(barFrame);
+        barFrame = requestAnimationFrame(() => {
+          if (e.target.isConnected) holdBarHeight(e.target);
+        });
+      })
     : null;
 function watchActionBar() {
   if (!actionBar) return;
   actionBar.disconnect();
+  cancelAnimationFrame(barFrame);
   const bar = app.querySelector('.page-action');
-  if (bar) actionBar.observe(bar, { box: 'border-box' });
-  else document.body.style.removeProperty('--action-bar-h');
+  if (!bar) return document.body.style.removeProperty(BAR_HEIGHT);
+  holdBarHeight(bar);
+  actionBar.observe(bar, { box: 'border-box' });
 }
 function focusMemo() {
   const a = document.activeElement;

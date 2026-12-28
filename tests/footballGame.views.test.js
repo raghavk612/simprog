@@ -121,6 +121,7 @@ test('every key built at run time resolves', () => {
   const need = [];
   for (const k of ['watch', 'watchKey', 'pause', 'resume', 'why.yes', 'why.no', 'res.final', 'res.finalOt'])
     need.push(`football.ui.${k}`);
+  for (const k of ['say.simmed', 'res.wpAria']) need.push(`football.ui.${k}.one`, `football.ui.${k}.other`); // counted
   for (const k of ['go', 'punt', 'fg', 'kick', 'two', 'staff']) need.push(`football.ui.opt.${k}`);
   for (const k of ['go', 'punt', 'fg', 'kick', 'two']) need.push(`football.ui.note.${k}`);
   for (const k of ['range', 'overtime']) need.push(`football.ui.reason.${k}`);

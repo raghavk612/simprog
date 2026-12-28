@@ -114,6 +114,45 @@ test('a player the chart has no place for is said to be off it, never a string h
   );
 });
 
+test('a player whose surname another of the squad has carries what tells him apart, for a phone’s later strings', () => {
+  // Arrange: a starter and two players who start nowhere share a surname; everyone else's is his own
+  const s = structuredClone(football.mid),
+    d = s.depth,
+    starting = new Set([...d.off, ...d.def, d.k, d.p, d.kr]),
+    starter = s.players.find(p => p.id === d.off[0]),
+    [isaiah, ivan] = s.players.filter(p => !starting.has(p.id));
+  for (const [i, p] of s.players.entries()) p.name = `Kai Player${i}`;
+  starter.name = 'Tobias Chen';
+  isaiah.name = 'Isaiah Chen';
+  ivan.name = 'Ivan Chen';
+
+  // Act
+  const html = depthChartHtml(s, entry, { avatar }),
+    plates = id =>
+      [...html.matchAll(/<button class="dc-p[^"]*" data-action="player" data-id="(\d+)"[\s\S]*?<\/button>/g)]
+        .filter(m => m[1] === String(id))
+        .map(m => m[0]);
+
+  // Assert
+  const chens = [
+    [starter, 'T.'],
+    [isaiah, 'Is.'],
+    [ivan, 'Iv.'],
+  ].map(([p, tell]) => ({ p, tell, own: plates(p.id) }));
+  for (const { p, tell, own } of chens) {
+    assert.ok(own.length > 0, `${p.name} is on the chart`);
+    for (const plate of own) {
+      assert.match(plate, new RegExp(`<span class="dc-tell">${tell.replace('.', '\\.')}</span>`), p.name);
+      assert.match(plate, /<b>Chen<\/b>/, 'his surname as it was');
+    }
+  }
+  assert.equal(
+    count(html, 'class="dc-tell"'),
+    chens.reduce((n, c) => n + c.own.length, 0),
+    'nobody else, whose surname is his own',
+  );
+});
+
 test('a group with a third string is marked deep, for the laptop layout gives it the whole row (sportpages.full.css)', () => {
   // Arrange: two more quarterbacks put a third string under the one quarterback's slot
   const s = structuredClone(football.mid),

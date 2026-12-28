@@ -1180,7 +1180,7 @@ test('Next decision past exactly one play says one play was simmed', t => {
   // Assert
   assert.equal(m.events.length, before + 1);
   assert.equal(page.game.live.decision?.kind, 'fourth');
-  assert.ok(page.seen.said.some(line => line.startsWith(words['football.ui.say.simmedOne'])));
+  assert.ok(page.seen.said.some(line => line.startsWith('Simmed 1 play.')));
 });
 
 test('key moments while watching: the page’s clock draws the next highlight by itself', t => {

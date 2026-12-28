@@ -6,6 +6,7 @@ import { CORE_KITS, SPECIAL_KITS, ALL_KITS, KITS, gymColors } from '../src/kits.
 import { lockerBody, lockerFace, kitCards } from '../src/locker.js';
 import { tierOf, weekTrend } from '../src/tiers.js';
 import { t } from '../src/i18n/index.js';
+import { lazySaves } from './fixtures/lazySaves.mjs';
 // Locker-room upgrades: special jerseys earned in the season, the morale history behind the mood board, and the save checks that go with them.
 const data = JSON.parse(fs.readFileSync(new URL('../public/data/kangs.json', import.meta.url)));
 const fresh = (seed = 21, diff = 'elite') => {
@@ -366,6 +367,47 @@ test('lockers are marked amber for tired or unhappy and red for injured or ineli
   const calm = fresh(12);
   for (const p of calm.players) Object.assign(p, { morale: 80, energy: 90, injury: 0, gpa: 3.2 });
   assert.match(room(calm), /<p class="lr-clear">/);
+});
+
+// A squad's names are drawn from one pool, so two players of one squad can share a surname: here two hurt Satos and a
+// hurt Chen whose surname nobody else has, and nobody else to flag.
+function hurtNamesakes(s) {
+  const [wyatt, amari, tobias] = s.players;
+  for (const [i, p] of s.players.entries())
+    Object.assign(p, { name: `Kai Player${i}`, morale: 80, energy: 90, injury: 0, gpa: 3.2 });
+  Object.assign(wyatt, { name: 'Wyatt Sato', injury: 2 });
+  Object.assign(amari, { name: 'Amari Sato', injury: 3 });
+  Object.assign(tobias, { name: 'Tobias Chen', injury: 1 });
+  return s;
+}
+// The names one of the board's flags gives (its kind: injured, gpa, energy or bench).
+const flagged = (html, kind) => {
+  const item = new RegExp(`<li class="${kind}">([\\s\\S]*?)</li>`).exec(html)?.[1] ?? '';
+  return [...item.matchAll(/<span>([^<]*)/g)].map(m => m[1].trim());
+};
+
+test('the board’s flags tell apart two players who share a surname, as the formation boards do', () => {
+  for (const [sport, s] of [
+    ['basketball', fresh(12)],
+    ['football', structuredClone(lazySaves('football').new)],
+  ]) {
+    // Arrange
+    hurtNamesakes(s);
+    // Act
+    const injured = flagged(room(s), 'injured');
+    // Assert
+    assert.deepEqual([...injured].sort(), ['A. Sato', 'Chen', 'W. Sato'], sport);
+  }
+});
+
+test('a flag still names a player with a plate of his own by his plate, as his jersey does', () => {
+  // Arrange
+  const s = hurtNamesakes(fresh(12));
+  s.players[1].plate = 'AMARI';
+  // Act
+  const injured = flagged(room(s), 'injured');
+  // Assert
+  assert.deepEqual([...injured].sort(), ['AMARI', 'Chen', 'W. Sato']);
 });
 
 test('a locker carries its player’s rating tier as the roster’s cards do: the chip, the frame’s colour and his name', () => {

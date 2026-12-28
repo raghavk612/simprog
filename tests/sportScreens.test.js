@@ -274,7 +274,10 @@ test('football’s awards name players of the roster, each with a title and a va
     assert.ok(football.finished.players.some(p => p.id === a.id));
     assert.ok(a.value > 0);
     assert.equal(typeof at(nameKey(entry, 'award', a.key)), 'string');
-    assert.match(at(nameKey(entry, 'awardValue', a.key)), /\{\{v\}\}/);
+    // a figure's line, or the plural forms of a count's ("1 tackle", "2 tackles")
+    const line = at(nameKey(entry, 'awardValue', a.key));
+    for (const form of typeof line === 'string' ? [line] : [line?.one, line?.other])
+      assert.match(form ?? '', /\{\{v\}\}/, a.key);
   }
   assert.deepEqual(awardsOf(football.new), []);
 });
@@ -346,7 +349,7 @@ test('the screens’ strings: seven languages with the same keys and placeholder
       .filter(f => /\.js$/.test(f) && !f.startsWith('i18n'))
       .map(f => fs.readFileSync(new URL(f, dir), 'utf8'))
       .join('\n');
-  const BUILT = ['sportScreens.pace.', 'sportScreens.reportForfeits.'];
+  const BUILT = ['sportScreens.pace.', 'sportScreens.reportForfeits.', 'sportScreens.reportPractice.'];
   for (const key of keys.filter(k => k.startsWith('sportScreens.'))) {
     const stem = BUILT.find(b => key.startsWith(b));
     assert.ok(

@@ -784,6 +784,8 @@ test('every string of the page is used by some view, or by the controller', () =
   const controller = SOURCES.map(read).join('\n'),
     named = key =>
       controller.includes(`'${key.replace('soccer.ui.', '')}'`) || controller.includes(`'${key}'`),
+    // a plural form is named where its block is (views/words.js counted picks the form)
+    formNamed = key => /\.(one|other)$/.test(key) && named(key.replace(/\.(one|other)$/, '')),
     prefixes = [
       'field.',
       'team.',
@@ -796,7 +798,11 @@ test('every string of the page is used by some view, or by the controller', () =
       'period.',
     ],
     unused = Object.keys(strings.en).filter(
-      key => !used.has(key) && !named(key) && !prefixes.some(p => key.startsWith(`soccer.ui.${p}`)),
+      key =>
+        !used.has(key) &&
+        !named(key) &&
+        !formNamed(key) &&
+        !prefixes.some(p => key.startsWith(`soccer.ui.${p}`)),
     );
   assert.deepEqual(unused, []);
   assert.ok(Object.keys(TACTICS.tweaks).every(key => used.has(`soccer.tactic.tweaks.${key}.name`)));

@@ -199,17 +199,25 @@
   min-width: 0;
 }
 .dc-name > i,
+.dc-name > .dc-tell,
 .dc-name > b {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dc-name > i {
+.dc-name > i,
+.dc-name > .dc-tell {
   flex: 0 1 auto;
   color: var(--ink-2);
   font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
   font-style: normal;
+}
+/* What tells a player apart from another of the squad with his surname ("Is." for Isaiah Chen beside Ivan Chen):
+   drawn only where his given name gives way to his surname alone, a phone's later strings (sportpages.compact.css).
+   It gives way as the given name does, so the surname keeps its room. */
+.dc-tell {
+  display: none;
 }
 .dc-name > b {
   flex: none;

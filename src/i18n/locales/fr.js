@@ -3780,11 +3780,14 @@ export default {
         finalOt: 'Score final · prolongation',
         title: '{{home}} {{hs}}, {{away}} {{as}}',
         wp: 'Probabilité de victoire',
-        wpAria:
-          'Probabilité de victoire de {{team}} au fil du match : minimum {{low}} %, maximum {{high}} %, avec {{n}} scores marqués.',
         leaders: 'Meilleurs joueurs',
         drives: 'Résumé des séries',
         continue: 'Continuer',
+        wpAria: {
+          one: 'Probabilité de victoire de {{team}} au fil du match : minimum {{low}} %, maximum {{high}} %, avec {{n}} score marqué.',
+          other:
+            'Probabilité de victoire de {{team}} au fil du match : minimum {{low}} %, maximum {{high}} %, avec {{n}} scores marqués.',
+        },
       },
       drv: {
         team: 'Équipe',
@@ -3828,9 +3831,11 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: '{{n}} actions simulées.',
         chose: 'Votre choix : {{choice}}.',
-        simmedOne: '1 action simulée.',
+        simmed: {
+          one: '{{n}} action simulée.',
+          other: '{{n}} actions simulées.',
+        },
       },
       tab: {
         feed: 'Actions',
@@ -3972,9 +3977,15 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} d’impact par match',
-      defense: '{{v}} plaquages',
       improved: '+{{v}} de niveau depuis le premier jour',
-      pog: '{{v}} matchs',
+      defense: {
+        one: '{{v}} plaquage',
+        other: '{{v}} plaquages',
+      },
+      pog: {
+        one: '{{v}} match',
+        other: '{{v}} matchs',
+      },
     },
     result: {
       totalYards: 'Yards au total',
@@ -4271,13 +4282,16 @@ export default {
       final: 'Finale du championnat',
     },
     game: {
-      short:
-        'Seuls {{n}} joueurs peuvent jouer et une équipe en a besoin de {{need}} : jouer maintenant, c’est déclarer forfait.',
       last: 'Dernier match',
       final: 'Score final : {{team}} {{us}}, {{opp}} {{them}}',
       forfeited: 'Forfait contre {{opp}} : trop peu de joueurs pouvaient jouer.',
       over: 'La saison est terminée.',
       record: 'Bilan {{wins}}–{{losses}}',
+      short: {
+        one: 'Seul {{n}} joueur peut jouer et une équipe en a besoin de {{need}} : jouer maintenant, c’est déclarer forfait.',
+        other:
+          'Seuls {{n}} joueurs peuvent jouer et une équipe en a besoin de {{need}} : jouer maintenant, c’est déclarer forfait.',
+      },
     },
   },
   sportScreens: {
@@ -4319,7 +4333,6 @@ export default {
       other: '{{n}} matchs perdus par forfait : moins de {{need}} joueurs pouvaient jouer',
     },
     reportRecord: 'Bilan {{w}}–{{l}}–{{t}}',
-    reportPractice: '{{n}} séances d’entraînement effectuées',
     railRating: 'Note',
     gameEnergy: 'Énergie au coup d’envoi',
     keyMoments: 'Moments clés',
@@ -4331,6 +4344,10 @@ export default {
     openResult: 'Résultat',
     leaderNoneYet: 'personne pour l’instant',
     noPlayerAt: 'Personne au poste de {{slot}}',
+    reportPractice: {
+      one: '{{n}} séance d’entraînement effectuée',
+      other: '{{n}} séances d’entraînement effectuées',
+    },
   },
   soccer: {
     pbp: {
@@ -4891,11 +4908,13 @@ export default {
       },
       say: {
         score: '{{home}} {{hs}}, {{away}} {{as}}.',
-        simmed: '{{n}} actions passées.',
-        simmedOne: '1 action passée.',
         tactic: '{{group}} : {{name}}.',
         tweakOn: '{{name}} : activé.',
         tweakOff: '{{name}} : désactivé.',
+        simmed: {
+          one: '{{n}} action passée.',
+          other: '{{n}} actions passées.',
+        },
       },
       kicks: {
         title: 'Tirs au but',
@@ -5254,10 +5273,19 @@ export default {
     },
     awardValue: {
       mvp: '{{v}} de note moyenne',
-      boot: '{{v}} buts',
-      glove: '{{v}} cages inviolées',
       improved: '+{{v}} de niveau depuis le premier jour',
-      pog: '{{v}} matchs',
+      boot: {
+        one: '{{v}} but',
+        other: '{{v}} buts',
+      },
+      glove: {
+        one: '{{v}} cage inviolée',
+        other: '{{v}} cages inviolées',
+      },
+      pog: {
+        one: '{{v}} match',
+        other: '{{v}} matchs',
+      },
     },
     result: {
       possession: 'Possession (%)',

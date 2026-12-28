@@ -166,6 +166,13 @@ most improved and the most players of the match.
   change the formation (Game day's plan does). Its skill tree, jerseys and lessons are hidden as football's are, and
   the same drawings are missing from the hubs' panels.
 - The result dialog's "Player of the game" is shared wording.
+- Two players who share a surname are told apart where a page names them by it (the Locker room's flags, a phone's
+  depth chart, the formation boards: `ui/views/boardName.js`), but not yet in the captain dialog that the profile's
+  "Make captain" opens in every sport (`ui/screens/locker.js` `makeCaptain`, in the Jerseys page's module): it names
+  the new captain and the old one as their jerseys do (`locker.js` `plateName`), so with Minh and Rohan Pham it asks
+  "Make Pham the new captain? Pham loses … morale". Basketball's asks the same. `lk.confirmChange`'s `name` and `old`,
+  and `lk.confirmFirst`'s `name`, want the boards' name, `boardLabel(boardNames(state.players.map(x => x.name))(p.name))`
+  ("R. Pham", "M. Pham"); the jersey keeps `plateName`.
 
 ## The press room
 

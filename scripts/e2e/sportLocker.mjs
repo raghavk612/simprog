@@ -1,10 +1,12 @@
 // Scenarios for the Locker room's room in each sport (src/ui/views/lockerScene.js): the plate behind the page is the
 // sport's own render of the room, with its ball in the trophy case. The case shows left of the page on a wide window
 // (1920 × 1080, or Safari at 85% on a laptop), which is where a football or soccer save used to show two basketballs.
+// And the mood board's flags (src/locker.js) tell apart two players of the squad who share a surname.
 import { buildSportSaves } from '../fixtures.mjs';
 import { sportById } from '../../src/sports/index.js';
 
-const WIDE = [1920, 1080];
+const WIDE = [1920, 1080],
+  PHONE = [390, 844];
 const root = new URL('../..', import.meta.url).pathname;
 // The balls in the trophy case, in the plate's own pixels (scripts/art/locker-room.html): its bay between the posts.
 const CASE = { left: 356, right: 569, top: 400, bottom: 530 };
@@ -44,9 +46,9 @@ async function check(page, h, file) {
   );
 }
 
-// Opens the sport's mid-season save from the title screen.
-async function enter(page, sport) {
-  const save = buildSportSaves(root, sport).mid;
+// Opens the sport's mid-season save from the title screen, as `change` gives it.
+async function enter(page, sport, change = save => save) {
+  const save = change(buildSportSaves(root, sport).mid);
   await page.evaluate(
     ([key, s, id]) => {
       localStorage.setItem(key, s);
@@ -68,9 +70,35 @@ const other = sport => ({
   },
 });
 
+// Two players of the squad who share a surname, both hurt, and every other surname a player's own.
+const twoHurtSatos = save => ({
+  ...save,
+  players: save.players.map((p, i) =>
+    i < 2 ? { ...p, name: ['Wyatt Sato', 'Amari Sato'][i], injury: 2 } : { ...p, name: `Kai Player${i}` },
+  ),
+});
+
 export const scenarios = [
   other('football'),
   other('soccer'),
+  // A production check read "Injured Pham" for one of two Phams on football's board.
+  {
+    name: 'sport locker: on a phone, football’s mood board tells apart two hurt players who share a surname',
+    viewport: PHONE,
+    touch: true,
+    at: 'title',
+    run: async (page, h) => {
+      await enter(page, 'football', twoHurtSatos);
+      h.check(await h.open(VIEW), 'the Locker room did not open');
+      const hurt = await page.evaluate(() =>
+        [...document.querySelectorAll('#app .lr-flags li.injured > span')].map(s => s.textContent.trim()),
+      );
+      h.check(
+        hurt.includes('W. Sato') && hurt.includes('A. Sato') && !hurt.includes('Sato'),
+        `the injured flag names ${hurt.join(', ')}`,
+      );
+    },
+  },
   {
     name: 'sport locker: basketball’s Locker room keeps its own room',
     viewport: WIDE,

@@ -5,7 +5,7 @@ import { html, esc } from '../../../../ui/html.js';
 import { RULES, result } from '../../engine.js';
 import { boxScore, driveSummary, wpSeries, OVERTIME_SPAN } from '../summary.js';
 import { periodName, clockText } from '../model.js';
-import { ui, pct, period, spot, mmss } from './words.js';
+import { ui, counted, pct, period, spot, mmss } from './words.js';
 import { teamStatsHtml, leadersHtml } from './panels.js';
 
 const GRAPH = { w: 640, h: 180, pad: 6 }; // the plot only: its labels are words beside it, so they keep their size
@@ -42,11 +42,10 @@ export function wpGraphHtml(c, report) {
     area = `${line}L${x(total)} ${y(0.5)}L${x(0)} ${y(0.5)}Z`,
     columns = Array.from({ length: RULES.periods + (overtime ? 1 : 0) }, (_, i) => i + 1),
     shares = points.map(p => p.wp),
-    label = ui(c, 'res.wpAria', {
+    label = counted(c, 'res.wpAria', marks.length, {
       team: report.teams[report.side].name,
       low: pct(c, Math.min(...shares)),
       high: pct(c, Math.max(...shares)),
-      n: marks.length,
     }),
     rule = sec => `<line class="fbr-rule" x1="${x(sec)}" x2="${x(sec)}" y1="${pad}" y2="${h - pad}"/>`;
   const mark = k => {

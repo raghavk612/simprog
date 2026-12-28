@@ -1,7 +1,8 @@
 // The live football page's words, shared by its views: the situation (down and distance, ball on), numbers and
 // names. No DOM. Every view takes a context `c`:
 //   { t, up, n, side, teams }   the translator, the language's capitals, a number formatter n(value, digits),
-//                               the coach's side ('home' | 'away') and both teams ({ name, short } each)
+//                               the coach's side ('home' | 'away') and both teams ({ name, short } each); and
+//   plural(n)                   optional: the language's plural form of a count ('one', 'other'...), for counted
 import { RULES } from '../../rules.js';
 import { other } from '../../rules.js';
 
@@ -16,6 +17,13 @@ export const period = (c, name) => c.t(name.key, name.params);
 export const tacticName = (c, group, key) => c.t(`football.tactic.${group}.${key}.name`);
 export const tacticHint = (c, group, key) => c.t(`football.tactic.${group}.${key}.hint`);
 export const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+/** The form a count takes in a page string: 'one' or 'other' (the seven languages need no other form in the sports'
+    pages), by the page's plural rules (c.plural: Intl.PluralRules of its language; English's without it). */
+export const pluralForm = (c, n) =>
+  (c.plural ? c.plural(n) : n === 1 ? 'one' : 'other') === 'one' ? 'one' : 'other';
+/** A count in its language's plural form: the page string `<key>.one` or `<key>.other`, with the count as {{n}} in the
+    language's numbers and `params` besides ("Simmed 1 play.", "Simmed 2 plays."). */
+export const counted = (c, key, n, params) => ui(c, `${key}.${pluralForm(c, n)}`, { ...params, n: c.n(n) });
 
 /** "2nd & 7", "1st & goal", "Kickoff", "Extra point". */
 export function downDistance(c, situation) {

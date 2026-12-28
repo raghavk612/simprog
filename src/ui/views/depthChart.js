@@ -10,6 +10,7 @@ import { tierOf, weekTrend } from '../../tiers.js';
 import { captainPick } from '../lists.js';
 import { esc, html } from '../html.js';
 import { lastName } from './playerCard.js';
+import { boardNames } from './boardName.js';
 import { tierName, trendMark, trendWords } from './tier.js';
 
 const BARS = 10; // the meter's bars: one lit per BAR_STEP of the team's rating from BAR_FROM up (the court's own scale)
@@ -116,8 +117,10 @@ export function headHtml(s, entry, tools) {
 /* One player in a slot: his number, name, overall in its tier's colour, the week's trend, his energy, and what a
    coach must know at a glance: the captain's C, a position he is filling in at, and why he cannot play. `first` is the
    first string's larger plate, with his portrait; `string` is null for a player the chart has no place for, whose
-   name says he is off it. The button's name says all of it. */
-function playerHtml(p, { s, entry, avatar, slot, string, away }) {
+   name says he is off it. The button's name says all of it. Where another player of the squad has his surname, his
+   name also carries what tells them apart (`nameOf`, views/boardName.js: "Is." for Isaiah Chen beside Ivan Chen), for
+   a phone, which shows a later string's surname without his given name (css/sportpages.compact.css). */
+function playerHtml(p, { s, entry, avatar, nameOf, slot, string, away }) {
   const ovr = ovrOf(p),
     tier = tierOf(ovr),
     trend = weekTrend(p),
@@ -126,6 +129,7 @@ function playerHtml(p, { s, entry, avatar, slot, string, away }) {
     first = string === 0,
     words = String(p.name).trim().split(/\s+/),
     given = words.slice(0, -1).join(' '),
+    tell = nameOf(p.name).first,
     name = t('sportScreens.playerAria', {
       name: p.name,
       slot: slot.full,
@@ -142,7 +146,7 @@ function playerHtml(p, { s, entry, avatar, slot, string, away }) {
       ${first ? `<span class="dc-port" aria-hidden="true">${avatar(p, PORTRAIT_PX)}</span>` : ''}
       <span class="dc-num" aria-hidden="true">${esc(p.number)}</span>
       <span class="dc-who" aria-hidden="true">
-        <span class="dc-name">${given ? `<i>${esc(given)}</i> ` : ''}<b>${esc(lastName(p.name))}</b></span>
+        <span class="dc-name">${given ? `<i>${esc(given)}</i> ` : ''}${tell ? `<span class="dc-tell">${esc(tell)}</span> ` : ''}<b>${esc(lastName(p.name))}</b></span>
         <span class="dc-marks">
           ${captain ? `<b class="dc-cap">${t('captain.c')}</b>` : ''}
           ${away ? `<b class="dc-away">${esc(away)}</b>` : ''}
@@ -233,7 +237,7 @@ export function depthChartHtml(s, entry, ctx) {
   const tools = chartTools(s, entry),
     model = entry.roster.chart(s),
     rating = entry.roster.rating(s),
-    each = { s, entry, avatar: ctx.avatar };
+    each = { s, entry, avatar: ctx.avatar, nameOf: boardNames(s.players.map(p => p.name)) };
   return html`
     <div class="dc${tools.locked ? ' dc-locked' : ''}">
       ${headHtml(s, entry, tools)}
