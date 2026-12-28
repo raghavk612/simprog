@@ -1,3 +1,29 @@
-/* The live game's broadcast layer on a phone (live.css is what both layouts share). Nothing yet: the score bug's row
-   follows the bug's own breakpoint, and the result's board and "Keys to the game" are sized by their dialog. Every
-   selector here starts with :root[data-mode='compact']. */
+/* The live game on a phone (live.css is what both layouts share). The score bug's row follows the bug's own
+   breakpoint, and the result's board and "Keys to the game" are sized by their dialog. Every selector here starts with
+   :root[data-mode='compact']. */
+
+/* The sideline under the system and the tempo (picker.compact.css): the viewing speed, Watch live and Next play in one
+   row, then Timeout and Skip quarter side by side, the coach's tokens (or why it is off) in the small line over Skip
+   quarter as on a laptop, so the bar stays close under the gym. The speed's own name is said to a screen reader only
+   (its 1x, 2x and 4x say what they are, and its line would make the bar a line taller), but in the judge demo, whose
+   bar has the fast forward's row too. Timeout stands at the foot of its row, level with Skip quarter. */
+:root[data-mode='compact']:not(.demo-on) .live-match .right-rail .playback-controls > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:root[data-mode='compact'] .live-match .right-rail :is([data-action='timeout'], .skip-q) {
+  flex: 1 1 40%; /* more than the speed's row has left, so the two start a row, and half of it each */
+}
+:root[data-mode='compact'] .live-match .right-rail [data-action='timeout'] {
+  align-self: flex-end;
+}
+:root[data-mode='compact'] .live-match .game-layout > .right-rail {
+  padding-bottom: 10px; /* as over it (picker.compact.css) */
+}

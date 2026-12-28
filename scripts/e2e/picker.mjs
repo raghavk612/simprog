@@ -125,9 +125,18 @@ async function phoneBar() {
   const rail = document.querySelector('#app .right-rail').getBoundingClientRect(),
     watch = document.querySelector('#app [data-action="auto"]'),
     w = watch.getBoundingClientRect(),
-    shown = el => el.checkVisibility({ visibilityProperty: true });
+    shown = el => el.checkVisibility({ visibilityProperty: true }),
+    timeout = document.querySelector('#app .right-rail [data-action="timeout"]').getBoundingClientRect(),
+    skip = document.querySelector('#app .right-rail [data-action="skip-quarter"]')?.getBoundingClientRect();
   return {
     height: Math.round(rail.height),
+    // Timeout and Skip quarter: side by side in the bar's last row, level at their foot
+    lastRow: skip
+      ? {
+          beside: timeout.right <= skip.left,
+          level: Math.abs(timeout.bottom - skip.bottom) <= 1,
+        }
+      : null,
     barWhole: rail.top >= 0 && rail.bottom <= innerHeight + 1,
     platesShown: [...document.querySelectorAll('#app .right-rail .pk-seg')].some(shown),
     triggers: [...document.querySelectorAll('#app .right-rail .pk-trigger')].filter(shown).map(t => {
@@ -493,6 +502,10 @@ export const scenarios = [
         `Watch live can be reached: whole on screen with the page at its foot, nothing over it (${JSON.stringify(bar.watch)})`,
       );
       h.check(bar.barWhole, 'and the whole bar is on screen at once');
+      h.check(
+        bar.lastRow?.beside && bar.lastRow.level,
+        `Timeout and Skip quarter stand side by side in its last row, level (${JSON.stringify(bar.lastRow)})`,
+      );
       const small = await h.targets('#app .right-rail');
       h.check(small.length === 0, `no control of the bar is under 44 px (${small.join('; ')})`);
 
