@@ -11,6 +11,9 @@ const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow
 const PLAY_MS = 20_000; // the longest a possession may take to play at 4× (quickGame), Next play off until it ends
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
+// with less room than this under its trigger, a panel opens over it where there is more (picker.js place: MIN_PANEL_PX,
+// 180, past GAP_PX and EDGE_PX, 6 and 8)
+const OPENS_OVER_UNDER_PX = 194;
 const MIN_TARGET_PX = 44;
 const TYPEAHEAD_PAUSE_MS = 650; // longer than the pause that starts a new typed word (picker.js TYPEAHEAD_MS, 500)
 const PLAN_WHY = 'The game is over, so the system and tempo are set for the final play.';
@@ -75,6 +78,9 @@ function listNow(id) {
     onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
     box: [r.left, r.top, r.right, r.bottom].map(Math.round).join(' '),
     below: r.top >= trigger.getBoundingClientRect().bottom,
+    over: r.bottom <= trigger.getBoundingClientRect().top,
+    roomBelow: Math.round(innerHeight - trigger.getBoundingClientRect().bottom),
+    roomAbove: Math.round(trigger.getBoundingClientRect().top),
     active: active?.dataset.key ?? null,
     activeText: active?.dataset.search ?? null,
     activeSeen: active
@@ -663,7 +669,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'picker: the Jerseys player list opens under its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
+    name: 'picker: the Jerseys player list opens by its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
     viewport: DESKTOP,
     save: 'mid',
     settings: MOVING,
@@ -688,7 +694,14 @@ export const scenarios = [
       );
       await h.idle();
       const open = await page.evaluate(listNow, 'jersey-player');
-      h.check(open.onScreen && open.below, `it stands under the trigger, inside the window (${open.box})`);
+      // under the trigger where there is room; in this window there is not: the chooser stands beside the equipped kit,
+      // under the wall (scripts/e2e/jerseys.mjs has it there, in view without scrolling), at the window's foot
+      h.check(
+        open.onScreen &&
+          (open.below ||
+            (open.over && open.roomBelow < OPENS_OVER_UNDER_PX && open.roomAbove > open.roomBelow)),
+        `it stands by the trigger, inside the window: under it, or over it with too little room under it (${open.box}; ${open.roomBelow} px under the trigger)`,
+      );
       h.check(open.active === closed.value, `the keys start on the chosen player (${open.active})`);
       h.check(open.focusOnTrigger, 'focus stays on the trigger, which points at the row');
 
