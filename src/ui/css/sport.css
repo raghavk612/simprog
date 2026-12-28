@@ -7,6 +7,19 @@
    their high contrast), each an icon before its name. The sport being played is the gold plate: purple stays the way
    forward's alone. ---- */
 .tt-sports {
+  /* A sport's name is one word in most languages: it cannot take a second line as the menu's plates do, so type that
+     only followed the text size ran out of its plate and over the next. The plates' type therefore grows with the
+     text size as far as --sp-fit, the largest the row holds with the three names side by side: the row's width, less
+     the plates' rims and the gaps, over --sp-k, what the names ask per px of type (the longest set's, French's,
+     unless a layout's file knows the language's own). Past that only the game's floor moves it (12px at the text
+     size), and the row gives instead: a name of two words takes two lines, no plate is narrower than its longest
+     word, and on a phone the third plate takes a row of its own. The width is the group's own, measured in px
+     (--sp-cw: ui/containerSize.js; the unit itself until the first measure), since Safari counts its page zoom twice
+     in type built from the unit (tests/zoomSafe.test.js). */
+  --sp-k: 27.5;
+  --sp-fit: calc((var(--sp-cw, 100cqw) - 30px) / var(--sp-k));
+  --sp-px: 18; /* the plates' type in px at the usual text size (each layout's file sets its own) */
+  container: tt-sports / inline-size;
   display: grid;
   gap: 5px;
   min-width: 0;
@@ -37,18 +50,23 @@
   min-width: 0;
 }
 /* Each plate is as wide as its name asks, and the three fill the row; a name of two words takes two lines (between
-   its words, as the secondary plates' names do) before a plate crowds its neighbours. */
+   its words, as the secondary plates' names do) before a plate crowds its neighbours, and no plate is ever narrower
+   than its longest word. */
 .tt-sportopt {
   --h: 2.4em;
   flex: 1 1 auto;
   gap: 0.45em;
-  min-width: 0;
+  min-width: min-content;
   white-space: normal;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
   padding-inline: calc(var(--s) * 0.5 + 0.45em);
-  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    var(--sp-fit),
+    calc(var(--sp-px) * 1px * var(--ts, 1) * var(--ls, 1))
+  );
   line-height: 0.95;
 }
 .tt-sportopt > .sp-icon {

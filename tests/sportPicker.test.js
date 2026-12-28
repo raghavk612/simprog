@@ -210,3 +210,34 @@ test('View opens the sport dialog from the title with nothing over it; the d-pad
     /startPad\(\{ close: closeStartForm, onQuit: quitTitle, onView: openSportPicker \}\)/,
   );
 });
+
+// A sport's name is one word in most languages: it cannot take a second line, so at a larger text size it would run out
+// of its plate and over the next. The group's type therefore grows only as far as its row holds the three names.
+test('the group’s type grows with the text size only as far as its measured row holds the names', async () => {
+  const { SIZED } = await import('../src/ui/containerSize.js');
+  const css = name => fs.readFileSync(new URL(`../src/ui/css/${name}`, import.meta.url), 'utf8');
+  const shared = css('sport.css'),
+    rule = sel =>
+      shared.match(new RegExp(`(?:^|\\n)${sel.replace(/[.[\]]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  assert.deepEqual(
+    SIZED.filter(s => s.sel === '.tt-sports'),
+    [{ sel: '.tt-sports', w: '--sp-cw' }],
+    'the group’s width is measured in px (Safari’s page zoom: tests/zoomSafe.test.js)',
+  );
+  assert.match(rule('.tt-sports'), /container: tt-sports \/ inline-size;/);
+  assert.match(rule('.tt-sports'), /--sp-fit: calc\(\(var\(--sp-cw, 100cqw\) - \d+px\) \/ var\(--sp-k\)\);/);
+  // the game's floor (12px at the text size: tests/theme.test.js), the row's measure, the size at the usual text size
+  assert.match(
+    rule('.tt-sportopt').replace(/\s+/g, ' '),
+    /font-size: clamp\( calc\(12px \* var\(--ts, 1\) \* var\(--ls, 1\)\), var\(--sp-fit\), calc\(var\(--sp-px\) \* 1px \* var\(--ts, 1\) \* var\(--ls, 1\)\) \);/,
+  );
+  // past the floor the row gives: no plate narrower than its longest word, so the shrinking goes to a name of two words
+  assert.match(rule('.tt-sportopt'), /min-width: min-content;/);
+  // no layout sets the plates' type past the row again
+  for (const file of ['sport.css', 'sport.full.css', 'sport.compact.css'])
+    assert.equal(
+      [...css(file).matchAll(/\.tt-sportopt[^{}]*\{[^}]*font(-size)?:/g)].length,
+      file === 'sport.css' ? 1 : 0,
+      `${file}: the plates' type is set once, under the row's cap`,
+    );
+});

@@ -7,8 +7,19 @@
   grid-area: sports;
   margin-right: calc(clamp(16px, 2.4vw, 36px) / -2);
 }
-:root[data-mode='full']:lang(ja) .tt-sportopt {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+/* What a bigger text size takes from the window's height the plates give back, as the title's own pieces do
+   (title.full.css --tt-give): less air over and under a name, and a smaller icon. */
+:root[data-mode='full'] .tt-sportopt {
+  --h: calc(2.4em * var(--tt-give, 1));
+}
+:root[data-mode='full'] .tt-sportopt > .sp-icon {
+  width: calc(1.45em * var(--tt-give, 1));
+  height: calc(1.45em * var(--tt-give, 1));
+}
+/* Japanese names are the longest: smaller, and their row holds less type per px of its width */
+:root[data-mode='full']:lang(ja) .tt-sports {
+  --sp-k: 34.5;
+  --sp-px: 15;
 }
 :root[data-mode='full'] #modal .sp-pick {
   min-width: min(640px, 80vw);

@@ -134,10 +134,15 @@ function checkLayout(t, h, where) {
     t.scrollW <= t.w && t.scrollH <= t.h,
     `${where}: nothing scrolls (${t.scrollW} × ${t.scrollH} in ${t.w} × ${t.h})`,
   );
-  h.check(inside(t.group, t), `${where}: the sport group is whole in the window (${show(t.group)})`);
-  h.check(inside(t.lead, t), `${where}: so is the lead plate (${show(t.lead)})`);
+  h.check(inside(t.lead, t), `${where}: the lead plate is whole in the window (${show(t.lead)})`);
   h.check(inside(t.demo, t), `${where}: and Judge demo (${show(t.demo)})`);
   h.check(inside(t.foot, t), `${where}: and the disclaimer (${show(t.foot)})`);
+  checkPlates(t, h, where);
+}
+// The group whole in the window: three plates, none over another, each holding its icon and its whole name. They
+// stand side by side in one row, unless `rows` lets a narrow row put its last plate under the others.
+function checkPlates(t, h, where, { rows = false } = {}) {
+  h.check(inside(t.group, t), `${where}: the sport group is whole in the window (${show(t.group)})`);
   h.check(
     t.plates.map(p => p.sport).join() === SPORTS.join(),
     `${where}: three plates, in order (${t.plates.map(p => p.sport)})`,
@@ -147,8 +152,11 @@ function checkLayout(t, h, where) {
     `${where}: each holds its icon and its whole name, and takes a press at its middle (${show(t.plates)})`,
   );
   h.check(
-    t.plates.every((p, i) => i === 0 || p.left >= t.plates[i - 1].right - 0.5),
-    `${where}: side by side, none over the next`,
+    t.plates.every(
+      (p, i) =>
+        i === 0 || p.left >= t.plates[i - 1].right - 0.5 || (rows && p.top >= t.plates[i - 1].bottom - 0.5),
+    ),
+    `${where}: ${rows ? 'none over another' : 'side by side, none over the next'}`,
   );
   h.check(!!t.cap && t.cap.bottom <= t.plates[0].top + 0.5, `${where}: the caption stands over the row`);
 }
@@ -465,7 +473,64 @@ const fits = (lang, viewport, touch) => ({
   },
 });
 
+// At the largest text size (Settings: 1.8) each language's names still fit their plates and no plate runs over the
+// next: the plates' type grows only as far as their row holds it, then keeps to the game's floor (12 px at the text
+// size) while the row gives (css/sport.css --sp-fit). On a laptop the three stay side by side and the title still
+// fits its window, the bar and the disclaimer on the screen, as it did before the group (css/title.full.css
+// --tt-give). A phone's title already scrolled at that size in the longer languages, so there the group alone is
+// measured; in its corner on a phone held sideways the last plate may take a row of its own.
+const LARGEST_TEXT = 1.8;
+const SMALLEST_TYPE = 12; // px: the smallest type the game sets, before the text size and the language's scale
+const large = (lang, viewport, touch, browser = 'chrome') => ({
+  name: `sportTabs: at text size ${LARGEST_TEXT} in ${lang} the names fit their plates${touch ? '' : ' and nothing scrolls'} at ${viewport.join(' × ')} in ${engine(browser)}`,
+  viewport,
+  touch,
+  lang,
+  browser,
+  at: 'title',
+  settings: { reducedMotion: true, textScale: LARGEST_TEXT },
+  run: async (page, h) => {
+    const lay = await h.layout(),
+      phone = lay.mode === 'compact',
+      where = `${lang}, text ${LARGEST_TEXT}, ${lay.mode} ${lay.facing}`;
+    if (phone)
+      await page.evaluate(() =>
+        document.querySelector('#app .tt-sports').scrollIntoView({ block: 'center' }),
+      );
+    const t = await layNow(page);
+    if (phone) checkPlates(t, h, where, { rows: lay.facing === 'sideways' });
+    else checkLayout(t, h, where);
+    const type = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement),
+        scale = name => parseFloat(root.getPropertyValue(name)) || 1,
+        size = sel => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+      return {
+        plate: size('#app .tt-sportopt'),
+        cap: size('#app .tt-sports-cap'),
+        scale: scale('--ts') * scale('--ls'),
+      };
+    });
+    h.check(
+      type.scale >= LARGEST_TEXT &&
+        type.plate >= SMALLEST_TYPE * type.scale - 0.01 &&
+        type.cap >= SMALLEST_TYPE * type.scale - 0.01,
+      `${where}: the names and the caption keep the game’s smallest type at the text size (${show(type)}, ${type.plate} px)`,
+    );
+  },
+});
+
 export const scenarios = [
+  ...['en', 'es', 'fr', 'hi', 'it', 'ja', 'zh'].flatMap(lang => [
+    large(lang, DESKTOP, false),
+    large(lang, LAPTOPS[1], false),
+    large(lang, PHONE, true),
+    large(lang, SIDEWAYS, true),
+  ]),
+  // a small phone on its side (667 × 375), where the corner is 307px wide: the shorter names keep the smallest type
+  ...['en', 'zh'].map(lang => large(lang, [667, 375], true)),
+  large('en', LAPTOPS[1], false, 'webkit'),
+  large('it', PHONE, true, 'webkit'),
+  large('en', SIDEWAYS, true, 'webkit'),
   ...BROWSERS.flatMap(browser => [
     ...LAPTOPS.map(v => layout(v, browser)),
     ...ZOOMED.map(v => layout(v, browser, { zoom: true })),

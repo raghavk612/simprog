@@ -2,11 +2,25 @@
    group is a row over the lead plate, each plate a thumb's height with its icon over its name; on its side, where the
    strip has no row to spare, it stands in the window's top right corner over the gym. The dialog's cards stack when
    the phone stands upright. */
-:root[data-mode='compact'] .tt-sportopt {
-  font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
+:root[data-mode='compact'] .tt-sports {
+  --sp-px: 15;
 }
+/* a phone's row is narrow: where the three names' longest words do not fit it at the text size's floor, the last
+   plate takes a row of its own */
+:root[data-mode='compact'] .tt-sports-row {
+  flex-wrap: wrap;
+}
+/* upright the three plates are a third of the row each, and a name of two words takes two lines: what a plate must
+   hold on one line is the longest single word (Basket-ball, 美式橄榄球) */
 :root[data-mode='compact'][data-facing='upright'] .tt-sports {
+  --sp-fit: calc((var(--sp-cw, 100cqw) - 30px) / 18.5);
   grid-area: sports;
+}
+/* at a larger text size the menu climbs over the lit court, and the caption with it: a dark edge keeps it readable */
+:root[data-mode='compact'][data-facing='upright'] .tt-sports-cap {
+  text-shadow:
+    0 0 0.2em var(--tt-panel-deep),
+    0 0.08em 0.5em var(--tt-panel-deep);
 }
 :root[data-mode='compact'][data-facing='upright'] .tt-sportopt {
   --h: 3.6em;
@@ -19,11 +33,28 @@
   width: 1.8em;
   height: 1.8em;
 }
-:root[data-mode='compact'][data-facing='sideways'] .tt-sportopt {
-  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+:root[data-mode='compact'][data-facing='sideways'] .tt-sports {
+  --sp-px: 13;
 }
-:root[data-mode='compact']:lang(ja) .tt-sportopt {
-  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+/* The corner is narrow (under 400px, and 46% of a small phone's width), so there each language's own names set what
+   the row holds: shorter names keep their size on a small phone, where French's measure would set them under it. */
+:root[data-mode='compact'][data-facing='sideways']:lang(en) .tt-sports {
+  --sp-k: 21.8;
+}
+:root[data-mode='compact'][data-facing='sideways']:lang(es) .tt-sports {
+  --sp-k: 25.5;
+}
+:root[data-mode='compact'][data-facing='sideways']:lang(hi) .tt-sports {
+  --sp-k: 23.9;
+}
+:root[data-mode='compact'][data-facing='sideways']:lang(it) .tt-sports {
+  --sp-k: 24.3;
+}
+:root[data-mode='compact'][data-facing='sideways']:lang(zh) .tt-sports {
+  --sp-k: 19.5;
+}
+:root[data-mode='compact']:lang(ja) .tt-sports {
+  --sp-px: 12;
 }
 :root[data-mode='compact'][data-facing='sideways'] .tt-sports {
   position: fixed;

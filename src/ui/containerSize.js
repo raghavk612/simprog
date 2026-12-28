@@ -12,6 +12,7 @@ export const SIZED = [
   { sel: '.gp-panel', w: '--gp-cw', h: '--gp-ch' }, // the drawn panel (css/game.css): title, line, badge and way
   { sel: '.pf-hero', h: '--pf-hero-ch' }, // a player's profile (css/roster-profile.css): the giant number
   { sel: '.pf-stage', w: '--pf-stage-cw' }, // and the name
+  { sel: '.tt-sports', w: '--sp-cw' }, // the title's sport group (css/sport.css): its plates' names and its caption
 ];
 
 // The custom properties of one SIZED kind for a content box ({ inlineSize, blockSize }, a ResizeObserver's
