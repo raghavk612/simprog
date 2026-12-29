@@ -3,8 +3,9 @@
 //   npm run motion:qa -- --label before       # also save the metrics to docs/motion/qa-<label>.json
 //   npm run motion:qa -- --freeze             # write docs/motion/qa-baseline.json (old versions' hashes and anchors);
 //                                             # refuses to change an existing hash (old plays must replay bit-identical)
-// Clips: every shot kind x outcome x contest x team x lane (936, scripts/motion-lib.mjs) plus 120 plays of seeded engine
-// games. Each is sampled as motion version 1 (no v), 2, 3, and the current MOTION_VERSION.
+// Clips: every shot kind x outcome x contest x team x lane (936, scripts/motion-lib.mjs) plus the 96 plays of four seeded
+// engine games the baseline was frozen from (docs/motion/qa-engine-clips.json, kept as they were: motion-lib.mjs
+// engineClips). Each is sampled as motion version 1 (no v), 2, 3, and the current MOTION_VERSION.
 // Always checked: no NaN; determinism (the current version sampled again backwards in time gives the same frames); v1, v2
 // and v3 bit-identical to the frozen baseline (OLD: each version's hash, h1 h2 h3; a baseline frozen before a version
 // existed has no hash for it, and --freeze adds it). For the current version from 3 on (the physical motion): speed, acceleration

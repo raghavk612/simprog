@@ -5,12 +5,18 @@
 // must change what the select changed: the save, the page, the stored settings.
 const DESKTOP = [1440, 900];
 const SHORT = [1100, 520]; // a window with little room under the Jerseys trigger
-const ROOM_BELOW_PX = 320; // how much taller that window grows, so the list fits under the trigger
+// How much taller that window grows, so the list fits under the trigger. The page grows with the window up to about
+// 1000 px tall (jerseys.css: the hero band's 19vh, the jerseys' windows' 100dvh - 650px), so the trigger stays as far
+// over the foot of a page scrolled to its end; past that the page stops growing and the room is the window's.
+const ROOM_BELOW_PX = 780;
 const PHONE = [390, 844];
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const PLAY_MS = 20_000; // the longest a possession may take to play at 4× (quickGame), Next play off until it ends
 const SLIDE_MS = 160; // the highlight's limit
 const DROP_MS = 180; // the panel's
+// with less room than this under its trigger, a panel opens over it where there is more (picker.js place: MIN_PANEL_PX,
+// 180, past GAP_PX and EDGE_PX, 6 and 8)
+const OPENS_OVER_UNDER_PX = 194;
 const MIN_TARGET_PX = 44;
 const TYPEAHEAD_PAUSE_MS = 650; // longer than the pause that starts a new typed word (picker.js TYPEAHEAD_MS, 500)
 const PLAN_WHY = 'The game is over, so the system and tempo are set for the final play.';
@@ -75,6 +81,9 @@ function listNow(id) {
     onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
     box: [r.left, r.top, r.right, r.bottom].map(Math.round).join(' '),
     below: r.top >= trigger.getBoundingClientRect().bottom,
+    over: r.bottom <= trigger.getBoundingClientRect().top,
+    roomBelow: Math.round(innerHeight - trigger.getBoundingClientRect().bottom),
+    roomAbove: Math.round(trigger.getBoundingClientRect().top),
     active: active?.dataset.key ?? null,
     activeText: active?.dataset.search ?? null,
     activeSeen: active
@@ -125,9 +134,18 @@ async function phoneBar() {
   const rail = document.querySelector('#app .right-rail').getBoundingClientRect(),
     watch = document.querySelector('#app [data-action="auto"]'),
     w = watch.getBoundingClientRect(),
-    shown = el => el.checkVisibility({ visibilityProperty: true });
+    shown = el => el.checkVisibility({ visibilityProperty: true }),
+    timeout = document.querySelector('#app .right-rail [data-action="timeout"]').getBoundingClientRect(),
+    skip = document.querySelector('#app .right-rail [data-action="skip-quarter"]')?.getBoundingClientRect();
   return {
     height: Math.round(rail.height),
+    // Timeout and Skip quarter: side by side in the bar's last row, level at their foot
+    lastRow: skip
+      ? {
+          beside: timeout.right <= skip.left,
+          level: Math.abs(timeout.bottom - skip.bottom) <= 1,
+        }
+      : null,
     barWhole: rail.top >= 0 && rail.bottom <= innerHeight + 1,
     platesShown: [...document.querySelectorAll('#app .right-rail .pk-seg')].some(shown),
     triggers: [...document.querySelectorAll('#app .right-rail .pk-trigger')].filter(shown).map(t => {
@@ -493,6 +511,10 @@ export const scenarios = [
         `Watch live can be reached: whole on screen with the page at its foot, nothing over it (${JSON.stringify(bar.watch)})`,
       );
       h.check(bar.barWhole, 'and the whole bar is on screen at once');
+      h.check(
+        bar.lastRow?.beside && bar.lastRow.level,
+        `Timeout and Skip quarter stand side by side in its last row, level (${JSON.stringify(bar.lastRow)})`,
+      );
       const small = await h.targets('#app .right-rail');
       h.check(small.length === 0, `no control of the bar is under 44 px (${small.join('; ')})`);
 
@@ -650,7 +672,7 @@ export const scenarios = [
     },
   },
   {
-    name: 'picker: the Jerseys player list opens under its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
+    name: 'picker: the Jerseys player list opens by its trigger, takes the arrows, Home, End and typeahead, and Esc closes it with focus back',
     viewport: DESKTOP,
     save: 'mid',
     settings: MOVING,
@@ -675,7 +697,14 @@ export const scenarios = [
       );
       await h.idle();
       const open = await page.evaluate(listNow, 'jersey-player');
-      h.check(open.onScreen && open.below, `it stands under the trigger, inside the window (${open.box})`);
+      // under the trigger where there is room; in this window there is not: the chooser stands beside the equipped kit,
+      // under the wall (scripts/e2e/jerseys.mjs has it there, in view without scrolling), at the window's foot
+      h.check(
+        open.onScreen &&
+          (open.below ||
+            (open.over && open.roomBelow < OPENS_OVER_UNDER_PX && open.roomAbove > open.roomBelow)),
+        `it stands by the trigger, inside the window: under it, or over it with too little room under it (${open.box}; ${open.roomBelow} px under the trigger)`,
+      );
       h.check(open.active === closed.value, `the keys start on the chosen player (${open.active})`);
       h.check(open.focusOnTrigger, 'focus stays on the trigger, which points at the row');
 
@@ -772,6 +801,10 @@ export const scenarios = [
       h.check(
         taller.popOpen && taller.onScreen,
         `a taller window keeps the panel open and whole (${taller.box})`,
+      );
+      h.check(
+        taller.roomBelow >= OPENS_OVER_UNDER_PX,
+        `the taller window leaves room under the trigger (${taller.roomBelow} px; ROOM_BELOW_PX for this page)`,
       );
       h.check(
         taller.below,

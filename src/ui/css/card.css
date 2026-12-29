@@ -895,4 +895,10 @@
   .pc-out .pc-arch {
     display: none;
   }
+  /* The mini card's chip stands over that tag's row (its line or its icon, and its padding; the tag's type is the
+     chip's) just as a fit mini card's stands over the plate's edge: a whole line higher, it stood in the top corner,
+     under the profile button while that shows. */
+  .pc-mini.pc-out .pc-tier {
+    margin-top: calc(-1 * var(--pc-tier-up) - max(1.1em, 14 * var(--pc-u)) - 4 * var(--pc-u));
+  }
 }

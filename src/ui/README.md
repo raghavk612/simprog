@@ -48,6 +48,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `drag.js`               | dragging a card onto a target (`bindDrag`): the ghost, `.drop-ok`, the drop                                                                                     |
 | `preview.js`            | the hover preview (`bindPreview`): a card's pending effect in the page's slots                                                                                  |
 | `picker.js`             | the pickers' behaviour: the sliding highlight, the dropdown's panel, the keys                                                                                   |
+| `pickerHold.js`         | what a scroll or a resize does to an open dropdown’s panel: closes it, or keeps it, placed again                                                                |
 | `screens/hub.js`        | Home: the four panels over the gym, their arrival, the panels' arrow keys                                                                                       |
 | `screens/hubs.js`       | the three section hubs, and the Shop pages a break has shown (the badge)                                                                                        |
 | `screens/home.js`       | Overview: the next step and the week's timeline                                                                                                                 |
