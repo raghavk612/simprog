@@ -281,7 +281,9 @@ test('Standings: W-L-T for another sport, a tie as a tie’s dot, and football�
     count(sportLeadersHtml(sportLeadersModel(football.new, entry), { avatar, team: 'JV' }), 'ld-none'),
     6,
   );
-  assert.ok(!trophyModel(football.mid).trophies.some(a => ['perfectDrill', 'fullStrength'].includes(a.id)));
+  // a perfect drill can be earned in football's own drills; a five at full energy is basketball's
+  assert.ok(!trophyModel(football.mid).trophies.some(a => a.id === 'fullStrength'));
+  assert.ok(trophyModel(football.mid).trophies.some(a => a.id === 'perfectDrill'));
   assert.equal(trophyModel(hoops.mid).trophies.length, 7);
 });
 
@@ -329,7 +331,12 @@ test('Prep: football’s seven sessions in its words, the note about drills, and
   assert.equal(sessionName('shooting', s), 'Offense install');
   assert.equal(sessionName('recovery', s), sessionName('recovery'));
   assert.equal(sessionName('shooting', hoops.mid), 'Shooting lab');
-  assert.match(html, /Football drills are not in this build/);
+  assert.match(
+    html,
+    /Offense install, Defensive fits and Team dinner are each earned in a playable 3D drill/,
+  );
+  assert.equal(count(html, 'chip pb-drill'), 3, 'the three sessions with a drill say so on their cards');
+  assert.equal(count(boardHtml(hoops.mid, [null, null, null], { opp: 'Woodinville' }), 'pb-drill'), 0);
   assert.match(html, /Keys 1–7/);
   assert.match(html, /press 1–7/);
   assert.match(html, /Energy at kickoff/);

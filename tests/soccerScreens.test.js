@@ -355,7 +355,7 @@ test('soccer’s awards: player of the season, Golden Boot, Golden Glove, most i
   assert.deepEqual(awardsOf(soccer.new), []);
 });
 
-test('soccer hides the skill tree and the jerseys, has no lessons, and runs its sessions without a drill', () => {
+test('soccer hides the skill tree and the jerseys, has no lessons, and none of its sessions is one of basketball’s drills', () => {
   assert.deepEqual(shownPages(soccer.mid, NAV.shop), ['recruit', 'staff', 'gear']);
   assert.deepEqual(shownPages(soccer.mid, NAV.team), NAV.team);
   assert.deepEqual(Object.keys(hiddenPages(soccer.mid)), ['skills', 'locker']);
@@ -374,8 +374,10 @@ test('soccer hides the skill tree and the jerseys, has no lessons, and runs its 
     for (const part of ['name', 'desc'])
       assert.equal(typeof at(nameKey(entry, 'prep', `${key}.${part}`)), 'string', `${key}.${part}`);
   }
-  assert.match(at('soccer.prep.note'), /no mini-game/);
-  assert.deepEqual(entry.noTrophies, ['perfectDrill', 'fullStrength']);
+  // three are earned in a playable drill of soccer's own (tests/sportDrills.test.js), so a perfect one can be
+  assert.deepEqual(practice.game, ['shooting', 'defense', 'bond']);
+  assert.match(at('soccer.prep.note'), /playable 3D drill/);
+  assert.deepEqual(entry.noTrophies, ['fullStrength']);
 });
 
 test('the pictures are soccer’s own or a shared one with nothing of basketball in it', () => {

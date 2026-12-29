@@ -12,6 +12,7 @@ import { art } from './art.js';
 import { credits } from './credits.js';
 import { controls, help } from './help.js';
 import { pitchMarks, PITCH_VIEW } from './pitch.js';
+import { GAMES } from './drills/games.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -253,8 +254,9 @@ const TABLE = [
   { id: 'cards', columns: ['yellow', 'red'] },
 ];
 /* The practice sessions soccer has: the shared ones (engine.js plans, the clinic and film study) without
-   basketball's 1v1. Each keeps its effects; soccer's own drills are not in this build, so a session is run as it is
-   planned (`drills: false`), and the two skill sessions are named in soccer's words (`named`). */
+   basketball's 1v1. Each keeps its effects and none is one of basketball's drills (`drills: false`): three are
+   earned in a playable drill of soccer's own (`game`: ./drills/games.js, mounted by soccer's chunk) or run as planned,
+   and the others run as they are planned. The two skill sessions are named in soccer's words (`named`). */
 const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
 
 /* The kicks from the mark in words, the Kangs' first, as every page writes a score. */
@@ -291,6 +293,7 @@ export const screens = {
     sessions: SESSIONS,
     drills: false,
     named: ['shooting', 'defense'],
+    game: Object.keys(GAMES), // the sessions earned in a playable drill of soccer's own (./drills)
     film: 'soccer.prep.filmDesc', // soccer has no styles to learn: film takes its level's points off the opponent
     next: 'soccer.prep.next', // the run's button between two sessions, which are no drills
   },
@@ -343,7 +346,7 @@ export const screens = {
       { key: 'fouls', lower: true, of: line => line.fouls },
     ],
   },
-  /* Basketball's trophies soccer cannot earn: there is no drill to play perfectly, and no five to start at full
-     energy. */
-  noTrophies: ['perfectDrill', 'fullStrength'],
+  /* Basketball's trophy soccer cannot earn: there is no five to start at full energy. (A perfect drill it can: one of
+     its own, ./drills.) */
+  noTrophies: ['fullStrength'],
 };

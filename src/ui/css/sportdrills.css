@@ -1,0 +1,185 @@
+/* Football's and soccer's playable drills in Prep's run dialog (src/sports/drills/shell.js): the 3D picture, what is
+   written over it (the call, the meters, the card it opens on) and the row under it (the keys, the buttons).
+   sportdrills.compact.css is the phone's layout. The picture is dark in both themes, as the gym and the stadium are,
+   so what lies over it uses the art's own tokens. */
+.sdr-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: min(57dvh, 610px);
+  min-height: 260px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--stage-floor);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sdr-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.sdr-canvas:focus-visible {
+  outline: 2px solid var(--art-focus);
+  outline-offset: -3px;
+}
+.sdr-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  pointer-events: none;
+}
+.sdr-call {
+  margin: 0;
+  max-width: min(100%, 46ch);
+  padding: 7px 14px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 22%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--art-dark) 88%, transparent);
+  color: var(--art-ink);
+  font: 700 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--body);
+  text-align: center;
+}
+.sdr-call:empty {
+  visibility: hidden;
+}
+.sdr-call[data-tone='hit'] {
+  border-color: var(--art-up);
+  color: var(--art-up);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+.sdr-call[data-tone='miss'] {
+  border-color: var(--art-down);
+  color: var(--art-down);
+  font-size: calc(17px * var(--ts, 1) * var(--ls, 1));
+}
+/* the meters: a track with the stretch that is good marked on it, and the needle or the bar that moves over it */
+.sdr-meters {
+  display: flex;
+  gap: 12px;
+  width: min(100%, 560px);
+}
+.sdr-meters:empty {
+  display: none;
+}
+.sdr-meter {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px 9px;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 22%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--art-dark) 90%, transparent);
+  color: var(--art-ink);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--body);
+  opacity: 0.6;
+}
+.sdr-meter[data-live='true'] {
+  border-color: var(--art-focus);
+  opacity: 1;
+}
+.sdr-track {
+  position: relative;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--art-ink) 16%, transparent);
+}
+.sdr-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--art-up) 55%, transparent);
+}
+.sdr-meter-needle .sdr-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--art-ink);
+}
+.sdr-meter-fill .sdr-mark {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-right: 3px solid var(--art-ink);
+  background: color-mix(in srgb, var(--art-focus) 60%, transparent);
+}
+/* the card a drill opens on: what to do, and the two ways on */
+.sdr-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--art-dark) 72%, transparent);
+  color: var(--art-ink);
+  text-align: center;
+}
+.sdr-intro[hidden],
+.sdr-foot[hidden] {
+  display: none;
+}
+.sdr-intro > p {
+  margin: 0;
+  max-width: 56ch;
+  font: 600 calc(16px * var(--ts, 1) * var(--ls, 1)) / 1.45 var(--body);
+}
+.sdr-intro > .sdr-note {
+  color: color-mix(in srgb, var(--art-ink) 78%, transparent);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  font-weight: 400;
+}
+.sdr-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.sdr-choice > button,
+.sdr-actions > button {
+  min-height: 44px;
+}
+.sdr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+}
+.sdr-keys {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+  line-height: 1.4;
+}
+.sdr-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.sdr-actions > .sdr-go {
+  min-width: 7.5em;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Prep's card of a session that is earned in a playable drill */
+.chip.pb-drill {
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
+}

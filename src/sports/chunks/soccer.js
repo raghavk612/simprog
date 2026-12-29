@@ -7,6 +7,8 @@ import '../soccer.js';
 import { register } from '../index.js';
 import { game } from '../soccer/ui/game.js';
 import { stage } from '../soccer/stage/index.js';
+import { drill } from '../soccer/drills/index.js';
 
-// `stage`: its 3D stadium, drawn where a page has room for it (src/ui/sportStage.js)
-export default register('soccer', { pages: { game }, stage });
+// `stage`: its 3D stadium, drawn where a page has room for it (src/ui/sportStage.js); `drill`: its playable practice
+// drills, mounted by Prep for the sessions its `practice.game` lists (../screens.js sportDrill)
+export default register('soccer', { pages: { game }, stage, drill });

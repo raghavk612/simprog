@@ -1,0 +1,56 @@
+/* Football's and soccer's playable drills on a phone (compact mode): the layout only. sportdrills.css holds what both
+   layouts share. Every selector here starts with :root[data-mode='compact'] (tests/theme.test.js checks). The picture
+   is upright, the camera standing further back (src/sports/drills/shell.js), and the buttons fill the row under it.
+   The heading and the score share a row, as basketball's 3D drills' do (style.css .d3-drill), so the picture and the
+   buttons under it fit the window. */
+:root[data-mode='compact'] .sdr .drill-head {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+:root[data-mode='compact'] .sdr .drill-heading {
+  flex: 1 1 0;
+}
+:root[data-mode='compact'] .sdr .drill-score {
+  flex: none;
+  align-self: center;
+}
+:root[data-mode='compact'] .sdr-stage {
+  aspect-ratio: 4/5;
+  max-height: 48dvh;
+  min-height: 280px;
+}
+:root[data-mode='compact'] .sdr-hud {
+  padding: 9px;
+}
+:root[data-mode='compact'] .sdr-call {
+  padding: 6px 10px;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sdr-meters {
+  gap: 8px;
+}
+:root[data-mode='compact'] .sdr-intro {
+  padding: 12px;
+  gap: 8px;
+}
+:root[data-mode='compact'] .sdr-intro > p {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sdr-intro > .sdr-note {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sdr-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+:root[data-mode='compact'] .sdr-keys {
+  font-size: calc(12px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sdr-actions > button {
+  flex: 1;
+}

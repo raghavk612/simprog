@@ -65,6 +65,31 @@ export const shownPages = (s, pages) => pages.filter(v => !Object.hasOwn(hiddenP
 export const hasLessons = s => sportEntry(s).lessons !== false;
 /** The practice sessions the sport's Prep lists, in order, and whether each is earned in a drill. */
 export const practiceOf = s => sportEntry(s).practice;
+/** The sport's playable drill for a practice session, or null when the session runs as it is planned: the mount its
+    chunk registers (`drill`: src/sports/chunks/<sport>.js; `drill(root, key, onDone)` returns its teardown as
+    basketball's mountDrill does, or null where it cannot be played), for the sessions its `practice.game` lists.
+    Basketball's drills are its own (src/drills.js). `entry` is for node's tests. */
+export function sportDrill(s, key, entry = otherSport(s)) {
+  return entry?.practice.game?.includes(key) && typeof entry.drill === 'function' ? entry.drill : null;
+}
+/** Whether the sport's Prep earns this session in a playable drill of its own (its card says so). */
+export const hasSportDrill = (s, key) => !!otherSport(s)?.practice.game?.includes(key);
+/** What a drill's result trains, basketball's and another sport's alike: a pass runs the session, with the engine's
+    perfect-drill bonus for a perfect one; a miss runs nothing, and its card stays in its day. Returns whether the
+    session ran. `train` is the engine's. */
+export function trainDrilled(train, s, key, r) {
+  if (!r.passed) return false;
+  train(s, key, 'all', { perfect: !!r.perfect && !r.skipped });
+  return true;
+}
+/** The words of another sport's drill result on the run's card, as locale keys: { msg, badge }. `msg` takes
+    {{name}}, {{log}}, {{made}} and {{total}}. */
+export function sportDrillWords(r) {
+  if (!r.passed) return { msg: 'sportDrills.missed', badge: 'sportDrills.badgeMissed' };
+  return r.perfect
+    ? { msg: 'sportDrills.perfect', badge: 'practice.badgePerfect' }
+    : { msg: 'sportDrills.passed', badge: 'sportDrills.badgePassed' };
+}
 /** A practice session's locale keys where the sport has its own words for it (football's two skill sessions), else
     null: { name, desc }. The session and its effects are the shared one's (engine.js plans). */
 export function sessionWords(s, key) {
