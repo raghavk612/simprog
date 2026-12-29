@@ -509,7 +509,10 @@ export const scenarios = [
         (await count(page, '#app .sp-none')) === 0,
         'the Skill tree still says it is not in this sport',
       );
-      h.check((await count(page, '#app .st-node')) === 8, 'football’s tree does not have its eight skills');
+      h.check(
+        (await count(page, '#app .st-node')) === 16,
+        'football’s tree does not have its sixteen skills',
+      );
       for (const [route, words] of [['locker', /no jersey shop in this build/]]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
@@ -1267,7 +1270,7 @@ scenarios.push(
         (await count(page, '#app .sp-none')) === 0,
         'the Skill tree still says it is not in this sport',
       );
-      h.check((await count(page, '#app .st-node')) === 8, 'soccer’s tree does not have its eight skills');
+      h.check((await count(page, '#app .st-node')) === 18, 'soccer’s tree does not have its eighteen skills');
       for (const [route, words] of [['locker', /soccer has no jersey shop in this build/]]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
