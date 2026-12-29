@@ -1,0 +1,47 @@
+/* Soccer's squad pictures on a phone (squad.css has what both layouts share): the matchup's crests and the readout
+   are smaller, a formation chip is a finger wide, and the cards are the standing pitch's compact ones (squad.css
+   stands the field up by its own width). */
+:root[data-mode='compact'] .fbp-matchup.sq-hero {
+  padding: 14px 10px;
+}
+:root[data-mode='compact'] .sq-hero .fbp-team .fbg-crest {
+  width: 44px;
+  height: 52px;
+  padding-bottom: 5px;
+}
+:root[data-mode='compact'] .sq-hero .fbp-vs {
+  width: 2em;
+  height: 2em;
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sq-form-l {
+  display: none;
+}
+:root[data-mode='compact'] .sq-readout {
+  gap: 6px;
+}
+:root[data-mode='compact'] .sq-stat {
+  padding: 7px 8px 8px;
+}
+:root[data-mode='compact'] .sq-big {
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+}
+:root[data-mode='compact'] .sq-stat .sq-units {
+  flex-direction: column;
+}
+:root[data-mode='compact'] .fbg-chip.sq-fchip {
+  min-width: 3.6em;
+  min-height: 44px;
+}
+:root[data-mode='compact'] .pt-squad {
+  padding-inline: 6px;
+}
+/* a card's place and its number are squad.css's on a phone too (soccergame.compact.css sets the old dots') */
+:root[data-mode='compact'] .scp .scp-spot {
+  transform: translate(-50%, -50%);
+}
+:root[data-mode='compact'] .scp .sq-card .scp-num {
+  width: auto;
+  height: auto;
+  font-size: min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(var(--cw) * 0.14));
+}

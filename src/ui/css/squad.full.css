@@ -1,0 +1,11 @@
+/* Soccer's squad pictures on a laptop (squad.css has what both layouts share): Game day's pitch is the larger of its
+   two columns, the plan beside it. */
+:root[data-mode='full'] .scp .scp-cols {
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+}
+/* a tablet upright: the eleven under the plan (soccergame.full.css), as wide as the page */
+@media (max-width: 899px) {
+  :root[data-mode='full'] .scp .scp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

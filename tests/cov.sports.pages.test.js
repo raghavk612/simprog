@@ -9,7 +9,9 @@ import { registerHooks } from 'node:module';
 
 const STAND_INS = {
   'football/ui/game.js': "export const game = { standIn: 'football' };",
-  'soccer/ui/game.js': "export const game = { standIn: 'soccer' };",
+  // soccer's page module also carries the Roster board's action and its squad pictures' watch (chunks/soccer.js)
+  'soccer/ui/game.js':
+    "export const game = { standIn: 'soccer' }; export const actions = { 'roster-formation': () => {} }; export const startSquad = () => {};",
 };
 const CHUNK = /\/src\/sports\/chunks\/(football|soccer)\.js$/;
 registerHooks({

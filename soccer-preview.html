@@ -21,6 +21,9 @@
     <link rel="stylesheet" href="/src/ui/css/soccergame.full.css" />
     <link rel="stylesheet" href="/src/ui/css/soccergame.compact.css" />
     <link rel="stylesheet" href="/src/ui/css/soccerresult.css" />
+    <link rel="stylesheet" href="/src/ui/css/squad.css" />
+    <link rel="stylesheet" href="/src/ui/css/squad.full.css" />
+    <link rel="stylesheet" href="/src/ui/css/squad.compact.css" />
     <link rel="stylesheet" href="/src/a11y.css" />
   </head>
   <body data-stage="game" data-view="game">
@@ -53,6 +56,8 @@
       import * as K from '/src/sports/soccer/season.js';
       import { createSoccerGame } from '/src/sports/soccer/ui/live.js';
       import { nextGameOf, planOf, setPlanOf, elevenOf } from '/src/sports/soccer/ui/adapters.js';
+      import { squadOf } from '/src/sports/soccer/ui/squad.js';
+      import { chartRating } from '/src/sports/soccer/screens.js';
 
       const query = new URLSearchParams(location.search);
       const num = (name, fallback) => (query.has(name) ? Number(query.get(name)) : fallback);
@@ -127,6 +132,10 @@
         plan: planOf,
         setPlan: setPlanOf,
         eleven: elevenOf,
+        squad: s => {
+          const squad = squadOf(s);
+          return squad && { ...squad, rating: chartRating(s) };
+        },
       });
       modal.addEventListener('click', e => {
         if (e.target.closest('[data-close]')) modal.close();

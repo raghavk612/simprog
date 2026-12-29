@@ -26,8 +26,13 @@ import { endscreen } from '../../../ui/screens/season.js';
 import { postGame } from '../../../ui/postgame.js';
 import { createSoccerGame } from './live.js';
 import { nextGameOf, planOf, setPlanOf, elevenOf } from './adapters.js';
+import { squadOf } from './squad.js';
+import { chartRating } from '../screens.js';
+import { cardPortrait } from './squadPage.js';
 
 export { createSoccerGame } from './live.js';
+// the Roster board's formation chip and the squad pictures' watch, which the chunk registers and starts
+export { actions, startSquad } from './squadPage.js';
 export { resultsReport, resultsHtml } from './views/results.js';
 
 const number = (value, digits = 0) =>
@@ -84,6 +89,12 @@ const host = {
   plan: planOf,
   setPlan: setPlanOf,
   eleven: elevenOf,
+  // the eleven as cards, with its links, the team's rating and chemistry and the last results (views/pregame.js)
+  squad: s => {
+    const squad = squadOf(s);
+    return squad && { ...squad, rating: chartRating(s) };
+  },
+  portrait: cardPortrait,
   blocked,
   confirmKickoff,
   forfeited,

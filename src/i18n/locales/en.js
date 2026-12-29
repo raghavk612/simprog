@@ -4574,6 +4574,12 @@ export default {
         short: 'Fewer than seven players can play: kicking off forfeits the match.',
         skips: 'Kicking off now skips {{list}}.',
         kickAnyway: 'Kick off anyway',
+        form: 'Form',
+        formNone: 'no matches yet',
+        formW: 'W',
+        formD: 'D',
+        formL: 'L',
+        card: '{{number}} {{name}}, {{pos}}, {{ovr}} overall, {{ready}} of {{most}} marks',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -4870,7 +4876,7 @@ export default {
       stands: 'Already your best eleven',
       stale:
         'The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.',
-      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.',
+      note: '{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation here or on Game day.',
       back: 'Back to the eleven',
       weakUnit: 'Lower-rated line',
       offChart: 'not in the matchday squad',
@@ -4885,6 +4891,9 @@ export default {
       bench: 'Bench',
       pitch: 'The starting eleven in a {{formation}}, from the goalkeeper forward',
       short: 'Only {{n}} can play: the eleven starts short.',
+      links: 'Links',
+      linksOf: '{{strong}} of {{all}} strong',
+      key: 'A starter earns three marks: in his own position, fresh, in good spirits. A link between two neighbours is as strong as the less ready of them.',
     },
     attr: {
       pace: 'Pace',

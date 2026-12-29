@@ -178,7 +178,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}} minute",
     "soccer.ui.live.minuteCount.other": "{{n}} minutes",
     "soccer.ui.res.abandoned": "Abandoned",
-    "soccer.ui.res.abandonedNote": "{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then."
+    "soccer.ui.res.abandonedNote": "{{team}} fell below seven players at {{min}} and forfeit the match: the score is the one recorded for the forfeit. The goals and figures below are from the play up to then.",
+    "soccer.ui.pre.form": "Form",
+    "soccer.ui.pre.formNone": "no matches yet",
+    "soccer.ui.pre.formW": "W",
+    "soccer.ui.pre.formD": "D",
+    "soccer.ui.pre.formL": "L",
+    "soccer.ui.pre.card": "{{number}} {{name}}, {{pos}}, {{ovr}} overall, {{ready}} of {{most}} marks"
   },
   "es": {
     "soccer.ui.period.h1": "1.ª parte",
@@ -359,7 +365,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}} minuto",
     "soccer.ui.live.minuteCount.other": "{{n}} minutos",
     "soccer.ui.res.abandoned": "Suspendido",
-    "soccer.ui.res.abandonedNote": "{{team}} se quedó con menos de siete jugadores en el {{min}} y pierde el partido por reglamento: el marcador es el que se registra por esa sanción. Los goles y las cifras de abajo son del juego hasta ese momento."
+    "soccer.ui.res.abandonedNote": "{{team}} se quedó con menos de siete jugadores en el {{min}} y pierde el partido por reglamento: el marcador es el que se registra por esa sanción. Los goles y las cifras de abajo son del juego hasta ese momento.",
+    "soccer.ui.pre.form": "Forma",
+    "soccer.ui.pre.formNone": "aún sin partidos",
+    "soccer.ui.pre.formW": "V",
+    "soccer.ui.pre.formD": "E",
+    "soccer.ui.pre.formL": "D",
+    "soccer.ui.pre.card": "{{number}} {{name}}, {{pos}}, valoración {{ovr}}, {{ready}} de {{most}} marcas"
   },
   "zh": {
     "soccer.ui.period.h1": "上半场",
@@ -540,7 +552,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}}分钟",
     "soccer.ui.live.minuteCount.other": "{{n}}分钟",
     "soccer.ui.res.abandoned": "比赛中止",
-    "soccer.ui.res.abandonedNote": "{{team}}在{{min}}时场上不足七人，被判负：比分为判负后记录的比分。下方的进球和数据来自此前的比赛。"
+    "soccer.ui.res.abandonedNote": "{{team}}在{{min}}时场上不足七人，被判负：比分为判负后记录的比分。下方的进球和数据来自此前的比赛。",
+    "soccer.ui.pre.form": "近况",
+    "soccer.ui.pre.formNone": "尚无比赛",
+    "soccer.ui.pre.formW": "胜",
+    "soccer.ui.pre.formD": "平",
+    "soccer.ui.pre.formL": "负",
+    "soccer.ui.pre.card": "{{number}} 号 {{name}}，{{pos}}，总评 {{ovr}}，{{most}} 个标记中的 {{ready}} 个"
   },
   "fr": {
     "soccer.ui.period.h1": "1re mi-temps",
@@ -721,7 +739,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}} minute de jeu",
     "soccer.ui.live.minuteCount.other": "{{n}} minutes de jeu",
     "soccer.ui.res.abandoned": "Match arrêté",
-    "soccer.ui.res.abandonedNote": "{{team}} est passé sous les sept joueurs à la {{min}} et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là."
+    "soccer.ui.res.abandonedNote": "{{team}} est passé sous les sept joueurs à la {{min}} et perd le match par forfait : le score est celui retenu pour ce forfait. Les buts et les chiffres ci-dessous sont ceux du jeu jusque-là.",
+    "soccer.ui.pre.form": "Forme",
+    "soccer.ui.pre.formNone": "aucun match joué",
+    "soccer.ui.pre.formW": "V",
+    "soccer.ui.pre.formD": "N",
+    "soccer.ui.pre.formL": "D",
+    "soccer.ui.pre.card": "{{number}} {{name}}, {{pos}}, note {{ovr}}, {{ready}} repères sur {{most}}"
   },
   "ja": {
     "soccer.ui.period.h1": "前半",
@@ -902,7 +926,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}}分",
     "soccer.ui.live.minuteCount.other": "{{n}}分",
     "soccer.ui.res.abandoned": "試合打ち切り",
-    "soccer.ui.res.abandonedNote": "{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。"
+    "soccer.ui.res.abandonedNote": "{{team}}は{{min}}に7人を下回り、没収試合で敗戦となりました。スコアは没収試合として記録されたものです。下のゴールと数字は、それまでのプレーのものです。",
+    "soccer.ui.pre.form": "直近",
+    "soccer.ui.pre.formNone": "まだ試合なし",
+    "soccer.ui.pre.formW": "勝",
+    "soccer.ui.pre.formD": "分",
+    "soccer.ui.pre.formL": "負",
+    "soccer.ui.pre.card": "{{number}} {{name}}、{{pos}}、総合 {{ovr}}、マーク {{most}} 個中 {{ready}} 個"
   },
   "it": {
     "soccer.ui.period.h1": "1º tempo",
@@ -1083,7 +1113,13 @@
     "soccer.ui.live.minuteCount.one": "{{n}} minuto",
     "soccer.ui.live.minuteCount.other": "{{n}} minuti",
     "soccer.ui.res.abandoned": "Partita sospesa",
-    "soccer.ui.res.abandonedNote": "{{team}} è rimasta con meno di sette giocatori al {{min}} e perde a tavolino: il risultato è quello stabilito dal regolamento. I gol e i numeri qui sotto sono del gioco fino a quel momento."
+    "soccer.ui.res.abandonedNote": "{{team}} è rimasta con meno di sette giocatori al {{min}} e perde a tavolino: il risultato è quello stabilito dal regolamento. I gol e i numeri qui sotto sono del gioco fino a quel momento.",
+    "soccer.ui.pre.form": "Forma",
+    "soccer.ui.pre.formNone": "nessuna partita giocata",
+    "soccer.ui.pre.formW": "V",
+    "soccer.ui.pre.formD": "P",
+    "soccer.ui.pre.formL": "S",
+    "soccer.ui.pre.card": "{{number}} {{name}}, {{pos}}, valutazione {{ovr}}, {{ready}} segni su {{most}}"
   },
   "hi": {
     "soccer.ui.period.h1": "पहला हाफ़",
@@ -1264,6 +1300,12 @@
     "soccer.ui.live.minuteCount.one": "{{n}} मिनट",
     "soccer.ui.live.minuteCount.other": "{{n}} मिनट",
     "soccer.ui.res.abandoned": "मैच रोका गया",
-    "soccer.ui.res.abandonedNote": "{{min}} पर {{team}} के पास सात से कम खिलाड़ी रह गए, इसलिए वह मैच फ़ॉरफ़िट करती है: स्कोर वही है जो फ़ॉरफ़िट के लिए दर्ज होता है। नीचे के गोल और आँकड़े तब तक के खेल के हैं।"
+    "soccer.ui.res.abandonedNote": "{{min}} पर {{team}} के पास सात से कम खिलाड़ी रह गए, इसलिए वह मैच फ़ॉरफ़िट करती है: स्कोर वही है जो फ़ॉरफ़िट के लिए दर्ज होता है। नीचे के गोल और आँकड़े तब तक के खेल के हैं।",
+    "soccer.ui.pre.form": "फ़ॉर्म",
+    "soccer.ui.pre.formNone": "अभी कोई मैच नहीं",
+    "soccer.ui.pre.formW": "जी",
+    "soccer.ui.pre.formD": "ड्रॉ",
+    "soccer.ui.pre.formL": "हा",
+    "soccer.ui.pre.card": "{{number}} {{name}}, {{pos}}, कुल {{ovr}}, {{most}} में से {{ready}} निशान"
   }
 }

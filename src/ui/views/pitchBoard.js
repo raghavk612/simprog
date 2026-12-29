@@ -8,6 +8,12 @@
 // chart's own (views/depthChart.js headHtml). Every player is one button that opens his profile; nothing is dragged,
 // because the eleven is the sport's own to pick (the best who may play, picked again at kick-off). Under the board a
 // key spells out the positions' codes (a player's button already says his in full, so it is for the eye alone).
+//
+// A sport may add its squad's picture (`roster.squad(s)`, soccer's: src/sports/soccer/squad.js boardSquad, drawn
+// with its `roster.parts`): the formations to choose from as chips over the pitch (`roster-formation`, the sport's own
+// action), the links between neighbours under the cards, each starter's marks, and the team's chemistry. A sport's
+// `roster.portrait` draws a card's portrait in place of the screen's (soccer's designed players, once they are in).
+// css/squad.css draws the cards as shields on a lit pitch; a sport without a squad keeps the plain board.
 import * as E from '../../engine.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { nameKey } from '../../sports/screens.js';
@@ -112,8 +118,10 @@ export function boardModel(s, entry) {
    where the squad has it twice: views/boardName.js), the place's role (or, off the pitch, his own position), his overall in its tier's colour with the week's trend, his energy, and what a coach must know at a
    glance: the captain's C, the position he has left to fill in here, and why he cannot play. `where` is the chart's
    word for where he is (the eleven, the bench, out of the squad). The button's name says all of it. */
-function playerHtml(p, { s, entry, avatar, nameOf }, { role, where, away = null }) {
+function playerHtml(p, { s, entry, avatar, nameOf, squad }, { role, where, away = null }) {
   const shown = nameOf(p.name),
+    ready = where === 'string.0' ? (squad?.ready.get(p.id) ?? null) : null,
+    face = entry.roster.portrait?.(s, p, PORTRAIT_PX, avatar) ?? avatar(p, PORTRAIT_PX),
     ovr = ovrOf(p),
     tier = tierOf(ovr),
     trend = weekTrend(p),
@@ -132,12 +140,13 @@ function playerHtml(p, { s, entry, avatar, nameOf }, { role, where, away = null 
       out: out ? `, ${outWord(p)}` : '',
     });
   return html`
-    <button class="pt-p${out ? ' pt-out' : ''}" data-action="player" data-id="${esc(p.id)}" data-tier="${tier}" aria-label="${esc(name)}">
+    <button class="pt-p${out ? ' pt-out' : ''}" data-action="player" data-id="${esc(p.id)}" data-tier="${tier}" data-sq-move aria-label="${esc(name)}">
       <span class="pt-face" aria-hidden="true">
-        <span class="pt-port">${avatar(p, PORTRAIT_PX)}</span>
+        <span class="pt-port">${face}</span>
         <b class="pt-num">${esc(p.number)}</b>
         ${captain ? `<b class="pt-cap">${t('captain.c')}</b>` : ''}
       </span>
+      ${squad ? '<i class="sq-sheen" aria-hidden="true"></i>' : ''}
       <span class="pt-who" aria-hidden="true">
         ${shown.first ? `<small class="pt-first">${esc(shown.first)}</small>` : ''}<b class="pt-name">${esc(shown.last)}</b>
         <span class="pt-line2">
@@ -147,6 +156,7 @@ function playerHtml(p, { s, entry, avatar, nameOf }, { role, where, away = null 
           ${trend ? `<em class="pt-trend ${trend > 0 ? 'up' : 'down'}">${trendMark(trend)}</em>` : ''}
         </span>
         ${out ? `<span class="pt-warn">${WARN}${esc(outWord(p))}</span>` : `<span class="pt-energy"><s style="--v:${share(p.energy)}"></s></span>`}
+        ${ready && !out ? entry.roster.parts.pips(ready.points) : ''}
       </span>
     </button>`;
 }
@@ -161,19 +171,50 @@ function pitchHtml(model, ctx) {
     slotHtml = slot => {
       const p = slot.id === null ? null : byId.get(slot.id);
       return html`
-        <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y};--r:${slot.row};--c0:${slot.c0};--c1:${slot.c1}">
+        <li class="pt-slot${p ? '' : ' pt-slot-none'}" style="--x:${slot.x};--y:${slot.y};--r:${slot.row};--c0:${slot.c0};--c1:${slot.c1}"${p ? ` data-sq-id="${esc(p.id)}"` : ''}>
           ${p ? playerHtml(p, ctx, { role: slot.pos, where: 'string.0', away: slot.away }) : emptyHtml(slot.pos, ctx.entry)}
         </li>`;
     };
   return html`
-    <div class="pt-pitch" style="--pt-fit:${model.fit}" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
+    <div class="pt-pitch" style="--pt-fit:${model.fit}" data-sq-scene="board" data-formation="${esc(model.formation)}" role="group" aria-label="${esc(t(nameKey(ctx.entry, 'board', 'pitch'), { formation: model.label }))}">
       ${markings(ctx.entry)}
+      ${ctx.squad ? '<i class="sq-glow" aria-hidden="true"></i>' : ''}
+      ${ctx.squad ? ctx.entry.roster.parts.links(ctx.squad.links, lyingPlace, 'pt-links') : ''}
       ${model.lines
         .map(
           line =>
             `<ul class="pt-line pt-${line.id}" aria-label="${esc(t(nameKey(ctx.entry, 'group', line.id)))}">${line.slots.map(slotHtml).join('')}</ul>`,
         )
         .join('')}
+    </div>`;
+}
+/* Where a slot's plate is centred on the pitch lying on its side, as percentages of its box: css/pitchboard.css
+   .pt-slot's own sums (the keeper's plate starts on his goal line, so his is further in than his slot). */
+const KEEPER_X = 4,
+  KEEPER_AT = 6.5;
+const lyingPlace = ({ x, y }) => ({
+  x: x <= KEEPER_X ? KEEPER_AT : Math.round((8.3 + x * 1.093) * 100) / 100,
+  y: Math.round((5 + y * 0.9) * 100) / 100,
+});
+/* The sport's squad over the pitch: the formations as chips (the one in use pressed; off, with the reason the head
+   gives, while the eleven cannot change), then the team's chemistry and how many links are strong. */
+function squadHtml(squad, entry, tools) {
+  const label = t(nameKey(entry, 'board', 'formation')),
+    off = tools.locked ? ' disabled' : '';
+  return html`
+    <div class="pt-squad">
+      <div class="pt-forms" role="group" aria-label="${esc(label)}">
+        ${squad.formations
+          .map(
+            f =>
+              `<button type="button" class="pt-fchip" data-action="roster-formation" data-key="${esc(f.key)}" aria-pressed="${f.on}"${off}>${entry.roster.parts.glyph(f.dots)}<span>${esc(f.label)}</span></button>`,
+          )
+          .join('')}
+      </div>
+      <dl class="pt-chem">
+        <div><dt>${t('metrics.chemistry')}</dt><dd>${formatNumber(squad.chemistry)}</dd></div>
+        <div><dt>${t(nameKey(entry, 'board', 'links'))}</dt><dd>${formatNumber(squad.strong)}<small>/${formatNumber(squad.links.length)}</small></dd></div>
+      </dl>
     </div>`;
 }
 /* A list beside the pitch (the bench; everyone left out): its heading with the count, then each player. */
@@ -206,19 +247,22 @@ function shortHtml(s, entry, model) {
 export function pitchBoardHtml(s, entry, ctx) {
   const tools = chartTools(s, entry),
     model = boardModel(s, entry),
-    each = { s, entry, avatar: ctx.avatar, nameOf: boardNames(s.players.map(p => p.name)) };
+    squad = entry.roster.squad?.(s) ?? null,
+    each = { s, entry, avatar: ctx.avatar, nameOf: boardNames(s.players.map(p => p.name)), squad };
   return html`
     <div class="dc pt${tools.locked ? ' dc-locked' : ''}">
       ${headHtml(s, entry, tools)}
       ${tools.stale ? `<p class="notice dc-stale" role="status">${t(nameKey(entry, 'chart', 'stale'))}</p>` : ''}
       ${shortHtml(s, entry, model)}
-      <div class="pt-board">
+      <div class="pt-board${squad ? ' pt-sq' : ''}">
         <section class="pt-eleven" aria-labelledby="pt-eleven-h">
           <header class="pt-eleven-h">
             <h2 id="pt-eleven-h">${t(nameKey(entry, 'board', 'eleven'))}</h2>
             <span class="pt-form"><span>${t(nameKey(entry, 'board', 'formation'))}</span> <b class="pt-shape">${esc(model.label)}</b></span>
           </header>
+          ${squad ? squadHtml(squad, entry, tools) : ''}
           ${pitchHtml(model, each)}
+          ${squad ? `<p class="footnote pt-sqkey">${t(nameKey(entry, 'board', 'key'))}</p>` : ''}
         </section>
         <div class="pt-side">
           ${listHtml(model.bench, each, { id: 'pt-bench-h', title: t(nameKey(entry, 'board', 'bench')), where: 'bench' })}

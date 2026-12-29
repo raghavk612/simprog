@@ -657,11 +657,12 @@ export function createSoccerGame(host) {
   function page() {
     const s = host.state();
     if (!current()) {
-      const c = { t: host.t, up: host.up, n: host.number };
+      const c = { t: host.t, up: host.up, n: host.number, portrait: host.portrait };
       return pregameHtml(c, {
         game: host.game(s),
         plan: host.plan(s),
         eleven: host.eleven(s),
+        squad: host.squad?.(s) ?? null,
         blocked: host.blocked?.(s) ?? '',
       });
     }

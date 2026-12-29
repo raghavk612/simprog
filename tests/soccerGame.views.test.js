@@ -747,7 +747,15 @@ test('an abandoned match’s results say so: the eyebrow, a line on the forfeit�
 });
 
 test('the page’s stylesheets animate only transform and opacity (src/ui/README.md)', () => {
-  const sheets = ['soccergame.css', 'soccergame.full.css', 'soccergame.compact.css', 'soccerresult.css'];
+  const sheets = [
+    'soccergame.css',
+    'soccergame.full.css',
+    'soccergame.compact.css',
+    'soccerresult.css',
+    'squad.css',
+    'squad.full.css',
+    'squad.compact.css',
+  ];
   for (const sheet of sheets) {
     const css = read(`../src/ui/css/${sheet}`);
     for (const [, value] of css.matchAll(/(?:^|[;{\s])transition(?:-property)?\s*:\s*([^;}]+)/g))
