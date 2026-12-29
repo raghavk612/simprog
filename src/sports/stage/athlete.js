@@ -1,10 +1,13 @@
-// A stage athlete: a low-poly jointed figure built from a few shared shapes, dressed for its sport (./kit.js) and posed
-// by ./poses.js. Its parts are Three.js groups nested as a body is (hips, spine, head, shoulders, elbows, hips, knees),
-// so a pose is a handful of rotations. Nothing here draws or needs a canvas: node's tests build one.
+// A stage athlete, dressed for its sport (./kit.js) and posed by ./poses.js. He is the sport's modelled figure
+// (./model.js: a skinned mesh, once its file has loaded) or, until then and wherever it cannot load, a low-poly jointed
+// figure built here from a few shared shapes. Both have the same joints nested as a body is (hips, spine, head,
+// shoulders, elbows, hips, knees), so a pose is a handful of rotations and the two are posed by the same code.
+// Nothing here draws or needs a canvas: node's tests build one.
 //
 // The athlete faces +Z. A pose's angles are "forward positive" (poses.js); setPose turns them into the rotations.
 import * as THREE from 'three';
 import { BONES, legReach } from './poses.js';
+import { athleteModel, buildModelAthlete } from './model.js';
 
 const SEGS = 10; // sides of a limb: round enough at the size these are seen
 const shapes = new Map();
@@ -13,6 +16,11 @@ export const shape = (key, build) => {
   if (!shapes.has(key)) shapes.set(key, build());
   return shapes.get(key);
 };
+/** Forgets the shared shapes and materials: the stage has freed them, so the next athlete builds his own. */
+export function forgetShapes() {
+  shapes.clear();
+  mats.clear();
+}
 const limbShape = (radius, length) =>
   shape(`limb-${radius}-${length}`, () => new THREE.CapsuleGeometry(radius, length - radius, 3, SEGS));
 // A band round a limb: a sleeve's cuff, a sock's top.
@@ -107,6 +115,50 @@ function leg(side, look) {
  * @returns {{ root: THREE.Group, joints: object, setPose: (pose: object) => void }}
  */
 export function buildAthlete(look) {
+  const model = athleteModel(look.sport);
+  if (model && look.colors) {
+    const { root, bones } = buildModelAthlete(model, look),
+      arm = side => ({ shoulder: bones[`${side}Shoulder`], elbow: bones[`${side}Elbow`] }),
+      leg = side => ({ hip: bones[`${side}Hip`], knee: bones[`${side}Knee`], ankle: bones[`${side}Ankle`] }),
+      joints = {
+        root,
+        body: bones.body,
+        spine: bones.spine,
+        neck: bones.neck,
+        lArm: arm('l'),
+        rArm: arm('r'),
+        lLeg: leg('l'),
+        rLeg: leg('r'),
+      };
+    return { root, joints, setPose: poser(joints), modelled: true };
+  }
+  return buildFigure(look);
+}
+
+// Puts a rig's joints in a pose (poses.js) and stands the body on its lower foot.
+function poser({ body, spine, neck, lArm, rArm, lLeg, rLeg }) {
+  const setArm = (a, side, p) => {
+    a.shoulder.rotation.set(-p.swing, 0, side * p.out);
+    a.elbow.rotation.x = -p.elbow;
+  };
+  const setLeg = (l, side, p) => {
+    l.hip.rotation.set(-p.hip, 0, side * p.out);
+    l.knee.rotation.x = p.knee;
+    l.ankle.rotation.x = Math.max(-0.5, Math.min(0.6, p.hip - p.knee)); // the sole stays near level
+  };
+  return function setPose(pose) {
+    spine.rotation.set(pose.lean, pose.twist, pose.tilt);
+    neck.rotation.set(pose.head, pose.headTurn, 0);
+    setArm(lArm, 1, pose.lArm);
+    setArm(rArm, -1, pose.rArm);
+    setLeg(lLeg, 1, pose.lLeg);
+    setLeg(rLeg, -1, pose.rLeg);
+    body.position.y = Math.max(legReach(pose.lLeg), legReach(pose.rLeg)) + pose.rise;
+  };
+}
+
+// The box figure: capsules, a ball for a head and what the sport's kit adds.
+function buildFigure(look) {
   const root = joint('athlete', [0, 0, 0]),
     body = joint('body', [0, HIP_HEIGHT, 0]),
     spine = joint('spine', [0, 0.04, 0]),
@@ -148,26 +200,7 @@ export function buildAthlete(look) {
     if (TRIM.test(o.name)) o.castShadow = false;
   });
 
-  const setArm = (a, side, p) => {
-    a.shoulder.rotation.set(-p.swing, 0, side * p.out);
-    a.elbow.rotation.x = -p.elbow;
-  };
-  const setLeg = (l, side, p) => {
-    l.hip.rotation.set(-p.hip, 0, side * p.out);
-    l.knee.rotation.x = p.knee;
-    l.ankle.rotation.x = Math.max(-0.5, Math.min(0.6, p.hip - p.knee)); // the sole stays near level
-  };
-  /** Puts the body in `pose` (poses.js) and stands it on its lower foot. */
-  function setPose(pose) {
-    spine.rotation.set(pose.lean, pose.twist, pose.tilt);
-    neck.rotation.set(pose.head, pose.headTurn, 0);
-    setArm(lArm, 1, pose.lArm);
-    setArm(rArm, -1, pose.rArm);
-    setLeg(lLeg, 1, pose.lLeg);
-    setLeg(rLeg, -1, pose.rLeg);
-    body.position.y = Math.max(legReach(pose.lLeg), legReach(pose.rLeg)) + pose.rise;
-  }
-  return { root, joints, setPose };
+  return { root, joints, setPose: poser(joints) };
 }
 
 /** A soft dark disc under an athlete, for the levels where no shadow is cast. */

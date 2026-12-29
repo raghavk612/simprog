@@ -2,6 +2,7 @@
 // scored on it; a Kang on the turntable, a foot on the ball, on the Shop's Gear panel; and the huddle on the Team's
 // Locker room panel.
 import { createStage } from '../../stage/controller.js';
+import { loadAthleteModel } from '../../stage/model.js';
 import { buildMatchScene } from '../../stage/match.js';
 import { buildGearScene, buildHuddleScene } from '../../stage/showcase.js';
 import { soccerLook, teamPalettes } from '../../stage/kit.js';
@@ -76,4 +77,8 @@ const huddleScene = () =>
   buildHuddleScene({ lookOf: (i, number) => soccerLook(kangs(), { number, skin: i * 5 + 1, hair: i * 3 }) });
 
 const SCENES = { field: matchScene, gear: gearScene, huddle: huddleScene };
-export const stage = createStage({ sport: 'soccer', build: kind => SCENES[kind]?.() ?? null });
+export const stage = createStage({
+  sport: 'soccer',
+  build: kind => SCENES[kind]?.() ?? null,
+  prepare: () => loadAthleteModel('soccer'),
+});

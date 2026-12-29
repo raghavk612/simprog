@@ -20,7 +20,7 @@ export const FIELD = Object.freeze({
 const TOTAL = { long: FIELD.long + FIELD.apron * 2, wide: FIELD.wide + FIELD.apron * 2 };
 /** Half the playing surface with its apron, in metres: where the stands begin. */
 export const HALF = Object.freeze({ length: (TOTAL.long / 2) * YD, width: (TOTAL.wide / 2) * YD });
-const TURF = { apron: '#173d22', dark: '#236b31', light: '#2c7c3a', line: 'rgba(250,250,244,0.94)' };
+const TURF = { apron: '#1b4f28', dark: '#22862f', light: '#2f9d3c', line: 'rgba(250,250,244,0.94)' };
 export const YARD_NUMBERS = [10, 20, 30, 40, 50, 40, 30, 20, 10];
 
 // A word along an end zone, read from the field: turned a quarter, its foot towards the goal line.

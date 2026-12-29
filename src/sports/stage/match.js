@@ -41,7 +41,7 @@ export function buildMatchScene({ ground, field, play, lookOf, makeBall, shots, 
     black = fader(camera),
     aimAt = new THREE.Vector3();
   scene.background = skyBackground();
-  scene.fog = new THREE.Fog(HAZE, 140, 520);
+  scene.fog = new THREE.Fog(HAZE, 180, 640);
   scene.add(camera, stadium.group, field.group);
   let cast = null,
     extras = null,
