@@ -1243,10 +1243,10 @@ export default {
   },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': 'Movimiento no disponible.',
     'You already know this move.': 'Ya conoces este movimiento.',
     'Learn the previous move in this branch first.': 'Primero aprende el movimiento anterior de esta rama.',
-    ...en.errors,
     'This season is complete. Start a new season to play again.':
       'Esta temporada ha terminado. Empieza una nueva temporada para volver a jugar.',
     'Finish the current game first.': 'Termina primero el partido en curso.',
@@ -3943,8 +3943,6 @@ export default {
       offChart: 'fuera de la alineación',
     },
     hidden: {
-      noSkills:
-        'Los movimientos del árbol de habilidades son de baloncesto, así que el fútbol americano no tiene árbol de habilidades en esta versión. El entrenamiento sube todos los atributos con los que se juega una posición.',
       noJerseys:
         'El muro de camisetas es de baloncesto, así que el fútbol americano no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     },
@@ -4146,6 +4144,38 @@ export default {
           earn: 'Nos lo ganamos nosotros',
           deflect: 'Sin comentarios',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Ataque',
+        defense: 'Defensa',
+        special: 'Línea y pateo',
+      },
+      branchHint: {
+        offense: 'Quarterback, receptores y corredores',
+        defense: 'Línea, linebackers y secundaria',
+        special: 'Bloqueadores, pateador y despejador',
+      },
+      name: {
+        reads: 'Lectura de la defensa',
+        routes: 'Recorrido de rutas',
+        vision: 'Visión del corredor',
+        rush: 'Presión al pase',
+        tackling: 'Tacleo en campo abierto',
+        coverage: 'Cobertura',
+        protection: 'Protección de pase',
+        range: 'Alcance de pateo',
+      },
+      hint: {
+        reads: 'Tu quarterback ve la cobertura antes del snap.',
+        routes: 'Los receptores y el tight end se desmarcan y aseguran el balón.',
+        vision: 'Tu corredor encuentra el hueco para el recorte.',
+        rush: 'La línea defensiva se libra de los bloqueos.',
+        tackling: 'Los linebackers terminan la jugada donde la alcanzan.',
+        coverage: 'Los esquineros y los safeties siguen a su hombre en profundidad.',
+        protection: 'La línea ofensiva aguanta más tiempo sus bloqueos.',
+        range: 'Tu pateador y tu despejador golpean el balón más lejos y con más precisión.',
       },
     },
   },
@@ -5230,8 +5260,6 @@ export default {
       kicks: 'Pen. {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'Los movimientos del árbol de habilidades son de baloncesto, así que el fútbol no tiene árbol de habilidades en esta versión. El entrenamiento sube todos los atributos con los que se juega una posición.',
       noJerseys:
         'El muro de camisetas es de baloncesto, así que el fútbol no tiene tienda de equipaciones en esta versión. El capitán se nombra desde el perfil de un jugador.',
     },
@@ -5320,6 +5348,61 @@ export default {
         '{{link}}: cómo se valora cada pase, un método que también está en {{project}} (MIT). Los números son propios de este juego y no se copió código.',
       xg: '{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, a partir de la distancia, el ángulo y la parte del cuerpo. Los números son propios de este juego y no se copió código.',
       players: 'Todos los futbolistas del juego, los nuestros y los rivales, son inventados.',
+    },
+    skills: {
+      branch: {
+        attack: 'Ataque',
+        defense: 'Defensa',
+        keeper: 'Portero',
+      },
+      branchHint: {
+        attack: 'Gol, regate y pase',
+        defense: 'Entradas, cabezazos y laterales',
+        keeper: 'Paradas y centros',
+      },
+      name: {
+        finishing: 'Definición',
+        dribbling: 'Regate',
+        passing: 'Pase largo',
+        tackling: 'Entradas',
+        aerial: 'Duelos aéreos',
+        overlap: 'Desdoblamientos',
+        keeping: 'Paradas',
+        command: 'Dominio del área',
+      },
+      hint: {
+        finishing: 'Los delanteros y los mediapuntas aprovechan sus ocasiones.',
+        dribbling: 'Los extremos y los mediapuntas superan a su marcador.',
+        passing: 'Tu centro del campo encuentra el pase largo.',
+        tackling: 'Los defensas y el mediocentro defensivo roban el balón limpiamente.',
+        aerial: 'Los centrales y los delanteros ganan más balones de cabeza.',
+        overlap: 'Los laterales suben y bajan más rápido.',
+        keeping: 'Tu portero detiene más disparos.',
+        command: 'Tu portero atrapa centros y saques de esquina.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fundamentos',
+    basicLine:
+      'El entrenamiento sube todos los atributos. Una habilidad suma un poco más a uno, para las posiciones que indica, en cada partido.',
+    progressN: '{{n}} / {{total}} habilidades aprendidas',
+    moreSoon: 'Pronto habrá más habilidades',
+    laneEnd: 'Última habilidad de esta rama',
+    unlockedTitle: 'Nueva habilidad aprendida',
+    unlockedMsg: '{{move}}: habilidad aprendida. Cuenta desde tu próximo partido.',
+    effect: '+{{n}} de {{attr}} para {{who}}, en cada partido',
+    plus: '+{{n}} de {{attr}}',
+    fromTree: 'del árbol de habilidades',
+    help: {
+      lead: 'Las habilidades se aprenden una vez, con fichas, en el Árbol de habilidades de la Tienda. Cada una necesita la anterior de su rama.',
+      count: 'habilidades en tres ramas',
+      cost: 'fichas por habilidad',
+      points: 'puntos de un atributo',
+      engine:
+        'Una habilidad aprendida suma sus puntos a un atributo de todos los jugadores de las posiciones que indica. El partido los lee en la valoración de esos jugadores desde el siguiente encuentro, y el perfil de cada jugador los muestra.',
+      rules:
+        'Aprender una habilidad no gasta ningún turno de preparación. No se puede durante un partido ni con un mensaje pendiente en la bandeja, y dura toda la temporada.',
     },
   },
 };

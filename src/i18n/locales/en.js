@@ -3723,8 +3723,6 @@ export default {
       offChart: 'not on the depth chart',
     },
     hidden: {
-      noSkills:
-        'The skill tree’s moves are basketball’s, so football has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
         'The jersey wall is basketball’s, so football has no jersey shop in this build. The captain is named from a player’s profile.',
     },
@@ -3926,6 +3924,38 @@ export default {
           earn: 'We earn it ourselves',
           deflect: 'No comment',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Offense',
+        defense: 'Defense',
+        special: 'Line and kicking',
+      },
+      branchHint: {
+        offense: 'Quarterback, receivers and backs',
+        defense: 'Line, linebackers and secondary',
+        special: 'Blockers, kicker and punter',
+      },
+      name: {
+        reads: 'Reading the defense',
+        routes: 'Route running',
+        vision: 'Back’s vision',
+        rush: 'Pass rush',
+        tackling: 'Open-field tackling',
+        coverage: 'Coverage',
+        protection: 'Pass protection',
+        range: 'Kicking range',
+      },
+      hint: {
+        reads: 'Your quarterback sees the coverage before the snap.',
+        routes: 'Receivers and the tight end get open and hold on to the ball.',
+        vision: 'Your running back finds the cutback lane.',
+        rush: 'The defensive line gets off its blocks.',
+        tackling: 'Linebackers finish the play where they meet it.',
+        coverage: 'Corners and safeties stay with their man downfield.',
+        protection: 'The offensive line holds its blocks longer.',
+        range: 'Your kicker and punter hit the ball farther and truer.',
       },
     },
   },
@@ -5006,8 +5036,6 @@ export default {
       kicks: 'PK {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'The skill tree’s moves are basketball’s, so soccer has no skill tree in this build. Practice raises every attribute a position is played with.',
       noJerseys:
         'The jersey wall is basketball’s, so soccer has no jersey shop in this build. The captain is named from a player’s profile.',
     },
@@ -5095,6 +5123,61 @@ export default {
         '{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.',
       xg: '{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.',
       players: 'Every soccer player in the game, ours and theirs, is made up.',
+    },
+    skills: {
+      branch: {
+        attack: 'Attack',
+        defense: 'Defense',
+        keeper: 'Goalkeeper',
+      },
+      branchHint: {
+        attack: 'Scoring, dribbling and passing',
+        defense: 'Tackles, headers and full-backs',
+        keeper: 'Saves and crosses',
+      },
+      name: {
+        finishing: 'Finishing',
+        dribbling: 'Dribbling',
+        passing: 'Passing range',
+        tackling: 'Tackling',
+        aerial: 'Aerial duels',
+        overlap: 'Overlapping runs',
+        keeping: 'Shot stopping',
+        command: 'Command of the area',
+      },
+      hint: {
+        finishing: 'Strikers and attacking midfielders take their chances.',
+        dribbling: 'Wingers and attacking midfielders beat their man.',
+        passing: 'Your midfield finds the longer pass.',
+        tackling: 'Defenders and the holding midfielder win the ball cleanly.',
+        aerial: 'Center-backs and strikers win more headers.',
+        overlap: 'Full-backs get forward and back faster.',
+        keeping: 'Your goalkeeper stops more shots.',
+        command: 'Your goalkeeper claims crosses and corners.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fundamentals',
+    basicLine:
+      'Practice lifts every attribute. A skill adds a little more to one, for the positions it names, in every game.',
+    progressN: '{{n}} / {{total}} skills learned',
+    moreSoon: 'More skills soon',
+    laneEnd: 'Last skill in this lane',
+    unlockedTitle: 'New skill learned',
+    unlockedMsg: '{{move}} is learned. It counts from your next game.',
+    effect: '+{{n}} {{attr}} for {{who}}, in every game',
+    plus: '+{{n}} {{attr}}',
+    fromTree: 'from the skill tree',
+    help: {
+      lead: 'Skills are learned once, for tokens, on the Shop’s Skill tree. Each one needs the skill before it in its lane.',
+      count: 'skills in three lanes',
+      cost: 'tokens a skill',
+      points: 'points of one attribute',
+      engine:
+        'A learned skill adds its points to one attribute of every player at the positions it names. The match reads them in those players’ ratings, from the next game on, and each player’s profile shows them.',
+      rules:
+        'Learning a skill takes no preparation slot. It waits while a game is on or the inbox has a message, and it stays for the whole season.',
     },
   },
 };

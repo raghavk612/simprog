@@ -355,10 +355,10 @@ test('soccer’s awards: player of the season, Golden Boot, Golden Glove, most i
   assert.deepEqual(awardsOf(soccer.new), []);
 });
 
-test('soccer hides the skill tree and the jerseys, has no lessons, and runs its sessions without a drill', () => {
-  assert.deepEqual(shownPages(soccer.mid, NAV.shop), ['recruit', 'staff', 'gear']);
+test('soccer hides the jerseys, has its own skill tree, no lessons, and runs its sessions without a drill', () => {
+  assert.deepEqual(shownPages(soccer.mid, NAV.shop), ['recruit', 'staff', 'skills', 'gear']);
   assert.deepEqual(shownPages(soccer.mid, NAV.team), NAV.team);
-  assert.deepEqual(Object.keys(hiddenPages(soccer.mid)), ['skills', 'locker']);
+  assert.deepEqual(Object.keys(hiddenPages(soccer.mid)), ['locker']);
   for (const reason of Object.values(hiddenPages(soccer.mid)))
     assert.match(at(nameKey(entry, 'hidden', reason)), /soccer/, reason);
   assert.equal(hasLessons(soccer.mid), false);

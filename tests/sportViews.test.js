@@ -418,13 +418,14 @@ test('Home, the hubs and Prep draw no basketball picture for football: its own, 
 test('the hubs, the break and the page header leave out what football does not have', () => {
   assert.deepEqual(
     hubPages(football.new, 'shop').map(p => p.view),
-    ['recruit', 'staff', 'gear'],
+    ['recruit', 'staff', 'skills', 'gear'],
   );
   assert.equal(hubPages(hoops.pre, 'shop').length, 5);
   assert.equal(E.breakDue(football.new), 'pre');
-  assert.equal(breakFoot(football.new, 'staff').next, 'gear');
+  assert.equal(breakFoot(football.new, 'staff').next, 'skills');
+  assert.equal(breakFoot(football.new, 'skills').next, 'gear');
   assert.equal(breakFoot(football.new, 'gear').next, null, 'Gear is the break’s last page');
-  assert.equal(breakFoot(football.new, 'skills'), null);
+  assert.equal(breakFoot(football.new, 'locker'), null);
   assert.equal(breakFoot(hoops.pre, 'gear').next, 'locker');
   for (const view of ['practice', 'roster', 'standings', 'recruit'])
     assert.equal(headModel(view, football.mid).hero, '', `${view} has no basketball render`);

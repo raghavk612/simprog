@@ -1150,10 +1150,10 @@ export default {
   error: { title: '无法加载球队项目。', body: '网络恢复后请重新加载。', reload: '重新加载' },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': '该招式不可用。',
     'You already know this move.': '你已经掌握了这个招式。',
     'Learn the previous move in this branch first.': '请先学会这一分支中的上一个招式。',
-    ...en.errors,
     'This season is complete. Start a new season to play again.': '本赛季已结束。开始新赛季即可再次游玩。',
     'Finish the current game first.': '请先结束当前比赛。',
     'Not enough program tokens.': '项目代币不足。',
@@ -3717,7 +3717,6 @@ export default {
       offChart: '不在阵容深度表上',
     },
     hidden: {
-      noSkills: '技能树里的动作属于篮球，所以本版本的橄榄球没有技能树。训练会提升一个位置所需的全部属性。',
       noJerseys: '球衣墙属于篮球，所以本版本的橄榄球没有球衣商店。队长可在球员档案中任命。',
     },
     help: {
@@ -3917,6 +3916,38 @@ export default {
           earn: '我们靠自己赢得',
           deflect: '无可奉告',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: '进攻',
+        defense: '防守',
+        special: '线锋与踢球',
+      },
+      branchHint: {
+        offense: '四分卫、接球手和跑卫',
+        defense: '防守线、线卫和二线',
+        special: '阻挡球员、踢球手和弃踢手',
+      },
+      name: {
+        reads: '解读防守',
+        routes: '跑动路线',
+        vision: '跑卫视野',
+        rush: '冲传',
+        tackling: '开阔地擒抱',
+        coverage: '盯防',
+        protection: '传球保护',
+        range: '踢球距离',
+      },
+      hint: {
+        reads: '四分卫在开球前就看清对方的盯防。',
+        routes: '接球手和近端锋甩开防守，把球接稳。',
+        vision: '跑卫能找到变向突破的空当。',
+        rush: '防守线锋摆脱阻挡。',
+        tackling: '线卫在遭遇持球人的地方就终结进攻。',
+        coverage: '角卫和安全卫在纵深紧跟各自的对位球员。',
+        protection: '进攻线锋能更久地顶住阻挡。',
+        range: '踢球手和弃踢手踢得更远、更准。',
       },
     },
   },
@@ -4993,7 +5024,6 @@ export default {
       kicks: '点球 {{us}}–{{them}}',
     },
     hidden: {
-      noSkills: '技能树里的动作属于篮球，所以本版本的足球没有技能树。训练会提升一个位置所需的全部属性。',
       noJerseys: '球衣墙属于篮球，所以本版本的足球没有球衣商店。队长可在球员档案中任命。',
     },
     help: {
@@ -5073,6 +5103,59 @@ export default {
         '{{link}}：评估每次传球价值的方法，{{project}}（MIT）中也有实现。数值由本游戏自行设定，未复制任何代码。',
       xg: '{{link}}（Apache 2.0）：预期进球所用的模型类型，依据距离、角度和射门部位。数值由本游戏自行设定，未复制任何代码。',
       players: '游戏中的所有足球球员，无论我方还是对方，均为虚构。',
+    },
+    skills: {
+      branch: {
+        attack: '进攻',
+        defense: '防守',
+        keeper: '门将',
+      },
+      branchHint: {
+        attack: '射门、盘带和传球',
+        defense: '抢断、头球和边后卫',
+        keeper: '扑救和传中球',
+      },
+      name: {
+        finishing: '射术',
+        dribbling: '盘带',
+        passing: '长传视野',
+        tackling: '抢断',
+        aerial: '空中对抗',
+        overlap: '套边插上',
+        keeping: '扑救',
+        command: '禁区指挥',
+      },
+      hint: {
+        finishing: '前锋和前腰把握住机会。',
+        dribbling: '边锋和前腰能过掉防守球员。',
+        passing: '中场能送出更远的传球。',
+        tackling: '后卫和后腰干净利落地抢下球。',
+        aerial: '中后卫和前锋赢得更多头球。',
+        overlap: '边后卫插上和回防都更快。',
+        keeping: '门将能扑出更多射门。',
+        command: '门将能摘下传中球和角球。',
+      },
+    },
+  },
+  sportSkills: {
+    basic: '基本功',
+    basicLine: '训练会提升全部属性。每项技能再为指定位置的一项属性多加几点，每场比赛都生效。',
+    progressN: '已掌握 {{n}} / {{total}} 项技能',
+    moreSoon: '更多技能即将推出',
+    laneEnd: '这条路线的最后一项技能',
+    unlockedTitle: '学会新技能',
+    unlockedMsg: '已学会{{move}}。从下一场比赛起生效。',
+    effect: '{{who}}：{{attr}} +{{n}}，每场比赛生效',
+    plus: '{{attr}} +{{n}}',
+    fromTree: '来自技能树',
+    help: {
+      lead: '技能在商店的技能树中用代币学习，学会一次即可。每项技能都需要先学会同一路线上的前一项。',
+      count: '项技能，分三条路线',
+      cost: '代币（每项技能）',
+      points: '点（一项属性）',
+      engine:
+        '学会的技能会把点数加到指定位置所有球员的一项属性上。从下一场比赛起，比赛会按这些球员的评分计入，球员资料页也会显示。',
+      rules: '学习技能不占用备战名额。比赛进行中或收件箱有消息未处理时无法学习；学会后整个赛季有效。',
     },
   },
 };

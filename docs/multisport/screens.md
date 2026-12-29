@@ -37,7 +37,8 @@ register('soccer', { ...season, ...screens, stats: { ...season.stats, ...screens
 | `practice.sessions`, `.drills`, `.named`                              | Prep's sessions in order (keys of `prepPlan.js PREP`), whether one is earned in a drill, and the ones named in the sport's own words                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | no 1v1; `false`; the two skill sessions                                                                                                                                                                                                          |
 | `awards(s)`                                                           | the report card's awards: `[{ key, id, value }]`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | MVP, defensive player, most improved, players of the game                                                                                                                                                                                        |
 | `art.own`, `art.shared`, `art.scenes`                                 | the drawn panels' and Prep's pictures: the sport's own (`{ [kind]: { [key]: svg } }`, drawings' kinds and keys), which shared drawings fit it (`{ [kind]: [key] }`) and Home's This week, Team and Shop scenes drawn with its pieces (`{ key, board, ball, trick, wear }`: `ui/drawings/scenes.js` `sectionScenes`); any other shows no picture, only its plate's scrim and gradient                                                                                                                                                                                                                                                                                                                                                                                 | the two named sessions' chalkboards; This week, Team and Shop with football's field, ball and padded kit; the trophy, player cards, playbook, bracket, chart, data desk, tryouts, staff, a stretch, a team dinner (`src/sports/football/art.js`) |
-| `hidden`                                                              | pages the sport has not: `{ [route]: reason }`, the reason a key under `<names>.hidden`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | the skill tree, the jerseys                                                                                                                                                                                                                      |
+| `skills`                                                              | the sport's own skill tree, `{ tree }`: see "The skill tree" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | position skills, each a few points of one attribute                                                                                                                                                                                              |
+| `hidden`                                                              | pages the sport has not: `{ [route]: reason }`, the reason a key under `<names>.hidden`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | the jerseys                                                                                                                                                                                                                                      |
 | `lessons`                                                             | `false`: no assistant coach's lessons, no Lessons tab in Help, no question about them on the start form                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `false`                                                                                                                                                                                                                                          |
 | `noTrophies`                                                          | basketball's trophies the sport cannot earn                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | perfect drill, full strength                                                                                                                                                                                                                     |
 | `result.rows`                                                         | a past game's head-to-head rows: `[{ key, of(line), lower? }]`, read from a result's `stats`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | yards, first downs, turnovers                                                                                                                                                                                                                    |
@@ -149,22 +150,62 @@ the opponent never scored in). The leaders are goals, assists, average rating (a
 matches), tackles, saves and clean sheets; the awards the player of the season, the Golden Boot, the Golden Glove, the
 most improved and the most players of the match.
 
+## The skill tree
+
+Football and soccer have their own trees on the Shop's Skill tree page (`plan.md` T5). A sport's entry carries
+`skills: { tree }`, and its season layer's `SPEC.skills` is the same tree:
+
+- **The tree** (`src/sports/<sport>/skills.js`): three branches shaped and priced as basketball's (150/250/350,
+  150/300/400, 150/250 tokens; each skill needs the one before it in its branch). A skill is
+  `{ key, label, cost, requires, pos, attr, boost }`: `boost` points of the attribute `attr` for every player whose
+  position is in `pos`.
+
+  | Football     | positions | effect       | Soccer      | positions  | effect         |
+  | ------------ | --------- | ------------ | ----------- | ---------- | -------------- |
+  | `reads`      | QB        | +6 awareness | `finishing` | ST, AM     | +4 finishing   |
+  | `routes`     | WR, TE    | +4 hands     | `dribbling` | W, AM      | +4 dribbling   |
+  | `vision`     | RB        | +4 agility   | `passing`   | CM, DM     | +4 passing     |
+  | `rush`       | DL        | +3 strength  | `tackling`  | CB, FB, DM | +3 tackling    |
+  | `tackling`   | LB        | +3 tackling  | `aerial`    | CB, ST     | +4 aerial      |
+  | `coverage`   | CB, S     | +3 coverage  | `overlap`   | FB         | +3 pace        |
+  | `protection` | OL        | +3 blocking  | `keeping`   | GK         | +3 goalkeeping |
+  | `range`      | K, P      | +3 kicking   | `command`   | GK         | +6 aerial      |
+
+- **The rules** (`src/sports/skills.js`): `canLearn`, `learnSkill`, `validLearned`, `skillBoost`, `skillsOf`.
+  Learning spends tokens and no preparation slot, and is refused as any purchase is (the season's end, a game in
+  progress, the inbox, the tokens), with the messages basketball's tree throws. The learned keys are the save's
+  `skills`, the field basketball's moves are in; `validSeason` checks them against the sport's tree. The decision
+  trail's line is basketball's kind (`skillUnlock`) with `sport` in its parameters, so `narrative.js` names the skill
+  in the sport's words.
+- **The effect**: the season layer adds `skillBoost` to the attribute where it builds the engine's player
+  (`season.js` `enginePlayer`, capped at 99), so the engine reads it wherever it reads that attribute: the ratings of
+  the roles a player fills (the depth chart, the units of a football play, a kick) and soccer's moments (a shot's
+  finishing, a header's and a claim's aerial, a save's goalkeeping). With nothing learned every boost is 0 and a
+  seeded season is unchanged (`tests/sportSkills.test.js`).
+- **The page** (`src/skillsView.js` draws a tree from a model; `src/sportSkillsView.js` builds a sport's): the
+  lanes wear basketball's three lanes' colours, a skill's badge is the move badges' shield with its own pictogram,
+  the panel (a phone's sheet) says what the skill does and its effect (`sportSkills.effect`), and the base plate says
+  that practice lifts every attribute. The Shop hub's panel counts the learned skills; a player's profile marks the
+  points on the attribute (`entry.player.attr(p, key, s)` counts them when the save is handed in) and lists the skills
+  learned for his position; Help has a Skill tree topic built from the tree (`skillsChapter`).
+- **Strings**: `src/sports/skills.strings.json` (`sportSkills.*`, `football.skills.*`, `soccer.skills.*`). The
+  tree's other words are basketball's (`skills.*`).
+
+Not built: skills have no drill of their own, football's Skill tree panel on the Shop hub has no picture (soccer's
+has), and a player card shows no badge (the points show on the profile).
+
 ## What is left
 
 - Football's hub panels have no pictures of their own yet (the Locker room and Gear; Home's This week, Team and
   Shop are its own scenes, `art.scenes`), and its Gear and coin are still basketball's: the optional `art.*` and
   `gear` above, which soccer registers, are how to bring them. The Locker room's room is the sport's own plate (`art.lockerRoom`, a render of the same room
   with its ball in the trophy case: `scripts/art/README.md`).
-- The skill tree is hidden for football, not mapped to its attributes as `plan.md` T5 asks (recorded there, for
-  the controller to accept): a sport's tree needs a `skills` key here (moves with a cost, a prerequisite and a boost
-  to one of its `ATTRS`, read by `skillsView`) and the season layer adding the learned boosts to the engine's player.
 - The Judge demo is a basketball season only: on another sport's title its plate asks to switch to basketball and
   then opens it (`ui/demo.js`, `ui/sport.js` `switchToBasketball`).
 - The depth chart is drawn by the sport (the best who may play); a coach cannot pin a player to a slot yet. The
   engine's lineup has `pinned` for the day that is built.
 - Soccer's eleven is the sport's own to pick, as football's chart is: the Roster does not move a player to a place or
-  change the formation (Game day's plan does). Its skill tree, jerseys and lessons are hidden as football's are, and
-  the same drawings are missing from the hubs' panels.
+  change the formation (Game day's plan does). Its jerseys and lessons are hidden as football's are.
 - The result dialog's "Player of the game" is shared wording.
 - Two players who share a surname are told apart where a page names them by it (the Locker room's flags, a phone's
   depth chart, the formation boards: `ui/views/boardName.js`), but not yet in the captain dialog that the profile's
