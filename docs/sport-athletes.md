@@ -64,8 +64,8 @@ figure.
 
 ## Lighting
 
-The stadium was dim: a 0.7 sky, a 2.5 key and a 1.1 fill under ACES at 1.08. It is now a 0.82 brighter-coloured sky
-with a grass bounce, a 2.5 key, a 1.25 fill, a light from behind the far stand for the players' edge, exposure 1.16,
+The stadium was dim: a 0.7 sky, a 2.5 key and a 1.1 fill under ACES at 1.08. It is now a 0.92 brighter-coloured sky
+with a grass bounce, a 2.7 key, a 1.3 fill, a light from behind the far stand for the players' edge, exposure 1.16,
 more saturated turf and a lighter haze further off (`stadium.js` `LIGHTS`). The athletes' material adds a soft edge
 light of its own. Before and after pictures were compared at 1366 and 390 wide in Chrome and WebKit.
 
