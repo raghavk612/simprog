@@ -3,20 +3,27 @@
 // can move inside a render: this watches #app, and when a squad picture has just been drawn it compares where every
 // card stands with where it stood in the picture before.
 //
-//   - a page just opened: the cards rise into place, the keeper's line first;
+//   - a page just opened: the cards rise into place, the keeper's line first, a sheen passes over each as it lands
+//     and the pitch's light crosses it once and comes back;
 //   - the formation changed: each card slides from its old place to its new one (first, last, invert, play), a
 //     starter who has just come into the eleven fades in, and the links are drawn again after them;
 //   - anything else redrawn (a chip pressed, a notice): nothing moves.
 //
+// Everything is played once and ends (the interface plays once: tests/theme.test.js), and only transforms and
+// opacity move.
+//
 // With Reduce motion (the game's or the system's) nothing moves at all. It also fills the cards' portraits
-// (cardPortrait.js) and marks <html> `sq-lite` at Low graphics, where css/squad.css stops the pitch's lights.
+// (cardPortrait.js) and marks <html> `sq-lite` at Low graphics, where css/squad.css draws no light and no sheen.
 // A browser's module: the pure parts (plan) are tested in node, the rest in the browser (scripts/e2e/soccerSquad.mjs).
 const SCENE = '[data-sq-scene]';
 const CARD = '[data-sq-id]';
 const MOVE_MS = 460,
   RISE_MS = 380,
   RISE_STEP_MS = 28,
-  LINKS_MS = 320;
+  LINKS_MS = 320,
+  SHEEN_MS = 820,
+  GLOW_MS = 5200;
+const GLOW_REACH = '18%'; // how far to each side the pitch's light crosses (css/squad.css .sq-glow rests at -18%)
 const NEAR_PX = 2; // a card that moved less has not moved
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
@@ -97,6 +104,28 @@ function play(scene, now, steps) {
       easing: 'ease-out',
       fill: 'backwards',
     });
+  if (steps.kind !== 'open') return;
+  // the lights, once: a sheen over each card as it lands, and the pitch's light across and back
+  for (const { id, order } of steps.cards)
+    byId
+      .get(id)
+      ?.querySelector('.sq-sheen')
+      ?.animate?.([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], {
+        duration: SHEEN_MS,
+        delay: RISE_MS + order * RISE_STEP_MS,
+        easing: 'ease-in-out',
+        pseudoElement: '::before',
+      });
+  scene
+    .querySelector('.sq-glow')
+    ?.animate?.(
+      [
+        { transform: `translateX(-${GLOW_REACH})` },
+        { transform: `translateX(${GLOW_REACH})` },
+        { transform: `translateX(-${GLOW_REACH})` },
+      ],
+      { duration: GLOW_MS, easing: 'ease-in-out' },
+    );
 }
 
 /**

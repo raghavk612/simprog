@@ -70,6 +70,15 @@ test('fading gradients stay scoped to approved art, readability, progress fills 
     '.jk-card.is-worn::before',
     '.jk-equipped-art',
   ]);
+  // Soccer's squad pictures (squad.css), asked for as a modern football game's squad screen: the lit, striped pitch
+  // under Game day's eleven and the Roster's board with the light that crosses it (.sq-turf, .sq-field, .sq-glow,
+  // .pt-sq .pt-pitch, and .scp / .pt-sq where the stripes are named), a starter's shield card in its tier's metal
+  // with its sheen and the portrait's fade into it (the player card's approved look, as .pc-rim / .pc-face:
+  // .sq-card, .pt-sq .pt-p, .sq-sheen, .sq-port, .pt-sq .pt-port), and the matchup's lit banner with its shield
+  // crests (.sq-hero). Art surfaces in that one sheet; its chips, readout and meters are flat.
+  const squadArt =
+    /^(\.scp|\.pt-sq|\.sq-turf|\.sq-glow|\.sq-field|\.sq-port|\.sq-sheen::before|\.fbp-matchup\.sq-hero|\.sq-hero \.fbp-team \.fbg-crest|\.pt-sq \.pt-(pitch|port)|:is\(\.sq-card, \.pt-sq \.pt-p\)::(before|after))$/;
+  const squadSurface = sel => topLevelSelectors(sel.split('*/').at(-1)).every(part => squadArt.test(part));
   // The training court has a shallow scrim at its top and foot, keeping the shot HUD legible over pale wood.
   const drillReadability = '.shot-drill .d3-hud::before';
   for (const file of CSS_FILES) {
@@ -77,6 +86,7 @@ test('fading gradients stay scoped to approved art, readability, progress fills 
       m =>
         !allowed.test(m[1]) &&
         !(file === '../src/ui/css/drills.css' && m[1].split('*/').at(-1).trim() === drillReadability) &&
+        !(file === '../src/ui/css/squad.css' && squadSurface(m[1])) &&
         !(file === '../src/ui/css/jerseys.css' && kitShop.has(m[1].split('*/').at(-1).trim())),
     );
     assert.deepEqual(

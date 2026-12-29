@@ -26,6 +26,9 @@
 :root[data-mode='compact'] .sq-big {
   font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
 }
+:root[data-mode='compact'] .sq-big > small {
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
 :root[data-mode='compact'] .sq-stat .sq-units {
   flex-direction: column;
 }
@@ -36,12 +39,7 @@
 :root[data-mode='compact'] .pt-squad {
   padding-inline: 6px;
 }
-/* a card's place and its number are squad.css's on a phone too (soccergame.compact.css sets the old dots') */
+/* a card's place is squad.css's on a phone too (soccergame.compact.css moves the old dots) */
 :root[data-mode='compact'] .scp .scp-spot {
   transform: translate(-50%, -50%);
-}
-:root[data-mode='compact'] .scp .sq-card .scp-num {
-  width: auto;
-  height: auto;
-  font-size: min(calc(12px * var(--ts, 1) * var(--ls, 1)), calc(var(--cw) * 0.14));
 }

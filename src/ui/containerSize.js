@@ -13,6 +13,7 @@ export const SIZED = [
   { sel: '.pf-hero', h: '--pf-hero-ch' }, // a player's profile (css/roster-profile.css): the giant number
   { sel: '.pf-stage', w: '--pf-stage-cw' }, // and the name
   { sel: '.tt-sports', w: '--sp-cw' }, // the title's sport group (css/sport.css): its plates' names and its caption
+  { sel: '.scp-pitch', w: '--scp-cw' }, // soccer's eleven before the kick-off (css/squad.css): its cards' type
 ];
 
 // The custom properties of one SIZED kind for a content box ({ inlineSize, blockSize }, a ResizeObserver's

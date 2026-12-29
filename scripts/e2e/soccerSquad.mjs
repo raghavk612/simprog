@@ -116,7 +116,20 @@ export const scenarios = [
     async (page, h) => {
       await enter(page);
       await h.open('game');
-      await page.waitForSelector('#app .sq-field[data-sq-drawn]');
+      await page.waitForSelector('#app .sq-field[data-sq-drawn="open"]');
+      h.check(
+        (await animating(page, '#app .sq-card')) === 11 && (await animating(page, '#app .sq-glow')) === 1,
+        'the page opens with the cards rising and the pitch’s light crossing',
+      );
+      h.check(
+        (await page.evaluate(() =>
+          document
+            .getAnimations()
+            .filter(a => a.effect.target?.closest('.scp'))
+            .every(a => a.effect.getComputedTiming().iterations !== Infinity),
+        )) === true,
+        'nothing on Game day loops',
+      );
       await h.idle();
       const before = await page.evaluate(() =>
         Object.fromEntries(
@@ -157,10 +170,8 @@ export const scenarios = [
       await page.waitForSelector('#app .sq-field[data-formation="f352"][data-sq-drawn="still"]');
       h.check((await animating(page, '#app .sq-card')) === 0, 'with Reduce motion no card moves');
       h.check(
-        (await page.evaluate(
-          () => getComputedStyle(document.querySelector('#app .sq-turf')).animationName,
-        )) === 'none',
-        'with Reduce motion the pitch’s light stands still',
+        (await animating(page, '#app .sq-glow, #app .sq-links')) === 0,
+        'with Reduce motion the pitch’s light and the links stand still',
       );
     },
   ),
