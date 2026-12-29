@@ -28,6 +28,9 @@ one, in white with its school's colour (`src/teamColors.js`), and the away stand
 | `src/sports/stage/stadium.js`              | stands, crowd, towers, boards, scoreboard, lights                                   |
 | `src/sports/stage/match.js`, `showcase.js` | the big scene, and the two small ones                                               |
 | `src/sports/<sport>/stage/`                | the sport's field or pitch, its play and its shots                                  |
+| `src/sports/physics/bounce.js`             | a ball let go: bounces, rolls, nets that give, posts (no Three.js, no chance)       |
+| `src/sports/soccer/goalNet.js`             | a soccer goal's nets and frame for that sum, in the goal's own frame                |
+| `src/sports/soccer/stage/net.js`           | the stage's goal: the shot carried on into the net, and the net's sheets pushed out |
 
 A sport's chunk registers `stage` (`src/sports/chunks/<sport>.js`); the season layer (`src/sports/<sport>.js`) does
 not, so node's tests and scripts never need a page. The shared modules are copied into each sport's chunk by the
@@ -73,3 +76,12 @@ Three.js is the page's module, so a basketball session downloads those 20 kB (6.
 - The live game pages keep their 2D field (`src/ui/field2d`): the play there is the engine's, not a staged one.
 - The Gear and Locker room pages themselves are as they were (the Locker room has its room's plate).
 - The title's "Pause background" button is still basketball's only.
+
+## A goal's ball
+
+The soccer move ends with a volley over the line. The ball does not stop there: `soccer/stage/net.js` `nettedShot`
+takes the shot's own speed as it crosses the line and lets `goalNet.js` carry it on. It pushes the back net out (about
+0.3 m), is let go, drops, bounces twice on the grass inside the goal, rolls to the side net and lies still about two
+seconds after the goal. The play's last ball segment is `{ flight }` (`track.js`: a segment on a course of its own),
+and `match.js` calls the field's `frame(local)` each frame, which soccer uses to dent the net's sheets
+(`dentGoal`). Nothing is random, so the move is the same every run. Tests: `tests/goalNet.test.js`.

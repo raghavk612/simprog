@@ -23,6 +23,7 @@ const TOTAL = { long: PITCH.long + PITCH.apron * 2, wide: PITCH.wide + PITCH.apr
 export const HALF = Object.freeze({ length: TOTAL.long / 2, width: TOTAL.wide / 2 });
 const GRASS = { apron: '#1d5429', dark: '#238a2f', light: '#31a23d', line: 'rgba(250,250,244,0.95)' };
 const LINE_M = 0.14;
+const NET_CORNERS_PER_M = 4;
 
 /** Paints the pitch, apron included, over a canvas of `width` x `height`. */
 export function paintPitch(ctx, width, height) {
@@ -125,22 +126,27 @@ function goal() {
   post(high, 0, high / 2, -wide / 2);
   post(high, 0, high / 2, wide / 2);
   post(wide + 0.13, 0, high, 0, Math.PI / 2);
-  const sheet = (w, h, position, rotation) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cords(w, h));
+  // each sheet has corners enough to be pushed out where a ball hits it (./net.js dentSheet, by its `userData.net`)
+  const sheet = (which, w, h, position, rotation) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h, Math.ceil(w * NET_CORNERS_PER_M), Math.ceil(h * NET_CORNERS_PER_M)),
+      cords(w, h),
+    );
     m.position.set(...position);
     m.rotation.set(...rotation);
     m.name = 'net';
+    m.userData.net = which;
     group.add(m);
   };
-  sheet(wide, high, [deep, high / 2, 0], [0, -Math.PI / 2, 0]);
-  sheet(deep, wide, [deep / 2, high, 0], [-Math.PI / 2, 0, 0]);
-  sheet(deep, high, [deep / 2, high / 2, -wide / 2], [0, 0, 0]);
-  sheet(deep, high, [deep / 2, high / 2, wide / 2], [0, 0, 0]);
+  sheet('back', wide, high, [deep, high / 2, 0], [0, -Math.PI / 2, 0]);
+  sheet('roof', deep, wide, [deep / 2, high, 0], [-Math.PI / 2, 0, 0]);
+  sheet('left', deep, high, [deep / 2, high / 2, -wide / 2], [0, 0, 0]);
+  sheet('right', deep, high, [deep / 2, high / 2, wide / 2], [0, 0, 0]);
   group.name = 'goal';
   return group;
 }
 
-/** The pitch with its goals and corner flags. */
+/** The pitch with its goals and corner flags. `goals` are the two goals' groups: the -x end's, then the +x end's. */
 export function buildPitch() {
   const group = new THREE.Group();
   group.name = 'soccerPitch';
@@ -152,12 +158,13 @@ export function buildPitch() {
   grass.name = 'grass';
   grass.receiveShadow = true;
   group.add(grass);
-  for (const side of [-1, 1]) {
+  const goals = [-1, 1].map(side => {
     const g = goal();
     g.position.x = (side * PITCH.long) / 2;
     g.scale.x = side;
     group.add(g);
-  }
+    return g;
+  });
   const pole = new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6),
     cloth = new THREE.PlaneGeometry(0.4, 0.28),
     yellow = new THREE.MeshStandardMaterial({ color: '#ffd43a', roughness: 0.6, side: THREE.DoubleSide });
@@ -171,7 +178,7 @@ export function buildPitch() {
       flag.position.set(x + 0.2, 1.34, z);
       group.add(stick, flag);
     }
-  return { group, repaint: () => map?.repaint() };
+  return { group, goals, repaint: () => map?.repaint() };
 }
 
 /** A ball's patches: dark spots on white, wrapped round the sphere. */

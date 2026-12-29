@@ -8,16 +8,17 @@ Look at it: `npm run dev`, then <http://127.0.0.1:5173/field-preview.html> (`?sp
 `?contrast=high`, `?motion=reduced`, `?speed=4`, `?watch=1`). The page plays `tests/fixtures/footballEvents.json`, a
 hand-made quarter in the engine contract's shape. It is a dev page only: the build's one entry is `index.html`.
 
-| File                                    | What                                                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `view.js`                               | `createFieldView(host, renderer, opts)`: time, the canvas, resizing, the DOM under it, accessibility |
-| `football.js`, `footballDraw.js`        | the football renderer: its scene (pure) and the painting                                             |
-| `driveChart.js`                         | drives, bars, the situation a play leaves (pure; a results page can list drives from it)             |
-| `footballPlay.js`                       | one play: how the ball travels, when it is decided, the players' places, its result (pure)           |
+| File                                                             | What                                                                                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `view.js`                                                        | `createFieldView(host, renderer, opts)`: time, the canvas, resizing, the DOM under it, accessibility  |
+| `football.js`, `footballDraw.js`                                 | the football renderer: its scene (pure) and the painting                                              |
+| `driveChart.js`                                                  | drives, bars, the situation a play leaves (pure; a results page can list drives from it)              |
+| `footballPlay.js`                                                | one play: how the ball travels, when it is decided, the players' places, its result (pure)            |
 | `soccer.js`, `soccerPlay.js`, `soccerDraw.js`, `soccerLabels.js` | the soccer renderer: its scene, one event's cast and result (pure), the painting, its words' fallback |
-| `geometry.js`, `path.js`, `timeline.js` | yards to pixels, the ball along a path, one play's time on screen (pure)                             |
-| `palette.js`, `../css/field2d.css`      | the canvas's colours, read from theme tokens at draw time; the view's own styles                     |
-| `labels.js`, `strings.json`             | the view's words: English fallback, and all seven languages in `scripts/i18n-set.mjs` format         |
+| `soccerNet.js`                                                   | a goal's ball once it is over the line: into the net, down and still (pure)                           |
+| `geometry.js`, `path.js`, `timeline.js`                          | yards to pixels, the ball along a path, one play's time on screen (pure)                              |
+| `palette.js`, `../css/field2d.css`                               | the canvas's colours, read from theme tokens at draw time; the view's own styles                      |
+| `labels.js`, `strings.json`                                      | the view's words: English fallback, and all seven languages in `scripts/i18n-set.mjs` format          |
 
 Tests: `node --test tests/field2d*.test.js` (the pure parts and the fixture) and
 `npm run e2e:screens -- "--only=field2d"` (the view in Chrome: `scripts/e2e/field2d.mjs`).
@@ -219,7 +220,11 @@ given; the live page gives the coach's team round, as its charts draw it), the b
 `lob`), the players the event names (`soccerPlay.js` `castOf`: who is who by the event's kind), a ring where a shot was
 struck whose area is its `xg`, the match's earlier shots as faint rings (`model`), and the result as a word on a plate.
 A play resolves at `goal`, `save`, `miss`, `block`, `out`, `offside`, `foul`, `tackle`, `intercept`, `clear` or
-`claim`. An event with no path (a card, a change, a whistle) says its word across the pitch. Its cells are the minute
+`claim`. A goal's ball does not stop on the line (`soccerNet.js`): it goes on into the net at the speed of the path's
+last stretch, the net's cords are drawn in where it hits, and it drops, bounces and rolls in the goal until it lies
+still; `plan()` adds those seconds (1 to 3) to the play's duration, `decidedAt` stays on the line, and at rest or under
+reduced motion the ball lies in the net. The sum is `src/sports/soccer/goalNet.js`, the same one the 3D stage uses,
+with no chance in it: the same event shows the same ball every time. An event with no path (a card, a change, a whistle) says its word across the pitch. Its cells are the minute
 and both teams' shots; its words are `soccer.ui.field.*` with an English fallback in `soccerLabels.js`, so it adds
 nothing to `labels.js`, `strings.json`, the palette or `field2d.css`. Tests: `tests/soccerField.test.js`;
 `SOCCER_SAMPLE` and the preview's `?sport=soccer` are there to look at.

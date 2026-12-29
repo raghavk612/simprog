@@ -22,7 +22,7 @@ export const nextOpponent = state => state?.schedule?.[state.week]?.opponent ?? 
 /**
  * @param {object} o
  * @param {object} o.ground buildStadium's options
- * @param {{ group: THREE.Group, repaint?: () => void }} o.field the sport's field
+ * @param {{ group: THREE.Group, repaint?: () => void, frame?: (local: number) => void }} o.field the sport's field
  * @param {object} o.play the play (track.js)
  * @param {(actor: object, palettes: object, index: number) => object} o.lookOf an actor's kit
  * @param {() => object} o.makeBall the sport's ball
@@ -90,6 +90,7 @@ export function buildMatchScene({ ground, field, play, lookOf, makeBall, shots, 
       const turn = Math.floor(t / play.duration),
         local = t - turn * play.duration;
       cast.pose(t, { dt, blobs: low });
+      field.frame?.(local); // what on the field moves with the play (a goal's net)
       extras.userData.rigs.forEach((rig, i) => rig.setPose(P.stand(t, i * 1.3)));
       const pick = still ? 0 : turn % shots.length;
       // a new shot starts on the ball; within one the aim follows it

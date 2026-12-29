@@ -10,6 +10,7 @@ import { heroFootOnBall } from '../../stage/poses.js';
 import { orbit } from '../../stage/camera.js';
 import { buildPitch, buildSoccerBall, HALF, PITCH } from './pitch.js';
 import { soccerPlay, BEATS } from './play.js';
+import { dentGoal } from './net.js';
 
 const lookOf = (actor, palettes, i) =>
   soccerLook(palettes[actor.team], {
@@ -44,8 +45,10 @@ const SHOTS = [
   }),
 ];
 
-const matchScene = () =>
-  buildMatchScene({
+function matchScene() {
+  const play = soccerPlay(),
+    pitch = buildPitch();
+  return buildMatchScene({
     ground: {
       halfLength: HALF.length + 1,
       halfWidth: HALF.width + 1,
@@ -53,13 +56,15 @@ const matchScene = () =>
       endStands: true,
       scoreboardAt: -1,
     },
-    field: buildPitch(),
-    play: soccerPlay(),
+    // the net of the goal the Kangs attack gives where the ball hits it
+    field: { ...pitch, frame: local => dentGoal(pitch.goals[1], play.netAt(local)) },
+    play,
     lookOf,
     makeBall: buildSoccerBall,
     shots: SHOTS,
     stillAt: BEATS.cross + 0.55, // the cross in the air
   });
+}
 
 const kangs = () => teamPalettes().kangs;
 function gearScene() {

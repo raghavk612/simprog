@@ -9,7 +9,8 @@
 //
 // The ball's segments, each { t0, t1, ... }: { held: id } in a player's right hand, { feet: id } at a player's feet,
 // { from, to, apex } thrown or kicked through the air ([x, y, z] ends, `apex` the extra height at the middle),
-// { from, to } rolled along the ground when `apex` is 0, and { at } lying still.
+// { from, to } rolled along the ground when `apex` is 0, { at } lying still, and { flight } on a course of its own:
+// flight(seconds since t0) gives what sampleBall gives (a ball in the net, soccer/stage/net.js).
 export const MOVING = ['run', 'jog', 'carry', 'backpedal', 'reach'];
 const STRIDE_M = 2.1; // ground covered by one full stride (both legs) at a run
 const TURN_FROM = 0.4; // m/s: slower than this he keeps the way he faces
@@ -72,6 +73,7 @@ export function sampleBall(ball, t) {
   const seg = ball.find(s => t >= s.t0 && t < s.t1) ?? ball.at(-1);
   if (seg.held !== undefined) return { held: seg.held };
   if (seg.feet !== undefined) return { feet: seg.feet };
+  if (seg.flight) return seg.flight(t - seg.t0);
   if (seg.at) return { at: seg.at, dir: [1, 0, 0], air: false };
   const u = Math.min(1, Math.max(0, (t - seg.t0) / (seg.t1 - seg.t0))),
     apex = seg.apex ?? 0,

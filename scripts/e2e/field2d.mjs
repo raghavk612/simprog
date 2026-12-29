@@ -319,14 +319,19 @@ export const scenarios = [
           view.play(event);
           const start = view.presentation().resolved;
           let flipped = false;
+          const after = []; // the ball on each frame once the play is decided
           while (view.isPlaying()) {
             const p = view.presentation();
-            if (p.resolved && !p.done) flipped = true;
+            if (p.resolved && !p.done) {
+              flipped = true;
+              after.push(view.snapshot().ball);
+            }
             await new Promise(requestAnimationFrame);
           }
           out.push({
             start,
             flipped,
+            after,
             ball: view.snapshot().ball,
             end: event.path.at(-1),
             home: view.presentation().home,
@@ -337,12 +342,26 @@ export const scenarios = [
       h.check(seen.length === 3, 'three sample events');
       for (const [i, s] of seen.entries()) {
         h.check(!s.start && s.flipped, `event ${i} resolves on the way`);
+        if (i === 1) continue; // the goal: its ball goes on into the net
         h.check(
           s.ball.x === s.end.x && s.ball.y === s.end.y,
           `event ${i}: the ball ends where the path does`,
         );
       }
       h.check(seen[1].home === 1, 'the goal counts when it resolves');
+      // The goal's ball does not stop on the line: it goes into the net, leaves the grass, moves about in the goal
+      // and comes to rest there (soccerNet.js).
+      const goal = seen[1],
+        places = new Set(goal.after.map(b => `${b.x.toFixed(2)},${b.y.toFixed(2)},${b.h.toFixed(2)}`)),
+        deepest = Math.max(...goal.after.map(b => b.x)),
+        highest = Math.max(...goal.after.map(b => b.h));
+      h.check(places.size >= 8, `the ball is drawn in ${places.size} places after it crosses the line`);
+      h.check(deepest > 101.2 && deepest < 103, `it goes into the net (${deepest.toFixed(2)} of 100)`);
+      h.check(highest > 0.1, `it comes up off the grass (${highest.toFixed(2)})`);
+      h.check(
+        goal.ball.x > 100 && goal.ball.x < 102 && goal.ball.h === 0 && Math.abs(goal.ball.y - goal.end.y) < 6,
+        `it lies still in the goal: ${JSON.stringify(goal.ball)}`,
+      );
       const words = await page.evaluate(() => ({
         feed: [...document.querySelectorAll('#fp-lines li span')].map(s => s.textContent),
         label: document.querySelector('.f2d-canvas').getAttribute('aria-label'),

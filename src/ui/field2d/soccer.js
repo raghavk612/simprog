@@ -14,6 +14,9 @@
 //   the play        the ball along its path (lofted off its shadow for a cross or a long ball), the stretch covered,
 //                   and the players the event names, who come to the ball as it reaches them; the one the play
 //                   belongs to is named on a plate
+//   a goal          the ball does not stop on the line: it carries on into the net, which gives where it is hit, and
+//                   drops, bounces and rolls inside the goal until it lies still (soccerNet.js); the play lasts
+//                   that much longer, and a goal at rest shows the ball lying in the net
 //   the shot        a ring where it was struck, its area the chance's expected goals (event.xg), gold once it is a
 //                   goal, with the number beside it; the earlier shots of the match stay as faint rings
 //   the result      a word on a plate where the play was decided; an event with no place on the pitch (a card, a
@@ -28,6 +31,7 @@ import { ballAt, cleanPath, onField, pathDuration, trailTo } from './path.js';
 import { bannerOf, castOf, decided, isStrike, playResult, shotPoint, soccerTravel } from './soccerPlay.js';
 import { SHOT_KINDS } from '../../sports/soccer/rules.js';
 import { paintSoccer, shapeOf } from './soccerDraw.js';
+import { nettedAt, netSeconds } from './soccerNet.js';
 import { soccerLabel } from './soccerLabels.js';
 
 export { soccerTravel } from './soccerPlay.js';
@@ -250,6 +254,7 @@ export function soccerScene(frame) {
       idle: true,
       minute: null,
       ball: null,
+      net: null,
       trail: [],
       dots: [],
       shot: null,
@@ -265,6 +270,7 @@ export function soccerScene(frame) {
     path = cleanPath(shown?.path),
     time = live ? frame.pathTime : Infinity,
     at = ballAt(path, time, soccerTravel),
+    netted = nettedAt(shown, time), // a goal's ball, once it is over the line
     cast = live ? castOf(event, sideOf) : [],
     shape = event.shape ?? shown?.shape ?? null,
     placed = dotsOf(shape, cast, time, at ?? { x: 50, y: 50 }),
@@ -288,7 +294,8 @@ export function soccerScene(frame) {
   return {
     idle: false,
     minute: event.minute ?? null,
-    ball: at ? { x: at.x, y: at.y, h: at.h, air: at.air } : null,
+    ball: netted ? netted.ball : at ? { x: at.x, y: at.y, h: at.h, air: at.air } : null,
+    net: netted ? netted.net : null,
     trail: live ? trailTo(path, time, soccerTravel).map(seg => ({ ...seg, side: event.side })) : [],
     dots,
     shot:
@@ -316,8 +323,11 @@ const pairText = (label, tally, key) => label('pair', { home: tally.home[key], a
 export const soccer = Object.freeze({
   id: 'soccer',
   heightFor: soccerHeight,
-  /** A play's seconds along its path, and when its outcome is decided. */
-  plan: event => ({ duration: pathDuration(cleanPath(event.path)), decidedAt: decided(event) }),
+  /** A play's seconds along its path (a goal's with the ball's time in the net), and when its outcome is decided. */
+  plan: event => ({
+    duration: pathDuration(cleanPath(event.path)) + netSeconds(event),
+    decidedAt: decided(event),
+  }),
   model,
   draw(c, frame) {
     paintSoccer(c, frame, soccerScene(frame), soccerLayout(frame.width, frame.height));
