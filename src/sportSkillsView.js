@@ -62,6 +62,23 @@ const ICONS = {
     protection: line('M100 34L146 52V88C146 112 126 130 100 142C74 130 54 112 54 88V52Z') + dot(100, 86, 10),
     // the ball over the uprights
     range: line('M100 142V108M64 108H136M64 108V52M136 108V52') + dot(100, 58, 9),
+    // one arm up to the ball
+    onehand: line('M70 140L96 84L104 62') + dot(110, 46, 12),
+    // two feet inside the sideline
+    toetap: line('M52 128H148', 5) + line('M76 104L92 122M104 104L120 122', 7, GOLD) + dot(100, 62, 11),
+    // a throw as high as it is long
+    hailmary: line('M48 130Q100 -6 152 118') + line('M56 108L48 130L70 126', 6, GOLD) + dot(152, 118, 10),
+    // a cut one way and away the other
+    juke: line('M60 138L92 100L64 78L120 40') + cross(120, 106),
+    // a full turn
+    spin: line('M130 86A30 30 0 1 1 100 56') + line('M92 44L104 56L90 66', 7, GOLD) + dot(100, 86, 7),
+    // a stop, then away
+    hesitation:
+      line('M100 140V114') + line('M88 102V86M112 102V86', 8, GOLD) + line('M100 74V38M86 52L100 38L114 52'),
+    // a straight arm on the tackler
+    stiffarm: line('M52 96H120') + line('M120 72V120', 9, GOLD) + cross(142, 96),
+    // over the tackler
+    hurdle: line('M48 122Q100 10 152 122') + line('M84 134H116M100 134V106', 6, GOLD),
   },
   soccer: {
     // the ball in the net
@@ -86,6 +103,28 @@ const ICONS = {
     ),
     // a crown: the area is the keeper's
     command: line('M50 126L58 66L82 98L100 54L118 98L142 66L150 126Z') + dot(100, 110, 7),
+    // the foot round the ball
+    stepover:
+      dot(100, 98, 12) + line('M64 98A36 24 0 1 1 136 98', 6) + line('M126 84L138 98L122 104', 6, GOLD),
+    // out, and snapped back in
+    elastico: line('M60 136L124 88L84 54') + line('M84 76L82 54L104 56', 7, GOLD) + dot(124, 88, 8),
+    // a full turn over the ball
+    roulette:
+      dot(100, 86, 10) + line('M66 86A34 34 0 0 1 134 86') + line('M134 86A34 34 0 0 1 66 86', 7, GOLD),
+    // the ball over the defender
+    rainbow: line('M52 128Q100 8 148 128', 7, GOLD) + cross(100, 116) + dot(148, 128, 9, INK),
+    // a lift over the man who presses
+    sombrero: line('M56 124Q100 36 144 124') + line('M100 134V106', 7, GOLD) + dot(100, 62, 9),
+    // from one foot to the other
+    croqueta: line('M56 118H96L104 70H144') + dot(100, 94, 9),
+    // the heels over the back
+    scorpion: line('M56 116H112Q148 116 144 76Q140 48 116 56') + dot(100, 46, 10),
+    // a chip down the middle of the goal
+    panenka: line('M46 124V60H154V124') + line('M100 140Q128 70 100 88', 6, GOLD) + dot(100, 88, 8),
+    // the kicking leg behind the standing one
+    rabona: line('M76 44L112 132') + line('M124 44L88 110L64 122', 7, GOLD) + dot(52, 128, 9),
+    // the foot's circle round the ball in the air
+    aroundworld: dot(100, 86, 13, INK) + line('M52 86A48 20 0 1 0 148 86A48 20 0 1 0 52 86', 5, GOLD),
   },
 };
 const SHIELD = 'M50 4H150L196 38V138L158 196H42L4 138V38Z',
@@ -121,6 +160,10 @@ const listed = names =>
   new Intl.ListFormat(localeTag(), { style: 'long', type: 'conjunction' }).format(names);
 /** A skill's effect in words: the points, the attribute and the positions they are added for. */
 export const effectText = (entry, n) =>
+  n.flair
+    ? t(nameKey(entry, 'skills', `effect.${n.key}`)) // a signature move: what the match does with it, in its words
+    : effectLine(entry, n);
+const effectLine = (entry, n) =>
   t('sportSkills.effect', {
     n: formatNumber(n.boost),
     attr: t(nameKey(entry, 'attr', n.attr)),
@@ -177,6 +220,7 @@ export function playerSkills(s, p) {
     name: skillName(entry, n.key),
     attr: n.attr,
     boost: n.boost,
+    flair: !!n.flair,
     effect: effectText(entry, n),
   }));
 }

@@ -32,7 +32,7 @@ export function feedHtml(c, lines) {
           line => html`
             <li class="fbg-line ${line.tone}${line.side ? ` ${line.side}` : ''}">
               <span class="fbg-when">${esc(line.minute == null ? c.t('soccer.ui.period.kicks') : minuteText(c, line.minute))}${whoHtml(c, line.side)}</span>
-              <span class="fbg-what">${esc(c.t(line.text.key, line.text.params))}</span>
+              <span class="fbg-what">${line.flair ? `<strong>${esc(c.t(line.flair.key, line.flair.params))}</strong> ` : ''}${esc(c.t(line.text.key, line.text.params))}</span>
               ${line.why ? `<button type="button" class="fbg-whybtn" data-sc="why" data-n="${line.n}" aria-label="${esc(ui(c, 'why.title'))}">?</button>` : ''}
             </li>`,
         )

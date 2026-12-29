@@ -76,6 +76,7 @@ export function feedLines(events, count = events.length) {
       period: event.clock.period,
       clock: event.clock.period > RULES.periods ? '' : clockText(event.clock.sec),
       text: event.text,
+      flair: event.flair ?? null, // a signature move made in it (flair.js): its line, told first
       tone: toneOf(event),
       why: !!event.chance,
     }));

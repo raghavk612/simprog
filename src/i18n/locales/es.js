@@ -3414,6 +3414,16 @@ export default {
           2: 'Nadie rompe el empate. Empieza la prórroga número {{n}}.',
         },
       },
+      flair: {
+        juke: '{{name}} deja a su defensor con una finta en la esquina.',
+        spin: '{{name}} sale de la tacleada con un giro.',
+        hurdle: '¡{{name}} salta por encima del tacleador!',
+        stiffarm: '{{name}} aparta al tacleador con el brazo rígido y sigue corriendo.',
+        hesitation: '{{name}} congela a su defensor con un paso de duda.',
+        onehand: '¡{{name}} la atrapa con una mano!',
+        toetap: '{{name}} apoya los dos pies dentro antes de salir.',
+        hailmary: '¡{{name}} lanza un Ave María!',
+      },
     },
     why: {
       blocking: 'Bloqueo contra el frente defensivo',
@@ -3431,6 +3441,7 @@ export default {
       energy: 'Energía',
       morale: 'Moral',
       limit: 'Nada es seguro del todo',
+      flair: 'Jugada de autor',
     },
     tactic: {
       offense: {
@@ -4150,12 +4161,12 @@ export default {
       branch: {
         offense: 'Ataque',
         defense: 'Defensa',
-        special: 'Línea y pateo',
+        special: 'Juego terrestre y pateo',
       },
       branchHint: {
-        offense: 'Quarterback, receptores y corredores',
+        offense: 'Quarterback, receptores y corredores, y después atrapadas de autor',
         defense: 'Línea, linebackers y secundaria',
-        special: 'Bloqueadores, pateador y despejador',
+        special: 'Bloqueadores, pateador y despejador, y después los recursos del corredor',
       },
       name: {
         reads: 'Lectura de la defensa',
@@ -4166,6 +4177,14 @@ export default {
         coverage: 'Cobertura',
         protection: 'Protección de pase',
         range: 'Alcance de pateo',
+        onehand: 'Atrapada a una mano',
+        toetap: 'Atrapada de puntillas',
+        hailmary: 'Pase de Ave María',
+        juke: 'Finta de cadera',
+        spin: 'Giro completo',
+        hesitation: 'Paso de duda',
+        stiffarm: 'Brazo rígido',
+        hurdle: 'Salto sobre el rival',
       },
       hint: {
         reads: 'Tu quarterback ve la cobertura antes del snap.',
@@ -4176,6 +4195,26 @@ export default {
         coverage: 'Los esquineros y los safeties siguen a su hombre en profundidad.',
         protection: 'La línea ofensiva aguanta más tiempo sus bloqueos.',
         range: 'Tu pateador y tu despejador golpean el balón más lejos y con más precisión.',
+        onehand: 'Un brazo sube por encima del defensa y el balón se queda pegado.',
+        toetap: 'Los dos pies rozan dentro del campo mientras la atrapada cae fuera.',
+        hailmary: 'Todo el brazo del quarterback, lanzado hasta la zona de anotación.',
+        juke: 'Un paso fuerte hacia un lado y el corredor sale por el otro.',
+        spin: 'Un giro completo sobre el hombro del tacleador, sin dejar de correr.',
+        hesitation: 'Media parada que congela al defensa y otra vez a toda velocidad.',
+        stiffarm: 'Un brazo recto al pecho del tacleador lo mantiene lejos.',
+        hurdle: 'El corredor despega y pasa por encima del tacleador que se lanza.',
+      },
+      effect: {
+        onehand: 'Los pases profundos se atrapan 2,5 puntos más a menudo, por receptores y el ala cerrada.',
+        toetap:
+          'Los pases cortos se atrapan 1,5 puntos más a menudo, y los pases cerca de la línea de gol 3 puntos, por receptores y el ala cerrada.',
+        hailmary:
+          'Los pases profundos en tercer o cuarto down con 8 yardas o más por avanzar, o en los últimos 30 segundos de una mitad, se atrapan 4 puntos más a menudo.',
+        juke: 'Las carreras por fuera rompen la línea 2 puntos más a menudo.',
+        spin: 'Las carreras por dentro rompen la línea 2 puntos más a menudo.',
+        hesitation: 'Las pantallas y los pases de play-action se completan 2 puntos más a menudo.',
+        stiffarm: 'Una carrera que sale a campo abierto gana 2 yardas más.',
+        hurdle: 'Las carreras cerca de la línea de gol pasan 3 puntos más a menudo.',
       },
     },
   },
@@ -4544,6 +4583,18 @@ export default {
           2: '{{name}} la manda fuera.',
         },
       },
+      flair: {
+        stepover: '{{name}} hace una bicicleta y se va de su marcador.',
+        elastico: '{{name}} deja atrás al lateral con una elástica.',
+        roulette: '{{name}} sale de la entrada con una ruleta de Maradona.',
+        rainbow: '¡{{name}} le hace un arcoíris al defensa!',
+        sombrero: '{{name}} le hace un sombrero al que le presiona.',
+        croqueta: '{{name}} se cuela entre dos con la croqueta.',
+        aroundworld: '{{name}} la baja con una vuelta al mundo y sigue.',
+        scorpion: '¡El escorpión de {{name}}!',
+        rabona: '¡{{name}} le pega de rabona!',
+        panenka: '¡{{name}} la pica a lo Panenka por el centro!',
+      },
     },
     why: {
       finishing: 'Rematador contra el portero',
@@ -4553,6 +4604,7 @@ export default {
       fatigue: 'Cansancio',
       morale: 'Moral',
       limit: 'Nada es seguro del todo',
+      flair: 'Jugada de autor',
     },
     group: {
       formation: 'Formación',
@@ -5353,12 +5405,12 @@ export default {
       branch: {
         attack: 'Ataque',
         defense: 'Defensa',
-        keeper: 'Portero',
+        keeper: 'Portero y lujos',
       },
       branchHint: {
-        attack: 'Gol, regate y pase',
-        defense: 'Entradas, cabezazos y laterales',
-        keeper: 'Paradas y centros',
+        attack: 'Gol, regate, pase y después regates de autor',
+        defense: 'Entradas, cabezazos, laterales y después salir jugando con clase',
+        keeper: 'Paradas, centros y después penaltis y filigranas',
       },
       name: {
         finishing: 'Definición',
@@ -5369,6 +5421,16 @@ export default {
         overlap: 'Desdoblamientos',
         keeping: 'Paradas',
         command: 'Dominio del área',
+        stepover: 'Bicicleta',
+        elastico: 'Elástica',
+        roulette: 'Ruleta de Maradona',
+        rainbow: 'Arcoíris',
+        sombrero: 'Sombrero',
+        croqueta: 'La croqueta de Iniesta',
+        scorpion: 'Escorpión',
+        panenka: 'Penalti a lo Panenka',
+        rabona: 'Rabona por detrás',
+        aroundworld: 'Vuelta al mundo',
       },
       hint: {
         finishing: 'Los delanteros y los mediapuntas aprovechan sus ocasiones.',
@@ -5379,13 +5441,45 @@ export default {
         overlap: 'Los laterales suben y bajan más rápido.',
         keeping: 'Tu portero detiene más disparos.',
         command: 'Tu portero atrapa centros y saques de esquina.',
+        stepover: 'El pie rodea el balón y el defensa se vence al lado equivocado.',
+        elastico: 'El balón sale hacia fuera y vuelve hacia dentro con el mismo pie.',
+        roulette: 'Un giro completo sobre el balón, una suela tras otra, entre los rivales.',
+        rainbow: 'El balón sube por el talón y pasa por encima de la cabeza del defensa.',
+        sombrero: 'Un toque suave por encima del que presiona, recogido al otro lado.',
+        croqueta: 'El balón pasa de un pie al otro y la entrada llega tarde.',
+        scorpion: 'Un salto hacia delante y los talones mandan el centro a puerta desde atrás.',
+        panenka: 'El portero se lanza; el balón entra flotando por el centro.',
+        rabona: 'La pierna de golpeo pasa por detrás de la de apoyo para rematar a pie cambiado.',
+        aroundworld: 'El pie rodea el balón en el aire y lo vuelve a tocar antes de que caiga.',
+      },
+      effect: {
+        stepover:
+          'Los regates en el último tercio salen 2 puntos más a menudo, para extremos, mediapuntas, delanteros y laterales.',
+        elastico:
+          'Los regates por banda en el último tercio salen 3 puntos más a menudo, para extremos, mediapuntas y laterales.',
+        roulette:
+          'Los regates por el centro en el último tercio salen 3 puntos más a menudo, para mediapuntas, centrocampistas y delanteros.',
+        rainbow:
+          'Los regates hacia el fondo del área salen 4 puntos más a menudo, para extremos, delanteros y mediapuntas.',
+        sombrero:
+          'Las conducciones desde campo propio salen 3 puntos más a menudo, para centrales, laterales y mediocentros defensivos.',
+        croqueta:
+          'Los regates antes del último tercio salen 3 puntos más a menudo, para centrocampistas, mediocentros y mediapuntas.',
+        scorpion:
+          'Los remates de cabeza tras un centro valen un 15 % más de su ocasión, para delanteros, centrales y mediapuntas.',
+        panenka:
+          'Los penaltis, en el partido y en la tanda, entran 3 puntos más a menudo, para delanteros, extremos, mediapuntas y centrocampistas.',
+        rabona:
+          'Los tiros desde un costado valen un 12 % más de su ocasión, para extremos, delanteros, mediapuntas y laterales.',
+        aroundworld:
+          'Los regates en el mediocampo salen 3 puntos más a menudo, para extremos, delanteros y mediapuntas.',
       },
     },
   },
   sportSkills: {
     basic: 'Fundamentos',
     basicLine:
-      'El entrenamiento sube todos los atributos. Una habilidad suma un poco más a uno, para las posiciones que indica, en cada partido.',
+      'El entrenamiento sube todos los atributos. Una habilidad suma un poco más a uno, para las posiciones que indica, en cada partido. Más adelante en cada rama llegan las jugadas de autor que el partido pone en escena.',
     progressN: '{{n}} / {{total}} habilidades aprendidas',
     moreSoon: 'Pronto habrá más habilidades',
     laneEnd: 'Última habilidad de esta rama',
@@ -5403,6 +5497,9 @@ export default {
         'Una habilidad aprendida suma sus puntos a un atributo de todos los jugadores de las posiciones que indica. El partido los lee en la valoración de esos jugadores desde el siguiente encuentro, y el perfil de cada jugador los muestra.',
       rules:
         'Aprender una habilidad no gasta ningún turno de preparación. No se puede durante un partido ni con un mensaje pendiente en la bandeja, y dura toda la temporada.',
+      flairCount: 'jugadas de autor',
+      flair:
+        'Las últimas habilidades de una rama son jugadas de autor. No suman ningún atributo: el partido las ejecuta en el momento justo, por unos puntos en esa jugada, y la narración lo dice cuando una marca la diferencia.',
     },
   },
 };

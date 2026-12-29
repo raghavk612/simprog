@@ -217,7 +217,16 @@
     "football.pos.CB": "Cornerback",
     "football.pos.S": "Safety",
     "football.pos.K": "Kicker",
-    "football.pos.P": "Punter"
+    "football.pos.P": "Punter",
+    "football.why.flair": "Signature move",
+    "football.pbp.flair.juke": "{{name}} jukes his man at the corner.",
+    "football.pbp.flair.spin": "{{name}} spins out of the tackle.",
+    "football.pbp.flair.hurdle": "{{name}} hurdles the tackler!",
+    "football.pbp.flair.stiffarm": "{{name}} throws a stiff arm and keeps running.",
+    "football.pbp.flair.hesitation": "{{name}} freezes his man with a hesitation move.",
+    "football.pbp.flair.onehand": "{{name}} pulls it in with one hand!",
+    "football.pbp.flair.toetap": "{{name}} taps both feet in before going out.",
+    "football.pbp.flair.hailmary": "{{name}} lets a Hail Mary fly!"
   },
   "es": {
     "football.pbp.run.inside.1.one": "{{name}} corre por el centro: gana {{yards}}.",
@@ -437,7 +446,16 @@
     "football.pos.CB": "Esquinero",
     "football.pos.S": "Profundo",
     "football.pos.K": "Pateador",
-    "football.pos.P": "Despejador"
+    "football.pos.P": "Despejador",
+    "football.why.flair": "Jugada de autor",
+    "football.pbp.flair.juke": "{{name}} deja a su defensor con una finta en la esquina.",
+    "football.pbp.flair.spin": "{{name}} sale de la tacleada con un giro.",
+    "football.pbp.flair.hurdle": "¡{{name}} salta por encima del tacleador!",
+    "football.pbp.flair.stiffarm": "{{name}} aparta al tacleador con el brazo rígido y sigue corriendo.",
+    "football.pbp.flair.hesitation": "{{name}} congela a su defensor con un paso de duda.",
+    "football.pbp.flair.onehand": "¡{{name}} la atrapa con una mano!",
+    "football.pbp.flair.toetap": "{{name}} apoya los dos pies dentro antes de salir.",
+    "football.pbp.flair.hailmary": "¡{{name}} lanza un Ave María!"
   },
   "zh": {
     "football.pbp.run.inside.1.one": "{{name}}中路冲球，推进{{yards}}码。",
@@ -657,7 +675,16 @@
     "football.pos.CB": "角卫",
     "football.pos.S": "安全卫",
     "football.pos.K": "踢球手",
-    "football.pos.P": "弃踢手"
+    "football.pos.P": "弃踢手",
+    "football.why.flair": "招牌动作",
+    "football.pbp.flair.juke": "{{name}}在边路一个急停变向晃开了防守球员。",
+    "football.pbp.flair.spin": "{{name}}转身摆脱了擒抱。",
+    "football.pbp.flair.hurdle": "{{name}}从擒抱者头上飞跃而过！",
+    "football.pbp.flair.stiffarm": "{{name}}直臂推开擒抱者，继续向前跑。",
+    "football.pbp.flair.hesitation": "{{name}}一个迟疑步让防守球员愣在原地。",
+    "football.pbp.flair.onehand": "{{name}}单手把球摘了下来！",
+    "football.pbp.flair.toetap": "{{name}}出界前双脚脚尖点在界内。",
+    "football.pbp.flair.hailmary": "{{name}}抛出了一记万福玛利亚长传！"
   },
   "fr": {
     "football.pbp.run.inside.1.one": "{{name}} court au centre : gain de {{yards}}.",
@@ -877,7 +904,16 @@
     "football.pos.CB": "Cornerback",
     "football.pos.S": "Safety",
     "football.pos.K": "Kicker",
-    "football.pos.P": "Punter"
+    "football.pos.P": "Punter",
+    "football.why.flair": "Geste signature",
+    "football.pbp.flair.juke": "{{name}} efface son défenseur d’une feinte sur l’extérieur.",
+    "football.pbp.flair.spin": "{{name}} se libère du plaquage sur une pirouette.",
+    "football.pbp.flair.hurdle": "{{name}} saute par-dessus le plaqueur !",
+    "football.pbp.flair.stiffarm": "{{name}} écarte le plaqueur d’un raffut et continue.",
+    "football.pbp.flair.hesitation": "{{name}} fige son défenseur d’un temps d’arrêt.",
+    "football.pbp.flair.onehand": "{{name}} la capte d’une seule main !",
+    "football.pbp.flair.toetap": "{{name}} pose les deux pieds en jeu avant de sortir.",
+    "football.pbp.flair.hailmary": "{{name}} tente la passe du désespoir !"
   },
   "ja": {
     "football.pbp.run.inside.1.one": "{{name}}が中央を突いて{{yards}}ヤード前進。",
@@ -1097,7 +1133,16 @@
     "football.pos.CB": "コーナーバック",
     "football.pos.S": "セーフティ",
     "football.pos.K": "キッカー",
-    "football.pos.P": "パンター"
+    "football.pos.P": "パンター",
+    "football.why.flair": "得意技",
+    "football.pbp.flair.juke": "{{name}}がジュークで相手をかわす。",
+    "football.pbp.flair.spin": "{{name}}がスピンムーブでタックルを外す。",
+    "football.pbp.flair.hurdle": "{{name}}がタックラーを飛び越える！",
+    "football.pbp.flair.stiffarm": "{{name}}がスティフアームで相手を押しのけて走る。",
+    "football.pbp.flair.hesitation": "{{name}}がヘジテーションで相手を止める。",
+    "football.pbp.flair.onehand": "{{name}}がワンハンドでキャッチ！",
+    "football.pbp.flair.toetap": "{{name}}が両足を残してキャッチ。",
+    "football.pbp.flair.hailmary": "{{name}}がヘイルメアリーを投げ込む！"
   },
   "it": {
     "football.pbp.run.inside.1.one": "{{name}} corre al centro: guadagno di {{yards}}.",
@@ -1317,7 +1362,16 @@
     "football.pos.CB": "Cornerback",
     "football.pos.S": "Safety",
     "football.pos.K": "Kicker",
-    "football.pos.P": "Punter"
+    "football.pos.P": "Punter",
+    "football.why.flair": "Colpo d’autore",
+    "football.pbp.flair.juke": "{{name}} manda a vuoto il difensore con una finta.",
+    "football.pbp.flair.spin": "{{name}} esce dal placcaggio con un giro.",
+    "football.pbp.flair.hurdle": "{{name}} scavalca il placcatore!",
+    "football.pbp.flair.stiffarm": "{{name}} allontana il placcatore col braccio teso e continua.",
+    "football.pbp.flair.hesitation": "{{name}} blocca il difensore con un’esitazione.",
+    "football.pbp.flair.onehand": "{{name}} la prende con una mano sola!",
+    "football.pbp.flair.toetap": "{{name}} tocca coi due piedi in campo prima di uscire.",
+    "football.pbp.flair.hailmary": "{{name}} prova il lancio della disperazione!"
   },
   "hi": {
     "football.pbp.run.inside.1.one": "{{name}} बीच से दौड़े: {{yards}} गज़ की बढ़त।",
@@ -1537,6 +1591,15 @@
     "football.pos.CB": "कॉर्नरबैक",
     "football.pos.S": "सेफ़्टी",
     "football.pos.K": "किकर",
-    "football.pos.P": "पंटर"
+    "football.pos.P": "पंटर",
+    "football.why.flair": "ख़ास दाँव",
+    "football.pbp.flair.juke": "{{name}} ने कोने पर जूक से डिफ़ेंडर को छकाया।",
+    "football.pbp.flair.spin": "{{name}} स्पिन मूव से टैकल से छूट गया।",
+    "football.pbp.flair.hurdle": "{{name}} टैकलर के ऊपर से कूद गया!",
+    "football.pbp.flair.stiffarm": "{{name}} ने स्टिफ़ आर्म से टैकलर को हटाया और दौड़ता रहा।",
+    "football.pbp.flair.hesitation": "{{name}} ने हेज़िटेशन मूव से डिफ़ेंडर को जमा दिया।",
+    "football.pbp.flair.onehand": "{{name}} ने एक हाथ से कैच लपका!",
+    "football.pbp.flair.toetap": "{{name}} ने बाहर जाने से पहले दोनों पंजे अंदर टिकाए।",
+    "football.pbp.flair.hailmary": "{{name}} ने हेल मैरी फेंकी!"
   }
 }

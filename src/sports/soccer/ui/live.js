@@ -156,7 +156,11 @@ export function createSoccerGame(host) {
   }
   const figures = () => live.held ?? figuresOf(live.m);
   // an event in words; the pitch's picture of the line-up before kick-off has none
-  const describe = event => (event.text ? host.t(event.text.key, event.text.params) : '');
+  // (a signature move made in it is told first: flair.js)
+  const describe = event =>
+    event.text
+      ? `${event.flair ? `${host.t(event.flair.key, event.flair.params)} ` : ''}${host.t(event.text.key, event.text.params)}`
+      : '';
   const over = () => live.m.over || live.closing;
 
   /* ---- markup of each part, from the match as the pitch has drawn it ---- */

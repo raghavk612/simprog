@@ -9,6 +9,7 @@ import { levels } from './players.js';
 import { edge } from './sectors.js';
 import { WEIGHTS, pickSomeone, playerAt, keeperOf, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
+import { FLAIR, shotMove, penaltyMove, flairLine } from './flair.js';
 
 /* The numbers of a shot. `par`: the points an average shooter is behind the keeper he faces (shots come from
    midfielders and defenders as well as strikers, and the base chance already counts that), so that is the gap at
@@ -70,7 +71,10 @@ function chanceOf(c, a, shooter, keeper, header) {
           (behind ? def.fx.line.behind : def.fx.line.shot) +
           (a.from === 'counter' ? SHOT.counter : 0)),
     );
-  return f.chance(base);
+  // a signature finish the shooter has learned (flair.js): a share of the base chance
+  const move = shotMove(att, shooter, { ...a, header });
+  if (move) f.add('flair', Math.min(base * move.share, FLAIR.most));
+  return Object.assign(f.chance(base), move && { move: move.key });
 }
 /** The role a kick from the mark is taken in: the slot the player stands in, except in goal (and off the pitch):
     a keeper is no worse from the mark for being the keeper, nor an outfield player who stands in for one. */
@@ -95,6 +99,7 @@ function penaltyChance(c, slot, shooter, keeper) {
       ['fit', (gap(1) - gap(0)) * SPOT.fit],
       ['fatigue', (gap(2) - gap(1)) * SPOT.tired],
       ['morale', gap(3) - gap(2)],
+      ['flair', penaltyMove(c.att, shooter)], // a learned Panenka (flair.js): nothing without it
     ],
     SPOT.lo,
     SPOT.hi,
@@ -153,9 +158,14 @@ export function shoot(m, c, a) {
     penalty = a.from === 'penalty',
     { distance } = shotGeometry(a.spot.x, a.spot.y);
   let chance, how;
-  if (penalty) ({ chance, how } = spotKick(m, c, a.holder, shooter));
-  else {
+  let move = null; // the signature move a goal was scored with (flair.js)
+  if (penalty) {
+    ({ chance, how } = spotKick(m, c, a.holder, shooter));
+    if (penaltyMove(att, shooter)) move = 'panenka';
+  } else {
     chance = chanceOf(c, a, shooter, keeper, header);
+    move = chance.move ?? null;
+    delete chance.move;
     chance.made = random(m) < chance.p;
     const roll = random(m),
       block = header ? SHOT.headerBlock : SHOT.block;
@@ -196,6 +206,7 @@ export function shoot(m, c, a) {
   if (blocker) credit(m, def.side, blocker, { blocks: 1 });
   const stopper = how === 'save' ? keeper : blocker;
   return {
+    ...(move && how === 'goal' && { flair: flairLine(move, shooter) }),
     kind: how,
     side: att.side,
     from: a.from,

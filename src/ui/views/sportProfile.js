@@ -59,7 +59,7 @@ function learnedSkillsHtml(entry, s, p) {
   const skills = s ? playerSkills(s, p) : [];
   if (!skills.length) return '';
   const item = x =>
-    `<li class="pa-skill"><b>${esc(x.name)}</b> ${t('sportSkills.plus', { n: formatNumber(x.boost), attr: t(nameKey(entry, 'attr', x.attr)) })}</li>`;
+    `<li class="pa-skill"><b>${esc(x.name)}</b> ${x.flair ? esc(x.effect) : t('sportSkills.plus', { n: formatNumber(x.boost), attr: t(nameKey(entry, 'attr', x.attr)) })}</li>`;
   return `<div class="pa-skills"><h3>${t('nav.skills')}</h3><ul>${skills.map(item).join('')}</ul></div>`;
 }
 /** The Attributes card, in the Ratings card's place: every attribute as a bar and its number, in its band's colour;

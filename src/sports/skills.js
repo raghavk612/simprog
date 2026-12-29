@@ -3,13 +3,15 @@
 // one before it, learned once for tokens (no preparation slot), and blocked like any purchase (the season's end, a
 // game in progress, the inbox, the tokens). No DOM, and nothing of either sport: a tree is handed in.
 //
-//   tree   { [branch]: [{ key, label, cost, requires, pos, attr, boost }] }, in the order a branch is learned
+//   tree   { [branch]: [{ key, label, cost, requires, pos, attr, boost }] }, in the order a branch is learned;
+//          a signature move is { key, label, cost, requires, pos, flair: true }: no attribute
 //
 // A skill's effect is `boost` points of the attribute `attr` for every player whose position is in `pos`, from the
 // moment it is learned. The sport's season layer adds it where it builds the engine's player (its season.js
 // enginePlayer), so the match engine reads it as it reads any attribute: through the ratings of the roles a player
 // fills. The learned keys are the save's `skills`, the field basketball's tree uses. With nothing learned every boost
-// is 0, and a seeded season plays exactly as it did before the tree.
+// is 0, and a seeded season plays exactly as it did before the tree. A signature move (`flair`) adds no attribute: the
+// season layer hands the learned ones to the engine with the team (`flairOf`), and the sport's flair.js plays them.
 import { log } from '../engine.js';
 
 /** Every skill of a tree, branch after branch. */
@@ -81,6 +83,14 @@ export const skillsOf = (tree, s, pos) =>
 export const skillBoost = (tree, s, pos, attr) =>
   skillsOf(tree, s, pos).reduce((sum, n) => sum + (n.attr === attr ? n.boost : 0), 0);
 
+/** The signature moves a save has learned: the keys of the tree's `flair` skills, in the tree's order. */
+export const flairOf = (tree, s) => {
+  const own = learnedSkills(tree, s);
+  return treeNodes(tree)
+    .filter(n => n.flair && own.includes(n.key))
+    .map(n => n.key);
+};
+
 /** The Skill tree's topic of a sport's Help (the handbook: ui/views/sportHelp.js draws it; a sport's help.js says what
     a topic holds), from the tree itself, so Help says the costs and the effects the page does: how many skills there
     are and what they cost and add, each skill with its effect (its positions by their codes, which the sport's Help
@@ -95,16 +105,19 @@ export function skillsChapter(tree, names) {
       [span(nodes.map(n => n.cost)), ['sportSkills.help.cost']],
       [
         span(
-          nodes.map(n => n.boost),
+          nodes.filter(n => !n.flair).map(n => n.boost),
           '+',
         ),
         ['sportSkills.help.points'],
       ],
+      [`${nodes.filter(n => n.flair).length}`, ['sportSkills.help.flairCount']],
     ],
     terms: nodes.map(n => [
       [`${names}.skills.name.${n.key}`],
-      ['sportSkills.effect', { n: n.boost, attr: [`${names}.attr.${n.attr}`], who: n.pos.join(', ') }],
+      n.flair
+        ? [`${names}.skills.effect.${n.key}`]
+        : ['sportSkills.effect', { n: n.boost, attr: [`${names}.attr.${n.attr}`], who: n.pos.join(', ') }],
     ]),
-    lines: [['sportSkills.help.engine'], ['sportSkills.help.rules']],
+    lines: [['sportSkills.help.engine'], ['sportSkills.help.flair'], ['sportSkills.help.rules']],
   };
 }

@@ -87,7 +87,7 @@ test('the play-by-play, what a screen reader hears of a play and a past game’s
 
   assert.match(
     read('../src/sports/football/ui/live.js'),
-    /const describe = event => playLine\(host, event\.text\);/,
+    /const describe = event =>\s+`\$\{event\.flair \? [^\n]+ : ''\}\$\{playLine\(host, event\.text\)\}`;/,
     'what the live page announces and its Why say the line as the feed does',
   );
 });

@@ -64,6 +64,7 @@ const teamOf = (m, side) => {
     shape: TACTICS.formation[tactics.formation].slots,
     sectors: sectorsOf(players, slots, tactics, slotRatingsInMatch(players, tactics.formation)),
     fx: tacticFx(m, side),
+    flair: m.teams[side].flair, // the signature moves the team has learned (flair.js): none for most
   };
 };
 /** Both elevens as they stand now: players, slots, shape, sectors and what their tactics come to. */

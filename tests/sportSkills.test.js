@@ -48,7 +48,7 @@ const SPORTS = [
     engine: FB,
     players: FP,
     data: read('./fixtures/football.json'),
-    shape: { offense: 3, defense: 3, special: 2 },
+    shape: { offense: 6, defense: 3, special: 7 },
   },
   {
     id: 'soccer',
@@ -57,16 +57,19 @@ const SPORTS = [
     engine: SC,
     players: SP,
     data: read('./fixtures/soccer.json'),
-    shape: { attack: 3, defense: 3, keeper: 2 },
+    shape: { attack: 7, defense: 6, keeper: 5 },
   },
 ];
 const hoopsData = read('../public/data/kangs.json');
 const newSeason = (sport, seed = 7) => sport.season.createGame(sport.data, 'Skills', 'standard', seed);
 const roundTrip = s => JSON.parse(JSON.stringify(s));
 const keysOf = tree => treeNodes(tree).map(n => n.key);
+/* The skills that add to an attribute, and the signature moves the engine plays (the nodes with `flair`). */
+const attrNodes = tree => treeNodes(tree).filter(n => !n.flair);
+const flairNodes = tree => treeNodes(tree).filter(n => n.flair);
 /* Every skill of the tree, in an order that respects each branch. */
 const learnAll = (sport, s) => {
-  s.tokens = 5000;
+  s.tokens = 20000;
   for (const key of keysOf(sport.tree)) if (!s.skills?.includes(key)) learnSkill(sport.tree, s, key);
 };
 function prepare(s) {
@@ -93,10 +96,20 @@ test('each sport’s tree has basketball’s shape and prices, and every skill a
     );
     // the same costs, lane by lane and tier by tier, as basketball's tree: the same rules for points
     assert.deepEqual(
-      Object.values(tree).map(nodes => nodes.map(n => n.cost)),
+      Object.values(tree).map(nodes => nodes.filter(n => !n.flair).map(n => n.cost)),
       hoops.map(nodes => nodes.map(n => n.cost)),
       `${sport.id}: costs`,
     );
+    // the signature moves come after a lane's attribute skills, and cost what its dearest skills do
+    for (const nodes of Object.values(tree)) {
+      const first = nodes.findIndex(n => n.flair);
+      if (first >= 0)
+        assert.ok(
+          nodes.slice(first).every(n => n.flair),
+          `${sport.id}: flair last`,
+        );
+    }
+    for (const n of flairNodes(tree)) assert.ok(n.cost >= 300 && n.cost <= 600, `${n.key}: ${n.cost}`);
     assert.equal(new Set(keysOf(tree)).size, treeNodes(tree).length, 'distinct keys');
     for (const nodes of Object.values(tree))
       nodes.forEach((n, i) => {
@@ -107,11 +120,12 @@ test('each sport’s tree has basketball’s shape and prices, and every skill a
         );
         assert.match(n.key, /^[a-z]{1,24}$/);
         assert.ok(n.label.length > 2);
+        assert.ok(n.pos.length >= 1);
+        for (const pos of n.pos) assert.ok(positions.includes(pos), `${n.key}: ${pos} is a position`);
+        if (n.flair) return assert.deepEqual([n.attr, n.boost], [undefined, undefined], n.key);
         assert.ok(players.ATTRS.includes(n.attr), `${n.key}: ${n.attr} is an attribute`);
         assert.ok(Number.isInteger(n.boost) && n.boost >= 3 && n.boost <= 6, `${n.key}: a small boost`);
-        assert.ok(n.pos.length >= 1);
         for (const pos of n.pos) {
-          assert.ok(positions.includes(pos), `${n.key}: ${pos} is a position`);
           assert.ok(
             players.ROLE_WEIGHTS[pos][n.attr] > 0,
             `${sport.id} ${n.key}: ${pos} is played with ${n.attr}, so the engine reads the boost`,
@@ -197,11 +211,11 @@ test('points: a skill costs tokens and no preparation slot, needs the one before
 test('the effect: a learned skill adds its points to its attribute for its positions where the engine’s player is built', () => {
   for (const sport of SPORTS) {
     const { tree, players } = sport;
-    for (const node of treeNodes(tree)) {
+    for (const node of attrNodes(tree)) {
       const s = newSeason(sport),
         plain = sport.season.kangsTeam(s);
       // learn the branch up to this skill, then compare the engine's players with the ones before
-      s.tokens = 5000;
+      s.tokens = 20000;
       const lane = Object.values(tree).find(nodes => nodes.includes(node)),
         upTo = lane.slice(0, lane.indexOf(node) + 1);
       for (const n of upTo) learnSkill(tree, s, n.key);
@@ -241,7 +255,7 @@ test('the effect in the engines’ own figures: a quarterback’s reads, a kicke
     soccer = SPORTS[1];
   const withSkills = (sport, keys) => {
     const s = newSeason(sport);
-    s.tokens = 5000;
+    s.tokens = 20000;
     for (const key of keys) learnSkill(sport.tree, s, key);
     return sport.season.kangsTeam(s).players;
   };
@@ -277,20 +291,20 @@ test('boosts: none with nothing learned, summed by position and attribute, and c
   for (const sport of SPORTS) {
     const { tree } = sport,
       s = newSeason(sport);
-    for (const n of treeNodes(tree))
+    for (const n of attrNodes(tree))
       for (const pos of n.pos) assert.equal(skillBoost(tree, s, pos, n.attr), 0);
-    assert.deepEqual(skillsOf(tree, s, treeNodes(tree)[0].pos[0]), []);
+    assert.deepEqual(skillsOf(tree, s, attrNodes(tree)[0].pos[0]), []);
     learnAll(sport, s);
-    for (const n of treeNodes(tree))
+    for (const n of attrNodes(tree))
       for (const pos of n.pos) {
         assert.ok(skillBoost(tree, s, pos, n.attr) >= n.boost);
         assert.ok(skillsOf(tree, s, pos).includes(n));
       }
-    assert.equal(skillBoost(tree, s, 'nobody', treeNodes(tree)[0].attr), 0);
-    const p = s.players.find(x => x.pos === treeNodes(tree)[0].pos[0]);
-    p.attrs[treeNodes(tree)[0].attr] = 98;
+    assert.equal(skillBoost(tree, s, 'nobody', attrNodes(tree)[0].attr), 0);
+    const p = s.players.find(x => x.pos === attrNodes(tree)[0].pos[0]);
+    p.attrs[attrNodes(tree)[0].attr] = 98;
     const built = sport.season.kangsTeam(s).players.find(x => x.id === p.id);
-    assert.equal(built.attrs[treeNodes(tree)[0].attr], 99);
+    assert.equal(built.attrs[attrNodes(tree)[0].attr], 99);
   }
 });
 
@@ -378,10 +392,11 @@ test('the page is in the Shop for both sports: off the hidden list, on the hub w
     assert.equal(entry.skills.tree, sport.tree);
     assert.deepEqual(shownPages(s, NAV.shop), ['recruit', 'staff', 'skills', 'gear']);
     const line = () => hubPages(s, 'shop').find(p => p.view === 'skills').line;
-    assert.equal(line(), '0 / 8 skills learned');
+    const total = treeNodes(sport.tree).length;
+    assert.equal(line(), `0 / ${total} skills learned`);
     assert.equal(sportSkillsLine(s), line());
     learnSkill(sport.tree, s, Object.values(sport.tree)[1][0].key);
-    assert.equal(line(), '1 / 8 skills learned');
+    assert.equal(line(), `1 / ${total} skills learned`);
     assert.equal(breakFoot(newSeason(sport), 'staff').next, 'skills');
     assert.equal(breakFoot(newSeason(sport), 'skills').next, 'gear');
   }
@@ -417,7 +432,8 @@ test('the Skill tree page draws the sport’s tree: three lanes in its words, a 
       /moves known|basic moves|Corner three|Hook shot|playbook/i,
       'nothing of basketball’s',
     );
-    assert.match(html, /0<\/b> \/ 8 skills learned/);
+    const total = treeNodes(tree).length;
+    assert.ok(html.includes(`0</b> / ${total} skills learned`));
     assert.match(
       html,
       /<h3 id="skill-basics">Fundamentals<\/h3><p class="st-base-line">Practice lifts every attribute/,
@@ -443,6 +459,14 @@ test('the Skill tree page draws the sport’s tree: three lanes in its words, a 
       const panel = detailOf(skillTreeCard(s)),
         attr = t(`${entry.names}.attr.${n.attr}`);
       assert.ok(panel.includes(t(`${sport.id}.skills.hint.${n.key}`)), `${n.key}: what it does`);
+      assert.match(panel, new RegExp(`${n.cost} tokens`));
+      if (n.flair) {
+        // a signature move's note is what the match does with it, in its own words
+        const effect = t(`${sport.id}.skills.effect.${n.key}`);
+        assert.ok(panel.includes(`<p class="st-note">${effect}</p>`), `${n.key}: its effect`);
+        assert.ok(skillSheet(s).includes(effect), 'the phone’s sheet says it too');
+        continue;
+      }
       assert.match(
         panel,
         new RegExp(`<p class="st-note">\\+${n.boost} ${attr} for [^<]+, in every game</p>`),
@@ -461,13 +485,13 @@ test('the Skill tree page draws the sport’s tree: three lanes in its words, a 
     assert.equal(stateOf(after, first.key), 'owned');
     assert.match(nodeHtml(after, first.key), /st-mark check/);
     assert.equal(stateOf(after, second.key), 'open');
-    assert.match(after, /1<\/b> \/ 8 skills learned/);
+    assert.ok(after.includes(`1</b> / ${total} skills learned`));
     assert.match(detailOf(after), /class="st-state owned"/);
     // the arrow keys walk the sport's own tree
     const lanes = Object.values(tree);
     assert.equal(skillNeighbour(first.key, 'ArrowUp', 'up', s), second.key);
     assert.equal(skillNeighbour(first.key, 'ArrowRight', 'up', s), lanes[1][0].key);
-    assert.equal(skillNeighbour(lanes[2][1].key, 'ArrowUp', 'up', s), null);
+    assert.equal(skillNeighbour(lanes[2].at(-1).key, 'ArrowUp', 'up', s), null);
     assert.equal(skillNeighbour('corner', 'ArrowUp', 'up', s), null, 'basketball’s move is not on it');
     selectSkill('corner', s);
     assert.notEqual(selectedSkill(s), 'corner');
@@ -589,11 +613,21 @@ test('Help has a Skill tree topic in both sports, with the tree’s own costs an
     assert.deepEqual(chapter, skillsChapter(sport.tree, names));
     const html = chapterHtml(chapter, ctx);
     assert.doesNotMatch(html, /undefined|NaN|\{\{|sportSkills\.|\.skills\./);
-    assert.match(html, /<strong>8<\/strong><span>skills in three lanes<\/span>/);
-    assert.match(html, /<strong>150–400<\/strong><span>tokens a skill<\/span>/);
+    const all = treeNodes(sport.tree);
+    assert.ok(html.includes(`<strong>${all.length}</strong><span>skills in three lanes</span>`));
+    assert.ok(
+      html.includes(`<strong>${all.filter(n => n.flair).length}</strong><span>signature moves</span>`),
+    );
+    assert.match(html, /<strong>150–600<\/strong><span>tokens a skill<\/span>/);
+    assert.match(html, /signature moves\. They add no attribute/);
     assert.match(html, /<strong>\+3–6<\/strong><span>points of one attribute<\/span>/);
     for (const n of treeNodes(sport.tree)) {
       const attr = t(`${names}.attr.${n.attr}`);
+      if (n.flair) {
+        const said = `<dt>${t(`${names}.skills.name.${n.key}`)}</dt><dd>${t(`${names}.skills.effect.${n.key}`)}</dd>`;
+        assert.ok(html.includes(said), `${sport.id} ${n.key}`);
+        continue;
+      }
       assert.ok(
         html.includes(
           `<dt>${t(`${names}.skills.name.${n.key}`)}</dt><dd>+${n.boost} ${attr} for ${n.pos.join(', ')}, in every game</dd>`,
@@ -630,7 +664,8 @@ test('the trees’ strings: seven languages with the same keys and placeholders,
     if (locale === 'en') continue;
     // (a few names are the same word in two languages: "Dribbling" in Italian, "Pass rush")
     const same = keys.filter(k => strings[locale][k] === strings.en[k]);
-    assert.ok(same.length <= 3, `${locale} leaves in English: ${same.join(', ')}`);
+    // (and a few signature moves are known by one name everywhere: the elastico, the sombrero, la croqueta)
+    assert.ok(same.length <= 6, `${locale} leaves in English: ${same.join(', ')}`);
   }
   // every skill and lane of each tree has its name and its line, and no key is left over
   const expected = [];
@@ -639,6 +674,8 @@ test('the trees’ strings: seven languages with the same keys and placeholders,
       expected.push(`${sport.id}.skills.branch.${b}`, `${sport.id}.skills.branchHint.${b}`);
     for (const key of keysOf(sport.tree))
       expected.push(`${sport.id}.skills.name.${key}`, `${sport.id}.skills.hint.${key}`);
+    // a signature move says what the match does with it
+    for (const n of flairNodes(sport.tree)) expected.push(`${sport.id}.skills.effect.${n.key}`);
   }
   assert.deepEqual(keys.filter(k => !k.startsWith('sportSkills.')).sort(), expected.sort());
   const source = ['../src/sportSkillsView.js', '../src/sports/skills.js', '../src/ui/views/sportProfile.js']

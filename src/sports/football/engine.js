@@ -339,6 +339,7 @@ function play(m, side, start, resolve) {
     o = resolve(),
     e = { n: m.events.length, clock, side, kind: o.kind, text: say(m, ...o.text), players: o.players };
   if (o.via) e.via = o.via;
+  if (o.flair) e.flair = o.flair; // a signature move a player made in it (flair.js): its line, told before the play's
   Object.assign(e, start, { gain: o.gain, endLine: o.endLine });
   if (o.chance) e.chance = o.chance;
   if (o.turnover) e.turnover = o.turnover;
@@ -380,7 +381,9 @@ function snap(m) {
     off = b.side,
     tempo = calls.tempoOf(m),
     start = { down: b.down, toGo: b.toGo, yardLine: b.yardLine },
-    c = { ...cast(m, off), yl: b.yardLine, y: b.y, tempo: TACTICS.tempo[tempo] };
+    c = { ...cast(m, off), yl: b.yardLine, y: b.y, tempo: TACTICS.tempo[tempo], down: b.down, toGo: b.toGo };
+  // the seconds left of a half, for a Hail Mary (flair.js): only the second and the last quarter end one
+  if (!m.ot && m.clock.period % 2 === 0) c.halfSec = m.clock.sec;
   c.defCall = calls.defenseCall(m);
   c.fx = TACTICS.defense[c.defCall];
   let family = null,

@@ -3194,6 +3194,16 @@ export default {
           2: 'Nobody breaks the tie. Overtime period {{n}} begins.',
         },
       },
+      flair: {
+        juke: '{{name}} jukes his man at the corner.',
+        spin: '{{name}} spins out of the tackle.',
+        hurdle: '{{name}} hurdles the tackler!',
+        stiffarm: '{{name}} throws a stiff arm and keeps running.',
+        hesitation: '{{name}} freezes his man with a hesitation move.',
+        onehand: '{{name}} pulls it in with one hand!',
+        toetap: '{{name}} taps both feet in before going out.',
+        hailmary: '{{name}} lets a Hail Mary fly!',
+      },
     },
     why: {
       blocking: 'Blockers v. the defensive front',
@@ -3211,6 +3221,7 @@ export default {
       energy: 'Energy',
       morale: 'Morale',
       limit: 'Nothing is ever certain',
+      flair: 'Signature move',
     },
     tactic: {
       offense: {
@@ -3930,12 +3941,12 @@ export default {
       branch: {
         offense: 'Offense',
         defense: 'Defense',
-        special: 'Line and kicking',
+        special: 'Ground game and kicking',
       },
       branchHint: {
-        offense: 'Quarterback, receivers and backs',
+        offense: 'Quarterback, receivers and backs, then signature catches',
         defense: 'Line, linebackers and secondary',
-        special: 'Blockers, kicker and punter',
+        special: 'Blockers, kicker and punter, then the back’s moves',
       },
       name: {
         reads: 'Reading the defense',
@@ -3946,6 +3957,14 @@ export default {
         coverage: 'Coverage',
         protection: 'Pass protection',
         range: 'Kicking range',
+        onehand: 'One-handed catch',
+        toetap: 'Toe-tap catch',
+        hailmary: 'Hail Mary',
+        juke: 'Juke',
+        spin: 'Spin move',
+        hesitation: 'Hesitation move',
+        stiffarm: 'Stiff arm',
+        hurdle: 'Hurdle',
       },
       hint: {
         reads: 'Your quarterback sees the coverage before the snap.',
@@ -3956,6 +3975,26 @@ export default {
         coverage: 'Corners and safeties stay with their man downfield.',
         protection: 'The offensive line holds its blocks longer.',
         range: 'Your kicker and punter hit the ball farther and truer.',
+        onehand: 'One arm goes up over the defender and the ball sticks.',
+        toetap: 'Both feet drag inbounds as the catch falls out of bounds.',
+        hailmary: 'Everything the quarterback has, thrown as far as the end zone.',
+        juke: 'A hard step one way, and the back is gone the other.',
+        spin: 'A full turn off the tackler’s shoulder, still running.',
+        hesitation: 'A half stop that freezes the defender, then full speed again.',
+        stiffarm: 'A straight arm to the tackler’s chest keeps him away.',
+        hurdle: 'The back leaves the ground and clears the diving tackler.',
+      },
+      effect: {
+        onehand: 'Deep passes are caught 2.5 points more often, by receivers and the tight end.',
+        toetap:
+          'Short passes are caught 1.5 points more often, and passes near the goal line 3 points, by receivers and the tight end.',
+        hailmary:
+          'Deep passes on third or fourth down with 8 or more yards to go, or in the last 30 seconds of a half, are caught 4 points more often.',
+        juke: 'Outside runs break the line 2 points more often.',
+        spin: 'Inside runs break the line 2 points more often.',
+        hesitation: 'Screens and play-action passes are completed 2 points more often.',
+        stiffarm: 'A run that breaks into the open field gains 2 more yards.',
+        hurdle: 'Runs near the goal line break through 3 points more often.',
       },
     },
   },
@@ -4322,6 +4361,18 @@ export default {
           2: '{{name}} puts it wide of the goal.',
         },
       },
+      flair: {
+        stepover: '{{name}} throws a step-over and goes past his man.',
+        elastico: '{{name}} snaps an elastico past the full-back.',
+        roulette: '{{name}} spins out of the tackle with a Maradona roulette.',
+        rainbow: '{{name}} flicks a rainbow over the defender!',
+        sombrero: '{{name}} lifts a sombrero over the man pressing him.',
+        croqueta: '{{name}} slips between two with la croqueta.',
+        aroundworld: '{{name}} takes it down with an around the world and keeps going.',
+        scorpion: 'A scorpion kick from {{name}}!',
+        rabona: '{{name}} hits it with a rabona!',
+        panenka: '{{name}} chips a Panenka down the middle!',
+      },
     },
     why: {
       finishing: 'Shooter v. the keeper',
@@ -4331,6 +4382,7 @@ export default {
       fatigue: 'Tiredness',
       morale: 'Morale',
       limit: 'Nothing is ever certain',
+      flair: 'Signature move',
     },
     group: {
       formation: 'Formation',
@@ -5128,12 +5180,12 @@ export default {
       branch: {
         attack: 'Attack',
         defense: 'Defense',
-        keeper: 'Goalkeeper',
+        keeper: 'Keeper and showpieces',
       },
       branchHint: {
-        attack: 'Scoring, dribbling and passing',
-        defense: 'Tackles, headers and full-backs',
-        keeper: 'Saves and crosses',
+        attack: 'Scoring, dribbling, passing, then signature dribbles',
+        defense: 'Tackles, headers, full-backs, then playing out in style',
+        keeper: 'Saves, crosses, then penalties and tricks',
       },
       name: {
         finishing: 'Finishing',
@@ -5144,6 +5196,16 @@ export default {
         overlap: 'Overlapping runs',
         keeping: 'Shot stopping',
         command: 'Command of the area',
+        stepover: 'Step-over',
+        elastico: 'Elastico',
+        roulette: 'Maradona roulette',
+        rainbow: 'Rainbow flick',
+        sombrero: 'Sombrero flick',
+        croqueta: 'La croqueta',
+        scorpion: 'Scorpion kick',
+        panenka: 'Panenka',
+        rabona: 'Rabona',
+        aroundworld: 'Around the world',
       },
       hint: {
         finishing: 'Strikers and attacking midfielders take their chances.',
@@ -5154,13 +5216,45 @@ export default {
         overlap: 'Full-backs get forward and back faster.',
         keeping: 'Your goalkeeper stops more shots.',
         command: 'Your goalkeeper claims crosses and corners.',
+        stepover: 'A foot swings round the ball and the defender leans the wrong way.',
+        elastico: 'The ball is pushed out and snapped back inside with the same foot.',
+        roulette: 'A full turn over the ball, one sole after the other, through the tackle.',
+        rainbow: 'The ball is rolled up the heel and flicked over the defender’s head.',
+        sombrero: 'A soft lift over the man who presses, collected on the other side.',
+        croqueta: 'The ball slides from one foot to the other and the tackle meets air.',
+        scorpion: 'A dive forward, and both heels whip the cross goalwards from behind.',
+        panenka: 'The keeper dives; the ball floats down the middle.',
+        rabona: 'The kicking leg wraps behind the standing leg to strike from the wrong side.',
+        aroundworld: 'The foot circles the ball in the air and meets it again before it drops.',
+      },
+      effect: {
+        stepover:
+          'Dribbles in the final third succeed 2 points more often, for wingers, attacking midfielders, strikers and full-backs.',
+        elastico:
+          'Dribbles on the wing in the final third succeed 3 points more often, for wingers, attacking midfielders and full-backs.',
+        roulette:
+          'Dribbles through the middle in the final third succeed 3 points more often, for attacking and central midfielders and strikers.',
+        rainbow:
+          'Dribbles into the depth of the penalty area succeed 4 points more often, for wingers, strikers and attacking midfielders.',
+        sombrero:
+          'Carries out of your own half succeed 3 points more often, for centre-backs, full-backs and holding midfielders.',
+        croqueta:
+          'Dribbles before the final third succeed 3 points more often, for central, holding and attacking midfielders.',
+        scorpion:
+          'Headers from a cross are worth 15% more of their chance, for strikers, centre-backs and attacking midfielders.',
+        panenka:
+          'Penalties, in the match and in kicks from the mark, go in 3 points more often, for strikers, wingers and attacking and central midfielders.',
+        rabona:
+          'Shots from wide of the goal are worth 12% more of their chance, for wingers, strikers, attacking midfielders and full-backs.',
+        aroundworld:
+          'Dribbles through midfield succeed 3 points more often, for wingers, strikers and attacking midfielders.',
       },
     },
   },
   sportSkills: {
     basic: 'Fundamentals',
     basicLine:
-      'Practice lifts every attribute. A skill adds a little more to one, for the positions it names, in every game.',
+      'Practice lifts every attribute. A skill adds a little more to one, for the positions it names, in every game. Later in each lane come signature moves the match plays out.',
     progressN: '{{n}} / {{total}} skills learned',
     moreSoon: 'More skills soon',
     laneEnd: 'Last skill in this lane',
@@ -5178,6 +5272,9 @@ export default {
         'A learned skill adds its points to one attribute of every player at the positions it names. The match reads them in those players’ ratings, from the next game on, and each player’s profile shows them.',
       rules:
         'Learning a skill takes no preparation slot. It waits while a game is on or the inbox has a message, and it stays for the whole season.',
+      flairCount: 'signature moves',
+      flair:
+        'The later skills of a lane are signature moves. They add no attribute: the match plays them in the right moment, for a few points on that play, and the play-by-play says so when one makes the difference.',
     },
   },
 };
