@@ -4817,6 +4817,12 @@ export default {
           'Possono giocare meno di sette giocatori: dare il calcio d’inizio significa perdere a tavolino.',
         skips: 'Dare ora il calcio d’inizio salta {{list}}.',
         kickAnyway: 'Inizia comunque',
+        form: 'Forma',
+        formNone: 'nessuna partita giocata',
+        formW: 'V',
+        formD: 'P',
+        formL: 'S',
+        card: '{{number}} {{name}}, {{pos}}, valutazione {{ovr}}, {{ready}} segni su {{most}}',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -5113,7 +5119,7 @@ export default {
       stands: 'È già il tuo miglior undici',
       stale:
         'L’undici non è aggiornato: un titolare non può giocare, c’è un giocatore migliore in attesa o il modulo è cambiato. Sceglilo ora, oppure verrà scelto di nuovo al calcio d’inizio.',
-      note: 'Partono in {{n}}. L’undici è composto dai migliori che possono giocare in ogni ruolo del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.',
+      note: 'Partono in {{n}}. L’undici è composto dai migliori che possono giocare in ogni ruolo del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo qui o nel Giorno della partita.',
       back: 'Torna all’undici',
       weakUnit: 'Reparto con valutazione più bassa',
       offChart: 'fuori dai convocati',
@@ -5128,6 +5134,9 @@ export default {
       bench: 'Panchina',
       pitch: 'L’undici titolare con il {{formation}}, dal portiere in avanti',
       short: 'Possono giocare solo in {{n}}: l’undici parte incompleto.',
+      links: 'Legami',
+      linksOf: '{{strong}} forti su {{all}}',
+      key: 'Un titolare guadagna tre segni: nel suo ruolo, fresco, di buon morale. Il legame tra due vicini è forte quanto il meno pronto dei due.',
     },
     attr: {
       pace: 'Velocità',

@@ -4798,6 +4798,12 @@ export default {
           'Pueden jugar menos de siete jugadores: sacar ahora supone perder el partido por incomparecencia.',
         skips: 'Si haces el saque inicial ahora, te saltas {{list}}.',
         kickAnyway: 'Sacar de todos modos',
+        form: 'Forma',
+        formNone: 'aún sin partidos',
+        formW: 'V',
+        formD: 'E',
+        formL: 'D',
+        card: '{{number}} {{name}}, {{pos}}, valoración {{ovr}}, {{ready}} de {{most}} marcas',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -5094,7 +5100,7 @@ export default {
       stands: 'Ya es tu mejor once',
       stale:
         'El once está desactualizado: un titular no puede jugar, hay un jugador mejor esperando o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.',
-      note: 'Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación en el Día de partido.',
+      note: 'Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación aquí o en el Día de partido.',
       back: 'Volver al once',
       weakUnit: 'Línea con peor valoración',
       offChart: 'fuera de la convocatoria',
@@ -5109,6 +5115,9 @@ export default {
       bench: 'Banquillo',
       pitch: 'El once inicial en un {{formation}}, del portero hacia adelante',
       short: 'Solo {{n}} pueden jugar: el once sale incompleto.',
+      links: 'Enlaces',
+      linksOf: '{{strong}} de {{all}} fuertes',
+      key: 'Un titular gana tres marcas: en su posición, fresco y con buen ánimo. El enlace entre dos vecinos es tan fuerte como el menos preparado de los dos.',
     },
     attr: {
       pace: 'Velocidad',

@@ -4,7 +4,7 @@
     "soccer.chart.set": "Best eleven picked",
     "soccer.chart.stands": "Already your best eleven",
     "soccer.chart.stale": "The eleven is out of date: a starter cannot play, a better player is waiting, or the formation has changed. Pick it now, or it is picked again at kickoff.",
-    "soccer.chart.note": "{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation on Game day.",
+    "soccer.chart.note": "{{n}} start. The eleven is the best available player at each position in your formation; it is picked again at kickoff and after every match. Change the formation here or on Game day.",
     "soccer.chart.back": "Back to the eleven",
     "soccer.chart.weakUnit": "Lower-rated line",
     "soccer.chart.offChart": "not in the matchday squad",
@@ -158,14 +158,17 @@
     "soccer.credits.rules": "{{nfhs}}, for the match, and {{wiaa}}, for playoff overtime and kicks from the mark. The rules are simplified here; this is not an official rule book.",
     "soccer.credits.threat": "{{link}}: how each pass is valued, a method also found in {{project}} (MIT). The numbers are this game’s own and no code was copied.",
     "soccer.credits.xg": "{{link}} (Apache 2.0): the kind of model behind expected goals, from distance, angle and body part. The numbers are this game’s own and no code was copied.",
-    "soccer.credits.players": "Every soccer player in the game, ours and theirs, is made up."
+    "soccer.credits.players": "Every soccer player in the game, ours and theirs, is made up.",
+    "soccer.board.links": "Links",
+    "soccer.board.linksOf": "{{strong}} of {{all}} strong",
+    "soccer.board.key": "A starter earns three marks: in his own position, fresh, in good spirits. A link between two neighbours is as strong as the less ready of them."
   },
   "es": {
     "soccer.chart.best": "Elegir mi mejor once",
     "soccer.chart.set": "Mejor once elegido",
     "soccer.chart.stands": "Ya es tu mejor once",
     "soccer.chart.stale": "El once está desactualizado: un titular no puede jugar, hay un jugador mejor esperando o ha cambiado la formación. Elígelo ahora, o se elegirá de nuevo en el saque inicial.",
-    "soccer.chart.note": "Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación en el Día de partido.",
+    "soccer.chart.note": "Salen {{n}} de inicio. El once son los mejores que pueden jugar en cada puesto de tu formación; se elige de nuevo en el saque inicial y después de cada partido. Cambia la formación aquí o en el Día de partido.",
     "soccer.chart.back": "Volver al once",
     "soccer.chart.weakUnit": "Línea con peor valoración",
     "soccer.chart.offChart": "fuera de la convocatoria",
@@ -319,14 +322,17 @@
     "soccer.credits.rules": "{{nfhs}}, para el partido, y {{wiaa}}, para la prórroga y la tanda de penaltis de los playoffs. Aquí las reglas están simplificadas; esto no es un reglamento oficial.",
     "soccer.credits.threat": "{{link}}: cómo se valora cada pase, un método que también está en {{project}} (MIT). Los números son propios de este juego y no se copió código.",
     "soccer.credits.xg": "{{link}} (Apache 2.0): el tipo de modelo detrás de los goles esperados, a partir de la distancia, el ángulo y la parte del cuerpo. Los números son propios de este juego y no se copió código.",
-    "soccer.credits.players": "Todos los futbolistas del juego, los nuestros y los rivales, son inventados."
+    "soccer.credits.players": "Todos los futbolistas del juego, los nuestros y los rivales, son inventados.",
+    "soccer.board.links": "Enlaces",
+    "soccer.board.linksOf": "{{strong}} de {{all}} fuertes",
+    "soccer.board.key": "Un titular gana tres marcas: en su posición, fresco y con buen ánimo. El enlace entre dos vecinos es tan fuerte como el menos preparado de los dos."
   },
   "zh": {
     "soccer.chart.best": "排出最佳十一人",
     "soccer.chart.set": "已排出最佳十一人",
     "soccer.chart.stands": "已经是你的最佳十一人",
     "soccer.chart.stale": "首发十一人已过时：有首发球员无法上场、有更好的球员在等待，或阵型已更改。现在重新排出，否则开球时会重新排出。",
-    "soccer.chart.note": "{{n}} 人首发。首发十一人是你阵型中每个位置上能上场的最佳球员；开球时和每场比赛后都会重新排出。在比赛日更改阵型。",
+    "soccer.chart.note": "{{n}} 人首发。首发十一人是你阵型中每个位置上能上场的最佳球员；开球时和每场比赛后都会重新排出。在这里或比赛日更改阵型。",
     "soccer.chart.back": "返回首发十一人",
     "soccer.chart.weakUnit": "评分较低的一条线",
     "soccer.chart.offChart": "不在比赛名单中",
@@ -480,14 +486,17 @@
     "soccer.credits.rules": "比赛规则参考 {{nfhs}}，季后赛加时赛与点球大战参考 {{wiaa}}。本游戏对规则作了简化，并非官方规则书。",
     "soccer.credits.threat": "{{link}}：评估每次传球价值的方法，{{project}}（MIT）中也有实现。数值由本游戏自行设定，未复制任何代码。",
     "soccer.credits.xg": "{{link}}（Apache 2.0）：预期进球所用的模型类型，依据距离、角度和射门部位。数值由本游戏自行设定，未复制任何代码。",
-    "soccer.credits.players": "游戏中的所有足球球员，无论我方还是对方，均为虚构。"
+    "soccer.credits.players": "游戏中的所有足球球员，无论我方还是对方，均为虚构。",
+    "soccer.board.links": "连线",
+    "soccer.board.linksOf": "{{all}} 条中 {{strong}} 条牢固",
+    "soccer.board.key": "首发球员可得三个标记：在自己的位置、体能充沛、士气良好。相邻两人的连线取决于其中准备较差的一人。"
   },
   "fr": {
     "soccer.chart.best": "Choisir mon meilleur onze",
     "soccer.chart.set": "Meilleur onze choisi",
     "soccer.chart.stands": "C’est déjà votre meilleur onze",
     "soccer.chart.stale": "Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisissez-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.",
-    "soccer.chart.note": "{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système dans Jour de match.",
+    "soccer.chart.note": "{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système ici ou dans Jour de match.",
     "soccer.chart.back": "Retour au onze",
     "soccer.chart.weakUnit": "Ligne la moins bien notée",
     "soccer.chart.offChart": "hors du groupe",
@@ -641,14 +650,17 @@
     "soccer.credits.rules": "{{nfhs}}, pour le match, et {{wiaa}}, pour la prolongation et les tirs au but des playoffs. Les règles sont simplifiées ici ; ceci n’est pas un règlement officiel.",
     "soccer.credits.threat": "{{link}} : la façon d’évaluer chaque passe, une méthode présente aussi dans {{project}} (MIT). Les chiffres sont propres à ce jeu et aucun code n’a été copié.",
     "soccer.credits.xg": "{{link}} (Apache 2.0) : le type de modèle derrière les buts attendus, d’après la distance, l’angle et la partie du corps. Les chiffres sont propres à ce jeu et aucun code n’a été copié.",
-    "soccer.credits.players": "Tous les joueurs de football du jeu, les nôtres comme les adversaires, sont inventés."
+    "soccer.credits.players": "Tous les joueurs de football du jeu, les nôtres comme les adversaires, sont inventés.",
+    "soccer.board.links": "Liens",
+    "soccer.board.linksOf": "{{strong}} solides sur {{all}}",
+    "soccer.board.key": "Un titulaire gagne trois repères : à son poste, frais, le moral bon. Le lien entre deux voisins vaut celui du moins prêt des deux."
   },
   "ja": {
     "soccer.chart.best": "ベストイレブンを選ぶ",
     "soccer.chart.set": "ベストイレブンを選びました",
     "soccer.chart.stands": "すでにベストイレブンです",
     "soccer.chart.stale": "スターティングイレブンが最新ではありません。先発が出場できない、より良い選手が控えている、またはフォーメーションが変わりました。今選び直すか、キックオフ時に選び直されます。",
-    "soccer.chart.note": "先発は {{n}} 人。スターティングイレブンは、フォーメーションの各ポジションで出場できる最も良い選手です。キックオフ時と毎試合後に選び直されます。フォーメーションは試合当日に変更します。",
+    "soccer.chart.note": "先発は {{n}} 人。スターティングイレブンは、フォーメーションの各ポジションで出場できる最も良い選手です。キックオフ時と毎試合後に選び直されます。フォーメーションはここ、または試合当日に変更します。",
     "soccer.chart.back": "イレブンに戻る",
     "soccer.chart.weakUnit": "評価が低いライン",
     "soccer.chart.offChart": "メンバー外",
@@ -802,14 +814,17 @@
     "soccer.credits.rules": "試合のルールは {{nfhs}}、プレーオフの延長戦とPK戦は {{wiaa}} を参考にしています。ルールは簡略化してあり、公式の競技規則ではありません。",
     "soccer.credits.threat": "{{link}}：パス1本ごとの価値を測る方法で、{{project}}（MIT）にも実装があります。数値はこのゲーム独自のもので、コードは流用していません。",
     "soccer.credits.xg": "{{link}}（Apache 2.0）：ゴール期待値のもとになる種類のモデルで、距離、角度、体の部位から計算します。数値はこのゲーム独自のもので、コードは流用していません。",
-    "soccer.credits.players": "ゲームに登場するサッカー選手は、自チームも相手チームもすべて架空の人物です。"
+    "soccer.credits.players": "ゲームに登場するサッカー選手は、自チームも相手チームもすべて架空の人物です。",
+    "soccer.board.links": "リンク",
+    "soccer.board.linksOf": "{{all}} 本中 {{strong}} 本が強い",
+    "soccer.board.key": "先発選手には 3 つのマークがあります：本来のポジション、十分な体力、良い士気。隣り合う 2 人のリンクは、準備の整っていない方の選手で決まります。"
   },
   "it": {
     "soccer.chart.best": "Scegli il mio miglior undici",
     "soccer.chart.set": "Miglior undici scelto",
     "soccer.chart.stands": "È già il tuo miglior undici",
     "soccer.chart.stale": "L’undici non è aggiornato: un titolare non può giocare, c’è un giocatore migliore in attesa o il modulo è cambiato. Sceglilo ora, oppure verrà scelto di nuovo al calcio d’inizio.",
-    "soccer.chart.note": "Partono in {{n}}. L’undici è composto dai migliori che possono giocare in ogni ruolo del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo nel Giorno della partita.",
+    "soccer.chart.note": "Partono in {{n}}. L’undici è composto dai migliori che possono giocare in ogni ruolo del tuo modulo; viene scelto di nuovo al calcio d’inizio e dopo ogni partita. Cambia il modulo qui o nel Giorno della partita.",
     "soccer.chart.back": "Torna all’undici",
     "soccer.chart.weakUnit": "Reparto con valutazione più bassa",
     "soccer.chart.offChart": "fuori dai convocati",
@@ -963,14 +978,17 @@
     "soccer.credits.rules": "{{nfhs}}, per la partita, e {{wiaa}}, per i supplementari e i calci di rigore dei playoff. Qui le regole sono semplificate; questo non è un regolamento ufficiale.",
     "soccer.credits.threat": "{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.",
     "soccer.credits.xg": "{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, in base a distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.",
-    "soccer.credits.players": "Tutti i calciatori del gioco, nostri e avversari, sono inventati."
+    "soccer.credits.players": "Tutti i calciatori del gioco, nostri e avversari, sono inventati.",
+    "soccer.board.links": "Legami",
+    "soccer.board.linksOf": "{{strong}} forti su {{all}}",
+    "soccer.board.key": "Un titolare guadagna tre segni: nel suo ruolo, fresco, di buon morale. Il legame tra due vicini è forte quanto il meno pronto dei due."
   },
   "hi": {
     "soccer.chart.best": "मेरा सर्वश्रेष्ठ एकादश चुनें",
     "soccer.chart.set": "सर्वश्रेष्ठ एकादश चुन लिया गया",
     "soccer.chart.stands": "यह पहले से आपका सर्वश्रेष्ठ एकादश है",
     "soccer.chart.stale": "एकादश पुराना हो गया है: कोई स्टार्टर खेल नहीं सकता, कोई बेहतर खिलाड़ी इंतज़ार में है, या फ़ॉर्मेशन बदल गया है। इसे अभी चुनें, वरना किक-ऑफ़ पर फिर चुना जाएगा।",
-    "soccer.chart.note": "{{n}} खिलाड़ी शुरुआत करते हैं। एकादश आपके फ़ॉर्मेशन की हर जगह पर खेल सकने वाले सबसे अच्छे खिलाड़ी हैं; यह किक-ऑफ़ पर और हर मैच के बाद फिर चुना जाता है। फ़ॉर्मेशन मैच के दिन बदलें।",
+    "soccer.chart.note": "{{n}} खिलाड़ी शुरुआत करते हैं। एकादश आपके फ़ॉर्मेशन की हर जगह पर खेल सकने वाले सबसे अच्छे खिलाड़ी हैं; यह किक-ऑफ़ पर और हर मैच के बाद फिर चुना जाता है। फ़ॉर्मेशन यहाँ या मैच के दिन बदलें।",
     "soccer.chart.back": "एकादश पर वापस",
     "soccer.chart.weakUnit": "कम रेटिंग वाली पंक्ति",
     "soccer.chart.offChart": "मैच दल में नहीं",
@@ -1124,6 +1142,9 @@
     "soccer.credits.rules": "मैच के लिए {{nfhs}}, और प्लेऑफ़ के ओवरटाइम व पेनल्टी शूटआउट के लिए {{wiaa}}। यहाँ नियम सरल किए गए हैं; यह आधिकारिक नियम-पुस्तिका नहीं है।",
     "soccer.credits.threat": "{{link}}: हर पास का मूल्य आँकने का तरीका, जो {{project}} (MIT) में भी है। संख्याएँ इसी गेम की अपनी हैं और कोई कोड कॉपी नहीं किया गया।",
     "soccer.credits.xg": "{{link}} (Apache 2.0): उस तरह का मॉडल जिससे दूरी, कोण और शरीर के हिस्से के आधार पर अपेक्षित गोल निकाले जाते हैं। संख्याएँ इसी गेम की अपनी हैं और कोई कोड कॉपी नहीं किया गया।",
-    "soccer.credits.players": "गेम के सभी फ़ुटबॉल खिलाड़ी, हमारे भी और विरोधी भी, काल्पनिक हैं।"
+    "soccer.credits.players": "गेम के सभी फ़ुटबॉल खिलाड़ी, हमारे भी और विरोधी भी, काल्पनिक हैं।",
+    "soccer.board.links": "कड़ियाँ",
+    "soccer.board.linksOf": "{{all}} में से {{strong}} मज़बूत",
+    "soccer.board.key": "शुरुआती खिलाड़ी को तीन निशान मिलते हैं: अपनी जगह पर, तरोताज़ा, अच्छे मनोबल में। दो पड़ोसियों की कड़ी उतनी ही मज़बूत है जितना उनमें से कम तैयार खिलाड़ी।"
   }
 }

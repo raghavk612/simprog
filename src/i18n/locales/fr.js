@@ -4865,6 +4865,12 @@ export default {
           'Moins de sept joueurs peuvent jouer : donner le coup d’envoi, c’est perdre le match par forfait.',
         skips: 'Donner le coup d’envoi maintenant saute {{list}}.',
         kickAnyway: 'Donner le coup d’envoi quand même',
+        form: 'Forme',
+        formNone: 'aucun match joué',
+        formW: 'V',
+        formD: 'N',
+        formL: 'D',
+        card: '{{number}} {{name}}, {{pos}}, note {{ovr}}, {{ready}} repères sur {{most}}',
       },
       res: {
         title: '{{home}} {{hs}}, {{away}} {{as}}',
@@ -5161,7 +5167,7 @@ export default {
       stands: 'C’est déjà votre meilleur onze',
       stale:
         'Le onze n’est plus à jour : un titulaire ne peut pas jouer, un meilleur joueur attend ou le système de jeu a changé. Choisissez-le maintenant, sinon il sera choisi de nouveau au coup d’envoi.',
-      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système dans Jour de match.',
+      note: '{{n}} joueurs débutent. Le onze réunit les meilleurs joueurs disponibles à chaque place de votre système de jeu ; il est choisi de nouveau au coup d’envoi et après chaque match. Changez de système ici ou dans Jour de match.',
       back: 'Retour au onze',
       weakUnit: 'Ligne la moins bien notée',
       offChart: 'hors du groupe',
@@ -5176,6 +5182,9 @@ export default {
       bench: 'Banc',
       pitch: 'Le onze de départ en {{formation}}, du gardien vers l’avant',
       short: 'Seuls {{n}} joueurs peuvent jouer : le onze débute incomplet.',
+      links: 'Liens',
+      linksOf: '{{strong}} solides sur {{all}}',
+      key: 'Un titulaire gagne trois repères : à son poste, frais, le moral bon. Le lien entre deux voisins vaut celui du moins prêt des deux.',
     },
     attr: {
       pace: 'Vitesse',

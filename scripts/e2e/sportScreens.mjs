@@ -59,8 +59,15 @@ const soccer = (name, run, extra = {}) =>
 // The pitch board's players as the page lays them out: whose surname is cut or broken over two lines, which pairs of
 // plates on the pitch lie over one another, and how many there are. With `ellipsis`, a surname on the stand-up pitch
 // may end in an ellipsis where its place is narrower than it (a phone): those are counted apart, in `ended`.
+// The board's cards rise in when it opens and slide when the eleven changes (soccer/ui/squadMotion.js): they are
+// measured where they come to rest.
 const boardFit = (page, { ellipsis = false } = {}) =>
-  page.evaluate(ellipsis => {
+  page.evaluate(async ellipsis => {
+    await Promise.all(
+      (document.querySelector('#app .pt-pitch')?.getAnimations({ subtree: true }) ?? []).map(a =>
+        a.finished.catch(() => {}),
+      ),
+    );
     const names = [...document.querySelectorAll('#app .pt-name')],
       standing = getComputedStyle(document.querySelector('#app .pt-pitch')).display !== 'block',
       cut = names.filter(n => {

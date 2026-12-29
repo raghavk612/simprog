@@ -29,6 +29,7 @@ tempo and tweaks with the score and the clock (`tactics.js` `AI_PLAN`; each chan
 | `stats.js`                                            | the box score, ratings, key moments, win probability, per-minute momentum                                                                                        |
 | `strings.json`                                        | every key in seven languages (`node scripts/i18n-set.mjs src/sports/soccer/strings.json`)                                                                        |
 | `season.js`, `saveCheck.js`, `report.js`              | the season on the shared layer, the save's check of a live match, the shot map and xG timeline (`docs/multisport/soccer-game.md`)                                |
+| `squad.js`, `squadParts.js`, `cardPortrait.js`        | the squad pictures (Game day's eleven, the Roster's board): a starter's three marks, the links between neighbours, a card's place, the formations to choose from; their markup; the portrait's adapter (`src/sports/stage/portrait.js` `renderPortrait(sport, player)` once it is in the tree, the drawn face until then) |
 | `ui/`                                                 | the Game day page: before kick-off, the live match, the results dialog (the same doc)                                                                            |
 
 ## What the page reads

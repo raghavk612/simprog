@@ -1,0 +1,945 @@
+/* Soccer's squad pictures: Game day before the kick-off (src/sports/soccer/ui/views/pregame.js: .scp, with
+   soccergame.css's layout under it) and the Roster's formation board where a sport gives it a squad
+   (src/ui/views/pitchBoard.js: .pt-sq, with pitchboard.css's layout under it). Both draw the starters as shield
+   cards in their tier's metal on a lit, striped pitch, with the links between neighbours under them.
+
+   The cards and the pitch are drawn things, dark in both themes as the player cards are (theme.css: --pc-*, --art-*,
+   --frame-*), so every colour here is one of those tokens or a mix of them and the light theme keeps them. What both
+   layouts share is here; squad.full.css lays Game day out for a laptop and squad.compact.css for a phone.
+
+   Nothing here loops (the interface plays once: tests/theme.test.js). What moves is played by squadMotion.js when a
+   picture opens or its formation changes, by transform and opacity alone: the cards rise or slide, the pitch's
+   light crosses it once and a sheen passes over each card (none of it with Reduce motion; no light or sheen at Low
+   graphics, html.sq-lite). A card under the pointer or the focus glows in its rim's colour and its sheen passes.
+
+   Type on Game day's cards follows the pitch's width, which ui/containerSize.js measures in px (--scp-cw: Safari
+   counts its page zoom twice in a font size built from container units), and never drops under 12px at the text
+   size asked for. The board's cards are in the board's own ems, as pitchboard.css's plates are. */
+.scp,
+.pt-sq {
+  --sq-turf-1: color-mix(in srgb, var(--good-solid) 62%, var(--art-dark));
+  --sq-turf-2: color-mix(in srgb, var(--good-solid) 48%, var(--art-dark));
+  --sq-line: color-mix(in srgb, var(--art-ink) 58%, transparent);
+  --sq-light: color-mix(in srgb, var(--art-ink) 15%, transparent);
+  --sq-shade: color-mix(in srgb, var(--art-dark) 66%, transparent);
+  /* a shield: chamfered shoulders, a pointed foot */
+  --sq-shield: polygon(9% 0, 91% 0, 100% 7%, 100% 80%, 50% 100%, 0 80%, 0 7%);
+  --sq-stripes: repeating-linear-gradient(
+    90deg,
+    var(--sq-turf-1) 0 8.3333%,
+    var(--sq-turf-2) 8.3333% 16.6667%
+  );
+}
+
+/* ---- The lit pitch: a vignette, two floodlights, mown stripes; over them a soft light that drifts (.sq-glow, moved
+   by its transform alone) ---- */
+.sq-turf,
+.pt-sq .pt-pitch {
+  background:
+    radial-gradient(ellipse 78% 78% at 50% 50%, transparent 48%, var(--sq-shade) 100%),
+    radial-gradient(circle at 0 0, var(--sq-light), transparent 44%),
+    radial-gradient(circle at 100% 0, var(--sq-light), transparent 44%), var(--sq-stripes);
+}
+.sq-glow {
+  position: absolute;
+  inset: 0 -25%;
+  z-index: -1;
+  background: radial-gradient(ellipse 30% 62% at 50% 42%, var(--sq-light), transparent 72%);
+  pointer-events: none;
+  transform: translateX(-18%);
+}
+.sq-turf > .sq-glow {
+  z-index: auto;
+}
+.sq-lite .sq-glow {
+  display: none;
+}
+
+/* ---- A link between two neighbours: its strength is its colour and its stroke, never the colour alone ---- */
+.sq-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.sq-link {
+  fill: none;
+  stroke: var(--pc-energy);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.sq-link[data-level='fair'] {
+  stroke: var(--frame-gold);
+  stroke-dasharray: 9 6;
+}
+.sq-link[data-level='weak'] {
+  stroke: var(--art-down);
+  stroke-dasharray: 1 7;
+}
+
+/* ---- A starter's three marks: small diamonds, --sq-pip across ---- */
+.sq-pips {
+  --sq-pip: 6px;
+  display: inline-flex;
+  gap: calc(var(--sq-pip) * 0.5);
+}
+.sq-pips > i {
+  width: var(--sq-pip);
+  height: var(--sq-pip);
+  box-sizing: border-box;
+  border: 1px solid var(--pc-ink-2);
+  transform: rotate(45deg);
+}
+.sq-pips > i.on {
+  border-color: var(--pc-energy);
+  background: var(--pc-energy);
+}
+
+/* ---- A formation's diagram on its chip ---- */
+.sq-glyph {
+  flex: none;
+  width: 1.55em;
+  height: 1.9em;
+  fill: currentColor;
+  opacity: 0.7;
+}
+[aria-pressed='true'] > .sq-glyph {
+  fill: var(--sec-team-text);
+  opacity: 1;
+}
+.fbg-chip.sq-fchip {
+  display: inline-grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 4em;
+  padding: 6px 9px 5px;
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ---- The shield: a metal rim in the tier's colour over a dark face (::before the rim, ::after the face) ---- */
+.sq-card,
+.pt-sq .pt-p {
+  --sq-rim: var(--tier-c, var(--frame-silver));
+  --sq-face-1: color-mix(in srgb, var(--sq-rim) 30%, var(--pc-plate));
+  --sq-face-2: var(--pc-plate);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+  filter: drop-shadow(0 3px 4px var(--sq-shade));
+}
+:is(.sq-card, .pt-sq .pt-p)[data-tier='elite'] {
+  --sq-face-1: var(--pc-face-2);
+  --sq-face-2: var(--pc-face-3);
+}
+:is(.sq-card, .pt-sq .pt-p)[data-tier='legend'] {
+  --sq-face-1: var(--pc-face-1);
+  --sq-face-2: var(--pc-face-3);
+}
+:is(.sq-card, .pt-sq .pt-p)::before,
+:is(.sq-card, .pt-sq .pt-p)::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  clip-path: var(--sq-shield);
+}
+:is(.sq-card, .pt-sq .pt-p)::before {
+  inset: 0;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--sq-rim) 72%, var(--art-ink)),
+    var(--sq-rim) 22%,
+    color-mix(in srgb, var(--sq-rim) 46%, var(--art-dark)) 52%,
+    var(--sq-rim) 78%,
+    color-mix(in srgb, var(--sq-rim) 62%, var(--art-ink))
+  );
+}
+:is(.sq-card, .pt-sq .pt-p)::after {
+  inset: 2px;
+  background:
+    radial-gradient(120% 62% at 74% 0, color-mix(in srgb, var(--sq-rim) 42%, transparent), transparent 72%),
+    linear-gradient(168deg, var(--sq-face-1), var(--sq-face-2) 76%);
+}
+/* The sheen: a band of light that waits off the card's left edge. squadMotion.js passes it over each card once when
+   a picture opens; under the pointer or the focus it crosses the card (a transition of its transform). */
+.sq-sheen {
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  overflow: hidden;
+  clip-path: var(--sq-shield);
+  pointer-events: none;
+}
+.sq-sheen::before {
+  content: '';
+  position: absolute;
+  inset: 0 -30%;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    color-mix(in srgb, var(--art-ink) 28%, transparent) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  transition: transform 620ms ease-out;
+}
+.sq-lite :is(.sq-card, .pt-sq .pt-p) {
+  filter: none;
+}
+.sq-lite .sq-sheen {
+  display: none;
+}
+
+/* ================= Game day before the kick-off ================= */
+
+.scp {
+  max-width: 1180px;
+}
+/* ---- The matchup: a lit banner, each team's colour at its end ---- */
+.fbp-matchup.sq-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+  border: 0;
+  border-bottom: 3px solid var(--sec-team);
+  background:
+    repeating-linear-gradient(
+      115deg,
+      transparent 0 26px,
+      color-mix(in srgb, var(--art-ink) 4%, transparent) 26px 28px
+    ),
+    radial-gradient(60% 140% at 50% -20%, var(--sq-light), transparent 70%),
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--fb-mine) 62%, var(--art-dark)) 0%,
+      var(--art-plate) 42%,
+      var(--art-plate) 58%,
+      color-mix(in srgb, var(--fb-opp) 56%, var(--art-dark)) 100%
+    );
+  color: var(--art-ink);
+}
+.sq-hero .fbp-team {
+  grid-template-rows: auto auto auto;
+}
+.sq-hero .fbp-team b {
+  color: var(--art-ink);
+  font-style: italic;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.sq-hero .fbp-team small {
+  color: var(--pc-ink-2);
+}
+/* a crest is a shield too, lit from above */
+.sq-hero .fbp-team .fbg-crest {
+  grid-row: 1 / span 3;
+  width: 64px;
+  height: 74px;
+  padding-bottom: 8px;
+  box-sizing: border-box;
+  clip-path: var(--sq-shield);
+  background-image: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--art-ink) 30%, transparent),
+    transparent 55%
+  );
+}
+.sq-hero .fbp-vs {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 3.2em;
+  height: 3.2em;
+  color: var(--sec-team);
+  font-style: italic;
+}
+/* the plate is turned on its corner; the word on it stands upright */
+.sq-hero .fbp-vs::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  z-index: -1;
+  border: 2px solid var(--sec-team);
+  background: var(--art-dark);
+  transform: rotate(45deg);
+}
+.sq-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+.fbp-team.opp .sq-form {
+  justify-self: end;
+}
+.sq-form-l {
+  margin-inline-end: 3px;
+  color: var(--pc-ink-2);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sq-res {
+  display: grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  background: var(--plate-rim);
+  color: var(--art-ink);
+  font: 800 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-style: normal;
+}
+.sq-res[data-res='W'] {
+  background: var(--good-solid);
+}
+.sq-res[data-res='L'] {
+  background: var(--bad-solid);
+}
+.sq-res-none {
+  padding-inline: 6px;
+  background: none;
+  color: var(--pc-ink-2);
+  font-weight: 600;
+}
+
+/* ---- The readout: the team's rating, its chemistry, its links ---- */
+.sq-readout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.sq-stat {
+  min-width: 0;
+  padding: 9px 14px 10px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--sec-team);
+  border-radius: 3px;
+  background: var(--plate);
+}
+.sq-stat:nth-child(2) {
+  border-inline-start-color: var(--fb-mine);
+}
+.sq-stat:nth-child(3) {
+  border-inline-start-color: var(--good);
+}
+.sq-stat > dt {
+  color: var(--ink-3);
+  font: 700 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1.3 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sq-stat > dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 2px 0 0;
+}
+.sq-big {
+  color: var(--ink);
+  font: italic 800 calc(30px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.sq-stat-ovr .sq-big {
+  color: var(--fb-gold);
+}
+.sq-big > small {
+  color: var(--ink-3);
+  font-size: calc(18px * var(--ts, 1) * var(--ls, 1));
+}
+.sq-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: var(--ink-2);
+  font: 600 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.sq-units b {
+  color: var(--ink);
+}
+.sq-meter {
+  flex: 1 1 4em;
+  height: 6px;
+  min-width: 3em;
+  overflow: hidden;
+  background: var(--panel-3);
+}
+.sq-meter > s {
+  display: block;
+  height: 100%;
+  background: var(--sec-team);
+  transform: scaleX(var(--v));
+  transform-origin: 0 50%;
+}
+[dir='rtl'] .sq-meter > s {
+  transform-origin: 100% 50%;
+}
+
+/* ---- The eleven's pitch. .scp-pitch is the query box (soccergame.css: 16px type of its own, so 37.5em is 600px at
+   any text size); the field inside it lies on its side, or under 600px stands up, the forwards at the top. Its
+   height and a card's size are squad.js PITCH's numbers, in hundredths of its width. ---- */
+.scp .scp-pitch {
+  aspect-ratio: auto;
+  min-height: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+.sq-field {
+  --cw: 10.5cqw;
+  --ch: 13cqw;
+  /* a card's width as measured (containerSize.js: --scp-cw), for its type */
+  --sq-cu: calc(var(--scp-cw, 100cqw) * 0.105);
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 70;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--art-ink) 30%, var(--good-solid));
+  border-radius: 5px;
+  box-sizing: border-box;
+  box-shadow: 0 6px 18px var(--shade);
+}
+.sq-turf {
+  position: absolute;
+  inset: 0;
+}
+.scp .scp-lines {
+  inset: 2.4% 1.6%;
+  width: 96.8%;
+  height: 95.2%;
+  stroke: var(--sq-line);
+  stroke-opacity: 1;
+  stroke-width: 1.5;
+}
+.scp-lines > .scp-mark {
+  fill: var(--sq-line);
+  stroke: none;
+}
+.sq-links-standing {
+  display: none;
+}
+.scp .scp-spots {
+  inset: 0;
+  width: auto;
+}
+.scp .scp-spot {
+  display: block;
+  left: var(--lx);
+  top: var(--ly);
+  width: var(--cw);
+  height: var(--ch);
+  transform: translate(-50%, -50%);
+}
+/* A card: the overall and the role down its left, the portrait beside them with the number on its corner, the name
+   on a plate, the marks at the foot. Its type is a share of the card's measured width (--sq-cu), between 12px and
+   its full size at the text size asked for. */
+.sq-card {
+  display: grid;
+  grid-template: 'ovr port' auto 'role port' auto '. port' 1fr 'name name' auto 'pips pips' auto / 36% minmax(
+      0,
+      1fr
+    );
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8% 7% 17%;
+}
+.sq-ovr {
+  grid-area: ovr;
+  color: var(--tier-c, var(--art-ink));
+  font: italic 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--sq-cu) * 0.3),
+      calc(26px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    0.95 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.sq-role {
+  grid-area: role;
+  margin-top: 4%;
+  color: var(--pc-ink-2);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--sq-cu) * 0.15),
+      calc(13px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1 var(--display);
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+.scp-spot.out .sq-role {
+  padding: 1px 2px;
+  border: 1px dashed var(--art-down);
+  color: var(--art-down);
+}
+.sq-port {
+  grid-area: port;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(black 70%, transparent);
+  mask-image: linear-gradient(black 70%, transparent);
+}
+.sq-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sq-portrait > :is(svg, img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sq-cap {
+  position: absolute;
+  top: 6%;
+  inset-inline-end: 4%;
+  z-index: 1;
+  min-width: 1.4em;
+  padding: 1px 2px;
+  background: var(--sec-team);
+  color: var(--sec-team-ink);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--sq-cu) * 0.14),
+      calc(12px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.1 var(--display);
+  text-align: center;
+}
+.scp .sq-card .scp-num {
+  grid-area: port;
+  place-self: end start;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 1.5em;
+  margin: 0 0 6% -8%;
+  padding: 1px 2px;
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--art-dark);
+  color: var(--art-ink);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--sq-cu) * 0.14),
+      calc(12px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.15 var(--display);
+  text-align: center;
+}
+.scp .sq-card .scp-name {
+  grid-area: name;
+  max-width: 100%;
+  padding: 0 2px;
+  border-radius: 0;
+  background: none;
+  color: var(--art-ink);
+  font: 800
+    clamp(
+      calc(12px * var(--ts, 1) * var(--ls, 1)),
+      calc(var(--sq-cu) * 0.17),
+      calc(14px * var(--ts, 1) * var(--ls, 1))
+    ) /
+    1.15 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.sq-card > .sq-pips {
+  grid-area: pips;
+  margin-top: 5%;
+  --sq-pip: calc(var(--sq-cu) * 0.075);
+}
+/* a card with no figures (a host that has only the eleven): the role, his number large, his name */
+.sq-plain .scp-num {
+  place-self: center;
+  margin: 0;
+  border: 0;
+  background: none;
+  font-size: clamp(
+    calc(12px * var(--ts, 1) * var(--ls, 1)),
+    calc(var(--sq-cu) * 0.34),
+    calc(30px * var(--ts, 1) * var(--ls, 1))
+  );
+}
+.sq-key {
+  margin-top: 2px;
+}
+
+/* under 600px the field stands up: its markings turned, the other set of links, larger cards */
+@container scp-pitch (max-width: 37.5em) {
+  .sq-field {
+    --cw: 17cqw;
+    --ch: 21cqw;
+    --sq-cu: calc(var(--scp-cw, 100cqw) * 0.17);
+    --sq-stripes: repeating-linear-gradient(
+      0deg,
+      var(--sq-turf-1) 0 8.3333%,
+      var(--sq-turf-2) 8.3333% 16.6667%
+    );
+    aspect-ratio: 100 / 154;
+  }
+  .scp .scp-lines {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 150cqw;
+    height: 97cqw;
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+  /* a compact card: the number on the portrait's outer corner, clear of the overall and the role */
+  .scp .sq-card .scp-num {
+    place-self: end;
+    margin: 0 -6% 4% 0;
+  }
+  .sq-links-lying {
+    display: none;
+  }
+  .sq-links-standing {
+    display: block;
+  }
+  .scp .scp-spot {
+    left: var(--sx);
+    top: var(--sy);
+  }
+  .scp .sq-card .scp-name {
+    max-width: 100%;
+    padding-inline: 2px;
+  }
+}
+
+/* ================= The Roster's board ================= */
+
+.pt-sq {
+  --pt-mark: var(--sq-line);
+}
+/* the formations and the squad's two figures, over the pitch */
+.pt-squad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 0 2px 10px;
+}
+.pt-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pt-fchip {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 11px 4px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 800 calc(15px * var(--ts, 1) * var(--ls, 1)) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .pt-fchip:hover:not(:disabled) {
+    background: var(--plate-btn-lit);
+    filter: none;
+  }
+}
+.pt-fchip[aria-pressed='true'] {
+  border-color: var(--selected-line);
+  background: var(--selected-bg);
+  box-shadow: inset 0 -3px 0 var(--sec-team-text);
+  color: var(--selected-ink);
+}
+.pt-fchip:disabled {
+  border-style: dashed;
+  color: var(--ink-3);
+  cursor: default;
+}
+.pt-chem {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+}
+.pt-chem > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.pt-chem dt {
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pt-chem dd {
+  margin: 0;
+  color: var(--sec-team-text);
+  font: italic 800 calc(22px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.pt-chem dd > small {
+  color: var(--ink-3);
+  font-size: calc(14px * var(--ts, 1) * var(--ls, 1));
+}
+.pt .pt-sqkey {
+  margin: 8px 2px 0;
+}
+
+/* the pitch: lit, striped along its length (standing up, bands down it) */
+.pt-sq .pt-pitch {
+  --sq-stripes: repeating-linear-gradient(0deg, var(--sq-turf-1) 0 3.2em, var(--sq-turf-2) 3.2em 6.4em);
+  border-color: color-mix(in srgb, var(--art-ink) 30%, var(--good-solid));
+  border-radius: 5px;
+}
+.pt-links {
+  display: none;
+  z-index: -1;
+}
+
+/* A player's card on the board: pitchboard.css's plate, drawn as a shield. Its parts are the plate's own; the two
+   wrappers stand aside (display: contents) so the overall and the role go down the left of the portrait, the trend
+   on its corner, the name on its plate, then the energy and the marks. */
+.pt-sq .pt-p {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
+  align-items: start;
+  justify-items: center;
+  gap: 0 0.3em;
+  min-width: 5.3em;
+  min-height: 6.2em;
+  padding: 0.55em 0.5em 1.1em;
+  text-align: center;
+}
+.pt-sq .pt-pitch .pt-p {
+  min-width: min(100%, 5.3em);
+  padding: 0.55em 0.5em 1.1em;
+  border: 0;
+  text-align: center;
+}
+.pt-sq .pt-list .pt-p {
+  min-width: 0;
+  padding-inline: 0.3em;
+}
+.pt-sq .pt-list .pt-name {
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
+}
+/* under the pointer or the focus a card glows in its rim's colour and its sheen crosses it; it does not move, so no
+   card ever leans on its neighbour */
+@media (hover: hover) {
+  .pt-sq .pt-p:hover:not(:disabled) {
+    background: none;
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--sq-rim) 80%, transparent));
+  }
+  .pt-sq .pt-p:hover:not(:disabled) > .sq-sheen::before {
+    transform: translateX(100%);
+  }
+}
+.pt-sq .pt-p:focus-visible {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--sq-rim) 80%, transparent));
+}
+.pt-sq .pt-p:focus-visible > .sq-sheen::before {
+  transform: translateX(100%);
+}
+.pt-sq :is(.pt-who, .pt-line2) {
+  display: contents;
+}
+.pt-sq .pt-face,
+.pt-sq .pt-pitch .pt-face {
+  grid-area: 1 / 2 / 4 / 3;
+  width: 2.9em;
+  height: 2.9em;
+}
+.pt-sq .pt-port {
+  background: none;
+  -webkit-mask-image: linear-gradient(black 72%, transparent);
+  mask-image: linear-gradient(black 72%, transparent);
+}
+.pt-sq .pt-num {
+  bottom: 0;
+  inset-inline-start: -0.55em;
+  border-color: var(--line-2);
+  background: var(--art-dark);
+  color: var(--art-ink);
+}
+.pt-sq .pt-cap,
+.pt-sq .pt-pitch .pt-cap {
+  top: -0.3em;
+  inset-inline: auto -0.45em;
+}
+.pt-sq .pt-ovr {
+  grid-area: 1 / 1;
+  justify-self: start;
+  font-size: calc(22px * var(--ts, 1) * var(--ls, 1));
+  line-height: 0.95;
+}
+.pt-sq .pt-role {
+  grid-area: 2 / 1;
+  justify-self: start;
+  margin-top: 0.15em;
+  color: var(--pc-ink-2);
+}
+.pt-sq .pt-away {
+  grid-area: 3 / 1;
+  justify-self: start;
+  margin-top: 0.2em;
+  padding: 0 2px;
+  border-color: var(--art-down);
+  color: var(--art-ink);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.pt-sq .pt-trend {
+  grid-area: 3 / 2;
+  place-self: end;
+  z-index: 1;
+  padding: 1px 2px;
+  background: var(--art-dark);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.pt-sq .pt-first {
+  grid-area: 4 / 1 / 5 / 3;
+  margin: 0.2em 0 -1px;
+  color: var(--pc-ink-2);
+}
+.pt-sq .pt-name {
+  grid-area: 5 / 1 / 6 / 3;
+  margin-top: 0.15em;
+  color: var(--art-ink);
+}
+.pt-sq :is(.pt-energy, .pt-warn) {
+  grid-area: 6 / 1 / 7 / 3;
+  margin-top: 0.35em;
+}
+/* a starter's energy and his marks share the foot's one line: the bar on its left, the marks on its right */
+.pt-sq .pt-energy {
+  align-self: center;
+  width: 3em;
+  height: 3px;
+  background: color-mix(in srgb, var(--art-ink) 22%, transparent);
+}
+.pt-sq .pt-energy:has(+ .sq-pips) {
+  justify-self: start;
+  width: 2.1em;
+  margin-inline-start: 0.35em;
+}
+.pt-sq .pt-warn {
+  color: var(--art-down);
+  font-size: calc(11px * var(--ts, 1) * var(--ls, 1));
+}
+.pt-sq .pt-p > .pt-who > .sq-pips {
+  grid-area: 6 / 1 / 7 / 3;
+  align-self: center;
+  justify-self: end;
+  margin-top: 0.35em;
+  margin-inline-end: 0.45em;
+}
+/* a player who cannot play: a dull rim and a plain face, and his reason in words */
+.pt-sq .pt-p.pt-out {
+  --sq-rim: var(--plate-rim);
+  --sq-face-1: var(--art-plate);
+  --sq-face-2: var(--art-dark);
+}
+.pt-sq .pt-out .pt-port {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.pt-sq .pt-out :is(.pt-name, .pt-ovr) {
+  color: var(--pc-ink-2);
+}
+.pt-sq .pt-none {
+  border-color: var(--sq-line);
+  background: color-mix(in srgb, var(--art-dark) 40%, transparent);
+  color: var(--art-ink);
+}
+
+/* From 76 ems the pitch lies on its side (pitchboard.css), deeper than a real one, so the cards of the closest two
+   places across it (5-3-2's centre-backs, 21 of its 100 units apart) stand clear: the markings keep a real pitch's
+   shape in its middle, with grass beyond both touchlines; the links show. */
+@container pt (min-width: 76em) {
+  .pt-sq .pt-pitch {
+    --sq-stripes: repeating-linear-gradient(
+      90deg,
+      var(--sq-turf-1) 0 8.3333%,
+      var(--sq-turf-2) 8.3333% 16.6667%
+    );
+    aspect-ratio: 105 / 80;
+    min-height: 37em;
+    border: 2px solid color-mix(in srgb, var(--art-ink) 30%, var(--good-solid));
+  }
+  .pt-sq .pt-marks {
+    inset: 50% 0 auto;
+    height: auto;
+    aspect-ratio: 106 / 69;
+    transform: translateY(-50%);
+  }
+  .pt-sq .pt-pitch .pt-p {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    justify-items: center;
+    column-gap: 0.3em;
+    min-width: 5.3em;
+    min-height: 6.2em;
+  }
+  .pt-sq .pt-pitch .pt-none {
+    min-width: 5.3em;
+    min-height: 6.2em;
+    clip-path: var(--sq-shield);
+  }
+  .pt-links {
+    display: block;
+  }
+}
+
+/* High contrast and forced colours: plain edges, no lights (a11y.css names the colours). */
+.a11y-high-contrast :is(.sq-turf, .pt-sq .pt-pitch) {
+  background: var(--page);
+}
+.a11y-high-contrast :is(.sq-glow, .sq-sheen) {
+  display: none;
+}
+.a11y-high-contrast :is(.sq-card, .pt-sq .pt-p) {
+  filter: none;
+}
+.a11y-high-contrast :is(.sq-card, .pt-sq .pt-p)::after {
+  background: var(--art-dark);
+}
+@media (forced-colors: active) {
+  :is(.sq-card, .pt-sq .pt-p) {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+  :is(.sq-card, .pt-sq .pt-p)::before,
+  :is(.sq-card, .pt-sq .pt-p)::after,
+  .sq-glow,
+  .sq-sheen {
+    display: none;
+  }
+}

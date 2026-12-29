@@ -13,6 +13,9 @@ import { credits } from './credits.js';
 import { controls, help } from './help.js';
 import { pitchMarks, PITCH_VIEW } from './pitch.js';
 import { GAMES } from './drills/games.js';
+import { boardSquad } from './squad.js';
+import { glyphHtml, linksHtml, pipsHtml } from './squadParts.js';
+import { portraits } from './cardPortrait.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -274,6 +277,12 @@ export const screens = {
     setBest: setBestChart,
     rating: chartRating,
     adopt: SPEC.adopt,
+    /* The board's squad picture (squad.js): the formations to choose from, the links between neighbours, each
+       starter's marks and the team's chemistry, drawn with `parts`; and a card's portrait (cardPortrait.js: the
+       designed player once he is drawn, till then the face the screen draws, `fallback`). */
+    squad: boardSquad,
+    parts: { glyph: glyphHtml, links: linksHtml, pips: pipsHtml },
+    portrait: (s, p, px, fallback) => portraits.html('soccer', p, px, fallback, s.kit ?? ''),
   },
   /* The pitch's markings as the match pages draw them (./pitch.js), for the Roster's board: `view` its viewBox,
      `marks(options)` the SVG elements. */

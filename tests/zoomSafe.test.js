@@ -588,6 +588,8 @@ const QUERY_BOX_PX = [
   '../src/ui/css/staff.css @container sf-card (min-width: 300px)',
   '../src/ui/css/soccergame.css @container scg-bug (max-width: 600px)',
   '../src/ui/css/soccergame.css @container scp-pitch (max-width: 420px)', // cc50b1f
+  // new with the shield cards: under 600px Game day's pitch stands up (squad.css; the box is soccergame.css's)
+  '../src/ui/css/squad.css @container scp-pitch (max-width: 600px)',
 ];
 // Queries with no name in a query box's page that a nearer container of its own answers, each with the reason.
 const NOT_QUERY_BOX = [
