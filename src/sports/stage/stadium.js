@@ -9,7 +9,7 @@ import { DISPLAY_FONT, paintedTexture, paintGlow, seeded } from './textures.js';
 
 const ROW = { depth: 0.85, rise: 0.44, seat: 0.62 };
 const WALL = 1.25; // the stand's front wall
-const CONCRETE = '#262a38';
+const CONCRETE = '#343a4e';
 const NEUTRAL = ['#2c3040', '#3c4258', '#59607a', '#7d2f3a', '#2f5f7d', '#8c8f9c', '#d8d8de', '#1c1e27'];
 const HOME_CROWD = [
   KANGS.purple,
@@ -210,13 +210,22 @@ function tower(x, z, height, glowMap) {
 /** The night sky behind everything: near black overhead, a purple haze at the horizon. */
 export function paintSky(ctx, width, height) {
   const g = ctx.createLinearGradient(0, 0, 0, height);
-  g.addColorStop(0, '#04050b');
-  g.addColorStop(0.55, '#0d0c1f');
-  g.addColorStop(1, '#241a45');
+  g.addColorStop(0, '#05060e');
+  g.addColorStop(0.55, '#11102a');
+  g.addColorStop(1, '#2f2260');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, width, height);
 }
-export const HAZE = '#17122e';
+export const HAZE = '#1d1840';
+/** How bright the floodlit field is: the sky's bounce, the main bank, the second bank and the one behind. */
+export const LIGHTS = Object.freeze({
+  sky: '#d3dbff',
+  grass: '#2f6a37',
+  hemi: 0.92,
+  key: 2.7,
+  fill: 1.3,
+  rim: 0.9,
+});
 
 /**
  * Builds the ground round a field of `halfLength` x `halfWidth` (its playing surface and apron).
@@ -334,10 +343,14 @@ export function buildStadium({ halfLength, halfWidth, rows = 16, endStands = fal
   scoreboard.rotation.y = (-scoreboardAt * Math.PI) / 2;
   group.add(scoreboard);
 
-  // the lights: a cool sky, the main bank (it casts the shadows) and a second from the other corner
-  const hemi = new THREE.HemisphereLight('#aab4ff', '#16301c', 0.7),
-    sun = new THREE.DirectionalLight('#fff3df', 2.5),
-    fill = new THREE.DirectionalLight('#cfd9ff', 1.1);
+  // the lights of a floodlit night: a bright sky bounce off the grass, the main bank (it casts the shadows), a second
+  // from the other corner so no side of a player is black, and one from behind the far stand that rims them
+  const hemi = new THREE.HemisphereLight(LIGHTS.sky, LIGHTS.grass, LIGHTS.hemi),
+    sun = new THREE.DirectionalLight('#fff6e6', LIGHTS.key),
+    fill = new THREE.DirectionalLight('#d6e0ff', LIGHTS.fill),
+    rim = new THREE.DirectionalLight('#e4ecff', LIGHTS.rim);
+  rim.name = 'rimLight';
+  rim.position.set(-12, 24, -90);
   sun.position.set(-38, 62, 40);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -345,7 +358,7 @@ export function buildStadium({ halfLength, halfWidth, rows = 16, endStands = fal
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   fill.position.set(44, 50, -36);
-  group.add(hemi, sun, sun.target, fill);
+  group.add(hemi, sun, sun.target, fill, rim);
 
   return {
     group,

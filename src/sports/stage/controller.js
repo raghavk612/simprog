@@ -8,7 +8,9 @@
 // covers it (css/sportstage.css .st3d-on) only once a frame has been drawn.
 import * as THREE from 'three';
 import { getA11y, onSettingsChange } from '../../settings.js';
-import { repaintNumbers } from './kit.js';
+import { forgetShapes } from './athlete.js';
+import { forgetNumbers, repaintNumbers } from './kit.js';
+import { athleteModel, forgetAthletes } from './model.js';
 import { displayFontReady } from './textures.js';
 
 export const SLOT = '[data-st3d]';
@@ -16,6 +18,7 @@ export const FIELD = '.sport-field';
 const ON = 'st3d-on';
 const MAX_PIXELS = 2_600_000; // a 4K window is drawn at a lower ratio instead of four times the work
 const MAX_STEP_S = 0.05; // a frame after a pause never jumps the scene
+const EXPOSURE = 1.16; // the tone mapping's exposure: a floodlit field, not a dim one
 const REPORT_EVERY = 60; // frames between the counts written for the browser checks
 
 /** Where a scene belongs in `root`: a slot first (a hub's panel, a page's header), else the field backdrop, but never
@@ -41,14 +44,39 @@ export function pixelRatioFor(width, height, device = 1, low = false) {
   return Math.max(0.5, Math.min(wanted, Math.sqrt(MAX_PIXELS / Math.max(1, width * height))));
 }
 
+/** Frees what a scene holds on the graphics card: every geometry, material and texture under `root`, each once. A
+ *  freed one that is drawn again is simply sent again, so shared ones are safe to free. */
+export function disposeScene(root) {
+  const seen = new Set(),
+    free = thing => {
+      if (!thing || seen.has(thing) || typeof thing.dispose !== 'function') return;
+      seen.add(thing);
+      thing.dispose();
+    };
+  const freeMaterial = material => {
+    for (const value of Object.values(material)) if (value?.isTexture) free(value);
+    free(material);
+  };
+  root.traverse(o => {
+    free(o.geometry);
+    for (const material of [o.material].flat()) if (material) freeMaterial(material);
+    free(o.skeleton);
+    free(o.shadow?.map);
+  });
+  if (root.background?.isTexture) free(root.background);
+  if (root.environment?.isTexture) free(root.environment);
+}
+
 const systemReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * A sport's stage. `build(kind)` makes a scene: { scene, camera, frame(view), setContext?(ctx), repaint?() }, where
  * frame is given { t, dt, width, height, shot, still, low } and places everything for that moment.
+ * `prepare()` may return a promise of what the scenes need first (the athletes' model): no scene is built until it
+ * settles, and the flat art shows meanwhile.
  * @returns {{ sync: (root: Element, ctx: object) => void, release: () => void }}
  */
-export function createStage({ sport, build }) {
+export function createStage({ sport, build, prepare, exposure = EXPOSURE }) {
   let renderer = null,
     canvas = null,
     failed = false,
@@ -63,7 +91,8 @@ export function createStage({ sport, build }) {
     drawn = 0,
     listening = false,
     page = null, // the page's root, as the last sync gave it
-    building = 0; // a scene's build waiting for the page to paint
+    building = 0, // a scene's build waiting for the page to paint
+    prepared = prepare ? null : true; // null: not asked yet; a promise: waiting; true: the scenes may be built
   const scenes = new Map();
   let sizes = null, // the page's observers and listeners, made with the renderer: importing this needs no page
     sight = null;
@@ -82,7 +111,7 @@ export function createStage({ sport, build }) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = exposure;
     sizes ??= new ResizeObserver(() => draw());
     sight ??= new IntersectionObserver(entries => {
       onScreen = entries.at(-1).isIntersecting;
@@ -181,7 +210,12 @@ export function createStage({ sport, build }) {
       page = null;
       leave();
       canvas?.remove();
+      scenes.forEach(made => disposeScene(made.scene));
       scenes.clear();
+      forgetAthletes();
+      forgetNumbers();
+      forgetShapes();
+      renderer?.renderLists.dispose();
       renderer?.dispose();
       renderer?.forceContextLoss();
       renderer = null;
@@ -206,6 +240,18 @@ export function createStage({ sport, build }) {
       mode: document.documentElement.dataset.mode,
       portrait: window.innerHeight > window.innerWidth,
     });
+    if (prepared !== true) {
+      leave();
+      canvas?.remove();
+      prepared ??= Promise.resolve()
+        .then(prepare)
+        .catch(() => {}) // the scenes build without it
+        .then(() => {
+          prepared = true;
+          if (page) place();
+        });
+      return;
+    }
     if (!scenes.has(shot.kind) && !now) {
       leave();
       canvas?.remove();
@@ -239,6 +285,7 @@ export function createStage({ sport, build }) {
     }
     if (canvas.parentNode !== target) target.append(canvas);
     canvas.dataset.kind = shot.kind;
+    canvas.dataset.athletes = athleteModel(sport) ? 'model' : 'figure'; // for the browser checks
     draw(); // at once, so the page never shows the canvas empty
     wake();
   }

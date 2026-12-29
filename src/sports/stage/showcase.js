@@ -15,7 +15,7 @@ const numbers = [12, 7, 24, 88, 5, 33, 9, 51, 3, 77];
 
 // The lights of a small scene: a key from the front, a purple and a gold rim from behind, a soft sky.
 function studio(scene, reach) {
-  const key = new THREE.SpotLight('#fff1dd', 210, 30, 0.5, 0.6, 1.6),
+  const key = new THREE.SpotLight('#fff1dd', 170, 30, 0.5, 0.6, 1.6),
     purple = new THREE.PointLight(KANGS.purple, 70, 24),
     gold = new THREE.PointLight(KANGS.gold, 45, 24);
   key.position.set(2.5, 7.5, 5);
@@ -26,7 +26,7 @@ function studio(scene, reach) {
   key.shadow.camera.far = 20;
   purple.position.set(-reach, 2.6, -reach);
   gold.position.set(reach, 2.2, -reach);
-  scene.add(new THREE.HemisphereLight('#b8b4ff', '#1a1326', 0.45), key, key.target, purple, gold);
+  scene.add(new THREE.HemisphereLight('#cfcaff', '#2a2140', 0.62), key, key.target, purple, gold);
 }
 // The glow behind a small scene's players: it rides with the camera, so it stays behind them as the view turns.
 function backdrop(camera, color) {

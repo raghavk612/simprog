@@ -56,6 +56,7 @@ const stageNow = async page => {
           done({
             kind: canvas.dataset.kind,
             sport: canvas.dataset.sport,
+            athletes: canvas.dataset.athletes,
             frames: Number(canvas.dataset.frames ?? 0),
             on: parent.classList.contains('st3d-on'),
             parent: parent.className,
@@ -114,7 +115,8 @@ const title = (sport, viewport, extra = {}) => ({
   ...extra,
   run: async (page, h) => {
     await enter(page, sport, { stay: true });
-    await fieldShows(page, h, sport, 'the title');
+    const shown = await fieldShows(page, h, sport, 'the title');
+    h.check(shown?.athletes === 'model', `the players are the ${shown?.athletes}, not the modelled athletes`);
     h.check(await flatFieldHidden(page), 'the flat field still shows under the stadium');
     await moves(page, h, 'the title');
     const pace = await h.frames(1500);
@@ -222,6 +224,18 @@ export const scenarios = [
       await page.waitForFunction(() => document.body.dataset.view !== 'landing');
       h.check(await h.open('hubShop'), 'the Shop did not open without WebGL');
       h.check(!!(await page.$('#app .gp-panel[data-view="gear"]')), 'the Gear panel is gone');
+    },
+  },
+  {
+    name: 'sport stage: when the athletes’ model does not download soccer’s stadium plays with the built-in figures',
+    viewport: LAPTOP,
+    at: 'title',
+    run: async (page, h) => {
+      await page.route('**/models/athletes/**', route => route.abort());
+      await enter(page, 'soccer', { stay: true });
+      const shown = await fieldShows(page, h, 'soccer', 'the title');
+      h.check(shown?.athletes === 'figure', `the players are the ${shown?.athletes} with no model`);
+      await moves(page, h, 'the title');
     },
   },
   {

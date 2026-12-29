@@ -21,7 +21,7 @@ export const GOAL = Object.freeze({ wide: 7.32, high: 2.44, deep: 2 });
 const TOTAL = { long: PITCH.long + PITCH.apron * 2, wide: PITCH.wide + PITCH.apron * 2 };
 /** Half the grass with its apron: where the stands begin. */
 export const HALF = Object.freeze({ length: TOTAL.long / 2, width: TOTAL.wide / 2 });
-const GRASS = { apron: '#1a4525', dark: '#24702f', light: '#2e8139', line: 'rgba(250,250,244,0.95)' };
+const GRASS = { apron: '#1d5429', dark: '#238a2f', light: '#31a23d', line: 'rgba(250,250,244,0.95)' };
 const LINE_M = 0.14;
 
 /** Paints the pitch, apron included, over a canvas of `width` x `height`. */

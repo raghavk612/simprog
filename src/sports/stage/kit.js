@@ -95,6 +95,14 @@ function numberMaterial(number, ink, edge) {
   }
   return decals.get(key);
 }
+/** Frees every number's texture and material (the stage is letting go); the next athlete paints his own. */
+export function forgetNumbers() {
+  decals.forEach(m => {
+    m?.map.dispose();
+    m?.dispose();
+  });
+  decals.clear();
+}
 /** Every number's texture, to paint again once the display face has loaded. */
 export const repaintNumbers = () => decals.forEach(m => m?.map.repaint());
 
@@ -112,6 +120,19 @@ function addNumbers(spine, look, { height, y, front, back }) {
   spineBack.rotation.set(0.06, Math.PI, 0);
   spine.add(chest, spineBack);
 }
+
+/* ---- The modelled athlete's colours ---- */
+
+const FACE_COLORS = Object.freeze({
+  eyeWhite: '#efeae2',
+  eyeDark: '#1b1412',
+  hair: '#17120f',
+  boots: BLACK,
+  sole: '#e9e9ee',
+  strap: '#f2f2f2',
+});
+// Lips are the skin a little redder and darker.
+const lipTone = skin => `#${new THREE.Color(skin).lerp(new THREE.Color('#8a3b34'), 0.42).getHexString()}`;
 
 /* ---- The face ---- */
 
@@ -202,6 +223,26 @@ export function footballLook(team, { number = 12, skin = 0 } = {}) {
       accent: team.accent === team.helmet ? '#ffffff' : team.accent,
       mask: '#d7dae0',
     };
+  const skinTone = SKIN[skin % SKIN.length],
+    stripe = team.jersey === team.pants ? team.accent : team.jersey;
+  // the modelled athlete's colours by region (model.js), and the number that lies on his shirt
+  look.colors = {
+    ...FACE_COLORS,
+    skin: skinTone,
+    arms: skinTone,
+    lips: lipTone(skinTone),
+    jersey: team.jersey,
+    shorts: team.pants,
+    socks: team.socks,
+    trim: team.accent,
+    cuff: team.accent,
+    stripe,
+    hands: '#f2f2f2',
+    shell: team.helmet,
+    shellStripe: look.accent,
+    mask: look.mask,
+  };
+  look.decal = numberMaterial(number, team.ink, team.edge);
   look.dress = ({ spine, neck }) => {
     spine.add(
       part(
@@ -248,6 +289,26 @@ export function soccerLook(team, { number = 9, skin = 0, hair = 0, keeper = fals
       sock: socks,
       boot: cloth(keeper ? '#f4f4f4' : BLACK, { rough: 0.45 }),
     };
+  const skinTone = SKIN[skin % SKIN.length],
+    shirtColor = keeper ? team.keeper : team.jersey;
+  look.hair = hair;
+  look.keeper = keeper;
+  look.colors = {
+    ...FACE_COLORS,
+    skin: skinTone,
+    arms: keeper ? shirtColor : skinTone,
+    lips: lipTone(skinTone),
+    jersey: shirtColor,
+    shorts: keeper ? BLACK : team.shorts,
+    socks: keeper ? team.keeper : team.socks,
+    trim: keeper ? BLACK : team.accent,
+    cuff: keeper ? shirtColor : team.accent,
+    hair: HAIR[hair % HAIR.length],
+    hands: keeper ? '#f4f4f4' : skinTone,
+    boots: keeper ? '#f4f4f4' : BLACK,
+    sole: keeper ? BLACK : '#e9e9ee',
+  };
+  look.decal = numberMaterial(number, look.ink, look.edge);
   look.dress = ({ spine, neck }) => {
     spine.add(
       part(

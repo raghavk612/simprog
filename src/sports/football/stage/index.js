@@ -1,6 +1,7 @@
 // Football's 3D stage (src/sports/stage): the field in the stadium behind the title, Home and Overview, with a pass
 // play run on it; a Kang on the turntable on the Shop's Gear panel; and the huddle on the Team's Locker room panel.
 import { createStage } from '../../stage/controller.js';
+import { loadAthleteModel } from '../../stage/model.js';
 import { buildMatchScene, picture } from '../../stage/match.js';
 import { buildGearScene, buildHuddleScene } from '../../stage/showcase.js';
 import { footballLook, teamPalettes } from '../../stage/kit.js';
@@ -76,4 +77,8 @@ const huddleScene = () =>
   buildHuddleScene({ lookOf: (i, number) => footballLook(kangs(), { number, skin: i * 5 + 1 }) });
 
 const SCENES = { field: matchScene, gear: gearScene, huddle: huddleScene };
-export const stage = createStage({ sport: 'football', build: kind => SCENES[kind]?.() ?? null });
+export const stage = createStage({
+  sport: 'football',
+  build: kind => SCENES[kind]?.() ?? null,
+  prepare: () => loadAthleteModel('football'),
+});
