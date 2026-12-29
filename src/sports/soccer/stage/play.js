@@ -1,7 +1,8 @@
 // The move the soccer stage runs: the Kangs, in a 4-3-3 and going towards +x, pass out from the back, through
 // midfield and down the right, and the cross is volleyed in. Against a 4-4-2. As data (src/sports/stage/track.js says
 // how a play is written), in metres, with no Three.js: node's tests check it.
-import { PITCH, GOAL } from './pitch.js';
+import { PITCH } from './pitch.js';
+import { nettedShot } from './net.js';
 
 const AHEAD = Math.PI / 2, // facing +x, the way the Kangs attack
   BACK = -Math.PI / 2;
@@ -36,7 +37,7 @@ const marker = (id, number, [x, z], spots) =>
     [B.end, ...spots.at(-1).slice(1), 'stand', BACK],
   ]);
 
-/** The move: { duration, actors, ball } in metres. */
+/** The move: { duration, actors, ball, netAt } in metres. */
 export function soccerPlay() {
   const from = {
     cb: [-26, 8],
@@ -224,7 +225,15 @@ export function soccerPlay() {
       const a = towards([x, z], to);
       return [x + Math.sin(a) * lead, 0.11, z + Math.cos(a) * lead];
     },
-    mouth = [PITCH.long / 2 + GOAL.deep * 0.45, 0.25, -2.4];
+    // the volley: low and across the keeper, over the line a metre and a half up, then whatever the net does with it
+    shot = {
+      t0: B.shot,
+      t1: B.goal,
+      from: [from.nine[0] + 0.5, 0.45, from.nine[1] + 0.1],
+      to: [PITCH.long / 2, 1.6, -0.4],
+      apex: 0.25,
+    },
+    net = nettedShot(shot, PITCH.long / 2);
   return {
     duration: B.end,
     actors,
@@ -243,15 +252,11 @@ export function soccerPlay() {
         to: [from.nine[0] + 0.5, 0.45, from.nine[1] + 0.1],
         apex: 3.1,
       },
-      {
-        t0: B.shot,
-        t1: B.goal,
-        from: [from.nine[0] + 0.5, 0.45, from.nine[1] + 0.1],
-        to: [mouth[0], 0.7, mouth[2]],
-        apex: 0.3,
-      },
-      { t0: B.goal, t1: B.end, at: mouth },
+      shot,
+      { t0: B.goal, t1: B.end, flight: net.ball },
     ],
+    /** The nets of the goal the Kangs attack at moment `t` of the move (./net.js dentGoal); null before the goal. */
+    netAt: t => (t >= B.goal ? net.dents(t - B.goal) : null),
   };
 }
 /** The pitch's half sizes, in metres: the play's bounds. */

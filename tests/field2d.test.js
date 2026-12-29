@@ -859,7 +859,9 @@ test('the drive chart shows one bar per play of the drive the last play belongs 
 test('the soccer stub plans a play from its path and says where the ball is', () => {
   const [save, goal] = SOCCER_SAMPLE;
   assert.deepEqual(soccer.plan(save), { duration: 4.8, decidedAt: 4.8 });
-  assert.deepEqual(soccer.plan(goal), { duration: 2.3, decidedAt: 2.3 });
+  // a goal is decided on the line, and its play lasts until the ball lies still in the net (tests/goalNet.test.js)
+  assert.equal(soccer.plan(goal).decidedAt, 2.3);
+  assert.ok(soccer.plan(goal).duration > 2.3 + 0.5 && soccer.plan(goal).duration < 2.3 + 4);
   const frame = { event: save, pathTime: 2.1, resolved: false, env };
   assert.ok(soccer.snapshot(frame).ball.x > 55 && soccer.snapshot(frame).ball.x < 74);
   assert.equal(soccer.snapshot({ ...frame, pathTime: 3.5 }).ball.h > 0, true, 'a cross is lofted');

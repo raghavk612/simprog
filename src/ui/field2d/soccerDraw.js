@@ -22,6 +22,11 @@ const RING = { floor: 0.7, perRootXg: 3.6, past: 0.62, minPx: 4 };
 const GOAL_SCALE = 1.7; // a goal's word, against any other result's: the largest thing written on the pitch
 const GOAL_MIN_PX = 16; // and on a phone's pitch too
 const NET_M = 2; // a goal's depth, in metres, as far as the canvas's margin has room for
+/* A net with a ball in it (scene.net): its back bows out `bow` px for each px of dent, as far as the canvas has room,
+   and its cords are drawn in towards the ball by `pinch` of the way at a dent of `full` metres; the dent spreads
+   `spread` metres round the ball. A ball in the net is drawn no larger than `ball` of the net's depth, and is that
+   small once it is `deep` metres in, so a phone's shallow net still holds it. */
+const NET = { bow: 1.5, pinch: 0.7, full: 0.3, spread: 1.1, ball: 0.42, deep: 0.6, step: 2 };
 const TONE_COLOR = { score: 'score', whistle: 'flag', dead: 'kick', 'card-yellow': 'flag' };
 const CARD_RED = ['card-red', 'card-second'];
 const M = P.metres;
@@ -86,7 +91,7 @@ export function paintSoccer(c, frame, scene, layout) {
     };
   c.lineCap = 'butt';
   c.lineJoin = 'round';
-  paintPitch(k);
+  paintPitch(k, scene.net);
   paintPast(k, scene.past);
   if (scene.idle) return;
   const popped = frame.reduced ? 1 : clamp(frame.sinceResolved / POP_S, 0, 1);
@@ -113,7 +118,7 @@ export function paintSoccer(c, frame, scene, layout) {
 
 // ---- The pitch ----
 
-function paintPitch(k) {
+function paintPitch(k, net) {
   const { c, s, pitch: r, colors, m } = k,
     across = v => (v / M.width) * P.width, // metres across the pitch, in units
     lines = k.highContrast ? 1 : 0.82;
@@ -177,7 +182,7 @@ function paintPitch(k) {
       }
     }
   });
-  paintGoals(k, across);
+  paintGoals(k, across, net);
 }
 
 // Each team's letters in the half it defends, large and faint under the markings: which way a team attacks is read
@@ -199,10 +204,18 @@ function paintLetters(k) {
   }
 }
 
-// The goals, seen from above: the posts on the goal line and the net behind it, in the canvas's margin.
-function paintGoals(k, across) {
-  const { c, s, colors, m } = k,
-    depth = Math.max(3, Math.min(k.pad - 1, NET_M * m)),
+// A goal's depth on the canvas, in px.
+const netDepth = k => Math.max(3, Math.min(k.pad - 1, NET_M * k.m));
+// How much of a dent a point of the net `y` px across the canvas takes: all of it at the ball, none far from it.
+function dentShare(k, net, y) {
+  const far = (y - k.s.y(net.y)) / (NET.spread * (k.pitch.h / M.width));
+  return Math.exp(-far * far);
+}
+// The goals, seen from above: the posts on the goal line and the net behind it, in the canvas's margin. `net` is the
+// net a ball is in (soccerNet.js): its back bows out where the ball pushes it and its cords are drawn in towards it.
+function paintGoals(k, across, net) {
+  const { c, s, colors } = k,
+    depth = netDepth(k),
     top = s.y(50 - across(P.goal) / 2),
     bottom = s.y(50 + across(P.goal) / 2);
   for (const [goalLine, way] of [
@@ -210,14 +223,34 @@ function paintGoals(k, across) {
     [P.length, 1],
   ]) {
     const gx = s.x(goalLine),
-      back = gx + way * depth;
+      back = gx + way * depth,
+      dent = net && net.way === way ? net : null,
+      room = Math.max(0, k.pad - depth - 0.5),
+      bowPx = dent ? clamp(dent.dent * (depth / NET_M) * NET.bow, -room, room) : 0,
+      pinch = dent ? clamp(dent.dent / NET.full, -0.5, 1) * NET.pinch : 0,
+      // the back of the net at `y`, and where a cord that leaves the line at `y` meets it
+      backAt = y => back + (dent ? way * bowPx * dentShare(k, dent, y) : 0),
+      cordEnd = y => (dent ? y + (s.y(dent.y) - y) * pinch * dentShare(k, dent, y) : y),
+      backLine = () => {
+        c.beginPath();
+        c.moveTo(back, top);
+        if (dent) for (let y = top + NET.step; y < bottom; y += NET.step) c.lineTo(backAt(y), y);
+        c.lineTo(back, bottom);
+      };
     c.fillStyle = colors.chip;
-    withAlpha(c, 0.7, () => c.fillRect(Math.min(gx, back), top, depth, bottom - top));
+    withAlpha(c, 0.7, () => {
+      backLine();
+      c.lineTo(gx, bottom);
+      c.lineTo(gx, top);
+      c.closePath();
+      c.fill();
+    });
     c.strokeStyle = colors.line;
     c.lineWidth = 1;
     withAlpha(c, 0.45, () => {
-      for (let y = top + 3; y < bottom; y += 4) line(c, gx, y, back, y);
-      line(c, back, top, back, bottom);
+      for (let y = top + 3; y < bottom; y += 4) line(c, gx, y, backAt(cordEnd(y)), cordEnd(y));
+      backLine();
+      c.stroke();
     });
     c.lineWidth = clamp(k.thin * 2.2, 2, 4);
     c.lineCap = 'round';
@@ -383,13 +416,35 @@ function paintTrail(k, trail) {
   c.lineCap = 'butt';
 }
 
+// Where a ball is on the canvas and how large: on the pitch as it is; behind a goal line, in the net as the canvas
+// draws it (its depth is the margin's, not the pitch's scale), smaller the deeper it is and never past the net's back.
+function ballSpot(k, ball) {
+  const { s, u } = k,
+    r = clamp(u * 0.85, 3.2, 6.5),
+    beyond = ball.x > P.length ? ball.x - P.length : Math.min(0, ball.x);
+  if (!beyond) return { ...s.px(ball), r };
+  const depth = netDepth(k),
+    deepM = (Math.abs(beyond) * M.length) / P.length,
+    inNet = Math.min(r, Math.max(2, depth * NET.ball)),
+    small = r + (inNet - r) * clamp(deepM / NET.deep, 0, 1),
+    inPx = Math.min((deepM / NET_M) * depth, Math.max(0, depth - small * 0.6));
+  // the ball is drawn larger than it is: by a side net it is kept inside the goal as drawn
+  const post = ((P.goal / M.width) * P.width) / 2,
+    room = Math.max(0, s.lenY(post) - small * 0.8),
+    middle = s.y(P.width / 2);
+  return {
+    x: s.x(ball.x - beyond) + Math.sign(beyond) * inPx,
+    y: clamp(s.y(ball.y), middle - room, middle + room),
+    r: small,
+  };
+}
 // The ball: on the grass, or lifted off its shadow by its height (larger as it rises).
 function paintBall(k, ball) {
   if (!ball) return;
   const { c, s, colors, u } = k,
-    ground = s.px(ball),
+    ground = ballSpot(k, ball),
     lift = s.len(ball.h * LIFT),
-    r = clamp(u * 0.85, 3.2, 6.5) * (1 + ball.h / 30);
+    r = ground.r * (1 + ball.h / 30);
   if (lift > 0.5) {
     c.fillStyle = colors['ball-edge'];
     withAlpha(c, 0.35, () => {
