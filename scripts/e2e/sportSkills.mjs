@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildSportSaves } from '../fixtures.mjs';
 import { sportById } from '../../src/sports/index.js';
-import { treeNode } from '../../src/sports/skills.js';
+import { treeNode, treeNodes } from '../../src/sports/skills.js';
 import { effectText } from '../../src/sportSkillsView.js';
 import { t } from '../../src/i18n/index.js';
 
@@ -18,7 +18,8 @@ const root = new URL('../..', import.meta.url).pathname;
 const HOLD_MS = 700; // MOTION_MS.hold
 const MOVING = { graphics: 'medium' }; // motion on, and Auto never steps a slow machine down to Low
 const SHEET = '#modal.sheet[open]';
-const SKILLS_TOTAL = 8;
+// How many skills a sport's tree has: its attribute skills and its signature moves.
+const totalOf = sport => treeNodes(sportById(sport).skills.tree).length;
 // Where the pictures go when KANGS_SKILL_SHOTS names a folder (for a person to look at; nothing reads them).
 const SHOTS = process.env.KANGS_SKILL_SHOTS;
 // The skill each sport's scenario learns, and how its player's profile is opened from the Roster (a laptop).
@@ -104,14 +105,17 @@ function scenario(sport, browser, phone) {
       await h.open('hubShop');
       const panel = await text(page, '#app .gp-panel[data-view="skills"]');
       h.check(!!panel, 'the Shop has no Skill tree panel');
-      h.check(/0 \/ 8 skills learned/.test(panel ?? ''), `the panel does not count the skills: "${panel}"`);
+      h.check(
+        (panel ?? '').includes(`0 / ${totalOf(sport)} skills learned`),
+        `the panel does not count the skills: "${panel}"`,
+      );
 
       await shot(page, `${tag}-0-hub`);
 
       h.check(await h.open('skills'), 'the Skill tree opens');
       const before = await page.evaluate(treeNow, key);
       h.check(before.hidden === 0, 'the page still says it is not in this sport');
-      h.check(before.nodes === SKILLS_TOTAL, `the tree has ${before.nodes} skills, not ${SKILLS_TOTAL}`);
+      h.check(before.nodes === totalOf(sport), `the tree has ${before.nodes} skills, not ${totalOf(sport)}`);
       h.check(before.lanes.length === 3, `the tree has ${before.lanes.length} lanes: ${before.lanes.join()}`);
       h.check(before.state === 'open', `${name} is ready to learn (${before.state})`);
       h.check(before.states[next] === 'locked', `the skill after it is locked (${before.states[next]})`);
@@ -176,7 +180,7 @@ function scenario(sport, browser, phone) {
       );
       h.check(after.states[next] === 'open', `the skill after it is ready (${after.states[next]})`);
       h.check(
-        after.known === 1 && /1 \/ 8 skills learned/.test(after.count),
+        after.known === 1 && after.count.includes(`1 / ${totalOf(sport)} skills learned`),
         `the count moved: "${after.count}"`,
       );
       h.check(

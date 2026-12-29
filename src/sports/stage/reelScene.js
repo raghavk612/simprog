@@ -170,7 +170,7 @@ export function withReel(
       );
     }
     const hero = rigs.hero.root.position;
-    return [hero.x, hero.y, hero.z];
+    return [hero.x, 0, hero.z]; // the spot he is over: a leap rises through the picture, the camera does not follow it
   }
 
   return {
