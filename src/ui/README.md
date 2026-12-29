@@ -53,6 +53,7 @@ write templates over as many lines as you like. Put text from the save or the da
 | `screens/hubs.js`       | the three section hubs, and the Shop pages a break has shown (the badge)                                                                                        |
 | `screens/home.js`       | Overview: the next step and the week's timeline                                                                                                                 |
 | `screens/prep.js`       | Prep: playing sessions into the week's days, the motion, running the drills                                                                                     |
+| `css/sportdrills.css`   | football's and soccer's playable 3D drills in Prep's run dialog (`src/sports/drills/shell.js`; `.compact.css` for a phone)                                  |
 | `screens/game.js`       | Game day page (before tip-off, live, replays)                                                                                                                   |
 | `playback.js`           | the live game: possessions, Watch live, timeouts, quarter breaks, replays                                                                                       |
 | `bugCall.js`            | the score bug's second row on the page: one call at a time, held, then gone                                                                                     |

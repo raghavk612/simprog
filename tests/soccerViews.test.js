@@ -302,7 +302,9 @@ test('the leaders’ cards: soccer’s six, an average rating written to one dec
     count(sportLeadersHtml(sportLeadersModel(soccer.new, entry), { avatar, team: 'JV' }), 'ld-none'),
     6,
   );
-  assert.ok(!trophyModel(soccer.mid).trophies.some(a => ['perfectDrill', 'fullStrength'].includes(a.id)));
+  // a perfect drill can be earned in soccer's own drills; a five at full energy is basketball's
+  assert.ok(!trophyModel(soccer.mid).trophies.some(a => a.id === 'fullStrength'));
+  assert.ok(trophyModel(soccer.mid).trophies.some(a => a.id === 'perfectDrill'));
 });
 
 test('a record reads W–D–L for soccer on every line; football’s stays W–L–T and basketball’s W–L', () => {
@@ -371,7 +373,7 @@ test('a school’s record on the rail counts its draws, in the sport’s order',
   assert.deepEqual(Object.keys(b), ['w', 'l']);
 });
 
-test('Prep: soccer’s seven sessions in its words, and the note that a session has no mini-game', () => {
+test('Prep: soccer’s seven sessions in its words, the note about its drills, and the three cards that say so', () => {
   const s = structuredClone(soccer.mid);
   s.press = { week: s.week, questions: [], done: true };
   const model = boardModel(s, [null, null, null]),
@@ -382,7 +384,11 @@ test('Prep: soccer’s seven sessions in its words, and the note that a session 
   assert.equal(sessionName('defense', s), 'Defensive shape');
   assert.equal(sessionName('recovery', s), sessionName('recovery', hoops.mid));
   assert.match(html, /Attacking patterns/);
-  assert.match(html, /In soccer a session has no mini-game/);
+  assert.match(
+    html,
+    /Attacking patterns, Defensive shape and Team dinner are each earned in a playable 3D drill/,
+  );
+  assert.equal(count(html, 'chip pb-drill'), 3, 'the three sessions with a drill say so on their cards');
   assert.ok(!/Shooting lab|1v1|Offense install/.test(html));
   assert.match(sportArt(s, 'sessions', 'shooting'), /class="ka-art sa-art"/);
   assert.match(

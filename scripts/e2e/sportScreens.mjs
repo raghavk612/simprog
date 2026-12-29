@@ -463,37 +463,47 @@ export const scenarios = [
       );
     },
   ),
-  football('sport screens: Prep runs football’s sessions without a drill, and says so', async (page, h) => {
-    const s = await enter(page, saves => {
-      const mid = saves.mid;
-      mid.press = { week: mid.week, questions: [], done: true }; // past the press room: planning the week is next
-      return mid;
-    });
-    await h.open('practice');
-    const board = await text(page, '#app .pb');
-    h.check((await count(page, '#app .pb-card')) === 7, 'football lists seven sessions (no 1v1)');
-    h.check(
-      /Offense install/.test(board) && !/Shooting lab|1v1/.test(board),
-      'the sessions keep basketball’s names',
-    );
-    h.check(/Football drills are not in this build/.test(board), 'the page does not say there are no drills');
-    h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
-    await page.keyboard.press('1');
-    await h.idle();
-    await page.click('#app [data-action="practice-start"]');
-    await page.waitForSelector('#modal[open] .drill-result');
-    h.check((await count(page, '#modal canvas')) === 0, 'a basketball drill opened');
-    h.check(
-      /Offense install/.test(await text(page, '#modal .drill-shell')),
-      'the session is not named in football’s words',
-    );
-    await page.click('#modal [data-action="practice-next"]');
-    await page.waitForSelector('#modal[open] .week-done');
-    const now = await saved(page);
-    h.check(now.actions === s.actions - 1, 'the session did not use a prep day');
-    h.check(now.players[0].skill > s.players[0].skill, 'the session did not train the team');
-    await closeDialog(page);
-  }),
+  football(
+    'sport screens: Prep offers football’s drill or the session as planned, and says so',
+    async (page, h) => {
+      const s = await enter(page, saves => {
+        const mid = saves.mid;
+        mid.press = { week: mid.week, questions: [], done: true }; // past the press room: planning the week is next
+        return mid;
+      });
+      await h.open('practice');
+      const board = await text(page, '#app .pb');
+      h.check((await count(page, '#app .pb-card')) === 7, 'football lists seven sessions (no 1v1)');
+      h.check(
+        /Offense install/.test(board) && !/Shooting lab|1v1/.test(board),
+        'the sessions keep basketball’s names',
+      );
+      h.check(
+        /Offense install, Defensive fits and Team dinner are each earned in a playable 3D drill/.test(board),
+        'the page does not say which sessions have a drill',
+      );
+      h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
+      await page.keyboard.press('1');
+      await h.idle();
+      await page.click('#app [data-action="practice-start"]');
+      // the session's own drill opens (scripts/e2e/sportDrills.mjs plays them); run as planned, it is the session
+      await page.waitForSelector('#modal[open] .sdr .sdr-intro');
+      h.check((await count(page, '#modal .d3-stage, #modal .d3-canvas')) === 0, 'a basketball drill opened');
+      await page.click('#modal .sdr-intro .sdr-auto');
+      await page.waitForSelector('#modal[open] .drill-result');
+      h.check((await count(page, '#modal canvas')) === 0, 'the drill’s canvas stayed');
+      h.check(
+        /Offense install/.test(await text(page, '#modal .drill-shell')),
+        'the session is not named in football’s words',
+      );
+      await page.click('#modal [data-action="practice-next"]');
+      await page.waitForSelector('#modal[open] .week-done');
+      const now = await saved(page);
+      h.check(now.actions === s.actions - 1, 'the session did not use a prep day');
+      h.check(now.players[0].skill > s.players[0].skill, 'the session did not train the team');
+      await closeDialog(page);
+    },
+  ),
   football(
     'sport screens: the skill tree and the jerseys are off the hub, and their routes say why',
     async (page, h) => {
@@ -1205,7 +1215,7 @@ scenarios.push(
     async (page, h) => standingChecks(page, h, ['f4231'], { where: 'hi ' }),
     { lang: 'hi' },
   ),
-  soccer('Prep runs soccer’s sessions without a drill, and says so', async (page, h) => {
+  soccer('Prep offers soccer’s drill or the session as planned, and says so', async (page, h) => {
     const s = await h.enter(saves => {
       const mid = saves.mid;
       mid.press = { week: mid.week, questions: [], done: true }; // past the press room: planning the week is next
@@ -1219,13 +1229,22 @@ scenarios.push(
       'the sessions are not named in soccer’s words',
     );
     h.check(!/Shooting lab|1v1|Offense install/.test(board), 'a session keeps another sport’s name');
-    h.check(/In soccer a session has no mini-game/.test(board), 'the page does not say there are no drills');
+    h.check(
+      /Attacking patterns, Defensive shape and Team dinner are each earned in a playable 3D drill/.test(
+        board,
+      ),
+      'the page does not say which sessions have a drill',
+    );
     h.check(/Keys 1–7/.test(board), 'the keys’ tag still says eight');
     await page.keyboard.press('1');
     await h.idle();
     await page.click('#app [data-action="practice-start"]');
+    // the session's own drill opens (scripts/e2e/sportDrills.mjs plays them); run as planned, it is the session
+    await page.waitForSelector('#modal[open] .sdr .sdr-intro');
+    h.check((await count(page, '#modal .d3-stage, #modal .d3-canvas')) === 0, 'a basketball drill opened');
+    await page.click('#modal .sdr-intro .sdr-auto');
     await page.waitForSelector('#modal[open] .drill-result');
-    h.check((await count(page, '#modal canvas')) === 0, 'a basketball drill opened');
+    h.check((await count(page, '#modal canvas')) === 0, 'the drill’s canvas stayed');
     h.check(
       /Attacking patterns/.test(await text(page, '#modal .drill-shell')),
       'the session is not named in soccer’s words',

@@ -79,7 +79,7 @@ test('basketball’s part says what its pages do: five start, every session and 
   assert.deepEqual(awardsOf(hoops.finished), E.seasonReport(hoops.finished).awards);
 });
 
-test('football hides the skill tree and the jerseys, has no lessons, and runs its sessions without a drill', () => {
+test('football hides the skill tree and the jerseys, has no lessons, and none of its sessions is one of basketball’s drills', () => {
   assert.deepEqual(shownPages(football.mid, NAV.shop), ['recruit', 'staff', 'gear']);
   assert.deepEqual(shownPages(football.mid, NAV.team), NAV.team);
   // a hidden page's reason is in the sport's own words (<names>.hidden.<reason>)

@@ -8,6 +8,7 @@ import { SPEC, depthChart, kangsTeam } from './season.js';
 import { art } from './art.js';
 import { COUNTED } from './text.js';
 import { help } from './help.js';
+import { GAMES } from './drills/games.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 /** The coach's shortcuts football reads: Game day's four (ui/shortcuts.js), and the app's sound, Settings and Help
@@ -258,8 +259,9 @@ const TABLE = [
   { id: 'kicking', columns: ['fg', 'pat'] },
 ];
 /* The practice sessions football has: the shared ones (engine.js plans, the clinic and film study) without
-   basketball's 1v1. Each keeps its effects; football's own drills are not in this build, so a session is run as it
-   is planned (`drills: false`) and named in football's words (`names`). */
+   basketball's 1v1. Each keeps its effects and none is one of basketball's drills (`drills: false`): three are
+   earned in a playable drill of football's own (`game`: ./drills/games.js, mounted by football's chunk) or run as
+   planned, and the others run as they are planned. The two skill sessions are named in football's words (`named`). */
 const SESSIONS = ['shooting', 'defense', 'recovery', 'study', 'bond', 'fundraise', 'film'];
 
 export const screens = {
@@ -277,7 +279,7 @@ export const screens = {
   player: { attrs: ATTRS, attr: attrNow, keyAttrs, figures, cardFigures: CARD_FIGURES },
   /* `lower`: the columns where less is better (interceptions thrown), never bold in Full stats for being the most */
   stats: { first: ['gp', 'pts'], groups: TABLE, lower: ['int'], stat: statOf, leaders },
-  practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'] },
+  practice: { sessions: SESSIONS, drills: false, named: ['shooting', 'defense'], game: Object.keys(GAMES) },
   awards,
   /* The panels' and Prep's pictures: football's own, and the shared drawings that fit it (./art.js). */
   art,
@@ -302,7 +304,7 @@ export const screens = {
       { key: 'turnovers', lower: true, of: line => line.turnovers },
     ],
   },
-  /* Basketball's trophies football cannot earn: there is no drill to play perfectly, and no five to start at full
-     energy. */
-  noTrophies: ['perfectDrill', 'fullStrength'],
+  /* Basketball's trophy football cannot earn: there is no five to start at full energy. (A perfect drill it can: one
+     of its own, ./drills.) */
+  noTrophies: ['fullStrength'],
 };

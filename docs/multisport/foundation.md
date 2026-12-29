@@ -194,8 +194,9 @@ positions, roster shape, stats, practice sessions, awards and the pages it has n
   the count reads the sport's most (`E.rosterMax`); a tryout shows his position's attributes.
 - **Standings' leaders, Full stats, the profile**: counted totals from `p.stats` in football's columns; nothing is
   estimated (`engine.js` `estimateLines` and `leaders` hand another sport none).
-- **Prep**: the shared sessions without 1v1, the two skill sessions in football's words, run without a drill (the
-  page says football's drills are not in this build).
+- **Prep**: the shared sessions without 1v1, the two skill sessions in football's words. None is one of basketball's
+  drills; three are earned in a playable 3D drill of football's own, or run as planned (below), and the others run
+  as planned. The page's note says which.
 - **Home, Prep's header, the rail**: the opponent's rating is `matchRating(s)`; `engine.js` `opponentRating` rates a
   playoff row by its `standing`; `shortRoster` and the grade watch count to eleven.
 - **Skill tree, Jerseys, lessons**: off the hubs and the break's walk for football, each route saying why (the skill
@@ -218,3 +219,36 @@ positions, roster shape, stats, practice sessions, awards and the pages it has n
 - **The press room**: football's own questions about its own game (`src/sports/football/press.js`, run by
   `src/sports/press.js`; `src/press.js` hands it a football save), never basketball's tired legs or points allowed.
   What it asks is in `docs/multisport/screens.md`, "The press room".
+
+## The playable drills (football's and soccer's)
+
+Three of each sport's sessions (`practice.game`: the two skill sessions and the team dinner) open a playable drill in
+Prep's run, as a basketball session opens one of its drills (`ui/screens/prep.js` `nextDrill`, `sports/screens.js`
+`sportDrill`). A drill opens on a card with two ways on: **Play the drill**, or **Run as planned**, which is the
+session exactly as before the drills (the same `E.train` call, never a perfect one). Played, it is scored as
+basketball's are (`trainDrilled`): five attempts, three made earn the session, five of five add the engine's
+perfect-drill bonus (and the Perfect Drill trophy, which the two sports no longer hide), fewer leave the card in its
+day. With Reduce motion, or where WebGL is refused or lost, no drill is mounted and the session runs as planned.
+The drills draw no random number and read nothing of the season.
+
+| Session    | Football                                                              | Soccer                                                                    |
+| ---------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `shooting` | passing: lead a receiver on his route, clear of a zone and a chaser   | finishing: aim, hold to load, beat a keeper who shuffles and dives        |
+| `defense`  | shedding a block: break through the gap the moment it opens           | goalkeeping: the gloves to where the shot goes before it arrives          |
+| `bond`     | the kick for dinner: a field goal on an aim needle and a power bar    | the through ball: between two defenders to a runner still onside          |
+
+| File                                           | What                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/sports/drills/run.js`, `geom.js`          | a run: the attempts, each a set, a clock, the flight and its result; the score (pure, played by the tests)   |
+| `src/sports/drills/shell.js`                   | the run on the page: its own WebGL canvas, pointer, finger, keys and buttons, the meters, the opening card   |
+| `src/sports/drills/kit3d.js`                   | the practice ground (the stage's stadium and field), figures (the stage's athletes), the marks on the grass |
+| `src/sports/<sport>/drills/<name>.js`          | one drill's model: its five attempts, what makes one, `solve` (a way to make it)                             |
+| `src/sports/<sport>/drills/games.js`           | session → drill (read by the sport's `practice.game`)                                                        |
+| `src/sports/<sport>/drills/scenes.js`          | the drills in 3D: `frame(run, view)` puts everyone where the run has them                                    |
+| `src/sports/<sport>/drills/index.js`           | the mount its chunk registers as `drill`                                                                     |
+| `src/sports/drills/strings.json`               | the words (`sportDrills.*`), all seven languages                                                            |
+| `src/ui/css/sportdrills.css`, `.compact.css`   | the picture, what lies over it, the row under it                                                            |
+
+The scenes use an athlete only through `buildAthlete(look)`'s `root` and `setPose` (`kit3d.js` `figure`), so another
+body behind that interface needs no change here. Tests: `tests/sportDrills.test.js`; in a browser,
+`scripts/e2e/sportDrills.mjs` (`npm run e2e:screens -- "--only=sport drills"`; `DRILL_SHOTS=<dir>` saves pictures).

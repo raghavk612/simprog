@@ -16,7 +16,7 @@ import { readyFigures } from '../pageHead.js';
 import { energyLevel } from '../../teamLabels.js';
 import { packPreview, ghostClip } from '../preview.js';
 import { esc, html } from '../html.js';
-import { otherSport, practiceOf, sessionWords, nameKey } from '../../sports/screens.js';
+import { otherSport, practiceOf, sessionWords, nameKey, hasSportDrill } from '../../sports/screens.js';
 import { scoutEdge } from '../../sports/season.js';
 import { artFor } from './sportArt.js';
 
@@ -214,6 +214,8 @@ function cardHtml(x, { opp, locked, energyAfter, s }) {
       : x.key === 'film'
         ? `<span class="chip">${t('prep.filmFree')}</span>`
         : '';
+  // a session another sport earns in a playable drill of its own says so on its card
+  const drill = hasSportDrill(s, x.key) ? `<span class="chip pb-drill">${t('sportDrills.chip')}</span>` : '';
   return html`
     <li class="prep-row${on ? ' played' : ''}${no ? ' blocked' : ''}" data-row="${x.key}">
       <button class="pb-card" data-action="plan-toggle" data-plan="${x.key}" aria-pressed="${on}"
@@ -225,7 +227,7 @@ function cardHtml(x, { opp, locked, energyAfter, s }) {
             <b class="pb-name">${sessionName(x.key, s)}</b>
             ${no ? `<span class="pb-line pb-why">${no}</span>` : `<span class="pb-line">${sessionLine(x.key, opp, s)}</span>`}
           </span>
-          <span class="pb-fx chips">${fx}</span>
+          <span class="pb-fx chips">${fx}${drill}</span>
         </span>
         ${on ? `<span class="pb-tag">${t('prep.day', { n: x.played })}</span>` : ''}
       </button>

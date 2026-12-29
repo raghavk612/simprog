@@ -36,14 +36,16 @@ import { app, modal } from '../page.js';
 import { show } from '../dialogs.js';
 import { noteWeek } from './results.js';
 import { gradeWatchHtml } from '../views/gradeWatch.js';
-import { otherSport, practiceOf } from '../../sports/screens.js';
+import { otherSport, practiceOf, sportDrill, sportDrillWords, trainDrilled } from '../../sports/screens.js';
 
 // Prep: the card board (views/prepBoard.js draws it). The week is three days and a session is a card: a click, a drop
 // on a day or its number key plays it into a day, and pressing a filled day (or the card again) takes it back.
 // "Run the week" plays the filled days in order: drills are played in a dialog, the clinic and film happen on their own
 // card, and the run ends there with "Week complete". A drill that is missed leaves its card in its day, so it can be run
-// again. "Suggested plan" and "Repeat last week" deal cards into the open days only (src/prepPlan.js); they never
-// replace a card and never run the week.
+// again. Football and soccer earn three sessions each in a playable drill of their own (sports/screens.js
+// sportDrill), scored as a drill is; one the coach does not play runs its session as planned. "Suggested plan" and
+// "Repeat last week" deal cards into the open days only (src/prepPlan.js); they never replace a card and never run
+// the week.
 //
 // render() rebuilds the page, so nothing moves inside a render: a change leaves a note in boardFx, and after the render
 // that note plays its motion once (the flight, the pop and burst, the counts) on the page as it now is.
@@ -355,7 +357,10 @@ export function nextDrill() {
   render(); // under the dialog: the day whose session this is lights
   const name = sessionName(key, state),
     left = run.queue.length,
-    drills = practiceOf(state).drills; // a sport without drills runs a planned session as it is
+    drills = practiceOf(state).drills, // a sport without drills runs a planned session as it is
+    // ... but for the sessions earned in a playable drill of its own (football's and soccer's: sports/screens.js
+    // sportDrill), which the coach plays or has run as planned
+    mini = sportDrill(state, key);
   show(
     html`
       <div class="drill-shell">
@@ -364,7 +369,9 @@ export function nextDrill() {
       </div>`,
   );
   modal.setAttribute('aria-labelledby', 'drill-title');
-  if (!E.plans[key] || !drills) {
+  // The session as it is planned, with no drill: the clinic, film, a sport's plain sessions, and a sport's drill the
+  // coach did not play (or that cannot be played here).
+  const runPlanned = () => {
     let ok = true,
       msg;
     try {
@@ -390,39 +397,51 @@ export function nextDrill() {
     );
     if (ok) play('confirm');
     modal.querySelector('[data-action="practice-next"]')?.focus();
-    return;
-  }
-  run.cleanup = mountDrill(modal.querySelector('#drill-root'), key, r => {
+  };
+  if (!E.plans[key] || (!drills && !mini)) return runPlanned();
+  const played = r => {
     run.cleanup?.();
     run.cleanup = null;
+    if (r.skipped) return runPlanned();
+    const said = mini ? sportDrillWords(r) : null; // another sport's result in its own words
     let msg;
     if (r.passed) {
       try {
-        E.train(state, key, 'all', { perfect: r.perfect });
+        trainDrilled(E.train, state, key, r);
         save();
-        msg = t(r.perfect ? 'practice.unlockedPerfect' : 'practice.unlockedMsg', {
+        msg = t(said?.msg ?? (r.perfect ? 'practice.unlockedPerfect' : 'practice.unlockedMsg'), {
           name,
           log: state.log[0] ? logText(state.log[0], state) : '',
+          made: r.made,
+          total: r.total,
         }).trim();
       } catch (err) {
         msg = translateError(err.message);
         r.passed = false;
       }
-    } else msg = t('practice.missMsg', { made: r.made, total: r.total, name });
+    } else msg = t(said?.msg ?? 'practice.missMsg', { made: r.made, total: r.total, name });
     run.done.push({ key, passed: r.passed });
     const root = modal.querySelector('#drill-root');
     if (root)
       root.innerHTML = drillResult(
         r.passed,
         tu(
-          r.passed ? (r.perfect ? 'practice.badgePerfect' : 'practice.badgeUnlocked') : 'practice.badgeFail',
+          said?.badge ??
+            (r.passed
+              ? r.perfect
+                ? 'practice.badgePerfect'
+                : 'practice.badgeUnlocked'
+              : 'practice.badgeFail'),
         ),
         msg,
         !run.queue.length,
       );
     if (r.passed) play(r.perfect ? 'signing' : 'confirm');
     modal.querySelector('[data-action="practice-next"]')?.focus();
-  });
+  };
+  run.cleanup = (mini ?? mountDrill)(modal.querySelector('#drill-root'), key, played);
+  // a sport's drill that cannot be played here (reduced motion, no WebGL) mounts nothing: the session runs as planned
+  if (mini && !run.cleanup) runPlanned();
 }
 // Every dialog's close comes here (main.js). Closing the run's dialog mid-run stops the run; cards that were passed
 // leave their days. The board was redrawn under that dialog, so the button that opened it is gone: the focus goes to
