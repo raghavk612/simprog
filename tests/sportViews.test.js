@@ -400,12 +400,17 @@ test('Home, the hubs and Prep draw no basketball picture for football: its own, 
   assert.deepEqual([...new Set(drawn(board))].sort(), ['sessions.bond', 'sessions.recovery']);
   assert.equal(count(board, 'class="ka-art sa-art"'), 3, 'the two cards and the day football draws itself');
   assert.equal(new Set(drawn(boardHtml(hoops.mid, [null, null, null], { opp: 'X' }))).size, 8);
-  for (const [kind, key] of [
-    ['pages', 'gear'],
-    ['pages', 'locker'],
-    ['sessions', 'film'],
+  assert.equal(sportArt(s, 'sessions', 'film'), '', 'sessions.film has no picture');
+  // Gear and the Locker room have no drawing either, only the place its 3D stage fills (src/sports/football/stage)
+  for (const [key, scene] of [
+    ['gear', 'gear'],
+    ['locker', 'huddle'],
   ])
-    assert.equal(sportArt(s, kind, key), '', `${kind}.${key} has no picture`);
+    assert.equal(
+      sportArt(s, 'pages', key),
+      `<span class="ka-art sa-art" aria-hidden="true"><span class="st3d-slot" data-st3d="${scene}"></span></span>`,
+      `pages.${key} is the stage's place`,
+    );
   assert.equal(sportArt(s, 'sections', 'season'), null, 'the shared trophy');
   assert.equal(sportArt(hoops.mid, 'sections', 'week'), null, 'basketball’s own drawings');
 });

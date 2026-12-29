@@ -34,7 +34,13 @@ export const art = {
   field, // the ground behind the title, Home and Overview (src/ui/shell.js stage())
   own: {
     sections,
-    pages,
+    // the Team's Locker room and the Shop's Gear panels are places for the 3D stage's scenes (./stage/index.js: the
+    // huddle, a Kang on the turntable); the drawing under each is what shows where WebGL is refused
+    pages: {
+      ...pages,
+      locker: `${pages.locker}<span class="st3d-slot" data-st3d="huddle"></span>`,
+      gear: `${pages.gear}<span class="st3d-slot" data-st3d="gear"></span>`,
+    },
     gear, // the Shop's cleats and gloves (src/gearView.js)
     sessions: {
       ...sessions,

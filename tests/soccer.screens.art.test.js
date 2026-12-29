@@ -68,7 +68,11 @@ test('a picture of basketball is replaced by soccer’s own, hidden from screen 
 test('football’s and basketball’s pictures are as they were', () => {
   // football's This week is its own scene from its pieces (its entry's art.scenes: tests/sportViews.test.js)
   assert.match(sportArt(football.mid, 'sections', 'week'), /ka-key-sections-week-football/);
-  assert.equal(sportArt(football.mid, 'pages', 'gear'), '');
+  // football's Gear panel has no drawing: a place for its 3D stage's scene (src/sports/football/stage)
+  assert.match(
+    sportArt(football.mid, 'pages', 'gear'),
+    /^<span class="ka-art sa-art" aria-hidden="true"><span class="st3d-slot" data-st3d="gear"><\/span><\/span>$/,
+  );
   assert.equal(sportArt(hoops.mid, 'sections', 'week'), null);
 });
 

@@ -1,0 +1,36 @@
+/* Another sport's 3D stage (src/sports/stage/controller.js): one canvas, moved to wherever the page has a place for a
+   scene: the field backdrop (.sport-field) or a slot on a hub's panel (.st3d-slot). It stays clear until its first
+   frame is drawn (.st3d-on), and only then covers the flat art under it, which is what shows where WebGL is refused.
+   The scenes are dark in both themes, as the gym is. */
+canvas.st3d {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.st3d-on > canvas.st3d {
+  opacity: 1;
+}
+/* the drawn field, its sky and its glow give way to the stadium */
+.sport-field.st3d-on > :not(canvas) {
+  visibility: hidden;
+}
+.sport-field.st3d-on::after {
+  content: none;
+}
+.sport-field.st3d-on {
+  background: var(--stage-floor);
+}
+/* a panel's scene fills the panel, behind its scrim and its words; any flat picture in the slot gives way to it */
+.st3d-slot {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* a sport's own drawing beside the slot (soccer's) gives way to the scene, and shows where there is none */
+.sa-art:has(> .st3d-slot.st3d-on) > svg {
+  visibility: hidden;
+}

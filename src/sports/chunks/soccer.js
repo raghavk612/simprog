@@ -6,5 +6,7 @@
 import '../soccer.js';
 import { register } from '../index.js';
 import { game } from '../soccer/ui/game.js';
+import { stage } from '../soccer/stage/index.js';
 
-export default register('soccer', { pages: { game } });
+// `stage`: its 3D stadium, drawn where a page has room for it (src/ui/sportStage.js)
+export default register('soccer', { pages: { game }, stage });

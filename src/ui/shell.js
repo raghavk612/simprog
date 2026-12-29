@@ -28,6 +28,7 @@ import { DEFAULT_SPORT, sportById } from '../sports/index.js';
 import { pageSport } from '../sports/saves.js';
 import { syncDrawings } from './drawings/index.js';
 import { sportFieldHtml } from './views/sportField.js';
+import { syncSportStage } from './sportStage.js';
 import { state, view, setView, ui } from './store.js';
 import { landing, titlePreview, mountTitle } from './screens/landing.js';
 import { home } from './screens/home.js';
@@ -380,6 +381,7 @@ export function render() {
   // Home's panels and plate cover the gym, so it draws nothing there (arena.frame skips a hidden host); only Home's
   // arrival shows it, and arriveHome() (screens/hub.js) uncovers it for that.
   host.hidden = !target || view === HOME;
+  syncSportStage(app, { view, state: view === 'landing' ? state || titlePreview() : state });
   if (view === 'landing') mountTitle(!!keep);
   watchActionBar();
   if (view === 'locker') mountJerseys();

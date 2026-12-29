@@ -52,6 +52,12 @@ export const art = {
   // and held up, and the kit with shoulder pads and cleats
   scenes: { key: 'football', board: FIELD, ball, trick: 'ka-sc-bob', wear: 'pads' },
   own: {
+    // the Shop's Gear and the Team's Locker room panels: a place for the 3D stage's scenes (./stage/index.js: a
+    // Kang on the turntable, the huddle), empty where WebGL is refused, as both were before the stage
+    pages: {
+      gear: '<span class="st3d-slot" data-st3d="gear"></span>',
+      locker: '<span class="st3d-slot" data-st3d="huddle"></span>',
+    },
     sessions: {
       // the offense as circles under the line of scrimmage, a back behind them, and two routes run past it
       shooting: board(
