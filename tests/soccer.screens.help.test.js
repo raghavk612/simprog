@@ -37,6 +37,7 @@ test('soccer’s Help has its own topics, and none of them speaks of basketball'
     'goal',
     'week',
     'squad',
+    'skills',
     'match',
     'figures',
     'difficulty',

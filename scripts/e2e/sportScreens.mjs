@@ -495,18 +495,22 @@ export const scenarios = [
     await closeDialog(page);
   }),
   football(
-    'sport screens: the skill tree and the jerseys are off the hub, and their routes say why',
+    'sport screens: the jerseys are off the hub and their route says why; the skill tree is football’s own',
     async (page, h) => {
       await enter(page, saves => saves.new);
       await h.open('hubShop');
       const pages = await page.evaluate(() =>
         [...document.querySelectorAll('#app .sh-pages [data-view]')].map(b => b.dataset.view),
       );
-      h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
-      for (const [route, words] of [
-        ['skills', /no skill tree in this build/],
-        ['locker', /no jersey shop in this build/],
-      ]) {
+      h.check(pages.join() === 'recruit,staff,skills,gear', `the Shop's panels are ${pages.join()}`);
+      // the Skill tree is football's own tree (scripts/e2e/sportSkills.mjs learns from it)
+      await h.open('skills');
+      h.check(
+        (await count(page, '#app .sp-none')) === 0,
+        'the Skill tree still says it is not in this sport',
+      );
+      h.check((await count(page, '#app .st-node')) === 8, 'football’s tree does not have its eight skills');
+      for (const [route, words] of [['locker', /no jersey shop in this build/]]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
         h.check((await count(page, '#app .ph-back, #app .g-back')) > 0, `${route} has no way back`);
@@ -517,6 +521,11 @@ export const scenarios = [
       h.check(
         (await page.getAttribute('#app .break-next [data-view]', 'data-view')) === 'staff',
         'Tryouts does not lead to Staff',
+      );
+      await h.open('staff');
+      h.check(
+        (await page.getAttribute('#app .break-next [data-view]', 'data-view')) === 'skills',
+        'Staff does not lead to the Skill tree',
       );
       await h.open('gear');
       h.check(
@@ -545,6 +554,7 @@ export const scenarios = [
         'Goal',
         'Prep & tokens',
         'Depth chart',
+        'Skill tree',
         'Game day',
         'Difficulty',
         'Controls',
@@ -554,8 +564,8 @@ export const scenarios = [
       h.check(!(await page.$('#modal .rule-sport')), 'no note that the guide is basketball’s');
       const first = await selected();
       h.check(
-        first.at === 0 && first.of === 7,
-        `Help opens on the first of seven tabs: ${JSON.stringify(first)}`,
+        first.at === 0 && first.of === 8,
+        `Help opens on the first of eight tabs: ${JSON.stringify(first)}`,
       );
       const press = async key => {
         await page.focus('#modal [role="tab"][aria-selected="true"]');
@@ -563,10 +573,10 @@ export const scenarios = [
         await page.waitForFunction(() => !!document.querySelector('#modal[open] [role="tab"]'));
         return (await selected()).at;
       };
-      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft on the first tab does not wrap to the last');
+      h.check((await press('ArrowLeft')) === 7, 'ArrowLeft on the first tab does not wrap to the last');
       h.check((await press('ArrowRight')) === 0, 'ArrowRight on the last tab does not wrap to the first');
-      h.check((await press('End')) === 6, 'End does not go to the last tab');
-      h.check((await press('ArrowLeft')) === 5, 'ArrowLeft does not step back one tab');
+      h.check((await press('End')) === 7, 'End does not go to the last tab');
+      h.check((await press('ArrowLeft')) === 6, 'ArrowLeft does not step back one tab');
       h.check((await press('Home')) === 0, 'Home does not go to the first tab');
       const open = async i => {
         await (await page.$$('#modal [role="tab"]'))[i].click();
@@ -581,6 +591,11 @@ export const scenarios = [
       h.check(
         chart.includes('“Set my best depth chart”') && chart.includes('Quarterback'),
         'the Depth chart topic names the Roster’s button and the positions',
+      );
+      const skills = await open(OWN.indexOf('Skill tree'));
+      h.check(
+        skills.includes('Reading the defense') && skills.includes('+6 Awareness for QB'),
+        `the Skill tree topic names a skill and its effect: ${skills.slice(0, 200)}`,
       );
       const controls = await open(OWN.indexOf('Controls'));
       h.check(
@@ -1235,18 +1250,22 @@ scenarios.push(
     await closeDialog(page);
   }),
   soccer(
-    'the skill tree and the jerseys are off the hub, their routes say why, and no lesson opens',
+    'the jerseys are off the hub and their route says why, the skill tree is soccer’s own, and no lesson opens',
     async (page, h) => {
       await h.enter(saves => saves.new);
       await h.open('hubShop');
       const pages = await page.evaluate(() =>
         [...document.querySelectorAll('#app .sh-pages [data-view]')].map(b => b.dataset.view),
       );
-      h.check(pages.join() === 'recruit,staff,gear', `the Shop's panels are ${pages.join()}`);
-      for (const [route, words] of [
-        ['skills', /soccer has no skill tree in this build/],
-        ['locker', /soccer has no jersey shop in this build/],
-      ]) {
+      h.check(pages.join() === 'recruit,staff,skills,gear', `the Shop's panels are ${pages.join()}`);
+      // the Skill tree is soccer's own tree (scripts/e2e/sportSkills.mjs learns from it)
+      await h.open('skills');
+      h.check(
+        (await count(page, '#app .sp-none')) === 0,
+        'the Skill tree still says it is not in this sport',
+      );
+      h.check((await count(page, '#app .st-node')) === 8, 'soccer’s tree does not have its eight skills');
+      for (const [route, words] of [['locker', /soccer has no jersey shop in this build/]]) {
         await h.open(route);
         h.check(words.test(await text(page, '#app .sp-none')), `${route} does not say why it is not here`);
         h.check((await count(page, '#app .ph-back, #app .g-back')) > 0, `${route} has no way back`);

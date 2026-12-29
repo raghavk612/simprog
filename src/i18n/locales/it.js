@@ -1248,10 +1248,10 @@ export default {
   },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': 'Mossa non disponibile.',
     'You already know this move.': 'Conosci già questa mossa.',
     'Learn the previous move in this branch first.': 'Impara prima la mossa precedente di questo ramo.',
-    ...en.errors,
     'This season is complete. Start a new season to play again.':
       'Questa stagione è conclusa. Inizia una nuova stagione per giocare di nuovo.',
     'Finish the current game first.': 'Prima termina la partita in corso.',
@@ -3962,8 +3962,6 @@ export default {
       offChart: 'fuori dalla formazione',
     },
     hidden: {
-      noSkills:
-        'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il football non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
       noJerseys:
         'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
@@ -4166,6 +4164,38 @@ export default {
           earn: 'Ce lo guadagniamo da soli',
           deflect: 'Nessun commento',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Attacco',
+        defense: 'Difesa',
+        special: 'Linea e calci',
+      },
+      branchHint: {
+        offense: 'Quarterback, ricevitori e running back',
+        defense: 'Linea, linebacker e secondaria',
+        special: 'Bloccatori, kicker e punter',
+      },
+      name: {
+        reads: 'Lettura della difesa',
+        routes: 'Corsa delle tracce',
+        vision: 'Visione del running back',
+        rush: 'Pass rush',
+        tackling: 'Placcaggio in campo aperto',
+        coverage: 'Copertura',
+        protection: 'Protezione sul passaggio',
+        range: 'Gittata dei calci',
+      },
+      hint: {
+        reads: 'Il tuo quarterback legge la copertura prima dello snap.',
+        routes: 'Ricevitori e tight end si liberano e trattengono il pallone.',
+        vision: 'Il tuo running back trova il varco per il cambio di direzione.',
+        rush: 'La linea difensiva si libera dai blocchi.',
+        tackling: 'I linebacker chiudono l’azione dove la incontrano.',
+        coverage: 'Cornerback e safety restano sul loro uomo in profondità.',
+        protection: 'La linea offensiva tiene i blocchi più a lungo.',
+        range: 'Il tuo kicker e il tuo punter calciano più lontano e più preciso.',
       },
     },
   },
@@ -5249,8 +5279,6 @@ export default {
       kicks: 'Rig. {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il calcio non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
       noJerseys:
         'La parete delle maglie è del basket, quindi in questa versione il calcio non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
@@ -5340,6 +5368,61 @@ export default {
         '{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.',
       xg: '{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, in base a distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.',
       players: 'Tutti i calciatori del gioco, nostri e avversari, sono inventati.',
+    },
+    skills: {
+      branch: {
+        attack: 'Attacco',
+        defense: 'Difesa',
+        keeper: 'Portiere',
+      },
+      branchHint: {
+        attack: 'Gol, dribbling e passaggi',
+        defense: 'Contrasti, colpi di testa e terzini',
+        keeper: 'Parate e cross',
+      },
+      name: {
+        finishing: 'Finalizzazione',
+        dribbling: 'Dribbling',
+        passing: 'Lancio lungo',
+        tackling: 'Contrasti',
+        aerial: 'Duelli aerei',
+        overlap: 'Sovrapposizioni',
+        keeping: 'Parate',
+        command: 'Padronanza dell’area',
+      },
+      hint: {
+        finishing: 'Attaccanti e trequartisti sfruttano le occasioni.',
+        dribbling: 'Ali e trequartisti saltano l’uomo.',
+        passing: 'Il tuo centrocampo trova il passaggio lungo.',
+        tackling: 'Difensori e mediano conquistano il pallone in modo pulito.',
+        aerial: 'Difensori centrali e attaccanti vincono più colpi di testa.',
+        overlap: 'I terzini salgono e rientrano più in fretta.',
+        keeping: 'Il tuo portiere para più tiri.',
+        command: 'Il tuo portiere fa suoi cross e calci d’angolo.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fondamentali',
+    basicLine:
+      'L’allenamento fa crescere tutti gli attributi. Un’abilità ne aumenta uno ancora un po’, per i ruoli che indica, in ogni partita.',
+    progressN: '{{n}} / {{total}} abilità imparate',
+    moreSoon: 'Altre abilità in arrivo',
+    laneEnd: 'Ultima abilità di questo ramo',
+    unlockedTitle: 'Nuova abilità imparata',
+    unlockedMsg: '{{move}}: abilità imparata. Conta dalla prossima partita.',
+    effect: '+{{n}} a {{attr}} per {{who}}, in ogni partita',
+    plus: '+{{n}} a {{attr}}',
+    fromTree: 'dall’albero delle abilità',
+    help: {
+      lead: 'Le abilità si imparano una volta, con i gettoni, nell’Albero delle abilità del Negozio. Ognuna richiede quella che la precede nel suo ramo.',
+      count: 'abilità in tre rami',
+      cost: 'gettoni per abilità',
+      points: 'punti di un attributo',
+      engine:
+        'Un’abilità imparata aggiunge i suoi punti a un attributo di tutti i giocatori dei ruoli che indica. La partita li legge nella valutazione di quei giocatori dalla gara successiva, e la scheda di ogni giocatore li mostra.',
+      rules:
+        'Imparare un’abilità non occupa slot di preparazione. Non si può durante una partita o con un messaggio in attesa nella posta, e resta per tutta la stagione.',
     },
   },
 };

@@ -5,6 +5,8 @@
 import * as E from '../../engine.js';
 import { YOU } from '../../league.js';
 import * as S from '../season.js';
+import { skillBoost } from '../skills.js';
+import { SKILLS } from './skills.js';
 import * as FB from './engine.js';
 import { RULES, other } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, buildLineup, rated, roleRating } from './players.js';
@@ -100,7 +102,13 @@ export function prospects(level, seed, team) {
    gained, and his morale carries the team's chemistry. */
 function enginePlayer(s, p) {
   const gain = E.effectiveStat(s, p, 'skill') - (p.skill0 ?? p.skill),
-    attrs = Object.fromEntries(ATTRS.map(key => [key, clamp(Math.round(p.attrs[key] + gain), 1, 99)]));
+    attrs = Object.fromEntries(
+      ATTRS.map(key => [
+        key,
+        // a learned skill adds its points to its attribute for his position (./skills.js): 0 with none learned
+        clamp(Math.round(p.attrs[key] + gain + skillBoost(SKILLS, s, p.pos, key)), 1, 99),
+      ]),
+    );
   return {
     id: p.id,
     name: p.name,
@@ -582,6 +590,7 @@ export const SPEC = {
      chance each carries is under basketball's (0.025, engine.js finish) for a like share of the roster. */
   injury: { base: 0.01, tired: 0.04, weeks: 2 },
   statKeys: STAT_KEYS,
+  skills: SKILLS, // the skill tree a save's `skills` are checked against (../skills.js validLearned)
   roster,
   prospects,
   extras: () => ({ tactics: { ...STANDING_PLAN }, depth: null }),

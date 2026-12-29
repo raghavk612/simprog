@@ -442,6 +442,49 @@
 .pa .pa-row b {
   font-variant-numeric: tabular-nums;
 }
+/* The points a learned skill adds to an attribute (the Skill tree: views/sportProfile.js), beside its name, and the
+   skills themselves under the bars: each one's name and what it adds. A chip's rules start with .pa, so the dialog's
+   own li rule (style.css .modal-content li) does not set its type and its margin. */
+.pa .pa-up {
+  margin-left: 4px;
+  color: var(--good);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pa-skills {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.pa-skills > h3 {
+  margin: 0;
+  color: var(--ink-2);
+  font: 700 calc(12px * var(--ts, 1) * var(--ls, 1)) / 1.2 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pa .pa-skills > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pa .pa-skill {
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--good);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font: 600 calc(13px * var(--ts, 1) * var(--ls, 1)) / 1.25 var(--body);
+}
+.pa .pa-skill > b {
+  color: var(--ink);
+}
 
 /* ---- A page this sport does not have: why, in a plain card ---- */
 .sp-none {

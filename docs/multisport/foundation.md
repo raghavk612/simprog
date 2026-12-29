@@ -198,9 +198,10 @@ positions, roster shape, stats, practice sessions, awards and the pages it has n
   page says football's drills are not in this build).
 - **Home, Prep's header, the rail**: the opponent's rating is `matchRating(s)`; `engine.js` `opponentRating` rates a
   playoff row by its `standing`; `shortRoster` and the grade watch count to eleven.
-- **Skill tree, Jerseys, lessons**: off the hubs and the break's walk for football, each route saying why (the skill
-  tree is hidden rather than mapped to football's attributes as plan.md T5 asks: the deviation and what building it
-  takes are recorded under T5 there); no
+- **Skill tree**: football's and soccer's own trees of position skills on the shared page, each a few points of one
+  attribute for its positions, added where the season layer builds the engine's player (`screens.md`, "The skill
+  tree").
+- **Jerseys, lessons**: Jerseys is off the hubs and the break's walk for football, its route saying why; no
   assistant coach's card, no Lessons tab, no question about them on the start form. Gear stays (its bonuses reach the
   field). `closeWeek` still unlocks jerseys in the save, which nothing shows.
 - **The judge demo**: still basketball's season, its plate on every sport's title. On football's or soccer's it asks

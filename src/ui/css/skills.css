@@ -438,6 +438,15 @@
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
+/* A sport's tree (football, soccer: sportSkillsView.js) has no basic moves: its plate says in one line what the tree
+   stands on. */
+.st-base-line {
+  flex: 1 1 300px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 calc(14px * var(--ts, 1) * var(--ls, 1)) / 1.35 var(--body);
+}
 
 /* ---- The detail panel, on the page and in the sheet ----
    Its rules start with .st-detail so they also hold inside the dialog, whose own p, li and h1 rules would win. */

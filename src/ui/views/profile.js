@@ -275,7 +275,7 @@ export function profileHtml(p, { state, avatar }, { index, total }) {
           ${heroHtml(p, r.ovr, avatar)}
           <div class="pf-body">
             <div class="pf-id">${nameHtml(p, locked)}${sport ? sportChipsHtml(sport, p, captain) : chipsHtml(p, r, captain)}</div>
-            ${sport ? sportRatingsHtml(sport, p) + sportFiguresHtml(sport, p) : ratingsHtml(state, p) + figuresHtml(figures)}${arcHtml(p)}${vitalsHtml(p, figures.risk)}
+            ${sport ? sportRatingsHtml(sport, p, state) + sportFiguresHtml(sport, p) : ratingsHtml(state, p) + figuresHtml(figures)}${arcHtml(p)}${vitalsHtml(p, figures.risk)}
             ${actionsHtml(p, captain, locked)}
           </div>
         </div>

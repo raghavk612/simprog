@@ -21,7 +21,7 @@ const root = new URL('..', import.meta.url).pathname,
 /* The shared drawings with a basketball, a hoop, a court or a jersey in them: what a soccer save must never show. */
 const BASKETBALL = {
   sections: ['week', 'team', 'shop'],
-  pages: ['locker', 'gear'],
+  pages: ['locker', 'gear', 'skills'],
   sessions: ['shooting', 'defense', 'study', 'fundraise', 'film'],
 };
 

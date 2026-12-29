@@ -175,6 +175,14 @@
   :root[data-mode='compact'] .st-basic > .st-badge {
     width: 40px;
   }
+  /* A sport's tree has no basic moves to stand in that column: its lanes take the whole width, and its plate's line,
+     which the upright phone and the laptop show, is left out here for the room. */
+  :root[data-mode='compact'] .st-nobasics .st-tree {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  :root[data-mode='compact'] .st-nobasics .st-base {
+    display: none;
+  }
   /* A lane: its name and what it adds on one line, over its moves from tier 1 rightward. */
   :root[data-mode='compact'] .st-lane {
     grid-column: 2;

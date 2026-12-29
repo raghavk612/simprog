@@ -73,8 +73,8 @@ test('the pages a sport hides are left out of a section; basketball hides none a
   // Assert
   assert.deepEqual(hoops.hidden, {});
   assert.deepEqual(hoops.shown, pages);
-  assert.deepEqual(shownPages(soccerSave, pages), ['roster', 'staff']);
-  assert.deepEqual(hiddenPages(soccerSave), { skills: 'noSkills', locker: 'noJerseys' });
+  assert.deepEqual(shownPages(soccerSave, pages), ['roster', 'skills', 'staff']);
+  assert.deepEqual(hiddenPages(soccerSave), { locker: 'noJerseys' });
   assert.equal(hasLessons(basketball()), true);
   assert.equal(hasLessons(soccerSave), false);
   assert.equal(hasLessons({ sport: 'cricket' }), true, 'an unknown sport is basketball’s');

@@ -1256,10 +1256,10 @@ export default {
   },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': 'Geste indisponible.',
     'You already know this move.': 'Vous connaissez déjà ce geste.',
     'Learn the previous move in this branch first.': 'Apprenez d’abord le geste précédent de cette branche.',
-    ...en.errors,
     'This season is complete. Start a new season to play again.':
       'Cette saison est terminée. Commencez une nouvelle saison pour rejouer.',
     'Finish the current game first.': 'Terminez d’abord le match en cours.',
@@ -4011,8 +4011,6 @@ export default {
       offChart: 'hors de la hiérarchie',
     },
     hidden: {
-      noSkills:
-        'Les gestes de l’arbre de compétences sont ceux du basket : le football américain n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
       noJerseys:
         'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
@@ -4214,6 +4212,38 @@ export default {
           earn: 'On le mérite par nous-mêmes',
           deflect: 'Sans commentaire',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Attaque',
+        defense: 'Défense',
+        special: 'Ligne et jeu au pied',
+      },
+      branchHint: {
+        offense: 'Quarterback, receveurs et coureurs',
+        defense: 'Ligne, linebackers et arrière-garde',
+        special: 'Bloqueurs, botteur et dégageur',
+      },
+      name: {
+        reads: 'Lecture de la défense',
+        routes: 'Tracés de courses',
+        vision: 'Vision du coureur',
+        rush: 'Pression sur le passeur',
+        tackling: 'Plaquage en plein champ',
+        coverage: 'Couverture',
+        protection: 'Protection du passeur',
+        range: 'Portée au pied',
+      },
+      hint: {
+        reads: 'Votre quarterback lit la couverture avant la mise en jeu.',
+        routes: 'Les receveurs et le tight end se démarquent et assurent le ballon.',
+        vision: 'Votre coureur trouve le couloir pour son crochet.',
+        rush: 'La ligne défensive se défait de ses blocs.',
+        tackling: 'Les linebackers arrêtent l’action là où ils la rejoignent.',
+        coverage: 'Les cornerbacks et les safeties restent sur leur homme en profondeur.',
+        protection: 'La ligne offensive tient ses blocs plus longtemps.',
+        range: 'Votre botteur et votre dégageur frappent plus loin et plus juste.',
       },
     },
   },
@@ -5297,8 +5327,6 @@ export default {
       kicks: 'TAB {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'Les gestes de l’arbre de compétences sont ceux du basket : le football n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
       noJerseys:
         'Le mur des maillots est celui du basket : le football n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
@@ -5387,6 +5415,61 @@ export default {
         '{{link}} : la façon d’évaluer chaque passe, une méthode présente aussi dans {{project}} (MIT). Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
       xg: '{{link}} (Apache 2.0) : le type de modèle derrière les buts attendus, d’après la distance, l’angle et la partie du corps. Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
       players: 'Tous les joueurs de football du jeu, les nôtres comme les adversaires, sont inventés.',
+    },
+    skills: {
+      branch: {
+        attack: 'Attaque',
+        defense: 'Défense',
+        keeper: 'Gardien',
+      },
+      branchHint: {
+        attack: 'Buts, dribbles et passes',
+        defense: 'Tacles, têtes et latéraux',
+        keeper: 'Arrêts et centres',
+      },
+      name: {
+        finishing: 'Finition',
+        dribbling: 'Dribble',
+        passing: 'Jeu long',
+        tackling: 'Tacles',
+        aerial: 'Duels aériens',
+        overlap: 'Dédoublements',
+        keeping: 'Arrêts sur la ligne',
+        command: 'Maîtrise de la surface',
+      },
+      hint: {
+        finishing: 'Les attaquants et les milieux offensifs concrétisent leurs occasions.',
+        dribbling: 'Les ailiers et les milieux offensifs éliminent leur adversaire.',
+        passing: 'Votre milieu trouve la passe longue.',
+        tackling: 'Les défenseurs et le milieu défensif récupèrent le ballon proprement.',
+        aerial: 'Les défenseurs centraux et les attaquants gagnent plus de duels de la tête.',
+        overlap: 'Les latéraux montent et se replient plus vite.',
+        keeping: 'Votre gardien arrête plus de tirs.',
+        command: 'Votre gardien capte les centres et les corners.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fondamentaux',
+    basicLine:
+      'L’entraînement fait progresser tous les attributs. Une compétence en renforce un de plus, pour les postes qu’elle nomme, à chaque match.',
+    progressN: '{{n}} / {{total}} compétences acquises',
+    moreSoon: 'D’autres compétences bientôt',
+    laneEnd: 'Dernière compétence de cette voie',
+    unlockedTitle: 'Nouvelle compétence acquise',
+    unlockedMsg: '{{move}} : compétence acquise. Elle compte dès votre prochain match.',
+    effect: '+{{n}} en {{attr}} pour {{who}}, à chaque match',
+    plus: '+{{n}} en {{attr}}',
+    fromTree: 'de l’arbre de compétences',
+    help: {
+      lead: 'Les compétences s’acquièrent une fois, contre des jetons, dans l’Arbre de compétences de la Boutique. Chacune demande la précédente de sa voie.',
+      count: 'compétences sur trois voies',
+      cost: 'jetons par compétence',
+      points: 'points d’un attribut',
+      engine:
+        'Une compétence acquise ajoute ses points à un attribut de tous les joueurs des postes qu’elle nomme. Le match les lit dans la note de ces joueurs dès la rencontre suivante, et la fiche de chaque joueur les montre.',
+      rules:
+        'Acquérir une compétence ne prend aucun créneau de préparation. Impossible pendant un match ou tant qu’un message attend dans la boîte de réception ; elle reste acquise toute la saison.',
     },
   },
 };
