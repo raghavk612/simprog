@@ -13,7 +13,7 @@ import { footballPlay, sidelines, BEATS } from './play.js';
 const lookOf = (actor, palettes, i) =>
   footballLook(palettes[actor.team], { number: actor.number, skin: i * 5 + 2 });
 
-// The shots, one per run of the play. `focus` is where the ball is (eased); a tall window stands further back.
+// The shots, one per run of the play. `focus` is where the ball is (eased); a tall picture is taken from further back.
 const SHOTS = [
   // the press box: high on the near side, the whole formation and the far stand
   ({ focus, tall }) => ({

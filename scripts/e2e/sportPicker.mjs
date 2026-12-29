@@ -625,13 +625,13 @@ export const scenarios = [
     settings: { graphics: 'medium' }, // motion on: the pause plate is offered where the gym moves
     run: async (page, h) => {
       await page.addInitScript(() => {
-        window.__draws = 0; // WebGL draw calls since the page started
+        window.__draws = 0; // the gym's WebGL draw calls since the page started (a sport's own stage draws its own)
         for (const C of [WebGLRenderingContext, WebGL2RenderingContext])
           for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
             const call = C.prototype[f];
             if (call)
               C.prototype[f] = function (...a) {
-                window.__draws++;
+                if (!this.canvas?.classList?.contains('st3d')) window.__draws++;
                 return call.apply(this, a);
               };
           }

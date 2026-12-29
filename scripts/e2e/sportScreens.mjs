@@ -864,6 +864,9 @@ export const scenarios = [
       const loops = await tapThrough(page, ['hubTeam', 'roster']);
       h.check((await count(page, '#app .dc-p')) > 0, 'the Roster shows no depth chart');
       h.check(!loops.length, `on the way: ${loops.join('; ')}`);
+      // the page is closed next, and a model's download cut off by that is a script error too: football's pages now
+      // draw its 3D stage (src/sports/stage), and the gym's models can still be arriving when the chart is reached
+      await modelsLoaded(page);
     },
     { viewport: PHONE, touch: true, browser: 'webkit' },
   ),

@@ -44,6 +44,7 @@ const joint = (name, [x, y, z]) => {
   return g;
 };
 
+const TRIM = /Cuff$|Band$|Stripe$|^mask|^collar$|^neckSkin$|Hand$|^helmetSides$/;
 export const HIP_HEIGHT = BONES.thigh + BONES.shin + BONES.foot;
 const SPINE = 0.56; // hips to shoulders
 const HEAD_R = 0.132;
@@ -142,6 +143,10 @@ export function buildAthlete(look) {
   root.add(body);
   const joints = { root, body, spine, neck, lArm, rArm, lLeg, rLeg };
   look.dress?.(joints);
+  // the trim casts no shadow of its own: what it lies on already does, and a shadow costs a draw
+  root.traverse(o => {
+    if (TRIM.test(o.name)) o.castShadow = false;
+  });
 
   const setArm = (a, side, p) => {
     a.shoulder.rotation.set(-p.swing, 0, side * p.out);

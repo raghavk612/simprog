@@ -116,7 +116,7 @@ export function buildGearScene({ look, pose, prop }) {
         h: 24,
         width,
         height,
-        focus: tall ? [0.5, 0.42] : [0.68, 0.5],
+        focus: tall ? [0.5, 0.42] : [0.78, 0.5],
       });
     },
   };
@@ -159,7 +159,7 @@ export function buildHuddleScene({ lookOf }) {
         h: 34,
         width,
         height,
-        focus: tall ? [0.5, 0.4] : [0.66, 0.42],
+        focus: tall ? [0.5, 0.4] : [0.7, 0.42],
       });
     },
   };

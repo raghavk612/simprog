@@ -71,7 +71,7 @@ for (const name of browsers) {
       for (const shot of SHOTS) {
         try {
           if (shot.view) {
-            if (document_isLanding(await page.evaluate(() => document.body.dataset.view))) {
+            if ((await page.evaluate(() => document.body.dataset.view)) === 'landing') {
               await page.click('[data-action="continue"]');
               await page.waitForFunction(() => document.body.dataset.view !== 'landing');
             }
@@ -94,8 +94,5 @@ for (const name of browsers) {
   await browser.close();
 }
 await server.close();
-function document_isLanding(view) {
-  return view === 'landing';
-}
 console.log(errors.length ? errors.join('\n') : `stage-shots: ${out}`);
 process.exit(errors.length ? 1 : 0);

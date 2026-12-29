@@ -61,7 +61,9 @@ export function createStage({ sport, build }) {
     last = 0,
     onScreen = true,
     drawn = 0,
-    listening = false;
+    listening = false,
+    page = null, // the page's root, as the last sync gave it
+    building = 0; // a scene's build waiting for the page to paint
   const scenes = new Map();
   let sizes = null, // the page's observers and listeners, made with the renderer: importing this needs no page
     sight = null;
@@ -169,44 +171,14 @@ export function createStage({ sport, build }) {
   return {
     sync(root, ctx = {}) {
       context = ctx;
-      const next = failed ? null : pickTarget(root);
-      if (!next || (!renderer && !start())) {
-        leave();
-        canvas?.remove();
-        return;
-      }
-      shot = shotOf({
-        slot: next.dataset.st3d,
-        classes: [...next.classList],
-        mode: document.documentElement.dataset.mode,
-        portrait: window.innerHeight > window.innerWidth,
-      });
-      if (!scenes.has(shot.kind)) {
-        const made = build(shot.kind);
-        if (!made) {
-          leave();
-          canvas.remove();
-          return;
-        }
-        scenes.set(shot.kind, made);
-      }
-      active = scenes.get(shot.kind);
-      active.setContext?.(context);
-      if (next !== target) {
-        sizes.disconnect();
-        sight.disconnect();
-        target = next;
-        onScreen = true;
-        sizes.observe(target);
-        sight.observe(target);
-      }
-      if (canvas.parentNode !== target) target.append(canvas);
-      canvas.dataset.kind = shot.kind;
-      draw(); // at once, so the page never shows the canvas empty
-      wake();
+      page = root;
+      place();
     },
     /** Gives the renderer back: another sport is being played. The next sync builds it again. */
     release() {
+      cancelAnimationFrame(building);
+      building = 0;
+      page = null;
       leave();
       canvas?.remove();
       scenes.clear();
@@ -218,4 +190,56 @@ export function createStage({ sport, build }) {
       drawn = 0;
     },
   };
+
+  // Puts the canvas where the page has a place for a scene, or takes it off a page that has none. A scene not built
+  // yet is built after the page has painted (`now` false): the flat art shows for that moment, then the scene.
+  function place(now = false) {
+    const next = failed || !page ? null : pickTarget(page);
+    if (!next) {
+      leave();
+      canvas?.remove();
+      return;
+    }
+    shot = shotOf({
+      slot: next.dataset.st3d,
+      classes: [...next.classList],
+      mode: document.documentElement.dataset.mode,
+      portrait: window.innerHeight > window.innerWidth,
+    });
+    if (!scenes.has(shot.kind) && !now) {
+      leave();
+      canvas?.remove();
+      building ||= requestAnimationFrame(() =>
+        setTimeout(() => {
+          building = 0;
+          place(true);
+        }),
+      );
+      return;
+    }
+    if (!renderer && !start()) return void leave();
+    if (!scenes.has(shot.kind)) {
+      const made = build(shot.kind);
+      if (!made) {
+        leave();
+        canvas.remove();
+        return;
+      }
+      scenes.set(shot.kind, made);
+    }
+    active = scenes.get(shot.kind);
+    active.setContext?.(context);
+    if (next !== target) {
+      sizes.disconnect();
+      sight.disconnect();
+      target = next;
+      onScreen = true;
+      sizes.observe(target);
+      sight.observe(target);
+    }
+    if (canvas.parentNode !== target) target.append(canvas);
+    canvas.dataset.kind = shot.kind;
+    draw(); // at once, so the page never shows the canvas empty
+    wake();
+  }
 }

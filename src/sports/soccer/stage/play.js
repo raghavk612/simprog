@@ -154,7 +154,7 @@ export function soccerPlay() {
       true,
     ),
     marker('oRB', 2, [34, -22], [[B.shot, 40, -17]]),
-    marker('oCB1', 5, [36, -7], [[B.shot, 44, -4]]),
+    marker('oCB1', 5, [36, -7], [[B.shot, 46.5, -2]]),
     marker(
       'oCB2',
       4,
@@ -206,7 +206,7 @@ export function soccerPlay() {
       9,
       [-4, -5],
       [
-        [2.3, -15, 3],
+        [2.3, -14, -6],
         [B.shot, -6, -4],
       ],
     ),

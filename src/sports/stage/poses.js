@@ -34,7 +34,7 @@ const pose = patch => {
 };
 
 const LIMBS = ['lArm', 'rArm', 'lLeg', 'rLeg'];
-const mixNum = (a, b, k) => a + (b - a) * k;
+const mixNum = (a, b, k) => (k === 1 ? b : a + (b - a) * k); // the end exactly, whatever the rounding
 /** The pose `k` of the way from `a` to `b` (0 = a, 1 = b); neither is changed. */
 export function blend(a, b, k) {
   const w = Math.min(1, Math.max(0, k));

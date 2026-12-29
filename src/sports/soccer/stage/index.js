@@ -18,7 +18,7 @@ const lookOf = (actor, palettes, i) =>
     keeper: actor.keeper,
   });
 
-// The shots, one per run of the move. `focus` is where the ball is (eased); a tall window stands further back.
+// The shots, one per run of the move. `focus` is where the ball is (eased); a tall picture is taken from further back.
 const SHOTS = [
   // the main stand's gantry: high on the near side
   ({ focus, tall }) => ({

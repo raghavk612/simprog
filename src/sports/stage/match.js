@@ -60,6 +60,10 @@ export function buildMatchScene({ ground, field, play, lookOf, makeBall, shots, 
       const rig = buildAthlete(lookOf({ team: b.team, number: 30 + i * 3, id: `by${i}` }, palettes, i + 40));
       rig.root.position.set(b.x, 0, b.z);
       rig.root.rotation.y = b.face;
+      // by the bench they cast no shadow: a disc under each is enough at that distance
+      rig.root.traverse(o => {
+        o.castShadow = false;
+      });
       rig.root.add(blobShadow());
       extras.add(rig.root);
       return rig;
@@ -86,10 +90,7 @@ export function buildMatchScene({ ground, field, play, lookOf, makeBall, shots, 
       const turn = Math.floor(t / play.duration),
         local = t - turn * play.duration;
       cast.pose(t, { dt, blobs: low });
-      extras.userData.rigs.forEach((rig, i) => {
-        rig.setPose(P.stand(t, i * 1.3));
-        rig.root.getObjectByName('blob').visible = low;
-      });
+      extras.userData.rigs.forEach((rig, i) => rig.setPose(P.stand(t, i * 1.3)));
       const pick = still ? 0 : turn % shots.length;
       // a new shot starts on the ball; within one the aim follows it
       if (pick !== lastShot || dt === 0) aimAt.copy(onField(cast.focus));

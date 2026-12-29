@@ -567,8 +567,9 @@ test('simTo stops when asked', () => {
 });
 
 // The game-day page lives beside the engine (ui/): everything in it is as pure as the engine but the page's
-// controller, which draws it, and the file that wires it to the app.
-const TOUCHES_THE_PAGE = ['ui/live.js', 'ui/game.js'];
+// controller, which draws it, and the file that wires it to the app. Its 3D stage's field is built with Three.js
+// (stage/field.js; stage/index.js only puts the scenes together, and stage/play.js is data).
+const TOUCHES_THE_PAGE = ['ui/live.js', 'ui/game.js', 'stage/field.js'];
 test('no Math.random and no Date anywhere in the football engine, and no page outside the page’s controller', () => {
   const dir = new URL('../src/sports/football/', import.meta.url);
   let checked = 0;
