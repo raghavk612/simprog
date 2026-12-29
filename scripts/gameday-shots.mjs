@@ -6,7 +6,7 @@
 // It starts its own Vite server and builds its save from the season layer (scripts/fixtures.mjs), as sport-shots does.
 import fs from 'node:fs';
 import { createServer } from 'vite';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import { sportById } from '../src/sports/index.js';
 import { buildSportSaves } from './fixtures.mjs';
 
@@ -32,7 +32,11 @@ const save = buildSportSaves(root, sport)[flag('save', 'mid')];
 const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
 await server.listen();
 const url = server.resolvedUrls.local[0],
-  browser = await chromium.launch({ channel: 'chrome' });
+  // --browser=webkit: Safari's engine (`npx playwright-core install webkit` once), for what only Safari gets wrong
+  browser =
+    flag('browser', 'chrome') === 'webkit'
+      ? await webkit.launch()
+      : await chromium.launch({ channel: 'chrome' });
 fs.mkdirSync(out, { recursive: true });
 const errors = [];
 for (const run of RUNS) {
