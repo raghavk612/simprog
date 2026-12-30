@@ -5,7 +5,7 @@ import { tierOf } from '../../../tiers.js';
 import { TACTICS } from '../tactics.js';
 import { depthChart } from '../season.js';
 import { boardNames, boardLabel } from '../../../ui/views/boardName.js';
-import { readyOf, squadLinks, strongOf, formOf, spotAt } from '../squad.js';
+import { kickoffSquad, readyOf, squadLinks, strongOf, formOf, spotAt } from '../squad.js';
 
 /**
  * Game day's squad: the eleven the standing plan starts now, as cards, with what joins them.
@@ -26,6 +26,7 @@ export function squadOf(s) {
   if (!depth) return null;
   const shape = TACTICS.formation[depth.formation].slots,
     byId = new Map(s.players.map(p => [p.id, p])),
+    atKickoff = kickoffSquad(s),
     labelOf = boardNames(s.players.map(p => p.name)),
     players = depth.slots.flatMap((id, slot) => {
       const p = byId.get(id);
@@ -47,14 +48,14 @@ export function squadOf(s) {
           ovr,
           tier: tierOf(ovr),
           energy: p.energy,
-          ready: readyOf(p, role),
+          ready: readyOf(atKickoff.get(id), role),
           captain: s.captain === id,
           spot: spotAt({ x, y }),
           player: p,
         },
       ];
     }),
-    links = squadLinks(depth.formation, depth.slots, byId);
+    links = squadLinks(depth.formation, depth.slots, atKickoff);
   return {
     formation: depth.formation,
     players,

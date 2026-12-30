@@ -5,20 +5,29 @@
 // layer stays without the page (tests/sportChunks.test.js). Game day's own squad, with its names, is ui/squad.js.
 //
 // Nothing here is a new rule of the game. A player's three marks are the three things the engine already takes off
-// his rating (players.js: out of his position, tired, low in spirits); the team's chemistry is the save's own
-// `chemistry`; the rating is the Roster's (screens.js chartRating).
+// his rating (players.js: out of his position, tired, low in spirits), read as the engine reads them: the tank he
+// kicks off with and the morale he takes into the match, which carries the team's chemistry (season.js kickoffOf),
+// not the week's own figures on the save. So a team in high chemistry has links to show for it, and a week's hard
+// practice costs a mark only once it reaches the match. The team's chemistry is the save's own `chemistry`; the
+// rating is the Roster's (screens.js chartRating).
 import { TACTICS } from './tactics.js';
 import { RULES } from './rules.js';
-import { planOf } from './season.js';
+import { planOf, kickoffOf } from './season.js';
 
-/** From these a starter is fresh enough, and in good enough spirits, for his mark. */
-export const READY = Object.freeze({ energy: 60, morale: 50 });
+/** From these a starter is fresh enough, and in good enough spirits, for his mark: the tank he kicks off with (70 is
+    a week that has left him 25 of his 100, season.js matchFitness) and the morale he takes into the match. */
+export const READY = Object.freeze({ energy: 70, morale: 50 });
 export const READY_MOST = 3;
 /** How many results the form guide shows. */
 export const FORM_GAMES = 5;
 const LEVELS = ['weak', 'weak', 'fair', 'strong']; // a link is as good as the less ready of its two players
 
-/** A starter's marks in a role: { fit, fresh, spirits, points } (points 0 to READY_MOST). */
+/** The save's players as they kick off, by id: each with the energy and the morale he takes into the match in place
+    of his week's (season.js kickoffOf). What readyOf and squadLinks read. */
+export const kickoffSquad = s => new Map(s.players.map(p => [p.id, { ...p, ...kickoffOf(s, p) }]));
+
+/** A starter's marks in a role: { fit, fresh, spirits, points } (points 0 to READY_MOST). `player` is as he kicks
+    off (kickoffSquad). */
 export function readyOf(player, role) {
   const fit = player.pos === role,
     fresh = (player.energy ?? 0) >= READY.energy,
@@ -53,7 +62,8 @@ export function linksOf(formation) {
 }
 
 /**
- * The links of an eleven as it stands: `slots` are the players' ids in the formation's slot order (null: nobody).
+ * The links of an eleven as it stands: `slots` are the players' ids in the formation's slot order (null: nobody),
+ * `byId` the players as they kick off (kickoffSquad).
  * [{ a, b, from: { x, y }, to: { x, y }, level }], `a` and `b` the two ids, `from` and `to` their slots' places in
  * the formation's frame, `level` 'strong' | 'fair' | 'weak'. A link to an empty place is left out.
  */
@@ -145,7 +155,7 @@ export const formationsOf = s => {
  */
 export function boardSquad(s) {
   const depth = s.depth ?? null,
-    byId = new Map(s.players.map(p => [p.id, p])),
+    byId = kickoffSquad(s),
     shape = depth ? TACTICS.formation[depth.formation].slots : [],
     links = depth ? squadLinks(depth.formation, depth.slots, byId) : [],
     ready = new Map(

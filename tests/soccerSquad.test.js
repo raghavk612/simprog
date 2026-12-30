@@ -7,13 +7,14 @@ import assert from 'node:assert/strict';
 import { sportById } from '../src/sports/index.js';
 import '../src/sports/register.js';
 import { TACTICS } from '../src/sports/soccer/tactics.js';
-import { depthChart, planOf, SPEC } from '../src/sports/soccer/season.js';
+import { depthChart, kangsTeam, kickoffOf, planOf, SPEC } from '../src/sports/soccer/season.js';
 import {
   READY,
   READY_MOST,
   FORM_GAMES,
   PITCH,
   readyOf,
+  kickoffSquad,
   linksOf,
   squadLinks,
   strongOf,
@@ -61,6 +62,39 @@ test('a starter’s marks: in his position, fresh, in good spirits, three at mos
     1,
     'a player with no energy or morale yet has only his place',
   );
+});
+
+test('the marks read a player as the engine takes him into the match, so a team in high chemistry has strong links', () => {
+  // Arrange: four weeks in, the week's energy is low on the save and the team's chemistry is high
+  const s = soccer.mid,
+    squad = squadOf(s),
+    atKickoff = kickoffSquad(s),
+    engine = new Map(kangsTeam(s).players.map(p => [p.id, p]));
+  // Assert: the same numbers the engine plays with
+  for (const p of s.players) {
+    assert.deepEqual(kickoffOf(s, p), {
+      energy: atKickoff.get(p.id).energy,
+      morale: atKickoff.get(p.id).morale,
+    });
+    if (engine.has(p.id)) {
+      assert.equal(engine.get(p.id).energy, atKickoff.get(p.id).energy, p.name);
+      assert.equal(engine.get(p.id).morale, atKickoff.get(p.id).morale, p.name);
+    }
+  }
+  assert.ok(s.chemistry >= 90, `chemistry ${s.chemistry}`);
+  assert.ok(
+    squad.strong > squad.links.length / 2,
+    `${squad.strong} of ${squad.links.length} links are strong at chemistry ${squad.chemistry}`,
+  );
+  assert.equal(boardSquad({ ...s, depth: depthChart(s) }).strong, squad.strong, 'the board agrees');
+  // a starter the week has emptied loses his mark; chemistry lifts a low morale over the line
+  const low = structuredClone(s),
+    one = low.players.find(p => p.id === squad.players[0].id);
+  Object.assign(one, { energy: 15, morale: READY.morale - 5 });
+  const after = readyOf(kickoffSquad(low).get(one.id), squad.players[0].role);
+  assert.equal(after.fresh, false);
+  assert.equal(after.spirits, true, 'the team’s chemistry carries him');
+  assert.equal(readyOf(kickoffSquad({ ...low, chemistry: 20 }).get(one.id), one.pos).spirits, false);
 });
 
 test('every formation links each player to a neighbour, never across a team-mate, and the keeper only to his backs', () => {

@@ -146,6 +146,14 @@ export function planOf(s) {
 /** The energy a player kicks off with (the engine's, 0–100), from his week's energy with gear (MATCH_FITNESS). */
 export const matchFitness = energy =>
   round1(MATCH_FITNESS.full - (MATCH_FITNESS.full - clamp(energy, 0, 100)) * MATCH_FITNESS.carried);
+/** What a player takes into a match, as the engine reads it: the tank he kicks off with (his week's energy, with
+    gear, rested) and his morale carrying the team's chemistry. { energy, morale }, each 0 to 100. */
+export const kickoffOf = (s, p) => ({
+  energy: matchFitness(E.effectiveStat(s, p, 'energy')),
+  morale: E.cap(
+    E.effectiveStat(s, p, 'morale') + ((s.chemistry ?? CHEMISTRY.par) - CHEMISTRY.par) * CHEMISTRY.perPoint,
+  ),
+});
 /* A player as the engine takes him: practice (and gear) since he joined moves every attribute by what his skill has
    gained, his week's energy is the tank he kicks off with, and his morale carries the team's chemistry. */
 function enginePlayer(s, p) {
@@ -164,8 +172,7 @@ function enginePlayer(s, p) {
     pos: p.pos,
     ovr: Math.round(roleRating({ attrs }, p.pos)),
     attrs,
-    energy: matchFitness(E.effectiveStat(s, p, 'energy')),
-    morale: E.cap(E.effectiveStat(s, p, 'morale') + (s.chemistry - CHEMISTRY.par) * CHEMISTRY.perPoint),
+    ...kickoffOf(s, p),
   };
 }
 const canStart = players => players.length >= RULES.minPlayers;
