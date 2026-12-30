@@ -134,7 +134,11 @@ test('every phrasing of every kind of line exists (2–4 each), and nothing is l
     assert.ok(count >= 2 && count <= 4, `${stem} has ${count} phrasings`);
     for (let n = 1; n <= count; n++) expected.push(`soccer.pbp.${stem}.${n}`);
   }
-  assert.deepEqual(keys.filter(key => key.startsWith('soccer.pbp.')).sort(), expected.sort());
+  // (a signature move's line is one line a move, not a kind of play: tests/sportFlair.test.js holds those)
+  assert.deepEqual(
+    keys.filter(key => key.startsWith('soccer.pbp.') && !key.startsWith('soccer.pbp.flair.')).sort(),
+    expected.sort(),
+  );
 });
 
 test('every text key and every factor an engine event carries is in strings.json, with the params it needs', () => {
@@ -158,7 +162,10 @@ test('every text key and every factor an engine event carries is in strings.json
   const stems = new Set([...said].map(stemOf)),
     unused = Object.keys(PHRASES).filter(stem => !stems.has(stem));
   assert.deepEqual(unused, [], 'every kind of play-by-play line is reachable');
-  const idle = keys.filter(key => key.startsWith('soccer.why.') && !why.has(key));
+  // (a signature move's factor needs a team that has learned one: tests/sportFlair.test.js)
+  const idle = keys.filter(
+    key => key.startsWith('soccer.why.') && !why.has(key) && key !== 'soccer.why.flair',
+  );
   assert.deepEqual(idle, [], 'every factor shows up');
 });
 

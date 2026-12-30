@@ -9,12 +9,15 @@
 import * as E from '../../engine.js';
 import { RULES } from './rules.js';
 import { SPEC } from './season.js';
+import { skillsChapter } from '../skills.js';
+import { SKILLS } from './skills.js';
 
 /* The topics, in the tabs' order, and each tab's name. */
 const TABS = {
   goal: 'hb.tabs.goal',
   week: 'hb.tabs.prep',
   squad: 'nav.roster',
+  skills: 'nav.skills',
   match: 'hb.tabs.gameday',
   figures: 'soccer.help.figures',
   difficulty: 'hb.tabs.difficulty',
@@ -72,6 +75,8 @@ const CHAPTERS = {
       ['soccer.help.squadForfeit', { need: RULES.minPlayers, goals: SPEC.forfeitScore.them }],
     ],
   }),
+  // the Shop's Skill tree: the costs and the effects are the tree's own (./skills.js)
+  skills: () => skillsChapter(SKILLS, 'soccer'),
   match: () => ({
     lead: ['soccer.help.matchLead'],
     chips: [

@@ -22,11 +22,13 @@
 //   prospects(level, seed, roster)   the tryout pool, the same shape, cheapest first
 //   extras(s)     the sport's own save fields for a new season ({ tactics, depth })
 //   refresh(s)    after anything that changes who can play: the sport's derived fields (the depth chart, `starter`)
+//   skills        its skill tree, if it has one (./skills.js): the save's `skills` are its keys
 //   validPlayer(p), validExtras(s), validMatch(match, s), validResult(r), validLast(lastGame)   the sport's part of validSave
 import * as E from '../engine.js';
 import { YOU, leagueRound } from '../league.js';
 import { validGear } from '../gear.js';
 import { validSkills } from '../skills.js';
+import { validLearned } from './skills.js';
 import { pickGoals, validGoals } from '../goals.js';
 
 export const SAVE_VERSION = 1;
@@ -610,7 +612,7 @@ const resultOk = (r, spec) =>
   ) &&
   (r.forfeit !== undefined || spec.validResult(r));
 /* The coaching fields the shared pages write (engine.js, events.js, press.js), each optional. */
-const sharedOk = s =>
+const sharedOk = (s, spec) =>
   maybe(s.captain, id => s.players.some(p => p.id === id)) &&
   maybe(
     s.nextMods,
@@ -642,7 +644,8 @@ const sharedOk = s =>
   opt(s.unlockedKits, a => list(a, 8, v => text(v, 24))) &&
   opt(s.moraleHistory, a => list(a, E.MORALE_HISTORY, n => num(n, 0, 100))) &&
   validGear(s) &&
-  validSkills(s);
+  // a sport with its own skill tree keeps its skills in the field basketball's moves are in
+  (spec.skills ? validLearned(spec.skills, s) : validSkills(s));
 
 /** A saved season of `spec`'s sport: never another sport's (a basketball save has no `sport` at all), every field of
     the right kind and in range, and the sport's own parts as it checks them. Never throws. */
@@ -700,7 +703,7 @@ export function validSeason(s, spec) {
         SEASON_RIPPLES,
         r => obj(r) && text(r.label, 100) && text(r.detail, 500) && int(r.week, 0, 40) && meta(r),
       ) &&
-      sharedOk(s) &&
+      sharedOk(s, spec) &&
       spec.validExtras(s) &&
       (s.match === null ||
         (obj(s.match) &&

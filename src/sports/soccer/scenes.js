@@ -147,6 +147,27 @@ const gearPanel = scene('gear', GR, (id, url) => [
   `<path d="M58 120H356L332 320H34Z" fill="${url('bn')}" stroke="${GR}" stroke-opacity=".6" stroke-width="2.5"/><path d="M50 188H348M42 254H340" stroke="${GR}" stroke-opacity=".18" stroke-width="2"/><ellipse cx="190" cy="302" rx="120" ry="9" fill="#000" opacity=".35"/><g class="ka-sc-flt" style="animation-duration:4.2s"><g transform="translate(104 118) rotate(-10)">${glove(G, PD)}</g></g><g class="ka-sc-flt" style="animation-duration:4.2s;animation-delay:-.5s"><g transform="translate(236 107) rotate(12) scale(-1 1)">${glove(G, PD)}</g></g>${ball(282, 168, 34)}<g class="ka-sc-flt" style="animation-delay:-1.2s;animation-duration:4.4s"><g transform="translate(92 204) rotate(-6) scale(1.25)">${boot(P, G)}</g></g><g class="ka-sc-flt" style="animation-delay:-1.9s;animation-duration:4s"><g transform="translate(160 232) scale(1.45)">${boot(WHITE, GR)}</g></g><path d="M226 214Q260 202 294 214V240Q260 228 226 240Z" fill="${PD}"/><path d="M226 218Q260 206 294 218M226 236Q260 224 294 236" fill="none" stroke="${G}" stroke-width="3"/>${text(260, 230, 20, G, 'C')}${sparkle(76, 150, 7, '#8dffc9', 0.5)}${sparkle(336, 104, 7, '#fff', 1.3)}`,
 ]);
 
+/* The Skill tree: three lanes of badges rising from the touchline, each joined to the one before it; the learned ones
+   are lit and ticked, the rest wait in the dark. A ball lies at the foot of the tree. */
+const LANES = [
+  { x: 108, colour: '#ff9f1c', lit: 2 },
+  { x: 200, colour: '#ff4d5e', lit: 1 },
+  { x: 292, colour: '#3d8bff', lit: 1 },
+];
+const TIER_Y = [286, 204, 122];
+const skillBadge = (x, y, colour, lit) =>
+  `<g transform="translate(${x} ${y})" opacity="${lit ? 1 : 0.5}"><path d="M-20 -26H20L34 -13V15L19 32H-19L-34 15V-13Z" fill="#160a3a" stroke="${lit ? colour : '#5a5d6b'}" stroke-width="5" stroke-linejoin="round"/>${lit ? `<path d="M-12 2l9 9L14 -9" fill="none" stroke="${G}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="M-9 4H9V18H-9ZM-5 4V-3a5 5 0 0 1 10 0V4" fill="none" stroke="#8f939d" stroke-width="4" stroke-linejoin="round"/>`}</g>`;
+const skillsPanel = scene('skills', GR, () => [
+  '',
+  `<path d="M40 330H360" stroke="${WHITE}" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>${LANES.map(
+    ({ x, colour, lit }) =>
+      TIER_Y.map(
+        (y, i) =>
+          `<path d="M${x} ${i ? TIER_Y[i - 1] - 26 : 330}V${y + 32}" stroke="${i < lit ? colour : '#5a5d6b'}" stroke-width="5" stroke-linecap="round"${i < lit ? '' : ' stroke-dasharray="3 9"'}/>`,
+      ).join('') + TIER_Y.map((y, i) => skillBadge(x, y, colour, i < lit)).join(''),
+  ).join('')}${ball(338, 306, 24)}${sparkle(150, 96, 7, '#8dffc9', 0.4)}${sparkle(250, 150, 6, '#fff', 1.2)}`,
+]);
+
 /* ---- Prep's cards ---- */
 
 /* A session's ground, as the shared ones': the dark card, two slanted bands and a soft light in its colour (rings, not
@@ -194,7 +215,7 @@ export const gear = {
   shootingsleeve: `<g transform="translate(24 10) scale(.94)">${glove(P, G)}</g>`,
 };
 export const sections = { week, team, shop };
-export const pages = { locker, gear: gearPanel };
+export const pages = { locker, gear: gearPanel, skills: skillsPanel };
 export const sessions = { study, fundraise: clinic, film };
 
 /** The Journal before the first match (css/theme.css .empty-art gives it its size): the team's bench with the scorebook

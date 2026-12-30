@@ -11,6 +11,8 @@ import { orbit } from '../../stage/camera.js';
 import { buildPitch, buildSoccerBall, HALF, PITCH } from './pitch.js';
 import { soccerPlay, BEATS } from './play.js';
 import { dentGoal } from './net.js';
+import { withReel } from '../../stage/reelScene.js';
+import { TRICK_KEYS, SHOWCASE, FINISHERS, STILL, trick } from './tricks.js';
 
 const lookOf = (actor, palettes, i) =>
   soccerLook(palettes[actor.team], {
@@ -81,7 +83,21 @@ function gearScene() {
 const huddleScene = () =>
   buildHuddleScene({ lookOf: (i, number) => soccerLook(kangs(), { number, skin: i * 5 + 1, hair: i * 3 }) });
 
-const SCENES = { field: matchScene, gear: gearScene, huddle: huddleScene };
+// On the title the pitch shows the reel: one of ours doing the skill tree's signature moves (./tricks.js).
+const reelScene = () =>
+  withReel(matchScene(), {
+    sport: 'soccer',
+    keys: TRICK_KEYS,
+    trick,
+    showcase: SHOWCASE,
+    finishers: FINISHERS,
+    still: STILL,
+    lookOf,
+    makeBall: buildSoccerBall,
+    positions: ['W', 'AM', 'ST', 'CM'],
+  });
+
+const SCENES = { field: reelScene, gear: gearScene, huddle: huddleScene };
 export const stage = createStage({
   sport: 'soccer',
   build: kind => SCENES[kind]?.() ?? null,

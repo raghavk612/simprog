@@ -7,6 +7,7 @@ import { unit, OFFENSE, DEFENSE, SLOT, DSLOT } from './players.js';
 import { GOAL_LINE } from './tactics.js';
 import { factors } from './chance.js';
 import { credit, creditTeam } from './stats.js';
+import { FLAIR, runMove, passMove, stiffArm, flairLine } from './flair.js';
 
 /* What a rating point is worth: the change in a chance (0.001 = 0.1 percentage points) for each point one side
    of a matchup is better than the other, after the mismatch curve of chance.js, and what it does to the yards.
@@ -108,13 +109,20 @@ export function runPlay(m, c) {
   const edge = f.match('runner', EDGE.runner, one(c.O, SLOT.RB, OFFENSE), backers(c));
   if (fx.runBreak) f.add(c.defCall, fx.runBreak);
   if (nearGoal(c)) f.add('goalLine', GOAL_LINE.run);
-  const chance = f.chance(P.base);
-  chance.made = random(m) < chance.p;
-  let gain = STUFFED[Math.floor(random(m) * STUFFED.length)] + P.stuff;
+  // a signature move the team has learned (flair.js): points on the same roll, yards on a run that broke the line
+  const move = runMove(c, nearGoal(c));
+  if (move) f.add('flair', move.pp);
+  const chance = f.chance(P.base),
+    roll = random(m);
+  chance.made = roll < chance.p;
+  let gain = STUFFED[Math.floor(random(m) * STUFFED.length)] + P.stuff,
+    told = move && chance.made && roll >= chance.p - FLAIR.show ? move.key : null;
   if (chance.made) {
     gain = BROKEN + Math.floor(expo(m, P.mean * clamp(1 + EDGE.yards * edge, 0.6, 1.5)));
-    if (random(m) < P.big * fx.bigPlay * clamp(1 + EDGE.speed * edge, 0.4, 2))
-      gain += LONG.min + Math.floor(expo(m, LONG.mean));
+    if (random(m) < P.big * fx.bigPlay * clamp(1 + EDGE.speed * edge, 0.4, 2)) {
+      gain += LONG.min + Math.floor(expo(m, LONG.mean)) + stiffArm(c); // in the open field: the stiff arm's yards
+      if (stiffArm(c)) told = 'stiffarm';
+    }
   }
   const inside = c.family === 'runInside',
     yEnd = inside ? c.y + (random(m) - 0.5) * 8 : random(m) < 0.5 ? whole(m, 4, 13) : whole(m, 40, 49),
@@ -125,6 +133,7 @@ export function runPlay(m, c) {
       chance,
       sec: 4 + whole(m, 0, 2) + Math.floor(Math.max(0, gain) / 10),
     };
+  if (told) o.flair = flairLine(told, back);
   o.path = [point(c.yl, c.y, 0, 'snap'), point(c.yl - 4, c.y, 1, 'handoff')];
   finish(m, c, o, back, TACKLERS.run, yEnd, o.sec);
   credit(m, c.off, back, { rushAtt: 1, rushYds: o.gain, ...(o.td && { rushTd: 1 }) });
@@ -269,8 +278,11 @@ export function passPlay(m, c) {
   if (fx.comp[c.family]) f.add(c.defCall, fx.comp[c.family]);
   if (c.family === 'playAction') f.add('runGame', playActionEdge(m, c.off));
   if (nearGoal(c)) f.add('goalLine', GOAL_LINE.pass);
-  const chance = f.chance(P.base);
-  chance.made = random(m) < chance.p;
+  const move = passMove(c, nearGoal(c)); // a signature move the team has learned (flair.js): the same roll
+  if (move) f.add('flair', move.pp);
+  const chance = f.chance(P.base),
+    roll = random(m);
+  chance.made = roll < chance.p;
 
   const air = Math.min(whole(m, ...P.air), 100 - c.yl),
     yCatch = whole(m, 6, 47),
@@ -281,6 +293,7 @@ export function passPlay(m, c) {
     point(c.yl - 5, c.y, 2, 'throw'),
     point(c.yl + air, yCatch, 3.5, 'catch'),
   ];
+  if (move && chance.made && roll >= chance.p - FLAIR.show) o.flair = flairLine(move.key, t[move.by]);
   credit(m, c.off, t.qb, { att: 1 });
   credit(m, c.off, t.target, { tgt: 1 });
   creditTeam(m, c.off, { plays: 1, passAtt: 1 });
@@ -339,5 +352,11 @@ export function cast(m, off) {
   const def = other(off),
     mine = m.teams[off].players,
     theirs = m.teams[def].players;
-  return { off, def, O: m.lineup[off].off.map(i => mine[i]), D: m.lineup[def].def.map(i => theirs[i]) };
+  return {
+    off,
+    def,
+    O: m.lineup[off].off.map(i => mine[i]),
+    D: m.lineup[def].def.map(i => theirs[i]),
+    flair: m.teams[off].flair, // the signature moves the offense has learned (flair.js): none for most
+  };
 }

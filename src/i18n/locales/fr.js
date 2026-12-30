@@ -1256,10 +1256,10 @@ export default {
   },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': 'Geste indisponible.',
     'You already know this move.': 'Vous connaissez déjà ce geste.',
     'Learn the previous move in this branch first.': 'Apprenez d’abord le geste précédent de cette branche.',
-    ...en.errors,
     'This season is complete. Start a new season to play again.':
       'Cette saison est terminée. Commencez une nouvelle saison pour rejouer.',
     'Finish the current game first.': 'Terminez d’abord le match en cours.',
@@ -3478,6 +3478,16 @@ export default {
           2: 'Personne ne fait la différence. La prolongation numéro {{n}} commence.',
         },
       },
+      flair: {
+        juke: '{{name}} efface son défenseur d’une feinte sur l’extérieur.',
+        spin: '{{name}} se libère du plaquage sur une pirouette.',
+        hurdle: '{{name}} saute par-dessus le plaqueur !',
+        stiffarm: '{{name}} écarte le plaqueur d’un raffut et continue.',
+        hesitation: '{{name}} fige son défenseur d’un temps d’arrêt.',
+        onehand: '{{name}} la capte d’une seule main !',
+        toetap: '{{name}} pose les deux pieds en jeu avant de sortir.',
+        hailmary: '{{name}} tente la passe du désespoir !',
+      },
     },
     why: {
       blocking: 'Blocage face au front défensif',
@@ -3495,6 +3505,7 @@ export default {
       energy: 'Énergie',
       morale: 'Moral',
       limit: 'Rien n’est jamais sûr',
+      flair: 'Geste signature',
     },
     tactic: {
       offense: {
@@ -4011,8 +4022,6 @@ export default {
       offChart: 'hors de la hiérarchie',
     },
     hidden: {
-      noSkills:
-        'Les gestes de l’arbre de compétences sont ceux du basket : le football américain n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
       noJerseys:
         'Le mur des maillots est celui du basket : le football américain n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
@@ -4214,6 +4223,67 @@ export default {
           earn: 'On le mérite par nous-mêmes',
           deflect: 'Sans commentaire',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Attaque',
+        defense: 'Défense',
+        special: 'Jeu au sol et jeu au pied',
+      },
+      branchHint: {
+        offense: 'Quarterback, receveurs et coureurs, puis réceptions signature',
+        defense: 'Ligne, linebackers et arrière-garde',
+        special: 'Bloqueurs, botteur et dégageur, puis les gestes du coureur',
+      },
+      name: {
+        reads: 'Lecture de la défense',
+        routes: 'Tracés de courses',
+        vision: 'Vision du coureur',
+        rush: 'Pression sur le passeur',
+        tackling: 'Plaquage en plein champ',
+        coverage: 'Couverture',
+        protection: 'Protection du passeur',
+        range: 'Portée au pied',
+        onehand: 'Réception à une main',
+        toetap: 'Réception sur la pointe des pieds',
+        hailmary: 'Passe du désespoir',
+        juke: 'Feinte de corps',
+        spin: 'Pirouette',
+        hesitation: 'Temps d’arrêt',
+        stiffarm: 'Raffut',
+        hurdle: 'Saut par-dessus le plaqueur',
+      },
+      hint: {
+        reads: 'Votre quarterback lit la couverture avant la mise en jeu.',
+        routes: 'Les receveurs et le tight end se démarquent et assurent le ballon.',
+        vision: 'Votre coureur trouve le couloir pour son crochet.',
+        rush: 'La ligne défensive se défait de ses blocs.',
+        tackling: 'Les linebackers arrêtent l’action là où ils la rejoignent.',
+        coverage: 'Les cornerbacks et les safeties restent sur leur homme en profondeur.',
+        protection: 'La ligne offensive tient ses blocs plus longtemps.',
+        range: 'Votre botteur et votre dégageur frappent plus loin et plus juste.',
+        onehand: 'Un bras s’élève au-dessus du défenseur et le ballon reste collé.',
+        toetap: 'Les deux pieds traînent en jeu pendant que la réception tombe en touche.',
+        hailmary: 'Tout ce que le quarterback a dans le bras, jusqu’à l’en-but.',
+        juke: 'Un appui franc d’un côté, et le coureur file de l’autre.',
+        spin: 'Un tour complet sur l’épaule du plaqueur, sans cesser de courir.',
+        hesitation: 'Un demi-arrêt qui fige le défenseur, puis pleine vitesse.',
+        stiffarm: 'Un bras tendu sur la poitrine du plaqueur le tient à distance.',
+        hurdle: 'Le coureur décolle et passe par-dessus le plaqueur qui plonge.',
+      },
+      effect: {
+        onehand:
+          'Les passes longues sont captées 2,5 points plus souvent, par les receveurs et le tight end.',
+        toetap:
+          'Les passes courtes sont captées 1,5 point plus souvent, et celles près de la ligne d’en-but 3 points, par les receveurs et le tight end.',
+        hailmary:
+          'Les passes longues en troisième ou quatrième tentative avec 8 yards ou plus à gagner, ou dans les 30 dernières secondes d’une mi-temps, sont captées 4 points plus souvent.',
+        juke: 'Les courses extérieures percent la ligne 2 points plus souvent.',
+        spin: 'Les courses intérieures percent la ligne 2 points plus souvent.',
+        hesitation: 'Les écrans et les passes en play-action sont complétés 2 points plus souvent.',
+        stiffarm: 'Une course qui débouche en terrain ouvert gagne 2 yards de plus.',
+        hurdle: 'Les courses près de la ligne d’en-but passent 3 points plus souvent.',
       },
     },
   },
@@ -4581,6 +4651,18 @@ export default {
           2: '{{name}} tire à côté.',
         },
       },
+      flair: {
+        stepover: '{{name}} place un passement de jambes et élimine son vis-à-vis.',
+        elastico: '{{name}} efface le latéral d’une virgule.',
+        roulette: '{{name}} se sort du tacle sur une roulette de Maradona.',
+        rainbow: '{{name}} réussit un arc-en-ciel par-dessus le défenseur !',
+        sombrero: '{{name}} réussit un coup du sombrero sur celui qui le presse.',
+        croqueta: '{{name}} se faufile entre deux joueurs avec la croqueta.',
+        aroundworld: '{{name}} contrôle d’un tour du monde et continue.',
+        scorpion: 'Un coup du scorpion de {{name}} !',
+        rabona: '{{name}} frappe d’une rabona !',
+        panenka: '{{name}} tente la Panenka plein axe !',
+      },
     },
     why: {
       finishing: 'Tireur contre le gardien',
@@ -4590,6 +4672,7 @@ export default {
       fatigue: 'Fatigue',
       morale: 'Moral',
       limit: 'Rien n’est jamais sûr',
+      flair: 'Geste signature',
     },
     group: {
       formation: 'Système de jeu',
@@ -5306,8 +5389,6 @@ export default {
       kicks: 'TAB {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'Les gestes de l’arbre de compétences sont ceux du basket : le football n’a pas d’arbre de compétences dans cette version. L’entraînement fait progresser tous les attributs d’un poste.',
       noJerseys:
         'Le mur des maillots est celui du basket : le football n’a pas de boutique de tenues dans cette version. Le capitaine se nomme depuis le profil d’un joueur.',
     },
@@ -5396,6 +5477,105 @@ export default {
         '{{link}} : la façon d’évaluer chaque passe, une méthode présente aussi dans {{project}} (MIT). Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
       xg: '{{link}} (Apache 2.0) : le type de modèle derrière les buts attendus, d’après la distance, l’angle et la partie du corps. Les chiffres sont propres à ce jeu et aucun code n’a été copié.',
       players: 'Tous les joueurs de football du jeu, les nôtres comme les adversaires, sont inventés.',
+    },
+    skills: {
+      branch: {
+        attack: 'Attaque',
+        defense: 'Défense',
+        keeper: 'Gardien et gestes de classe',
+      },
+      branchHint: {
+        attack: 'Buts, dribbles, passes, puis dribbles signature',
+        defense: 'Tacles, têtes, latéraux, puis relances avec style',
+        keeper: 'Arrêts, centres, puis penalties et gestes techniques',
+      },
+      name: {
+        finishing: 'Finition',
+        dribbling: 'Dribble',
+        passing: 'Jeu long',
+        tackling: 'Tacles',
+        aerial: 'Duels aériens',
+        overlap: 'Dédoublements',
+        keeping: 'Arrêts sur la ligne',
+        command: 'Maîtrise de la surface',
+        stepover: 'Passement de jambes',
+        elastico: 'Virgule',
+        roulette: 'Roulette de Maradona',
+        rainbow: 'Arc-en-ciel',
+        sombrero: 'Coup du sombrero',
+        croqueta: 'La croqueta d’Iniesta',
+        scorpion: 'Coup du scorpion',
+        panenka: 'Panenka sur penalty',
+        rabona: 'Rabona croisée',
+        aroundworld: 'Tour du monde',
+      },
+      hint: {
+        finishing: 'Les attaquants et les milieux offensifs concrétisent leurs occasions.',
+        dribbling: 'Les ailiers et les milieux offensifs éliminent leur adversaire.',
+        passing: 'Votre milieu trouve la passe longue.',
+        tackling: 'Les défenseurs et le milieu défensif récupèrent le ballon proprement.',
+        aerial: 'Les défenseurs centraux et les attaquants gagnent plus de duels de la tête.',
+        overlap: 'Les latéraux montent et se replient plus vite.',
+        keeping: 'Votre gardien arrête plus de tirs.',
+        command: 'Votre gardien capte les centres et les corners.',
+        stepover: 'Le pied passe autour du ballon et le défenseur part du mauvais côté.',
+        elastico: 'Le ballon part vers l’extérieur et revient à l’intérieur du même pied.',
+        roulette: 'Un tour complet sur le ballon, une semelle puis l’autre, à travers le tacle.',
+        rainbow: 'Le ballon remonte le talon et passe par-dessus la tête du défenseur.',
+        sombrero: 'Un petit lob par-dessus celui qui presse, repris de l’autre côté.',
+        croqueta: 'Le ballon glisse d’un pied à l’autre et le tacle arrive dans le vide.',
+        scorpion: 'Un plongeon vers l’avant, et les talons renvoient le centre vers le but.',
+        panenka: 'Le gardien plonge ; le ballon flotte au milieu du but.',
+        rabona: 'La jambe de frappe passe derrière la jambe d’appui pour tirer du mauvais côté.',
+        aroundworld: 'Le pied fait le tour du ballon en l’air et le reprend avant qu’il ne retombe.',
+      },
+      effect: {
+        stepover:
+          'Les dribbles dans le dernier tiers réussissent 2 points plus souvent, pour les ailiers, meneurs, attaquants et latéraux.',
+        elastico:
+          'Les dribbles sur l’aile dans le dernier tiers réussissent 3 points plus souvent, pour les ailiers, meneurs et latéraux.',
+        roulette:
+          'Les dribbles dans l’axe du dernier tiers réussissent 3 points plus souvent, pour les meneurs, milieux axiaux et attaquants.',
+        rainbow:
+          'Les dribbles vers le fond de la surface réussissent 4 points plus souvent, pour les ailiers, attaquants et meneurs.',
+        sombrero:
+          'Les sorties balle au pied depuis votre moitié réussissent 3 points plus souvent, pour les défenseurs centraux, latéraux et sentinelles.',
+        croqueta:
+          'Les dribbles avant le dernier tiers réussissent 3 points plus souvent, pour les milieux axiaux, sentinelles et meneurs.',
+        scorpion:
+          'Les têtes sur un centre valent 15 % de plus, pour les attaquants, défenseurs centraux et meneurs.',
+        panenka:
+          'Les penalties, en match et aux tirs au but, entrent 3 points plus souvent, pour les attaquants, ailiers, meneurs et milieux axiaux.',
+        rabona: 'Les tirs excentrés valent 12 % de plus, pour les ailiers, attaquants, meneurs et latéraux.',
+        aroundworld:
+          'Les dribbles au milieu de terrain réussissent 3 points plus souvent, pour les ailiers, attaquants et meneurs.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fondamentaux',
+    basicLine:
+      'L’entraînement améliore tous les attributs. Une compétence en ajoute un peu plus à l’un d’eux, pour les postes qu’elle nomme, à chaque match. Plus loin sur chaque voie viennent les gestes signature que le match met en scène.',
+    progressN: '{{n}} / {{total}} compétences acquises',
+    moreSoon: 'D’autres compétences bientôt',
+    laneEnd: 'Dernière compétence de cette voie',
+    unlockedTitle: 'Nouvelle compétence acquise',
+    unlockedMsg: '{{move}} : compétence acquise. Elle compte dès votre prochain match.',
+    effect: '+{{n}} en {{attr}} pour {{who}}, à chaque match',
+    plus: '+{{n}} en {{attr}}',
+    fromTree: 'de l’arbre de compétences',
+    help: {
+      lead: 'Les compétences s’acquièrent une fois, contre des jetons, dans l’Arbre de compétences de la Boutique. Chacune demande la précédente de sa voie.',
+      count: 'compétences sur trois voies',
+      cost: 'jetons par compétence',
+      points: 'points d’un attribut',
+      engine:
+        'Une compétence acquise ajoute ses points à un attribut de tous les joueurs des postes qu’elle nomme. Le match les lit dans la note de ces joueurs dès la rencontre suivante, et la fiche de chaque joueur les montre.',
+      rules:
+        'Acquérir une compétence ne prend aucun créneau de préparation. Impossible pendant un match ou tant qu’un message attend dans la boîte de réception ; elle reste acquise toute la saison.',
+      flairCount: 'gestes signature',
+      flair:
+        'Les dernières compétences d’une voie sont des gestes signature. Ils n’ajoutent aucun attribut : le match les joue au bon moment, pour quelques points sur l’action, et le direct le dit quand l’un d’eux fait la différence.',
     },
   },
   sportDrills: {

@@ -8,6 +8,7 @@ import { levels } from './players.js';
 import { spotKick, kickChance, kickRole, finish } from './shot.js';
 import { point } from './cast.js';
 import { decided, kicker } from './kicks.js';
+import { penaltyMove, flairLine } from './flair.js';
 
 const SPOT_X = 100 - (RULES.pitch.spot / RULES.pitch.length) * 100;
 
@@ -67,6 +68,7 @@ export function shootoutKick(m, teams) {
   if (how === 'goal') s.goals[side]++;
   s.done = decided(s);
   return {
+    ...(how === 'goal' && penaltyMove(c.att, shooter) && { flair: flairLine('panenka', shooter) }),
     kind: 'pk',
     side,
     from: 'shootout',

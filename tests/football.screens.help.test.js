@@ -27,7 +27,7 @@ const draw = (id, more = {}) => chapterHtml(help.chapter(id, { ...facts, ...more
 const OWN = help.tabs.filter(id => id !== 'difficulty');
 
 test('football’s Help has its own topics, and none of them speaks of basketball', () => {
-  assert.deepEqual(help.tabs, ['goal', 'week', 'chart', 'game', 'difficulty', 'controls', 'data']);
+  assert.deepEqual(help.tabs, ['goal', 'week', 'chart', 'skills', 'game', 'difficulty', 'controls', 'data']);
   assert.equal(help.chapter('difficulty', facts), null, 'the levels are the handbook’s own page');
   for (const id of help.tabs) {
     assert.ok(t(help.tabName(id)) !== help.tabName(id), `${id} has a name`);

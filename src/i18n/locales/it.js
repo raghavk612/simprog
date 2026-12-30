@@ -1248,10 +1248,10 @@ export default {
   },
   // Messages thrown by the simulation engine. The English text is the lookup key.
   errors: {
+    ...en.errors,
     'Move unavailable.': 'Mossa non disponibile.',
     'You already know this move.': 'Conosci già questa mossa.',
     'Learn the previous move in this branch first.': 'Impara prima la mossa precedente di questo ramo.',
-    ...en.errors,
     'This season is complete. Start a new season to play again.':
       'Questa stagione è conclusa. Inizia una nuova stagione per giocare di nuovo.',
     'Finish the current game first.': 'Prima termina la partita in corso.',
@@ -3433,6 +3433,16 @@ export default {
           2: 'Nessuno rompe la parità. Comincia il supplementare numero {{n}}.',
         },
       },
+      flair: {
+        juke: '{{name}} manda a vuoto il difensore con una finta.',
+        spin: '{{name}} esce dal placcaggio con un giro.',
+        hurdle: '{{name}} scavalca il placcatore!',
+        stiffarm: '{{name}} allontana il placcatore col braccio teso e continua.',
+        hesitation: '{{name}} blocca il difensore con un’esitazione.',
+        onehand: '{{name}} la prende con una mano sola!',
+        toetap: '{{name}} tocca coi due piedi in campo prima di uscire.',
+        hailmary: '{{name}} prova il lancio della disperazione!',
+      },
     },
     why: {
       blocking: 'Blocchi contro il fronte difensivo',
@@ -3450,6 +3460,7 @@ export default {
       energy: 'Energia',
       morale: 'Morale',
       limit: 'Niente è mai sicuro',
+      flair: 'Colpo d’autore',
     },
     tactic: {
       offense: {
@@ -3962,8 +3973,6 @@ export default {
       offChart: 'fuori dalla formazione',
     },
     hidden: {
-      noSkills:
-        'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il football non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
       noJerseys:
         'La parete delle maglie è del basket, quindi in questa versione il football non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
@@ -4166,6 +4175,66 @@ export default {
           earn: 'Ce lo guadagniamo da soli',
           deflect: 'Nessun commento',
         },
+      },
+    },
+    skills: {
+      branch: {
+        offense: 'Attacco',
+        defense: 'Difesa',
+        special: 'Gioco di corsa e calci',
+      },
+      branchHint: {
+        offense: 'Quarterback, ricevitori e runner, poi prese d’autore',
+        defense: 'Linea, linebacker e secondaria',
+        special: 'Bloccatori, kicker e punter, poi i numeri del runner',
+      },
+      name: {
+        reads: 'Lettura della difesa',
+        routes: 'Corsa delle tracce',
+        vision: 'Visione del running back',
+        rush: 'Pass rush',
+        tackling: 'Placcaggio in campo aperto',
+        coverage: 'Copertura',
+        protection: 'Protezione sul passaggio',
+        range: 'Gittata dei calci',
+        onehand: 'Presa a una mano',
+        toetap: 'Presa in punta di piedi',
+        hailmary: 'Lancio della disperazione',
+        juke: 'Finta di corpo',
+        spin: 'Giro su sé stesso',
+        hesitation: 'Esitazione',
+        stiffarm: 'Braccio teso',
+        hurdle: 'Salto dell’avversario',
+      },
+      hint: {
+        reads: 'Il tuo quarterback legge la copertura prima dello snap.',
+        routes: 'Ricevitori e tight end si liberano e trattengono il pallone.',
+        vision: 'Il tuo running back trova il varco per il cambio di direzione.',
+        rush: 'La linea difensiva si libera dai blocchi.',
+        tackling: 'I linebacker chiudono l’azione dove la incontrano.',
+        coverage: 'Cornerback e safety restano sul loro uomo in profondità.',
+        protection: 'La linea offensiva tiene i blocchi più a lungo.',
+        range: 'Il tuo kicker e il tuo punter calciano più lontano e più preciso.',
+        onehand: 'Un braccio sale sopra il difensore e il pallone resta incollato.',
+        toetap: 'I due piedi strisciano in campo mentre la presa cade fuori.',
+        hailmary: 'Tutta la forza del quarterback, fino alla end zone.',
+        juke: 'Un passo deciso da una parte e il runner è già dall’altra.',
+        spin: 'Un giro completo sulla spalla del placcatore, senza smettere di correre.',
+        hesitation: 'Un mezzo arresto che blocca il difensore, poi di nuovo a tutta velocità.',
+        stiffarm: 'Un braccio dritto sul petto del placcatore lo tiene lontano.',
+        hurdle: 'Il runner stacca da terra e scavalca il placcatore in tuffo.',
+      },
+      effect: {
+        onehand: 'I lanci lunghi vengono ricevuti 2,5 punti più spesso, da ricevitori e tight end.',
+        toetap:
+          'I passaggi corti vengono ricevuti 1,5 punti più spesso, e quelli vicino alla linea di meta 3 punti, da ricevitori e tight end.',
+        hailmary:
+          'I lanci lunghi al terzo o quarto down con 8 o più yard da guadagnare, o negli ultimi 30 secondi di un tempo, vengono ricevuti 4 punti più spesso.',
+        juke: 'Le corse esterne sfondano la linea 2 punti più spesso.',
+        spin: 'Le corse interne sfondano la linea 2 punti più spesso.',
+        hesitation: 'Gli screen e i passaggi in play-action vengono completati 2 punti più spesso.',
+        stiffarm: 'Una corsa che arriva in campo aperto guadagna 2 yard in più.',
+        hurdle: 'Le corse vicino alla linea di meta passano 3 punti più spesso.',
       },
     },
   },
@@ -4534,6 +4603,18 @@ export default {
           2: '{{name}} calcia fuori.',
         },
       },
+      flair: {
+        stepover: '{{name}} fa un doppio passo e salta l’uomo.',
+        elastico: '{{name}} salta il terzino con un elastico.',
+        roulette: '{{name}} esce dal contrasto con una veronica.',
+        rainbow: '{{name}} fa un arcobaleno sopra il difensore!',
+        sombrero: '{{name}} fa un sombrero a chi lo pressa.',
+        croqueta: '{{name}} passa in mezzo a due con la croqueta.',
+        aroundworld: '{{name}} la addomestica con un giro del mondo e prosegue.',
+        scorpion: 'Il colpo dello scorpione di {{name}}!',
+        rabona: '{{name}} calcia di rabona!',
+        panenka: '{{name}} fa il cucchiaio al centro!',
+      },
     },
     why: {
       finishing: 'Tiratore contro il portiere',
@@ -4543,6 +4624,7 @@ export default {
       fatigue: 'Stanchezza',
       morale: 'Morale',
       limit: 'Nulla è mai certo',
+      flair: 'Colpo d’autore',
     },
     group: {
       formation: 'Modulo',
@@ -5258,8 +5340,6 @@ export default {
       kicks: 'Rig. {{us}}–{{them}}',
     },
     hidden: {
-      noSkills:
-        'Le mosse dell’albero delle abilità sono del basket, quindi in questa versione il calcio non ha un albero delle abilità. L’allenamento fa crescere tutti gli attributi di un ruolo.',
       noJerseys:
         'La parete delle maglie è del basket, quindi in questa versione il calcio non ha un negozio di divise. Il capitano si nomina dal profilo di un giocatore.',
     },
@@ -5349,6 +5429,105 @@ export default {
         '{{link}}: il modo di dare un valore a ogni passaggio, un metodo presente anche in {{project}} (MIT). I numeri sono propri di questo gioco e nessun codice è stato copiato.',
       xg: '{{link}} (Apache 2.0): il tipo di modello dietro ai gol attesi, in base a distanza, angolo e parte del corpo. I numeri sono propri di questo gioco e nessun codice è stato copiato.',
       players: 'Tutti i calciatori del gioco, nostri e avversari, sono inventati.',
+    },
+    skills: {
+      branch: {
+        attack: 'Attacco',
+        defense: 'Difesa',
+        keeper: 'Portiere e colpi di classe',
+      },
+      branchHint: {
+        attack: 'Gol, dribbling, passaggi, poi dribbling d’autore',
+        defense: 'Contrasti, colpi di testa, terzini, poi uscite con stile',
+        keeper: 'Parate, cross, poi rigori e numeri',
+      },
+      name: {
+        finishing: 'Finalizzazione',
+        dribbling: 'Dribbling',
+        passing: 'Lancio lungo',
+        tackling: 'Contrasti',
+        aerial: 'Duelli aerei',
+        overlap: 'Sovrapposizioni',
+        keeping: 'Parate',
+        command: 'Padronanza dell’area',
+        stepover: 'Doppio passo',
+        elastico: 'Elastico',
+        roulette: 'Veronica',
+        rainbow: 'Arcobaleno',
+        sombrero: 'Sombrero',
+        croqueta: 'La croqueta di Iniesta',
+        scorpion: 'Colpo dello scorpione',
+        panenka: 'Cucchiaio',
+        rabona: 'Rabona incrociata',
+        aroundworld: 'Giro del mondo',
+      },
+      hint: {
+        finishing: 'Attaccanti e trequartisti sfruttano le occasioni.',
+        dribbling: 'Ali e trequartisti saltano l’uomo.',
+        passing: 'Il tuo centrocampo trova il passaggio lungo.',
+        tackling: 'Difensori e mediano conquistano il pallone in modo pulito.',
+        aerial: 'Difensori centrali e attaccanti vincono più colpi di testa.',
+        overlap: 'I terzini salgono e rientrano più in fretta.',
+        keeping: 'Il tuo portiere para più tiri.',
+        command: 'Il tuo portiere fa suoi cross e calci d’angolo.',
+        stepover: 'Il piede gira attorno al pallone e il difensore abbocca.',
+        elastico: 'Il pallone va all’esterno e rientra con lo stesso piede.',
+        roulette: 'Un giro completo sul pallone, una suola dopo l’altra, in mezzo al contrasto.',
+        rainbow: 'Il pallone sale lungo il tallone e scavalca la testa del difensore.',
+        sombrero: 'Un tocco morbido sopra chi pressa, ripreso dall’altra parte.',
+        croqueta: 'Il pallone scivola da un piede all’altro e il contrasto va a vuoto.',
+        scorpion: 'Un tuffo in avanti e i talloni spingono il cross verso la porta.',
+        panenka: 'Il portiere si tuffa; il pallone scende morbido al centro.',
+        rabona: 'La gamba che calcia passa dietro quella d’appoggio per colpire dal lato sbagliato.',
+        aroundworld: 'Il piede gira attorno al pallone in aria e lo riprende prima che cada.',
+      },
+      effect: {
+        stepover:
+          'I dribbling nell’ultimo terzo riescono 2 punti più spesso, per ali, trequartisti, attaccanti e terzini.',
+        elastico:
+          'I dribbling sulla fascia nell’ultimo terzo riescono 3 punti più spesso, per ali, trequartisti e terzini.',
+        roulette:
+          'I dribbling per vie centrali nell’ultimo terzo riescono 3 punti più spesso, per trequartisti, centrocampisti e attaccanti.',
+        rainbow:
+          'I dribbling verso il fondo dell’area riescono 4 punti più spesso, per ali, attaccanti e trequartisti.',
+        sombrero:
+          'Le uscite palla al piede dalla propria metà riescono 3 punti più spesso, per centrali, terzini e mediani.',
+        croqueta:
+          'I dribbling prima dell’ultimo terzo riescono 3 punti più spesso, per centrocampisti, mediani e trequartisti.',
+        scorpion: 'I colpi di testa su cross valgono il 15% in più, per attaccanti, centrali e trequartisti.',
+        panenka:
+          'I rigori, in partita e nella serie finale, entrano 3 punti più spesso, per attaccanti, ali, trequartisti e centrocampisti.',
+        rabona:
+          'I tiri da posizione defilata valgono il 12% in più, per ali, attaccanti, trequartisti e terzini.',
+        aroundworld:
+          'I dribbling a centrocampo riescono 3 punti più spesso, per ali, attaccanti e trequartisti.',
+      },
+    },
+  },
+  sportSkills: {
+    basic: 'Fondamentali',
+    basicLine:
+      'L’allenamento alza tutti gli attributi. Un’abilità ne aumenta ancora un po’ uno, per i ruoli che indica, in ogni partita. Più avanti in ogni ramo arrivano i colpi d’autore che la partita mette in scena.',
+    progressN: '{{n}} / {{total}} abilità imparate',
+    moreSoon: 'Altre abilità in arrivo',
+    laneEnd: 'Ultima abilità di questo ramo',
+    unlockedTitle: 'Nuova abilità imparata',
+    unlockedMsg: '{{move}}: abilità imparata. Conta dalla prossima partita.',
+    effect: '+{{n}} a {{attr}} per {{who}}, in ogni partita',
+    plus: '+{{n}} a {{attr}}',
+    fromTree: 'dall’albero delle abilità',
+    help: {
+      lead: 'Le abilità si imparano una volta, con i gettoni, nell’Albero delle abilità del Negozio. Ognuna richiede quella che la precede nel suo ramo.',
+      count: 'abilità in tre rami',
+      cost: 'gettoni per abilità',
+      points: 'punti di un attributo',
+      engine:
+        'Un’abilità imparata aggiunge i suoi punti a un attributo di tutti i giocatori dei ruoli che indica. La partita li legge nella valutazione di quei giocatori dalla gara successiva, e la scheda di ogni giocatore li mostra.',
+      rules:
+        'Imparare un’abilità non occupa slot di preparazione. Non si può durante una partita o con un messaggio in attesa nella posta, e resta per tutta la stagione.',
+      flairCount: 'colpi d’autore',
+      flair:
+        'Le ultime abilità di un ramo sono colpi d’autore. Non aggiungono attributi: la partita li gioca al momento giusto, per qualche punto su quell’azione, e la cronaca lo dice quando uno fa la differenza.',
     },
   },
   sportDrills: {

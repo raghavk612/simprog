@@ -58,7 +58,9 @@ const teamOk = team =>
   Array.isArray(team.players) &&
   team.players.length >= RULES.minPlayers &&
   team.players.length <= RULES.rosterMax &&
-  team.players.every(enginePlayerOk);
+  team.players.every(enginePlayerOk) &&
+  // the signature moves a team has learned (flair.js): a few of the tree's keys, or the field is not there
+  (team.flair === undefined || list(team.flair, 20, key => text(key, 24)));
 /* The eleven: indexes into the team's players (null: nobody), nobody twice, somebody at least; and who is off, pinned
    or waiting. How many is not asked: a side can be short by the players sent off and, until its next stoppage, by those
    cautioned with nobody to come on for them (subs.js). */
@@ -172,6 +174,7 @@ const eventOk = e =>
   (side(e.side) || (e.side === null && e.kind === 'period')) &&
   typeof e.kind === 'string' &&
   lineOk(e.text) &&
+  (e.flair === undefined || lineOk(e.flair)) &&
   Array.isArray(e.players) &&
   countOk(e.score, MOST_GOALS) &&
   num(e.wp, 0, 1) &&

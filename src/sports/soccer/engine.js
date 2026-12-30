@@ -23,6 +23,7 @@
 //              with one player and the line 'sub.back' is a player back on for a team that was a man short for one
 //   minute     the minute of the match, from 1
 //   wp         the home team's win probability after the event (stats.js winProb)
+//   flair      a signature move a player made in it (flair.js): its own line { key, params }, told before the play's
 // Kinds: kickoff, goal, save, miss, block, tackle, intercept, out, offside, clear, claim, foul, card, sub, tactic,
 // period, pk. A path is in pitch units, home attacking left to right; a point's action is how the ball leaves it
 // (pass, carry, through, long, cross, corner, shot) or how the phase ended there (goal, save, miss, block, out,
@@ -464,6 +465,7 @@ function shootoutStep(m) {
     xg: o.xg,
     path: turn(o.side, o.path),
     shootout: o.shootout,
+    ...(o.flair && { flair: o.flair }),
   });
 }
 
@@ -545,7 +547,7 @@ function phase(m) {
   extra.threat = Math.round((o.threat ?? 0) * 10000) / 10000 || 0; // never -0: a saved match must resume exactly
   if (o.lane) extra.lane = o.lane;
   if (m.stoppage) extra.stoppage = { ...m.stoppage };
-  for (const key of ['penalty', 'foulBy', 'wonHigh']) if (o[key]) extra[key] = o[key];
+  for (const key of ['penalty', 'foulBy', 'wonHigh', 'flair']) if (o[key]) extra[key] = o[key];
   return push(m, side, o.kind, o.stem, o.params, extra);
 }
 

@@ -63,8 +63,11 @@ export function logText(entry, s = null) {
     p.choice = has(`ev.${p.id}.o.${p.choice}`) ? t(eventKey(s, p.id, `o.${p.choice}`)) : p.choice;
   } else if (['gearBuy', 'gearEquip', 'gearRemove'].includes(entry.k))
     p.item = has(`gear.items.${p.item}`) ? t(gearNameKey(s, p.item)) : p.item;
-  else if (entry.k === 'skillUnlock') p.move = has(`shot.${p.move}`) ? t(`shot.${p.move}`) : p.move;
-  else if (entry.k === 'upgrade') p.item = has(`upg.${p.item}.name`) ? t(`upg.${p.item}.name`) : p.item;
+  else if (entry.k === 'skillUnlock') {
+    // a sport's own tree names its skill in the sport's words (src/sports/skills.js learnSkill says whose it is)
+    const own = `${p.sport}.skills.name.${p.move}`;
+    p.move = p.sport && has(own) ? t(own) : has(`shot.${p.move}`) ? t(`shot.${p.move}`) : p.move;
+  } else if (entry.k === 'upgrade') p.item = has(`upg.${p.item}.name`) ? t(`upg.${p.item}.name`) : p.item;
   else if (entry.k === 'hire') p.staff = has(`staff.${p.staff}.name`) ? t(`staff.${p.staff}.name`) : p.staff;
   else if (entry.k === 'kitUnlocked')
     p.kit = has(`lk.kit.${p.kit}`)

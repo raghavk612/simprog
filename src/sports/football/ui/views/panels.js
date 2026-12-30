@@ -33,7 +33,7 @@ export function feedHtml(c, lines) {
           return html`
             <li class="fbg-line ${line.tone}${line.side ? ` ${line.side}` : ''}">
               <span class="fbg-when">${esc(when)}</span>
-              <span class="fbg-what" id="fbg-what-${line.n}">${esc(playLine(c, line.text))}</span>
+              <span class="fbg-what" id="fbg-what-${line.n}">${line.flair ? `<strong>${esc(c.t(line.flair.key, line.flair.params))}</strong> ` : ''}${esc(playLine(c, line.text))}</span>
               ${line.why ? `<button type="button" class="fbg-whybtn" data-fb="why" data-n="${line.n}" aria-label="${esc(ui(c, 'why.titleAt', { when }))}" aria-describedby="fbg-what-${line.n}">?</button>` : ''}
             </li>`;
         })

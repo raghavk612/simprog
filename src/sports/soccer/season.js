@@ -9,6 +9,8 @@
 import * as E from '../../engine.js';
 import { YOU } from '../../league.js';
 import * as S from '../season.js';
+import { skillBoost, flairOf } from '../skills.js';
+import { SKILLS } from './skills.js';
 import * as SC from './engine.js';
 import { RULES, SIDES, other } from './rules.js';
 import { TACTICS, DEFAULT_TACTICS } from './tactics.js';
@@ -148,7 +150,13 @@ export const matchFitness = energy =>
    gained, his week's energy is the tank he kicks off with, and his morale carries the team's chemistry. */
 function enginePlayer(s, p) {
   const gain = E.effectiveStat(s, p, 'skill') - (p.skill0 ?? p.skill),
-    attrs = Object.fromEntries(ATTRS.map(key => [key, clamp(Math.round(p.attrs[key] + gain), 1, 99)]));
+    attrs = Object.fromEntries(
+      ATTRS.map(key => [
+        key,
+        // a learned skill adds its points to its attribute for his position (./skills.js): 0 with none learned
+        clamp(Math.round(p.attrs[key] + gain + skillBoost(SKILLS, s, p.pos, key)), 1, 99),
+      ]),
+    );
   return {
     id: p.id,
     name: p.name,
@@ -171,13 +179,16 @@ function strength(players, slots, formation) {
     eleven the standing formation picks (null when fewer than seven can dress). */
 export function kangsTeam(s, side = 'home') {
   const players = s.players.filter(p => p.attrs && E.eligible(p)).map(p => enginePlayer(s, p)),
-    { formation } = planOf(s);
+    { formation } = planOf(s),
+    flair = flairOf(SKILLS, s);
   return {
     name: YOU,
     short: 'LW',
     side,
     rating: canStart(players) ? strength(players, buildLineup(players, formation), formation) : null,
     players,
+    // the signature moves learned on the skill tree, for the engine (./flair.js): the field is left out with none
+    ...(flair.length && { flair }),
   };
 }
 /** The starting eleven from who may play now: { formation, slots, bench }. `slots` are the players' ids in the
@@ -427,6 +438,7 @@ export const SPEC = {
   injury: { base: 0.015, tired: 0.05, weeks: 2 },
   scoutEdge: s => (LEVEL[s.level] ?? LEVEL.varsity).film,
   statKeys: STAT_KEYS,
+  skills: SKILLS, // the skill tree a save's `skills` are checked against (../skills.js validLearned)
   roster,
   prospects,
   /* the league's other schools draw each other too (league.js leagueRound): a save from before has no `leagueDraws`

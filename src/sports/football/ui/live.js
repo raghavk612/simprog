@@ -145,7 +145,9 @@ export function createFootballGame(host) {
   });
   const drawing = () => !!live.view?.isPlaying();
   const shownEvents = () => live.m.events.slice(0, live.said + 1);
-  const describe = event => playLine(host, event.text);
+  // (a signature move made in it is told first: flair.js)
+  const describe = event =>
+    `${event.flair ? `${host.t(event.flair.key, event.flair.params)} ` : ''}${playLine(host, event.text)}`;
 
   /* ---- markup of each part, from the match as the field has drawn it ---- */
 

@@ -16,6 +16,8 @@ import { GAMES } from './drills/games.js';
 import { boardSquad } from './squad.js';
 import { glyphHtml, linksHtml, pipsHtml } from './squadParts.js';
 import { portraits } from './cardPortrait.js';
+import { skillBoost } from '../skills.js';
+import { SKILLS } from './skills.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const round1 = n => Math.round(n * 10) / 10;
@@ -27,11 +29,13 @@ const decimal = n =>
 /* ---- the player ---- */
 
 /** An attribute as it stands now: what the player joined with, moved by what practice has added to his skill since
-    (the season layer moves every attribute the same way when it builds the engine's player: season.js). A player the
+    (the season layer moves every attribute the same way when it builds the engine's player: season.js), and, where
+    the save is handed in (`s`: a player on the roster), by the skills learned for his position (./skills.js). A player the
     shared layer has just added has no attributes until the eleven is next picked: his skill stands in. */
-export function attrNow(p, key) {
-  const gain = p.skill - (p.skill0 ?? p.skill);
-  return clamp(Math.round((p.attrs?.[key] ?? p.skill) + gain), 1, 99);
+export function attrNow(p, key, s = null) {
+  const gain = p.skill - (p.skill0 ?? p.skill),
+    learned = s ? skillBoost(SKILLS, s, p.pos, key) : 0;
+  return clamp(Math.round((p.attrs?.[key] ?? p.skill) + gain + learned), 1, 99);
 }
 /** The attributes a player's position is played with, the heaviest first (players.js ROLE_WEIGHTS). */
 export const keyAttrs = p =>
@@ -322,8 +326,11 @@ export const screens = {
   /* The pieces of gear soccer has its own names (<names>.gear.<piece>) and pictures (art.own.gear) for: the shared ones
      are basketball's shoes and a shooter's sleeve. What each gives is the shared piece's. */
   gear: ['courtshoes', 'speedshoes', 'shootingsleeve'],
+  /* The Skill tree's tree (./skills.js): position skills, each a few points of one attribute (src/sportSkillsView.js
+     draws it on the shared page). */
+  skills: { tree: SKILLS },
   /* Pages basketball has and soccer does not, each with the reason it gives (<names>.hidden.<reason>). */
-  hidden: { skills: 'noSkills', locker: 'noJerseys' },
+  hidden: { locker: 'noJerseys' },
   lessons: false,
   /* Help in soccer's words (./help.js) in place of the handbook's basketball topics, and the keys Settings lists. */
   help,

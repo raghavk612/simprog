@@ -12,6 +12,7 @@ import { WEIGHTS, pickSlot, pickSomeone, playerAt, point } from './cast.js';
 import { credit, creditTeam } from './stats.js';
 import { edge } from './sectors.js';
 import { shoot } from './shot.js';
+import { FLAIR, carryMove, flairLine } from './flair.js';
 
 /* The numbers of open play that are not a tactic's (those are in tactics.js). */
 export const PLAY = {
@@ -401,6 +402,7 @@ export function openPlay(m, c, { zone, counter = false, put = null, midEdge }) {
     // the outcome with the number of moves that arrived (written into it: an outcome is a new object every time)
     after = (outcome, moves) => {
       outcome.moves = moves;
+      if (a.flair) outcome.flair ??= a.flair; // a signature move on the way (flair.js): the shot's own comes first
       return outcome;
     };
   a.holder = touch(spot.x, spot.y, -1);
@@ -421,10 +423,14 @@ export function openPlay(m, c, { zone, counter = false, put = null, midEdge }) {
       type = classify(m, a.zone, to),
       dest = within(m, to);
     creditTeam(m, att.side, { passes: 1 });
-    if (random(m) >= arrive(c, a.zone, to, edges))
-      return after(lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), move);
-    const gain = XT[to] - XT[a.zone],
-      mover = playerAt(att, a.holder);
+    // a carry with a signature move its man has learned arrives a little more often (flair.js): the same roll
+    const mover = playerAt(att, a.holder),
+      trick = type === 'carry' ? carryMove(att, mover, a.zone, to) : null,
+      arrives = arrive(c, a.zone, to, edges) + (trick?.pp ?? 0),
+      roll = random(m);
+    if (roll >= arrives) return after(lost(m, c, a, type, to, dest, taking && put !== 'freeKick'), move);
+    if (trick && roll >= arrives - FLAIR.show) a.flair = flairLine(trick.key, mover);
+    const gain = XT[to] - XT[a.zone];
     creditTeam(m, att.side, { passesMade: 1 });
     credit(m, att.side, mover, { threat: gain });
     a.path.at(-1).a = type;

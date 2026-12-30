@@ -11,6 +11,7 @@ import { esc, html } from '../html.js';
 import { panelHtml } from './panel.js';
 import { shownPages } from '../../sports/screens.js';
 import { sportArt } from './sportArt.js';
+import { sportSkillsLine } from '../../sportSkillsView.js';
 
 const HOME = 'hub';
 const MOVES = BASIC_MOVES.length + Object.values(SKILL_TREE).flat().length; // every move there is to know
@@ -35,7 +36,9 @@ export const ordinalKey = n => new Intl.PluralRules(localeTag(), { type: 'ordina
 
 const players = s =>
   t('hub.line.roster', { n: formatNumber(s.players.length), max: formatNumber(E.rosterMax(s)) });
+// (a sport with its own tree counts its skills: sportSkillsView.js)
 const moves = s =>
+  sportSkillsLine(s) ??
   t('skills.progressN', { n: formatNumber(unlockedMoves(s).length), total: formatNumber(MOVES) });
 // The Kangs' place in the table, by the table's own name and as the Standings page ranks it; a save with no table gets
 // that name alone.

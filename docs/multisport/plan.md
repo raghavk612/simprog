@@ -104,6 +104,10 @@ leave it out. To build it: a `skills` key in the sport's screens descriptor (mov
 prerequisite and a boost to one of the sport's `ATTRS`), read by `skillsView` through `src/sports/screens.js`, and
 the season layer adding the learned boosts; then drop `skills` from the sport's `hidden`.
 
+**Built since (fix6/sport-skills):** football and soccer each have a tree of eight position skills on the shared page,
+as described above (`src/sports/skills.js`, `src/sports/<sport>/skills.js`, `src/sportSkillsView.js`;
+`docs/multisport/screens.md`, "The skill tree").
+
 ### T6. Strings integration (Haiku for translation checks, controller applies)
 Apply `src/sports/*/strings.json` with `scripts/i18n-set.mjs`; extend tests/i18n.test.js's key scan and engine-error
 scan to `src/sports/**`.

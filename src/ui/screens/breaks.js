@@ -1,7 +1,7 @@
 // Shop pages: Tryouts, Staff, Skill tree and Gear (the locker room is in locker.js). Open at any time; the three breaks
 // (preseason, midseason, playoffs) walk through them.
 import { t, formatNumber } from '../../i18n/index.js';
-import { skillTreeCard, skillSheet, selectSkill, skillNeighbour } from '../../skillsView.js';
+import { skillTreeCard, skillSheet, selectSkill, skillNeighbour, skillModel } from '../../skillsView.js';
 import { gearBody, gearFilter as knownFilter } from '../../gearView.js';
 import * as E from '../../engine.js';
 import { play } from '../../audio.js';
@@ -176,28 +176,31 @@ export function pickSkill(key) {
 export function onSkillKey(e) {
   const n = e.target.closest?.('.st-node');
   if (!n || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = skillNeighbour(n.dataset.key, e.key, lanesAxis());
+  const k = skillNeighbour(n.dataset.key, e.key, lanesAxis(), state);
   if (!k) return;
   e.preventDefault();
   selectMove(k);
 }
 // `held` says the coach pressed and held the button (hold.js), not that a click was asked about and answered Yes.
 export function unlockSkill(key, { held = false } = {}) {
-  const node = E.skillNode(key),
+  // the tree is the save's sport's (skillsView.js skillModel): a sport's own learns through its season layer
+  const tree = skillModel(state),
+    node = tree.all.find(n => n.key === key),
     before = state.tokens,
     inSheet = skillSheetOpen();
-  E.unlockSkill(state, key);
+  (tree.learn ?? E.unlockSkill)(state, key);
   selectSkill(key, state);
   save();
   play('signing');
-  const name = t(`shot.${key}`);
-  notify(t('skills.unlockedMsg', { move: name }), {
+  const name = tree.name(key),
+    title = tree.word('unlockedTitle');
+  notify(tree.word('unlockedMsg', { move: name }), {
     type: 'success',
     icon: 'ball',
-    title: t('skills.unlockedTitle'),
+    title,
     chips: [signed(-node.cost, t('toast.tokens'))],
   });
-  announce(`${t('skills.unlockedTitle')}: ${name}`);
+  announce(`${title}: ${name}`);
   ui.skillFx = key;
   render();
   // The hold button is gone, so focus goes to the move; in the sheet, which now shows the move as known, to its close
@@ -221,9 +224,7 @@ export function unlockSkill(key, { held = false } = {}) {
 // reduced motion (there is nothing to show).
 const SHEET_CLOSE_MS = 900;
 function celebrate(key, tokensBefore, { inSheet, held }) {
-  const next = Object.values(E.SKILL_TREE)
-    .flat()
-    .find(n => n.requires === key)?.key;
+  const next = skillModel(state).all.find(n => n.requires === key)?.key;
   // The move's badge on the tree, and its big one where it shows: in the sheet, or else in the page's panel.
   for (const badge of [
     $(`#skill-${key} .st-badge`),

@@ -533,3 +533,43 @@
     background: CanvasText;
   }
 }
+
+/* ---- A sport's own tree (football's, soccer's: .st-nobasics, with no base moves) ----
+   Its lanes go on past three tiers to the signature moves, taller than a window. So they do not lean and are not
+   fitted to the window's height: the lanes stand straight, every move is a slab of one height, and the page scrolls.
+   With --slant at 0 every length above that the lean is built from comes to nothing, and the bands are rectangles. */
+:root[data-mode='full'] .st-nobasics {
+  --slant: 0;
+}
+:root[data-mode='full'] .st-nobasics .st-lanes {
+  position: static;
+  display: block;
+  flex: none;
+  min-height: 0;
+}
+:root[data-mode='full'] .st-nobasics .st-lanes-box {
+  position: static;
+  container-type: normal;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto;
+}
+:root[data-mode='full'] .st-nobasics .st-lanes-box::after {
+  content: none;
+}
+:root[data-mode='full'] .st-nobasics .st-lanes-box > .st-lane {
+  --st-art: 64px;
+  --st-p: 12px;
+  --st-h: max(88px, 22px + 76px * var(--ts, 1) * var(--ls, 1));
+  --st-step: calc(var(--st-h) + var(--st-p));
+  --st-head-h: calc(16px + 46px * var(--ts, 1) * var(--ls, 1));
+  --st-lean: 0px;
+}
+:root[data-mode='full'] .st-nobasics .st-moves {
+  flex: none;
+  margin-top: auto;
+}
+:root[data-mode='full'] .st-nobasics :is(.st-node, .st-soon) {
+  flex: none;
+  height: var(--st-h);
+  min-height: 0;
+}

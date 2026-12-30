@@ -1,6 +1,6 @@
 // What football tells the shared coaching screens (docs/multisport/screens.md): the depth chart by position group, a
 // player's attributes and season figures, the stat columns and the leaders, the practice sessions, the awards, and
-// the pages football does not have. Data and pure functions of the save: no DOM, no words (every name is a locale
+// its skill tree, and the pages football does not have. Data and pure functions of the save: no DOM, no words (every name is a locale
 // key). The shared pages read it through the registry (src/sports/screens.js), never from here.
 import { RULES } from './rules.js';
 import { ATTRS, ROLE_WEIGHTS, OFFENSE, DEFENSE, rated } from './players.js';
@@ -9,6 +9,8 @@ import { art } from './art.js';
 import { COUNTED } from './text.js';
 import { help } from './help.js';
 import { GAMES } from './drills/games.js';
+import { skillBoost } from '../skills.js';
+import { SKILLS } from './skills.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 /** The coach's shortcuts football reads: Game day's four (ui/shortcuts.js), and the app's sound, Settings and Help
@@ -29,11 +31,13 @@ const total = (p, key) => p.stats?.[key] || 0;
 /* ---- the player ---- */
 
 /** An attribute as it stands now: what the player joined with, moved by what practice has added to his skill since
-    (the season layer moves every attribute the same way when it builds the engine's player: season.js). A player the
+    (the season layer moves every attribute the same way when it builds the engine's player: season.js), and, where
+    the save is handed in (`s`: a player on the roster), by the skills learned for his position (./skills.js). A player the
     shared layer has just added has no attributes until the chart is next drawn: his skill stands in. */
-export function attrNow(p, key) {
-  const gain = p.skill - (p.skill0 ?? p.skill);
-  return clamp(Math.round((p.attrs?.[key] ?? p.skill) + gain), 1, 99);
+export function attrNow(p, key, s = null) {
+  const gain = p.skill - (p.skill0 ?? p.skill),
+    learned = s ? skillBoost(SKILLS, s, p.pos, key) : 0;
+  return clamp(Math.round((p.attrs?.[key] ?? p.skill) + gain + learned), 1, 99);
 }
 /** The attributes a player's position is played with, the heaviest first (players.js ROLE_WEIGHTS). */
 export const keyAttrs = p =>
@@ -283,8 +287,11 @@ export const screens = {
   awards,
   /* The panels' and Prep's pictures: football's own, and the shared drawings that fit it (./art.js). */
   art,
+  /* The Skill tree's tree (./skills.js): position skills, each a few points of one attribute (src/sportSkillsView.js
+     draws it on the shared page). */
+  skills: { tree: SKILLS },
   /* Pages basketball has and football does not, each with the reason it gives (<names>.hidden.<reason>). */
-  hidden: { skills: 'noSkills', locker: 'noJerseys' },
+  hidden: { locker: 'noJerseys' },
   lessons: false,
   /* Help in football's words (./help.js) in place of the handbook's basketball topics: its rotation, its court rules and
      its gym's keys are not football's. */
