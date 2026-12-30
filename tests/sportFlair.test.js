@@ -218,3 +218,44 @@ test('a game with signature moves saves and loads, and the feed tells the move b
   );
   assert.match(html, /<strong>Ada Kim flicks a rainbow over the defender!<\/strong> Ada Kim scores!/);
 });
+
+/* The figures a move's effect line must say, from the engine's own constants: points are hundredths of a chance, a
+   shot's share is a percentage, and football's Hail Mary names when it is thrown. */
+const points = pp => Math.round(pp * 1000) / 10;
+const EFFECT_FIGURES = {
+  soccer: {
+    ...Object.fromEntries(SF.FLAIR.carry.map(([key, move]) => [key, [points(move.pp)]])),
+    ...Object.fromEntries(SF.FLAIR.shot.map(([key, move]) => [key, [points(move.share)]])),
+    [SF.FLAIR.penalty.key]: [points(SF.FLAIR.penalty.pp)],
+  },
+  football: {
+    juke: [points(FF.FLAIR.run.juke)],
+    spin: [points(FF.FLAIR.run.spin)],
+    hurdle: [points(FF.FLAIR.run.hurdle)],
+    onehand: [points(FF.FLAIR.pass.onehand)],
+    toetap: [points(FF.FLAIR.pass.toetap), points(FF.FLAIR.pass.toetapGoal)],
+    hesitation: [points(FF.FLAIR.pass.hesitation)],
+    hailmary: [FF.FLAIR.hailmary.toGo, FF.FLAIR.hailmary.sec, points(FF.FLAIR.pass.hailmary)],
+    stiffarm: [FF.FLAIR.stiffarm.yards],
+  },
+};
+// The numbers a line says, smallest first: a decimal comma is a decimal point (es, fr, it).
+const figuresIn = text =>
+  (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map(n => Number(n.replace(',', '.'))).sort((a, b) => a - b);
+
+test('a signature move’s effect line says the engine’s own figures, in every language', () => {
+  const strings = read('../src/sports/skills.strings.json');
+  for (const sport of SPORTS) {
+    const figures = EFFECT_FIGURES[sport.id];
+    assert.deepEqual(Object.keys(figures).sort(), flairKeys(sport.tree).sort(), `${sport.id}: every move`);
+    for (const [key, want] of Object.entries(figures))
+      for (const { code } of LANGUAGES) {
+        const line = strings[code][`${sport.id}.skills.effect.${key}`];
+        assert.deepEqual(
+          figuresIn(line),
+          [...want].sort((a, b) => a - b),
+          `${code} ${sport.id} ${key}: "${line}"`,
+        );
+      }
+  }
+});
