@@ -292,4 +292,59 @@ export const scenarios = [
     },
     { viewport: PHONE, touch: true },
   ),
+  squad(
+    'the cards’ portraits are the modelled players on Game day and on the Roster board, and a page drawn again keeps them',
+    async (page, h) => {
+      await enter(page);
+      for (const [view, scene, n] of [
+        ['game', '.sq-field', 11],
+        ['roster', '.pt-sq', 11],
+      ]) {
+        await h.open(view);
+        await page.waitForSelector(`#app ${scene} [data-sq-portrait]`);
+        const drawn = await page
+          .waitForFunction(
+            ([scene, n]) =>
+              document.querySelectorAll(
+                `#app ${scene} [data-sq-portrait][data-sq-drawn] img[src^="data:image/png"]`,
+              ).length >= n,
+            [scene, n],
+            { timeout: 12000 },
+          )
+          .then(
+            () => true,
+            () => false,
+          );
+        const left = await page.locator(`#app ${scene} [data-sq-portrait]:not([data-sq-drawn])`).count();
+        h.check(drawn, `${view}: the cards carry the modelled portraits (${left} still drawn by hand)`);
+      }
+      await h.open('game');
+      const kept = await page.locator('#app .sq-field [data-sq-portrait][data-sq-drawn]').count();
+      h.check(kept >= 11, `Game day drawn again starts with the portraits it had (${kept})`);
+    },
+  ),
+  squad('where WebGL is refused the cards keep their drawn faces', async (page, h) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return /webgl/.test(type) ? null : real.call(this, type, ...rest);
+      };
+    });
+    await enter(page);
+    await h.open('game');
+    await page.waitForSelector('#app .sq-field [data-sq-portrait]');
+    await page.waitForTimeout(2500);
+    const faces = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('#app .sq-field [data-sq-portrait]')];
+      return {
+        n: all.length,
+        drawn: all.filter(el => el.hasAttribute('data-sq-drawn')).length,
+        svg: all.filter(el => el.querySelector('svg')).length,
+      };
+    });
+    h.check(
+      faces.n === 11 && faces.drawn === 0 && faces.svg === 11,
+      `eleven cards keep the drawn face without WebGL (${JSON.stringify(faces)})`,
+    );
+  }),
 ];
