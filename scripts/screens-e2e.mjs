@@ -211,15 +211,56 @@ function frameIntervals(ms) {
   });
 }
 
+// The pointer events a touch makes, sent to what is under it (a release brings a click, as a finger's does).
+const FINGER_EVENTS = {
+  touchStart: ['pointerdown'],
+  touchMove: ['pointermove'],
+  touchEnd: ['pointerup', 'click'],
+};
+function sendFinger([types, x, y]) {
+  const el = document.elementFromPoint(x, y) ?? document.body,
+    down = !types.includes('pointerup');
+  for (const type of types)
+    el.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        pointerId: 7,
+        pointerType: 'touch',
+        isPrimary: true,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: down ? 1 : 0,
+        clientX: x,
+        clientY: y,
+        width: 24,
+        height: 24,
+        pressure: down ? 0.5 : 0,
+      }),
+    );
+}
+
 const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // ---- The helpers a scenario gets ----
 
 function helpers(page, { failures, notes, tally }) {
-  let cdp = null;
+  let cdp = null,
+    finger = null; // where the finger is, for the browsers with no CDP
+  const chromium = page.context().browser()?.browserType().name() === 'chromium';
+  // A finger on the glass. Chrome is sent real touches through CDP. Safari's engine has no CDP session and Playwright
+  // gives it taps only, so there the page is sent the pointer events a touch makes (and the click a release brings),
+  // on whatever is under the finger: enough for a press that is held or dragged, which is all the scenarios do.
   const touch = async (type, points) => {
-    cdp ??= await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    if (chromium) {
+      cdp ??= await page.context().newCDPSession(page);
+      return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    }
+    const was = finger;
+    finger = points[0] ?? null;
+    const at = finger ?? was;
+    if (!at) return;
+    await page.evaluate(sendFinger, [FINGER_EVENTS[type], at.x, at.y]);
   };
   const layout = () =>
     page.evaluate(() => ({

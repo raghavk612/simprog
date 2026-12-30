@@ -73,13 +73,30 @@ function treeNow(key) {
     known: digits(app.querySelector('.st-n')),
     count: app.querySelector('.st-count')?.textContent.replace(/\s+/g, ' ').trim(),
     wide: document.documentElement.scrollWidth - window.innerWidth,
-    toast: [...document.querySelectorAll('.toast')].map(x => x.textContent).join(' | '),
+    toast: [...document.querySelectorAll('#toast .toast-card')].map(x => x.textContent).join(' | '),
   };
 }
 const tokensReach = (page, n) =>
   page.waitForFunction(
     want => Number(document.querySelector('#app .st-tokens-n')?.textContent.replace(/\D/g, '')) === want,
     n,
+  );
+
+// The page at rest once a skill is learned. Not h.idle(): the notification that names the skill counts down for
+// longer than idle waits (its timer is a motion that ends), so only what moves outside the notifications is waited for.
+const atRest = page =>
+  page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some(
+          a =>
+            a.playState === 'running' &&
+            !a.effect?.target?.closest?.('#toast, .ka-art') &&
+            Number.isFinite(a.effect?.getComputedTiming().endTime),
+        ),
+    null,
+    { polling: 'raf' },
   );
 
 function scenario(sport, browser, phone) {
@@ -169,7 +186,7 @@ function scenario(sport, browser, phone) {
         await page.keyboard.up('Space');
       }
       await tokensReach(page, s.tokens - node.cost);
-      await h.idle();
+      await atRest(page);
 
       // learned: the badge is ticked, the count and the tokens moved, the next skill is ready
       const after = await page.evaluate(treeNow, key);
