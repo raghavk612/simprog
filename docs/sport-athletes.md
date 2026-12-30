@@ -30,8 +30,7 @@ python3 assets-src/players/sports/build_athletes.py --preview /tmp/athletes   # 
 Basketball's bodies were meshed in Houdini and its hands, shoes and hair in Python; these athletes were meshed in
 Python only. `assets-src/players/houdini/sports/build_athletes_houdini.py` builds the same pieces as Houdini networks
 (volume from the same SDF, VDB, PolyReduce, Normal) **but has not been run**: when this was built the machine's
-Houdini Apprentice licence had expired (`hython`: "No licenses could be found", the last licence ran out on 25 Nov
-2026) and renewing it means accepting SideFX's terms, which is the owner's to do. Until someone renews it and runs
+Houdini Apprentice licence had expired (`hython`: "No licenses could be found", the last licence ran out on 25 Nov 2026) and renewing it means accepting SideFX's terms, which is the owner's to do. Until someone renews it and runs
 that script, treat it as a draft, and do not describe these models as Houdini-made.
 
 ## What is in a GLB
@@ -73,4 +72,9 @@ light of its own. Before and after pictures were compared at 1366 and 390 wide i
 
 - Not run in Houdini (above).
 - No LOD: all 22 players draw the full mesh. No face texture: eyes, brows and lips are small pieces of geometry.
-- Opponents' portraits work (`team: 'opponent'`) but no screen uses portraits yet; that is another lane's.
+- Soccer's squad cards (Game day's eleven and the Roster board) show the Kangs' portraits, through
+  `src/sports/soccer/cardPortrait.js`; a card keeps its drawn face until the portrait arrives and wherever WebGL is
+  refused (`scripts/e2e/soccerSquad.mjs`). Opponents' portraits work (`team: 'opponent'`) but no screen uses them, and
+  football has no card that shows one.
+- The playable drills (`src/sports/drills/`) build their figures with `buildAthlete`, so they are the modelled athletes
+  too: each sport's `drills/index.js` asks for the model as its chunk arrives.
