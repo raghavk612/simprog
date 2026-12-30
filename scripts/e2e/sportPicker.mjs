@@ -5,6 +5,11 @@
 // Escape closes the dialog and focus goes back to where it was. A sport not ready yet does nothing but say why. On a
 // phone the cards are a thumb's size and stack, and a tap works.
 // Every sport is ready in this build, so the scenarios of a sport not ready hold one back first (holdBack).
+import { t } from '../../src/i18n/index.js';
+import { TRICK_KEYS as SOCCER_MOVES } from '../../src/sports/soccer/stage/tricks.js';
+import { TRICK_KEYS as FOOTBALL_MOVES } from '../../src/sports/football/stage/tricks.js';
+
+const REEL_MOVES = { soccer: SOCCER_MOVES, football: FOOTBALL_MOVES };
 const DESKTOP = [1366, 768],
   PHONE = [390, 844];
 const SAVE_KEY = 'kangs-three-season-v2';
@@ -575,9 +580,10 @@ export const scenarios = [
     },
   },
   {
-    // The highlight reel's lower third names the basketball dribbler's moves over the gym; another sport's title has no
-    // gym (a still field backdrop), so none of it plays there.
-    name: 'sportPicker: the football and soccer titles play no basketball reel: no move plate over the field',
+    // The highlight reel's lower third names the basketball dribbler's moves over the gym. Another sport's title has no
+    // gym: its own reel plays on its stadium (src/sports/stage/reel.js), and the plate names that sport's signature
+    // moves and never one of basketball's carried over.
+    name: 'sportPicker: the football and soccer titles play their own reel: the move plate names only that sport’s moves',
     viewport: DESKTOP,
     at: 'title',
     save: 'mid',
@@ -594,6 +600,11 @@ export const scenarios = [
           }
           return [...seen];
         }, ms);
+      // a plate's words end with the move's name, and the move is one of the sport's reel (its skill tree's name)
+      const own = sport => {
+        const names = REEL_MOVES[sport].map(key => t(`${sport}.skills.name.${key}`).toLowerCase());
+        return words => names.some(name => words.toLowerCase().endsWith(name));
+      };
       const played = await page
         .waitForFunction(() => !document.querySelector('#app .tt-third')?.hidden, null, { timeout: 20000 })
         .then(() => true)
@@ -604,13 +615,17 @@ export const scenarios = [
         await pressCard(page, sport);
         await page.waitForFunction(() => !document.querySelector('#modal[open]'), null, { timeout: 8000 });
         const seen = await plates(10000);
-        h.check(!seen.length, `${sport}’s title shows no basketball move (${seen.join(' | ')})`);
+        h.check(seen.length > 0, `${sport}’s title names a move of its reel`);
+        h.check(seen.every(own(sport)), `${sport}’s title names only its own moves (${seen.join(' | ')})`);
       }
       await page.reload(); // a fresh load straight into soccer, the sport last picked
       await page.waitForSelector('#app .tt-sport');
       h.check(/soccer/i.test(await tag(page)), `the page opens on soccer (${await tag(page)})`);
       const fresh = await plates(12000);
-      h.check(!fresh.length, `a fresh soccer title shows no basketball move (${fresh.join(' | ')})`);
+      h.check(
+        fresh.length > 0 && fresh.every(own('soccer')),
+        `a fresh soccer title names only soccer’s moves (${fresh.join(' | ')})`,
+      );
     },
   },
   {
