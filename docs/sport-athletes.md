@@ -1,8 +1,8 @@
 # Football and soccer athletes
 
 The players on football's and soccer's 3D stage (the title's stadium, Overview, the Gear turntable, the Locker room
-huddle) are modelled figures, one skinned mesh per sport: `public/models/athletes/football.glb` (301 KB) and
-`soccer.glb` (358 KB). Before, they were capsules, boxes and a ball for a head (`src/sports/stage/athlete.js`); that
+huddle) are modelled figures, one skinned mesh per sport: `public/models/athletes/football.glb` (325 KB) and
+`soccer.glb` (376 KB). Before, they were capsules, boxes and a ball for a head (`src/sports/stage/athlete.js`); that
 box figure is still built wherever a model has not loaded.
 
 ## How they are made
@@ -15,23 +15,58 @@ players' head block (`assets-src/players/body_shapes.json`, the guard's), the ha
 athletes are one family. Nothing was imported from outside the project: no third-party model, scan or texture, so
 there is nothing to credit beyond the build tools below.
 
-`assets-src/players/sports/build_athletes.py` meshes every piece with the basketball players' mesher
-(`cloudmesh/mesher.py`: marching cubes from scikit-image, quadric reduction from fast-simplification, vertices snapped
-back onto the surface, normals from the SDF's gradient), then adds the skeleton, the skin weights, a region per vertex
-and a baked shade, and writes the GLB. The same inputs write the same bytes.
+The pieces are meshed in Houdini (22.0, Apprentice) and rigged in Python, the way the basketball players are:
+
+1. `assets-src/players/houdini/sports/build_athletes_houdini.py`, run with `hython`, builds one Geometry node per
+   piece (40 of them, plus the facemask), writes each as `assets-src/players/houdini/sports/export/<sport>_<piece>.obj`
+   (triangles and vertex normals) and saves the scene, `kangs_athletes.hipnc`, beside it. Apprentice writes OBJ and
+   `.hipnc`, not glTF.
+2. `assets-src/players/sports/build_athletes.py --from-houdini <export folder>` reads those OBJs as they are (positions
+   and normals; a point with two normals becomes two vertices), mirrors the paired pieces, then adds the skeleton, the
+   skin weights, a region per vertex and a baked shade, lays the number's two patches on the shirt and writes the GLB.
+   The skeleton, skin, regions, shade and number patches are Python's, not Houdini's.
 
 ```sh
-pip install numpy scipy scikit-image fast-simplification pillow
-python3 assets-src/players/sports/build_athletes.py --preview /tmp/athletes   # both GLBs, and a contact sheet each
+HYTHON=/Applications/Houdini/Houdini22.0.466/Frameworks/Houdini.framework/Versions/Current/Resources/bin/hython
+$HYTHON assets-src/players/houdini/sports/build_athletes_houdini.py          # both sports, about two minutes
+$HYTHON assets-src/players/houdini/sports/build_athletes_houdini.py football --only collar,belt --obj /tmp/try
+pip install numpy pillow
+python3 assets-src/players/sports/build_athletes.py --from-houdini assets-src/players/houdini/sports/export \
+  --preview /tmp/athletes                                                     # both GLBs, and a contact sheet each
 ```
 
-### Houdini
+Both steps are deterministic: the same inputs write the same OBJs and the same GLB bytes. The OBJs are in the
+repository, so the second step runs without Houdini. `build_athletes.py` without `--from-houdini` still meshes the
+same pieces itself (`cloudmesh/mesher.py`: marching cubes and quadric reduction; `pip install scipy scikit-image
+fast-simplification` as well); that is what shipped before, and it is kept for a machine without Houdini.
 
-Basketball's bodies were meshed in Houdini and its hands, shoes and hair in Python; these athletes were meshed in
-Python only. `assets-src/players/houdini/sports/build_athletes_houdini.py` builds the same pieces as Houdini networks
-(volume from the same SDF, VDB, PolyReduce, Normal) **but has not been run**: when this was built the machine's
-Houdini Apprentice licence had expired (`hython`: "No licenses could be found", the last licence ran out on 25 Nov 2026) and renewing it means accepting SideFX's terms, which is the owner's to do. Until someone renews it and runs
-that script, treat it as a draft, and do not describe these models as Houdini-made.
+### What a piece's Houdini network does
+
+Each `/obj/kangs_<sport>_<piece>` has a "Kangs athlete" tab with its numbers (voxel scale, smoothing passes, triangle
+budget, remesh ratio, hide depth, proud, cusp angle); `SETTINGS` in the script holds them per piece.
+
+| Node | What it does |
+| --- | --- |
+| `sdf` (Python SOP) | samples the piece's signed distance function (the numpy function itself) into a volume, finer than the Python mesher did (0.5 to 0.8 of the piece's voxel); a piece that something buries also gets that thing's field |
+| `iso`, `level_set` | Convert Volume to the zero set, VDB from Polygons to a true narrow-band distance field |
+| `smooth` | VDB Smooth SDF, gaussian: two passes on cloth, one on the head, helmet, boots, strap and the cropped hair, none on hands, the other hair and trims. Takes voxel steps and blend creases off |
+| `surface` | Convert VDB back to polygons |
+| `depth`, `visible` | trims (collar, cuffs, belt, stripes, sock bands, soles, helmet stripe, lips, brows) and soccer's shorts under the shirt: Clip along the burying garment's level set, so buried faces are gone, the budget is spent on what shows and the piece ends in one clean border under the cloth |
+| `islands` | Clean: drops specks of a few polygons |
+| `area`, `remesh` | Remesh to even triangles, four (or eight) times the budget |
+| `reduce` | PolyReduce to the triangle budget, holding open borders |
+| `snap` | the points back onto the smoothed level set |
+| `proud` | trims: Peak, 0.2 to 1.5 mm out, so a coarse strip does not dip under the garment's own triangles (the old helmet stripe was speckled by exactly that) |
+| `normals`, `point_normals`, `sdf_normals` | Normal by vertex with a cusp angle (50 degrees on trims and boots, 40 on the helmet, none on cloth and skin); a corner that is not on a cusp takes the level set's gradient instead |
+| `OUT`, `export_obj` | the result, and a ROP that writes it to `$HIP/export` |
+
+`kangs_football_mask` is the facemask: the bars' centre lines (`athlete_sdf.mask_bars`) as curves, Sweep to six-sided
+tubes with caps.
+
+Compared with the Python-meshed models: the cuffs are whole bands (football's were 772 stray triangles, soccer's
+barely showed), the pants stripe, belt and helmet stripe have straight edges and no holes, the shorts and pants no
+longer shade in long slivers, and the brows are one clean piece. Cloth hems are still soft (rounded, no cusp): a cusp
+there showed nicks, because the reduced mesh has no edge loop along a hem.
 
 ## What is in a GLB
 
@@ -46,7 +81,8 @@ that script, treat it as a draft, and do not describe these models as Houdini-ma
   helmet...) and `_AO` (how enclosed it is). No colour and no texture: `src/sports/stage/model.js` bakes a look's
   colours (`kit.js` `look.colors`) into a colour attribute, shared by every athlete in that kit and skin.
 
-Triangles drawn per athlete: football 9,226 (figure 7,138 + helmet 1,896 + number 192); soccer 7,922 to 8,302 by hair,
+Triangles drawn per athlete: football 8,650 (figure 6,582 + helmet 1,876 + number 192; 9,226 before Houdini); soccer
+7,813 to 8,193 by hair (figure 7,101; 7,922 to 8,302 before),
 760 more for a keeper's gloves. Three draws each (figure, helmet or hair, number) against about thirty for the box
 figure.
 
@@ -70,7 +106,9 @@ light of its own. Before and after pictures were compared at 1366 and 390 wide i
 
 ## Not done
 
-- Not run in Houdini (above).
+- Houdini makes the meshes and their normals only. The skeleton, skin weights, regions, baked shade and the number's
+  patches are added in Python; there are no UVs on the figure and nothing was sculpted by hand.
+- Hems of the shirt, shorts and pants have no edge loop of their own, so they are shaded soft, not creased.
 - No LOD: all 22 players draw the full mesh. No face texture: eyes, brows and lips are small pieces of geometry.
 - Soccer's squad cards (Game day's eleven and the Roster board) show the Kangs' portraits, through
   `src/sports/soccer/cardPortrait.js`; a card keeps its drawn face until the portrait arrives and wherever WebGL is

@@ -1,5 +1,6 @@
-// The modelled athletes of football and soccer (public/models/athletes/*.glb, built by
-// assets-src/players/sports/build_athletes.py): what is in the files, that the stage's rig poses them as it posed the
+// The modelled athletes of football and soccer (public/models/athletes/*.glb, meshed in Houdini by
+// assets-src/players/houdini/sports/build_athletes_houdini.py and rigged by assets-src/players/sports/build_athletes.py
+// --from-houdini): what is in the files, that every piece's Houdini mesh is in the repository, that the stage's rig poses them as it posed the
 // box figure, the kit as colours per region, the box figure where a model has not loaded, portraits, and that a stage
 // frees what it built. Nothing is drawn here; what it looks like is looked at in the browser (scripts/stage-shots.mjs).
 import test from 'node:test';
@@ -38,6 +39,40 @@ const BONES = [
 ];
 const MAX_FILE_KB = 450;
 const MAX_ATHLETE_TRIANGLES = 10500; // what one athlete draws: the figure, his hair or helmet, gloves, the number
+const HOUDINI_EXPORT = new URL('../assets-src/players/houdini/sports/export/', import.meta.url);
+const MIRRORED = ['cuff', 'stripe', 'thigh', 'sock', 'sockBand', 'boot', 'sole', 'arm', 'hand']; // meshed once, worn twice
+const FACE = ['head', 'eyes', 'irises', 'brows', 'lips'];
+const FIGURE_PIECES = {
+  football: [
+    ...FACE,
+    'shirt',
+    'collar',
+    'cuff',
+    'pants',
+    'belt',
+    'stripe',
+    'sock',
+    'boot',
+    'sole',
+    'arm',
+    'hand',
+    'strap',
+  ],
+  soccer: [
+    ...FACE,
+    'shirt',
+    'collar',
+    'cuff',
+    'shorts',
+    'thigh',
+    'sock',
+    'sockBand',
+    'boot',
+    'sole',
+    'arm',
+    'hand',
+  ],
+};
 const file = sport => new URL(`../public/models/athletes/${sport}.glb`, import.meta.url);
 async function parse(sport) {
   const bytes = fs.readFileSync(file(sport));
@@ -69,6 +104,28 @@ for (const sport of SPORTS) {
     assert.ok(Math.abs(at('lShoulder').x + at('rShoulder').x) < 1e-6, 'the two sides mirror');
     assert.ok(at('lElbow').x > at('lShoulder').x, 'modelled with the arms a little out');
     assert.ok(fs.statSync(file(sport)).size / 1024 < MAX_FILE_KB);
+  });
+
+  test(`${sport}'s model is made of the Houdini meshes: every piece's OBJ is there and its triangles are in the file`, async () => {
+    // Arrange
+    const gltf = await parse(sport),
+      drawn = gltf.scene.userData.triangles,
+      pieces = fs.readdirSync(HOUDINI_EXPORT).filter(name => name.startsWith(`${sport}_`)),
+      triangles = name =>
+        fs.readFileSync(new URL(`${sport}_${name}.obj`, HOUDINI_EXPORT), 'utf8').match(/^f /gm).length;
+
+    // Assert
+    assert.match(gltf.asset.generator, /Houdini/);
+    assert.ok(pieces.length >= 20, `${pieces.length} pieces`);
+    for (const name of FIGURE_PIECES[sport]) assert.ok(pieces.includes(`${sport}_${name}.obj`), name);
+    const once = FIGURE_PIECES[sport].filter(name => !MIRRORED.includes(name)),
+      twice = FIGURE_PIECES[sport].filter(name => MIRRORED.includes(name)),
+      sum = names => names.reduce((total, name) => total + triangles(name), 0);
+    assert.equal(
+      drawn.figure,
+      sum(once) + 2 * sum(twice),
+      'the figure is exactly its pieces, the paired ones twice',
+    );
   });
 
   test(`${sport}'s model: every vertex is bound and names a region, and its rest pose is its bind pose`, async () => {

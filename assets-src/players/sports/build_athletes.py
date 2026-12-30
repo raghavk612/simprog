@@ -1,15 +1,18 @@
 """Builds the football and soccer athletes: public/models/athletes/<sport>.glb (rigged, one skeleton, the kit as regions).
 
-    pip install numpy scipy scikit-image fast-simplification      # as scripts/build_players.py needs
-    python3 assets-src/players/sports/build_athletes.py            # both sports (about a minute each)
-    python3 assets-src/players/sports/build_athletes.py soccer --preview /tmp/out   # plus PNG contact sheets to look at
+    # the shipped models: the pieces meshed in Houdini (assets-src/players/houdini/sports/build_athletes_houdini.py
+    # writes export/<sport>_<piece>.obj), rigged and written here. Needs numpy only (pillow for --preview).
+    python3 assets-src/players/sports/build_athletes.py --from-houdini assets-src/players/houdini/sports/export
+    # without Houdini: the same pieces meshed here (pip install numpy scipy scikit-image fast-simplification)
+    python3 assets-src/players/sports/build_athletes.py
+    # either way: [football|soccer] one sport, --preview DIR a PNG contact sheet each, --out DIR the GLBs elsewhere
 
-The shapes are athlete_sdf.py's signed distance functions. Each piece is sampled on a voxel grid, meshed (marching
-cubes), reduced to its triangle budget and snapped back onto its surface (cloudmesh/mesher.py, the basketball players'
-own mesher), then given its normals (the SDF's gradient), its region per vertex, a baked ambient shade (how enclosed the
-vertex is, from the whole athlete's SDF) and its skin weights. Deterministic: the same inputs write the same bytes.
-The same pieces mesh in Houdini with assets-src/players/houdini/sports/build_athletes_houdini.py (VDB from the same
-functions), for looking at and adjusting them there.
+The shapes are athlete_sdf.py's signed distance functions. With --from-houdini a piece's mesh and normals are read from
+its OBJ as Houdini made them (read_obj); otherwise each piece is sampled on a voxel grid, meshed (marching cubes),
+reduced to its triangle budget and snapped back onto its surface (cloudmesh/mesher.py, the basketball players' own
+mesher) with the SDF's gradient as its normals. Either way each piece then gets its region per vertex, a baked ambient
+shade (how enclosed the vertex is, from the whole athlete's SDF) and its skin weights, the number's two patches are laid
+on the shirt, and the GLB is written. Deterministic: the same inputs write the same bytes.
 
 What is in a .glb (y up, +z forward, feet at y = 0, metres):
   * the skeleton the stage poses (src/sports/stage/athlete.js): body > spine > neck, spine > l/rShoulder > l/rElbow >
@@ -61,9 +64,48 @@ def mirror(V, F, N):
     return V * M, F[:, ::-1], N * M
 
 
-def mesh_piece(p):
-    lo, hi = np.asarray(p['box'][0], float), np.asarray(p['box'][1], float)
-    V, F, N = mesher.mesh(p['f'], lo, hi, p['voxel'], p['tris'])
+SAME_NORMAL = .9995   # cosine: corners of one point whose normals agree this well are one vertex
+
+
+def read_obj(path):
+    """A Houdini OBJ of triangles with vertex normals as (V, F, N). A point that carries two normals (a cusp: a hem, a rim)
+    becomes two vertices at one place, so the crease stays sharp and both follow the same bones."""
+    points, normals, corners = [], [], []
+    for line in open(path):
+        tag, _, rest = line.partition(' ')
+        if tag == 'v': points.append([float(v) for v in rest.split()[:3]])
+        elif tag == 'vn': normals.append([float(v) for v in rest.split()[:3]])
+        elif tag == 'f':
+            face = [tuple(int(i) - 1 for i in corner.split('/')[::2]) for corner in rest.split()]
+            if len(face) != 3 or any(len(c) != 2 for c in face): raise ValueError(f'{path}: not triangles with normals: {line!r}')
+            corners.append(face)
+    if not corners: raise ValueError(f'{path}: no faces')
+    points, normals = np.array(points), np.array(normals)
+    seen, V, N, F = {}, [], [], []      # point -> [(normal, vertex)]: Houdini writes a normal per corner, most of them equal
+    for face in corners:
+        tri = []
+        for point, normal in face:
+            n = normals[normal]
+            vertex = next((v for m, v in seen.setdefault(point, []) if m @ n > SAME_NORMAL), None)
+            if vertex is None:
+                vertex = len(V); V.append(points[point]); N.append(n); seen[point].append((n, vertex))
+            tri.append(vertex)
+        F.append(tri)
+    V, N, F = np.array(V), np.array(N), np.array(F)
+    if not (np.isfinite(V).all() and np.isfinite(N).all()): raise ValueError(f'{path}: a vertex is not a number')
+    N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    facing = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    if np.einsum('ij,ij->', facing, N[F].sum(1)) < 0: F = F[:, ::-1]      # counter-clockwise seen from outside
+    return V, F, N
+
+
+def mesh_piece(p, houdini=None):
+    """A piece's mesh: from its Houdini OBJ (`houdini` = (folder, sport)), or meshed here."""
+    if houdini:
+        V, F, N = read_obj(os.path.join(houdini[0], f"{houdini[1]}_{p['name']}.obj"))
+    else:
+        lo, hi = np.asarray(p['box'][0], float), np.asarray(p['box'][1], float)
+        V, F, N = mesher.mesh(p['f'], lo, hi, p['voxel'], p['tris'])
     reg = p['region'](V) if callable(p['region']) else np.full(len(V), p['region'])
     out = [dict(V=V, F=F, N=N, region=np.asarray(reg, int), bind=p['bind'])]
     if p.get('mirror'):
@@ -167,10 +209,11 @@ def shade(V, N, union):
     return np.clip(1 - .85 * occ / len(steps), .25, 1)
 
 
-def build(sport):
+def build(sport, houdini_dir=None):
     pieces, extra = (A.soccer_pieces if sport == 'soccer' else A.football_pieces)()
     trunk, limb = A.bare(sport)
     shirt = A.soccer_shirt if sport == 'soccer' else A.football_shirt
+    houdini = (houdini_dir, sport) if houdini_dir else None
 
     def side_fs(ps):
         fs = []
@@ -196,18 +239,20 @@ def build(sport):
     meshes = {}
     body = []
     for p in pieces:
-        body += mesh_piece(p)
+        body += mesh_piece(p, houdini)
         print(f'  {sport} {p["name"]}: {sum(len(m["F"]) for m in body[-(2 if p.get("mirror") else 1):])} triangles', flush=True)
     meshes['figure'] = finish(body)
     if sport == 'football':
-        gloss = mesh_piece(extra[0]) + mesh_piece(extra[1])
-        for path in A.mask_bars():
+        gloss = mesh_piece(extra[0], houdini) + mesh_piece(extra[1], houdini)
+        if houdini:   # the facemask's bars, swept in Houdini
+            gloss += mesh_piece(dict(name='mask', region=A.R['mask'], bind='neck'), houdini)
+        for path in ([] if houdini else A.mask_bars()):
             V, F, N = tube(path, .0052)
             gloss.append(dict(V=V, F=F, N=N, region=np.full(len(V), A.R['mask']), bind='neck'))
         meshes['gloss'] = finish(gloss)
     else:
         for e in extra:
-            meshes[e['name']] = finish(mesh_piece(e))
+            meshes[e['name']] = finish(mesh_piece(e, houdini))
     spec = dict(w=.28, y0=1.16, y1=1.37) if sport == 'football' else dict(w=.24, y0=1.18, y1=1.36)
     V, F, N, UV = number_patches(shirt, spec)
     meshes['number'] = dict(V=V, N=N, F=F, region=np.full(len(V), A.R['jersey']), ao=np.ones(len(V)), UV=UV,
@@ -223,7 +268,7 @@ def quat(M):
     return [0.0, 0.0, math.sin(a / 2), math.cos(a / 2)]
 
 
-def write_glb(path, sport, meshes):
+def write_glb(path, sport, meshes, mesher_name='cloudmesh'):
     J = joints(sport)
     blob = bytearray(); views = []; accessors = []
 
@@ -277,7 +322,7 @@ def write_glb(path, sport, meshes):
         nodes.append({'name': name, 'mesh': len(gl_meshes) - 1, 'skin': 0})
         nodes[0]['children'].append(len(nodes) - 1)
         counts[name] = int(len(m['F']))
-    gltf = {'asset': {'version': '2.0', 'generator': 'kangs build_athletes.py'}, 'scene': 0,
+    gltf = {'asset': {'version': '2.0', 'generator': f'kangs build_athletes.py ({mesher_name} meshes)'}, 'scene': 0,
             'scenes': [{'nodes': [0], 'extras': {'sport': sport, 'regions': list(A.REGIONS), 'triangles': counts,
                                                  'height': A.HEIGHT, 'armRest': round(A.ARM_A, 6)}}],
             'nodes': nodes, 'meshes': gl_meshes, 'skins': [skin],
@@ -328,11 +373,11 @@ def preview(sport, meshes, out):
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    out = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
-    if out in args: args.remove(out)
+    flag = lambda name: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+    out, houdini_dir, glb_dir = flag('--preview'), flag('--from-houdini'), flag('--out') or OUT
+    args = [a for a in sys.argv[1:] if not a.startswith('--') and a not in (out, houdini_dir, flag('--out'))]
     for sport in args or ['football', 'soccer']:
-        meshes = build(sport)
-        counts, size = write_glb(os.path.join(OUT, f'{sport}.glb'), sport, meshes)
+        meshes = build(sport, houdini_dir)
+        counts, size = write_glb(os.path.join(glb_dir, f'{sport}.glb'), sport, meshes, 'Houdini' if houdini_dir else 'cloudmesh')
         print(sport, counts, f'{size / 1024:.0f} KB', flush=True)
         if out: preview(sport, meshes, out)
