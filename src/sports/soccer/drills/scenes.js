@@ -23,6 +23,11 @@ import { buildPitch, buildSoccerBall, HALF, PITCH } from '../stage/pitch.js';
 import { keeperAt, keeperDive } from './finishing.js';
 import { runnerAt, defenderAt, meetingPoint, offside } from './through.js';
 import { ballU } from './keeper.js';
+import { loadAthleteModel } from '../../stage/model.js';
+
+// The figures are the stage's athletes, built as a drill is mounted: the model is asked for as the chunk arrives, so
+// it is there by then even on a page whose stage never drew (it is one download, shared with the stage).
+if (typeof document !== 'undefined') loadAthleteModel('soccer');
 
 const GOAL_LINE = PITCH.long / 2;
 const GROUND = { halfLength: HALF.length + 2, halfWidth: HALF.width + 1.5, endStands: true };

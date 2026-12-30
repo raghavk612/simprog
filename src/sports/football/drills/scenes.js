@@ -21,6 +21,11 @@ import {
 import { buildFootballField, buildFootball, FIELD, HALF, YD } from '../stage/field.js';
 import { receiverAt, chaserAt, meetingPoint } from './passing.js';
 import { blockerShift, gapOpen } from './shed.js';
+import { loadAthleteModel } from '../../stage/model.js';
+
+// The figures are the stage's athletes, built as a drill is mounted: the model is asked for as the chunk arrives, so
+// it is there by then even on a page whose stage never drew (it is one download, shared with the stage).
+if (typeof document !== 'undefined') loadAthleteModel('football');
 
 const END_LINE = (FIELD.long / 2) * YD;
 const GROUND = { halfLength: HALF.length + 2, halfWidth: HALF.width + 1.5, endStands: true };
