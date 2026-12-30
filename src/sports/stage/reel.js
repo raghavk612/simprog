@@ -1,7 +1,7 @@
 // A sport's title reel: one of ours doing his signature moves, cut together like a highlight edit. A reel is a list of
 // tricks played one after the other, each its own shot: the cut lands on the move, the clock runs fast into it, slows
 // to a crawl on its beat (the ball over the defender's head, the catch) and snaps away again, and the camera whips in
-// on every cut. All of it here is numbers only, with no Three.js and no page: node's tests sample every trick.
+// on every cut. All of it here is numbers only, with no scene and no page: node's tests sample every trick.
 //
 //   trick = {
 //     key        the move's key on the skill tree (its name on the page is <sport>.skills.name.<key>)
@@ -12,6 +12,7 @@
 //     hero       { place(u), pose(u, t) } the player doing it
 //     others     [{ role, place(u), pose(u, t) }]: 'd1', 'd2' and 'keeper' are theirs, 'mate' is ours
 //     ball(u, c) the ball: [f, y, s] in the trick's own frame, or { held: role } in that player's hand
+//     net(u)     optional: what the ball does to the field then (soccer: the goal nets' dents once a finish is in)
 //     shot       the camera: { az: [from, to], dist: [from, to], y: [from, to], aim, lead, v, h, whip }
 //   }
 //
@@ -19,6 +20,7 @@
 // { f, s, yaw, rise?, pitch?, roll? }: where the player stands, the way he faces off the trick's forward (radians, to
 // his left), and for a dive or a leap how high his body is lifted and how far it is tipped forward or onto its side.
 import { BONES, legReach, rest, blend, ease } from './poses.js';
+import { fitFov } from './camera.js';
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -69,23 +71,82 @@ export function arc(from, to, k, apex = 0) {
 /** How far `u` is through the stretch from `u0` to `u1`, 0 to 1. */
 export const span = (u, u0, u1) => clamp01((u - u0) / (u1 - u0));
 
-const HIP_X = 0.1; // a hip's distance from the middle of the body (athlete.js leg)
-/** Where the sole of a posed player's foot is, in his own frame: [forward, up, left] in metres from the spot he stands
- *  on. `side` is 'l' or 'r'. The rig stands on its lower foot (athlete.js setPose), so the lower one is at 0 up. */
-export function footOf(pose, side) {
+/* ---- Where a posed player's feet are ---- */
+
+// The rig's legs as ./athlete.js builds and poses them, the box figure and the modelled athlete alike (their joints
+// are in the same places: tests/sportAthleteModel.test.js): a hip HIP_X off the middle of the body, turned out and
+// then swung; a knee a thigh below it; an ankle a shin below that, turned so the sole stays near level.
+const HIP_X = 0.1;
+const ANKLE_TURN = [-0.5, 0.6]; // how far the ankle follows the leg (athlete.js setLeg)
+/** The parts of a foot a ball is played with, in the ankle's own frame: [forward, up, left] in metres from the ankle
+ *  joint, for the boot both figures wear (its sole a foot's height under the joint, its toe 0.2 m ahead of it). */
+export const FOOT = Object.freeze({
+  sole: Object.freeze([0, -BONES.foot, 0]),
+  laces: Object.freeze([0.11, -0.01, 0]),
+  toe: Object.freeze([0.19, -0.05, 0]),
+  heel: Object.freeze([-0.09, -0.04, 0]),
+});
+// A point [forward, up, left] turned about the left-right axis by `angle` (positive tips what is ahead downwards).
+const tip = ([forward, up, left], angle) => {
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  return [up * sin + forward * cos, up * cos - forward * sin, left];
+};
+// ... and about the forward axis (positive leans what is above to the right).
+const lean = ([forward, up, left], angle) => {
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  return [forward, left * sin + up * cos, left * cos - up * sin];
+};
+/** Where a part of a posed player's foot is, in his own frame: [forward, up, left] in metres from the spot he stands
+ *  on. `side` is 'l' or 'r', `part` one of FOOT's (or a point of the ankle's frame). The rig stands on its lower foot
+ *  (athlete.js setPose), so the lower one's sole is at 0 up. */
+export function footOf(pose, side, part = 'sole') {
   const leg = pose[`${side}Leg`],
     sign = side === 'l' ? 1 : -1,
     hipY = Math.max(legReach(pose.lLeg), legReach(pose.rLeg)) + pose.rise,
-    down = BONES.thigh * Math.cos(leg.hip) + BONES.shin * Math.cos(leg.hip - leg.knee),
-    forward = BONES.thigh * Math.sin(leg.hip) + BONES.shin * Math.sin(leg.hip - leg.knee);
-  return [forward, hipY - legReach(leg), sign * (HIP_X + Math.sin(leg.out) * down)];
+    ankle = Math.max(ANKLE_TURN[0], Math.min(ANKLE_TURN[1], leg.hip - leg.knee)),
+    point = typeof part === 'string' ? FOOT[part] : part,
+    // out from the ankle to the hip, each joint's turn in its turn
+    [f1, u1, l1] = tip(point, ankle),
+    [f2, u2, l2] = tip([f1, u1 - BONES.shin, l1], leg.knee),
+    [f3, u3, l3] = lean([f2, u2 - BONES.thigh, l2], sign * leg.out),
+    [forward, up, left] = tip([f3, u3, l3], -leg.hip);
+  return [forward, hipY + up, sign * HIP_X + left];
+}
+// ... and about the upright axis (positive turns what is ahead to the left).
+const turn = ([forward, up, left], angle) => {
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  return [forward * cos - left * sin, up, left * cos + forward * sin];
+};
+/** The rig's arms, as the modelled athlete has them (assets-src/players/sports: the box figure's are within a few
+ *  centimetres): the spine's joint over the hips, the shoulders over that and `shoulder` out from the middle (0.2 in
+ *  soccer's kit, 0.225 under football's pads), and the middle of the palm from the elbow. Metres. */
+export const ARM = Object.freeze({ spine: 0.04, shoulderUp: 0.49, shoulder: 0.225, palm: 0.34 });
+/** Where the middle of a posed player's palm is, in his own frame: [forward, up, left] from the spot he stands on.
+ *  `side` is 'l' or 'r'; `shoulder` how far his shoulders are out (ARM.shoulder). */
+export function handOf(pose, side, shoulder = ARM.shoulder) {
+  const arm = pose[`${side}Arm`],
+    sign = side === 'l' ? 1 : -1,
+    hipY = Math.max(legReach(pose.lLeg), legReach(pose.rLeg)) + pose.rise,
+    [f1, u1, l1] = tip([0, -ARM.palm, 0], -arm.elbow),
+    [f2, u2, l2] = tip(lean([f1, u1 - BONES.upperArm, l1], sign * arm.out), -arm.swing),
+    // the spine: tilted, then twisted, then leaning (athlete.js setPose)
+    [forward, up, left] = tip(
+      turn(lean([f2, u2 + ARM.shoulderUp, l2 + sign * shoulder], pose.tilt), pose.twist),
+      pose.lean,
+    );
+  return [forward, hipY + ARM.spine + up, left];
 }
 /** A point of a player's own frame ([forward, up, left], as footOf gives) in the trick's frame ([f, y, s]), for a
- *  player placed at `place`. */
-export function fromPlayer(place, [forward, up, left]) {
-  const cos = Math.cos(place.yaw),
+ *  player placed at `place`: lifted by its rise, tipped by its pitch and its roll, then turned the way he faces, as
+ *  the reel's scene places him (./reelScene.js). */
+export function fromPlayer(place, point) {
+  const [forward, up, left] = tip(lean(point, place.roll ?? 0), place.pitch ?? 0),
+    cos = Math.cos(place.yaw),
     sin = Math.sin(place.yaw);
-  return [place.f + forward * cos - left * sin, up, place.s + forward * sin + left * cos];
+  return [place.f + forward * cos - left * sin, up + (place.rise ?? 0), place.s + forward * sin + left * cos];
 }
 
 /* ---- The trick's frame on the field ---- */
@@ -109,10 +170,6 @@ export const facingOf = (trick, yaw) => trick.facing + yaw;
 export const EDIT = { whip: 0.32, punch: 7, kick: 0.26, quiet: 0.18 };
 /** How hard the clock ramps round a trick's beat: 1 is no ramp, higher slows the beat more and hurries the rest. */
 export const RAMP = 2.1;
-/** On an upright window the title's words stand over the top of the picture: the camera looks this much higher on
- *  him (metres), so he stands lower in it. */
-const TALL_AIM = 0.45;
-
 /** The tricks of one run of the reel, by key: the ones the team has `learned` first (in the showcase's order, then any
  *  other it knows), filled up to `count` from the `showcase`, and always closed by a finisher (the one it learned
  *  last, if it knows one). `all` is every trick the sport can show; nothing it has no trick for is ever picked. */
@@ -163,32 +220,90 @@ export function reelAt(tricks, clock) {
 
 const DEG = Math.PI / 180;
 const easeOut = k => 1 - (1 - clamp01(k)) ** 3;
+const MAN = 1.85; // a player's height in metres, for how much of the picture he may fill
 /**
- * The camera of a trick's shot: { eye, look, v, h } for stage/camera.js aim. `hero` is where he is on the field
- * ([x, y, z]), `since` and `r` the shot's time (reelAt), `tall` an upright window (taken from further back), `n` the
- * cut's number (every other cut whips in from the other side).
+ * Where the reel stands him in the picture, by the window's shape: a laptop's (`wide`: the title's plates cover the
+ * left half, its bar the foot, and the move's name stands in the corner above the bar) and a phone's held upright
+ * (`tall`: the brand and the title's words over the top, the name and the plates under the middle).
+ *
+ *   feet  where the spot he stands on falls, 0 to 1 across and down the window
+ *   lead  the same across, for a shot that looks ahead of him (a finish: the goal is the picture, to his right)
+ *   most  the most of the window's height he may fill: a closer shot is taken from as far back as that needs, so his
+ *         head stays under the title's words and clear of the top
+ *   aspect, back, narrow  the window's usual shape (width over height) when none is given, how much further back
+ *         an upright window's shot is taken and how much narrower it is asked to be across
+ */
+export const FRAME = Object.freeze({
+  wide: Object.freeze({ feet: [0.72, 0.66], lead: 0.6, most: 0.56, aspect: 16 / 9, back: 1, narrow: 1 }),
+  tall: Object.freeze({
+    feet: [0.54, 0.515],
+    lead: 0.54,
+    most: 0.25,
+    aspect: 390 / 844,
+    back: 1.32,
+    narrow: 0.8,
+  }),
+});
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  unit = a => {
+    const n = Math.hypot(...a) || 1;
+    return [a[0] / n, a[1] / n, a[2] / n];
+  };
+/** Where a point of the field ([x, y, z]) falls in a camera's picture ({ eye, look, v, h, focus } as shotCamera
+ *  gives, for a window `aspect` wide for its height): [across, down], 0 to 1 each inside the window, and how far
+ *  in front of the lens it is in metres (`depth`; behind it when negative). */
+export function inPicture({ eye, look, v, h, focus = [0.5, 0.5] }, point, aspect) {
+  const ahead = unit(sub(look, eye)),
+    right = unit(cross(ahead, [0, 1, 0])),
+    up = cross(right, ahead),
+    d = sub(point, eye),
+    depth = dot(d, ahead),
+    half = Math.tan((fitFov(aspect, v, h) * DEG) / 2);
+  return [
+    focus[0] + dot(d, right) / (depth * half * aspect) / 2,
+    focus[1] - dot(d, up) / (depth * half) / 2,
+    depth,
+  ];
+}
+/**
+ * The camera of a trick's shot: { eye, look, v, h, focus } for stage/camera.js aim. `hero` is where he is on the
+ * field ([x, y, z]), `since` and `r` the shot's time (reelAt), `tall` an upright window, `aspect` its width over its
+ * height, `n` the cut's number (every other cut whips in from the other side).
  *
  * The shot's `az` is degrees round him from the trick's forward (0 looks back at him from where he is going, 90 from
  * his left); it swings from its first value to its second over the shot, and so do `dist` and `y`. `aim` is the
- * height on him it looks at, and `lead` how far ahead of him (a finish: the goal is the picture).
+ * height on him it looks at, and `lead` how far ahead of him (a finish: the goal is the picture). Whatever the shot,
+ * the spot he stands on falls where FRAME says for the window, and he fills no more of it than FRAME allows.
  */
-export function shotCamera(trick, { hero, since, r, tall = false, n = 1 }) {
+export function shotCamera(trick, { hero, since, r, tall = false, n = 1, aspect }) {
   const s = trick.shot,
+    frame = tall ? FRAME.tall : FRAME.wide,
+    shape = aspect ?? frame.aspect,
     k = ease(r),
     whip = (s.whip ?? 38) * (n % 2 ? 1 : -1) * (1 - easeOut(since / EDIT.whip)),
     az = trick.facing + (lerp(s.az[0], s.az[1], k) + whip) * DEG,
-    dist = lerp(s.dist[0], s.dist[1], k) * (tall ? 1.32 : 1),
-    kick = EDIT.punch * (1 - easeOut(since / EDIT.kick));
-  return {
-    eye: [hero[0] + Math.sin(az) * dist, lerp(s.y[0], s.y[1], k), hero[2] + Math.cos(az) * dist],
-    look: [
-      hero[0] + Math.sin(trick.facing) * (s.lead ?? 0),
-      hero[1] + (s.aim ?? 1.05) + (tall ? TALL_AIM : 0),
-      hero[2] + Math.cos(trick.facing) * (s.lead ?? 0),
-    ],
-    v: (s.v ?? 24) + kick,
-    h: (tall ? (s.h ?? 30) * 0.8 : (s.h ?? 30)) + kick,
-  };
+    v = s.v ?? 24,
+    h = (s.h ?? 30) * frame.narrow,
+    // no closer than shows him whole with room over his head (the cut's kick of the lens is on top of this)
+    least = MAN / (frame.most * 2 * Math.tan((fitFov(shape, v, h) * DEG) / 2)),
+    dist = Math.max(lerp(s.dist[0], s.dist[1], k) * frame.back, least),
+    kick = EDIT.punch * (1 - easeOut(since / EDIT.kick)),
+    camera = {
+      eye: [hero[0] + Math.sin(az) * dist, lerp(s.y[0], s.y[1], k), hero[2] + Math.cos(az) * dist],
+      look: [
+        hero[0] + Math.sin(trick.facing) * (s.lead ?? 0),
+        hero[1] + (s.aim ?? 1.05),
+        hero[2] + Math.cos(trick.facing) * (s.lead ?? 0),
+      ],
+      v: v + kick,
+      h: h + kick,
+    },
+    // the picture is slid so the spot he stands on falls on its mark
+    [across, down] = inPicture(camera, [hero[0], 0, hero[2]], shape),
+    mark = [s.lead ? frame.lead : frame.feet[0], frame.feet[1]];
+  return { ...camera, focus: [0.5 + mark[0] - across, 0.5 + mark[1] - down] };
 }
 
 /** Problems of a trick as text, [] when it is sound: sampled along its whole length, everyone and the ball stay on

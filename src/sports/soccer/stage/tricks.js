@@ -1,10 +1,13 @@
 // Soccer's title reel: the signature moves of the skill tree (../skills.js, the `flair` skills) as tricks one of the
 // Kangs does on the pitch, written as data for the stage's reel (src/sports/stage/reel.js says what a trick is). The
 // dribbles are done on a defender out on the pitch; the finishes are taken from the penalty spot against the keeper.
-// No Three.js: node's tests sample every trick.
+// Where a foot plays the ball, the ball is put where the rig has that foot (reel.js footOf: the box figure's and
+// the modelled athlete's feet are in the same places), and a finish that crosses the line is handed to the goal's net
+// (./net.js), which gives, drops it and lets it bounce. No Three.js: node's tests sample every trick.
 import { run, stand, ready, kick, celebrate } from '../../stage/poses.js';
 import { shape, poseAt, placeAt, arc, span, footOf, fromPlayer } from '../../stage/reel.js';
 import { PITCH, GOAL } from './pitch.js';
+import { nettedShot } from './net.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the goal the Kangs attack
 const R = 0.11; // the ball's radius
@@ -16,11 +19,18 @@ const TURNED = Math.PI; // facing back down the trick: a defender, the keeper
 const mix = (a, b, k) => a + (b - a) * k;
 // The ball at a running player's feet: a touch ahead of him, nudged with his stride.
 const atFeet = (place, t, lead = 0.62) => fromPlayer(place, [lead + Math.sin(t * 9) * 0.08, R, -0.06]);
-// The ball under a foot of a posed player.
-const onFoot = (place, pose, side, lift = 0) => {
-  const [f, y, s] = footOf(pose, side);
-  return fromPlayer(place, [f + 0.12, Math.max(R, y + R + lift), s]);
+// The ball against a part of a posed player's foot (reel.js FOOT): a ball's radius off the part the way `off` points
+// in his own frame ([forward, up, left]), and never under the grass.
+const touching = (place, pose, side, part, off = [0, 1, 0]) => {
+  const reach = R / (Math.hypot(...off) || 1),
+    [f, y, s] = footOf(pose, side, part),
+    at = fromPlayer(place, [f + off[0] * reach, y + off[1] * reach, s + off[2] * reach]);
+  return [at[0], Math.max(R, at[1]), at[2]];
 };
+const ABOVE = [0, 1, 0],
+  AHEAD_OF = [1, 0, 0],
+  LEFT_OF = [0.3, 0, 1],
+  RIGHT_OF = [0.3, 0, -1];
 const jog = (t, effort = 0.45) => run(t * 9, effort);
 const sprint = t => run(t * 13, 1);
 
@@ -63,7 +73,12 @@ function defender(role, { from = 3.4, to = 1.5, s = 0, beat = 0.5, lunge = 0, up
 
 /* ---- Around the world: the foot circles the ball in the air ---- */
 function aroundWorld() {
-  const up = k =>
+  const TOUCH_EVERY = 0.11, // of the move, between two touches off the laces
+    FIRST = TOUCH_EVERY / 2,
+    LAST = FIRST + TOUCH_EVERY * 2, // the third touch sends it up to hang
+    ROUND = [0.42, 0.74], // the foot goes round it
+    CAUGHT = 0.82,
+    up = k =>
       shape({
         lean: -0.04,
         lArm: { swing: -0.2, out: 0.75, elbow: 0.5 },
@@ -72,29 +87,46 @@ function aroundWorld() {
         rLeg: { hip: mix(0.5, 0.95, k), out: 0.06, knee: mix(1.0, 0.55, k) },
       }),
     // the right foot round the ball: out, over the top, and back in under it
-    circle = a =>
+    circle = (a, wide = 1) =>
       shape({
         lean: -0.06,
         tilt: 0.08,
         lArm: { swing: -0.3, out: 0.95, elbow: 0.35 },
         rArm: { swing: 0.3, out: 0.95, elbow: 0.35 },
         lLeg: { hip: 0.05, knee: 0.2 },
-        rLeg: { hip: 0.95 + Math.cos(a) * 0.32, out: Math.sin(a) * 0.5, knee: 0.5 + Math.cos(a) * 0.3 },
+        rLeg: {
+          hip: 0.95 + Math.cos(a) * 0.32 * wide,
+          out: Math.sin(a) * 0.5 * wide,
+          knee: 0.5 + Math.cos(a) * 0.3 * wide,
+        },
       }),
-    place = () => ({ f: 0, s: 0, yaw: -0.5, rise: 0, pitch: 0 }),
+    spot = { f: 0, s: 0, yaw: -0.5, rise: 0, pitch: 0 },
+    place = () => spot,
+    // the foot comes up to meet the ball at each touch, and is down between them
+    lift = u => Math.abs(Math.cos(((u - FIRST) / TOUCH_EVERY) * Math.PI)),
     pose = (u, t) => {
-      if (u < 0.36) return up(Math.abs(Math.sin(span(u, 0, 0.36) * Math.PI * 2)));
-      if (u < 0.74) return circle(span(u, 0.36, 0.74) * Math.PI * 2);
+      if (u < LAST + FIRST) return up(lift(u));
+      if (u < ROUND[0])
+        return poseAt(
+          [
+            [LAST + FIRST, up(0)],
+            [ROUND[0], circle(0)],
+          ],
+          u,
+        );
+      if (u < ROUND[1]) return circle(span(u, ...ROUND) * Math.PI * 2);
       return poseAt(
         [
-          [0.74, up(1)],
-          [0.9, up(0.2)],
+          [ROUND[1], circle(0)],
+          [CAUGHT, up(1)],
+          [0.92, up(0.2)],
           [1, stand(t, 0.2)],
         ],
         u,
       );
     },
-    hang = [0.55, 0.82, -0.16];
+    touch = touching(spot, up(1), 'r', 'laces', ABOVE), // on the laces, the foot up
+    hang = touching(spot, circle(0, 0), 'r', 'laces', ABOVE); // the middle of the foot's circle
   return {
     key: 'aroundworld',
     seconds: 3.3,
@@ -104,21 +136,16 @@ function aroundWorld() {
     hero: { place, pose },
     others: [],
     ball(u) {
-      const p = place();
-      // two touches off the laces, then it hangs while the foot goes round it, and is caught and put down
-      if (u < 0.36) {
-        const k = (span(u, 0, 0.36) * 2) % 1;
-        return fromPlayer(
-          p,
-          arc([0.5, 0.42, -0.16], hang, 0, 0).map((v, i) => (i === 1 ? v + k * (1 - k) * 2.2 : v)),
-        );
+      // off the laces and back down to them, the third touch up to where it hangs while the foot goes round it;
+      // then it drops to the laces again and is put down
+      if (u < LAST) {
+        const k = ((((u - FIRST) / TOUCH_EVERY) % 1) + 1) % 1;
+        return [touch[0], touch[1] + k * (1 - k) * 2.2, touch[2]];
       }
-      if (u < 0.74) {
-        const k = span(u, 0.36, 0.74);
-        return fromPlayer(p, [hang[0], mix(0.42, 0.5, k) + Math.sin(k * Math.PI) * 0.62, hang[2]]);
-      }
-      const k = span(u, 0.74, 0.95);
-      return fromPlayer(p, arc([hang[0], 0.5, hang[2]], [0.5, R, -0.12], k, 0.12));
+      if (u < ROUND[0]) return arc(touch, hang, span(u, LAST, ROUND[0]), 0.22);
+      if (u < ROUND[1]) return [hang[0], hang[1] + Math.sin(span(u, ...ROUND) * Math.PI) * 0.07, hang[2]];
+      if (u < CAUGHT) return arc(hang, touch, span(u, ROUND[1], CAUGHT), 0.08);
+      return touching(spot, pose(u, u * 3.3), 'r', 'laces', ABOVE);
     },
     shot: { az: [-122, -64], dist: [6.6, 5.6], y: [0.8, 1.3], aim: 1.0, v: 24, h: 28 },
   };
@@ -160,7 +187,9 @@ function rainbow() {
         ],
         u,
       ),
-    land = [4.6, R, -0.2];
+    land = [4.6, R, -0.2],
+    trapped = touching(place(0.42), pose(0.42, 0), 'l', 'heel', [-1, 0, -0.6]),
+    flicked = touching(place(0.5), flick, 'r', 'heel', ABOVE);
   return {
     key: 'rainbow',
     seconds: 3.6,
@@ -172,13 +201,13 @@ function rainbow() {
     ball(u, { hero }) {
       const t = u * 3.6;
       if (u < 0.32) return atFeet(hero, t);
-      if (u < 0.42) return arc(atFeet(hero, t), [0.08, R, 0], span(u, 0.32, 0.42));
-      // up the back of the standing leg, then off the heel and over
-      if (u < 0.5) return arc([0.08, R, 0], [-0.3, 0.72, 0], span(u, 0.42, 0.5));
-      if (u < 0.82) return arc([-0.3, 0.72, 0], land, span(u, 0.5, 0.82), 2.55);
+      // trapped between his heels, rolled up the back of the standing leg, then off the right heel and over
+      if (u < 0.42) return arc(atFeet(hero, t), trapped, span(u, 0.32, 0.42));
+      if (u < 0.5) return arc(trapped, flicked, span(u, 0.42, 0.5));
+      if (u < 0.82) return arc(flicked, land, span(u, 0.5, 0.82), 2.3);
       return arc(land, atFeet(hero, t), span(u, 0.82, 0.9));
     },
-    shot: { az: [-104, -74], dist: [8.4, 7.4], y: [0.6, 0.85], aim: 1.25, v: 30, h: 34 },
+    shot: { az: [-50, -30], dist: [8.4, 7.4], y: [0.6, 0.85], aim: 1.25, v: 30, h: 34 },
   };
 }
 
@@ -225,12 +254,17 @@ function roulette() {
     others: [defender('d1', { from: 3.9, to: 1.6, beat: 0.46, lunge: 0.8 })],
     ball(u, { hero }) {
       const t = u * 3.2;
-      if (u < 0.34 || u > 0.72) return atFeet(hero, t);
-      // dragged round with him under the sole: it stays a short step in front of his chest as he turns
-      const k = span(u, 0.34, 0.72);
-      return fromPlayer(hero, [mix(0.62, 0.3, Math.sin(k * Math.PI)), R, -0.04]);
+      if (u < 0.34 || u > 0.74) return atFeet(hero, t);
+      // dragged round with him: under the right sole into the turn, under the left out of it
+      const right = touching(hero, pose(u, t), 'r', 'sole', AHEAD_OF),
+        left = touching(hero, pose(u, t), 'l', 'sole', AHEAD_OF),
+        k = span(u, 0.5, 0.58),
+        under = [mix(right[0], left[0], k), R, mix(right[2], left[2], k)];
+      if (u < 0.4) return arc(atFeet(hero, t), under, span(u, 0.34, 0.4));
+      if (u > 0.66) return arc(under, atFeet(hero, t), span(u, 0.66, 0.74));
+      return under;
     },
-    shot: { az: [-150, -52], dist: [6.8, 6.2], y: [3.4, 1.3], aim: 0.95, v: 25, h: 30 },
+    shot: { az: [-50, 48], dist: [6.8, 6.2], y: [3.4, 1.3], aim: 0.95, v: 25, h: 30 },
   };
 }
 
@@ -249,8 +283,8 @@ function sombrero() {
           [0, { f: -2.6 }],
           [0.34, { f: 0 }],
           [0.46, { f: 0.15 }],
-          [0.62, { f: 1.7, s: -1.0 }],
-          [0.8, { f: 3.5, s: -0.25 }],
+          [0.62, { f: 1.7, s: -1.3 }],
+          [0.8, { f: 3.5, s: -0.5 }],
           [1, { f: 6 }],
         ],
         u,
@@ -267,7 +301,10 @@ function sombrero() {
         ],
         u,
       ),
-    land = [4.1, R, -0.2];
+    land = [4.1, R, -0.2],
+    // the ball waits a toe's length ahead of where the scooping foot comes through
+    LIFT = 0.42,
+    set = touching(place(LIFT), pose(LIFT, 0), 'r', 'toe', AHEAD_OF);
   return {
     key: 'sombrero',
     seconds: 3.2,
@@ -275,15 +312,15 @@ function sombrero() {
     at: OUT,
     facing: AHEAD,
     hero: { place, pose },
-    others: [defender('d1', { from: 5.2, to: 1.7, beat: 0.5, up: 0.7 })],
+    others: [defender('d1', { from: 5.2, to: 1.9, beat: 0.5, lunge: 0.7, up: 0.7 })],
     ball(u, { hero }) {
       const t = u * 3.2;
       if (u < 0.34) return atFeet(hero, t);
-      if (u < 0.42) return [0.62, R, -0.06];
-      if (u < 0.8) return arc([0.62, R, -0.06], land, span(u, 0.42, 0.8), 2.25);
+      if (u < LIFT) return arc(atFeet(hero, t), set, span(u, 0.34, LIFT - 0.03));
+      if (u < 0.8) return arc(set, land, span(u, LIFT, 0.8), 2.25);
       return arc(land, atFeet(hero, t), span(u, 0.8, 0.9));
     },
-    shot: { az: [-62, -96], dist: [7.8, 7.0], y: [0.6, 0.9], aim: 1.2, v: 29, h: 34 },
+    shot: { az: [-30, 4], dist: [7.8, 7.0], y: [0.6, 0.9], aim: 1.2, v: 29, h: 34 },
   };
 }
 
@@ -330,6 +367,8 @@ function elastico() {
         ],
         u,
       );
+  const pushed = touching(place(0.46), pose(0.46, 0), 'r', 'toe', RIGHT_OF),
+    snapped = touching(place(0.54), pose(0.54, 0), 'r', 'toe', LEFT_OF);
   return {
     key: 'elastico',
     seconds: 2.9,
@@ -341,9 +380,10 @@ function elastico() {
     ball(u, { hero }) {
       const t = u * 2.9;
       if (u < 0.34) return atFeet(hero, t);
-      if (u < 0.46) return arc([0.62, R, -0.06], [0.72, R, -0.78], span(u, 0.34, 0.46));
-      if (u < 0.56) return arc([0.72, R, -0.78], [1.05, R, 0.62], span(u, 0.46, 0.56));
-      return arc([1.05, R, 0.62], atFeet(hero, t), span(u, 0.56, 0.68));
+      // off the outside of the right foot, then round it and back off the inside
+      if (u < 0.46) return arc(atFeet(place(0.34), 0.34 * 2.9), pushed, span(u, 0.34, 0.46));
+      if (u < 0.54) return arc(pushed, snapped, span(u, 0.46, 0.54));
+      return arc(snapped, atFeet(hero, t), span(u, 0.54, 0.68));
     },
     shot: { az: [-72, -96], dist: [5.9, 5.2], y: [0.6, 0.8], aim: 0.9, v: 24, h: 28 },
   };
@@ -445,6 +485,8 @@ function croqueta() {
         ],
         u,
       );
+  const sent = touching(place(0.44), pose(0.44, 0), 'r', 'toe', LEFT_OF),
+    taken = touching(place(0.54), pose(0.54, 0), 'l', 'toe', RIGHT_OF);
   return {
     key: 'croqueta',
     seconds: 2.8,
@@ -459,9 +501,10 @@ function croqueta() {
     ball(u, { hero }) {
       const t = u * 2.8;
       if (u < 0.38) return atFeet(hero, t);
-      if (u < 0.44) return [0.6, R, -0.3];
-      if (u < 0.54) return arc([0.6, R, -0.3], [0.85, R, 1.05], span(u, 0.44, 0.54));
-      return arc([0.85, R, 1.05], atFeet(hero, t), span(u, 0.54, 0.66));
+      // off the inside of the right foot, across him, onto the inside of the left
+      if (u < 0.44) return arc(atFeet(place(0.38), 0.38 * 2.8), sent, span(u, 0.38, 0.43));
+      if (u < 0.54) return arc(sent, taken, span(u, 0.44, 0.54));
+      return arc(taken, atFeet(hero, t), span(u, 0.54, 0.66));
     },
     shot: { az: [-168, -136], dist: [6.6, 6.0], y: [2.1, 1.6], aim: 0.9, v: 25, h: 30 },
   };
@@ -505,17 +548,42 @@ function keeper({ to = 0, go = 0.5, high = 0.5 }) {
       ),
   };
 }
-const net = s => [TO_GOAL + GOAL.deep * 0.55, 0.2, s];
+// A trick's point at the penalty spot ([f, y, s]) on the pitch ([x, y, z]) and back: the finishes face the goal at
+// the +x end, so forward is x and the trick's left is -z (reel.js toField).
+const onPitch = ([f, y, s]) => [SPOT[0] + f, y, SPOT[1] - s],
+  inTrick = ([x, y, z]) => [x - SPOT[0], y, SPOT[1] - z];
+/**
+ * A finish: struck from `from` at `struck` of the move, over the goal line at `over` (a point on it: f = TO_GOAL) at
+ * `scored`, on an arc `apex` high, and then whatever the net does with it (./net.js: the net gives and pushes it
+ * back, it drops and bounces inside the goal). `wait(u)` is the ball before it is struck.
+ * @returns {{ ball: (u: number) => number[], net: (u: number) => object | null }} the trick's ball, and the dents
+ *   of the goal's nets (null before it is in)
+ */
+function finish({ seconds, wait, from, over, struck, scored, apex }) {
+  const netted = nettedShot(
+    { from: onPitch(from), to: onPitch(over), t0: struck * seconds, t1: scored * seconds, apex },
+    PITCH.long / 2,
+  );
+  return {
+    ball(u) {
+      if (u < struck) return wait(u);
+      if (u < scored) return arc(from, over, span(u, struck, scored), apex);
+      return inTrick(netted.ball((u - scored) * seconds).at);
+    },
+    net: u => (u >= scored ? netted.dents((u - scored) * seconds) : null),
+  };
+}
 
 /* Panenka: the keeper goes, and the ball floats down the middle. */
 function panenka() {
   const place = u =>
       placeAt(
         [
-          [0, { f: -3.6, s: -1.1, yaw: 0.3 }],
-          [0.4, { f: -0.42, s: -0.14, yaw: 0.12 }],
-          [0.62, { f: -0.3, s: -0.1 }],
-          [0.8, { f: 0.6 }],
+          // he comes in a little from the left, so the foot that digs under it is in line with the ball
+          [0, { f: -3.6, s: -0.9, yaw: 0.3 }],
+          [0.4, { f: -0.42, s: 0.11, yaw: 0.12 }],
+          [0.62, { f: -0.3, s: 0.14 }],
+          [0.8, { f: 0.6, s: 0.1 }],
           [1, { f: 1.2 }],
         ],
         u,
@@ -534,20 +602,28 @@ function panenka() {
         ],
         u,
       ),
-    over = [TO_GOAL + 0.4, 1.05, 0.1];
+    SECONDS = 4.4,
+    STRUCK = 0.48,
+    // floated down the middle, dropping under the bar; the net has the rest of the shot to let it fall and bounce
+    shot = finish({
+      seconds: SECONDS,
+      wait: () => [0, R, 0],
+      from: [0, R, 0],
+      over: [TO_GOAL, 1.2, 0.1],
+      struck: STRUCK,
+      scored: 0.8,
+      apex: 2.1,
+    });
   return {
     key: 'panenka',
-    seconds: 4.4,
+    seconds: SECONDS,
     beat: 0.66,
     at: SPOT,
     facing: AHEAD,
     hero: { place, pose },
     others: [keeper({ to: 2.6, go: 0.44 })],
-    ball(u) {
-      if (u < 0.48) return [0, R, 0];
-      if (u < 0.86) return arc([0, R, 0], over, span(u, 0.48, 0.86), 2.1);
-      return arc(over, net(0.1), span(u, 0.86, 0.95));
-    },
+    ball: shot.ball,
+    net: shot.net,
     shot: { az: [-150, -166], dist: [8.0, 7.0], y: [1.5, 2.0], aim: 1.2, lead: 5, v: 28, h: 36, whip: 30 },
   };
 }
@@ -575,10 +651,11 @@ function rabona() {
     place = u =>
       placeAt(
         [
-          [0, { f: -3.2, s: 1.2, yaw: -0.35 }],
-          [0.4, { f: -0.25, s: 0.34, yaw: -0.2 }],
-          [0.7, { f: -0.15, s: 0.34, yaw: -0.1 }],
-          [1, { f: 1.4, s: 0.2 }],
+          // the standing foot lands to the ball's right, and the other comes round behind it to the ball
+          [0, { f: -3.2, s: 0.5, yaw: -0.35 }],
+          [0.4, { f: -0.33, s: -0.36, yaw: -0.2 }],
+          [0.7, { f: -0.23, s: -0.36, yaw: -0.1 }],
+          [1, { f: 1.4, s: -0.2 }],
         ],
         u,
       ),
@@ -595,20 +672,26 @@ function rabona() {
         ],
         u,
       ),
-    corner = [TO_GOAL + 0.3, 2.0, 3.0];
+    SECONDS = 3.8,
+    shot = finish({
+      seconds: SECONDS,
+      wait: () => [0, R, 0],
+      from: [0, R, 0],
+      over: [TO_GOAL, 1.6, 2.9], // inside the post
+      struck: 0.5,
+      scored: 0.74,
+      apex: 0.55,
+    });
   return {
     key: 'rabona',
-    seconds: 3.8,
+    seconds: SECONDS,
     beat: 0.52,
     at: SPOT,
     facing: AHEAD,
     hero: { place, pose },
     others: [keeper({ to: 2.0, go: 0.56, high: 0.7 })],
-    ball(u) {
-      if (u < 0.5) return [0, R, 0];
-      if (u < 0.82) return arc([0, R, 0], corner, span(u, 0.5, 0.82), 0.55);
-      return arc(corner, net(3.0), span(u, 0.82, 0.94));
-    },
+    ball: shot.ball,
+    net: shot.net,
     shot: { az: [-128, -158], dist: [7.6, 7.0], y: [1.0, 1.6], aim: 1.2, lead: 4.5, v: 28, h: 36 },
   };
 }
@@ -644,22 +727,31 @@ function scorpion() {
         ],
         u,
       ),
-    heels = [-0.25, 1.5, 0],
+    SECONDS = 3.8,
+    MET = 0.5,
+    // where his heels are as the cross comes down on them: between the two, a ball's radius over them
+    heel = side => touching(place(MET), pose(MET, 0), side, 'heel', ABOVE),
+    heels = heel('l').map((v, i) => (v + heel('r')[i]) / 2),
     cross = [-1.5, 0.6, -15],
-    top = [TO_GOAL + 0.3, 1.7, -2.6];
+    shot = finish({
+      seconds: SECONDS,
+      wait: u => arc(cross, heels, span(u, 0, MET), 3.4),
+      from: heels,
+      over: [TO_GOAL, 1.5, -2.6],
+      struck: MET,
+      scored: 0.76,
+      apex: 1.1,
+    });
   return {
     key: 'scorpion',
-    seconds: 3.8,
+    seconds: SECONDS,
     beat: 0.5,
     at: SPOT,
     facing: AHEAD,
     hero: { place, pose },
     others: [keeper({ to: -1.4, go: 0.58, high: 0.6 })],
-    ball(u) {
-      if (u < 0.5) return arc(cross, heels, span(u, 0, 0.5), 3.4);
-      if (u < 0.84) return arc(heels, top, span(u, 0.5, 0.84), 1.1);
-      return arc(top, net(-2.6), span(u, 0.84, 0.95));
-    },
+    ball: shot.ball,
+    net: shot.net,
     shot: { az: [-96, -128], dist: [8.4, 7.4], y: [0.8, 1.2], aim: 1.2, lead: 3.5, v: 29, h: 36 },
   };
 }
@@ -692,5 +784,6 @@ export const FINISHERS = Object.freeze(['panenka', 'rabona', 'scorpion']);
 export const STILL = Object.freeze({ key: 'rainbow', r: 0.58 });
 /** A trick by its key (built fresh: a trick holds no state). */
 export const trick = key => BUILD[key]?.() ?? null;
-/** The pitch's half sizes, in metres: a trick's bounds. */
-export const BOUNDS = Object.freeze([PITCH.long / 2 + GOAL.deep, PITCH.wide / 2]);
+/** The pitch's half sizes, in metres: a trick's bounds. A ball in the goal pushes the back net out a little. */
+const NET_GIVE = 0.3;
+export const BOUNDS = Object.freeze([PITCH.long / 2 + GOAL.deep + NET_GIVE, PITCH.wide / 2]);

@@ -1,9 +1,10 @@
 // Football's title reel: the signature moves of the skill tree (../skills.js, the `flair` skills) as tricks one of the
 // Kangs does on the field, written as data for the stage's reel (src/sports/stage/reel.js says what a trick is). The
 // runner's moves are done on a tackler in the open field; the catches are made downfield, the last one with both feet
-// inside the sideline of the end zone: a touchdown. No Three.js: node's tests sample every trick.
+// inside the sideline of the end zone: a touchdown. A pass comes down on the hand that catches it and leaves the hand
+// that throws it, where the rig has that hand (reel.js handOf). No Three.js: node's tests sample every trick.
 import { run, carry, stand, ready, reach, throwing, setToThrow, celebrate } from '../../stage/poses.js';
-import { shape, poseAt, placeAt, arc, span } from '../../stage/reel.js';
+import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../stage/reel.js';
 import { YD, FIELD } from './field.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
@@ -147,7 +148,7 @@ function spin() {
     hero: { place, pose },
     others: [tackler('d1', { from: 6, to: 1.5, s: 0.25, bite: 0.5, beat: 0.5 })],
     ball: () => HELD,
-    shot: { az: [-140, -58], dist: [6.6, 6.2], y: [2.9, 1.2], aim: 1.0, v: 25, h: 30 },
+    shot: { az: [-70, 12], dist: [6.6, 6.2], y: [2.9, 1.2], aim: 1.0, v: 25, h: 30 },
   };
 }
 
@@ -292,7 +293,7 @@ function stiffArm() {
       },
     ],
     ball: () => HELD,
-    shot: { az: [62, 28], dist: [6.8, 6.2], y: [1.0, 1.3], aim: 1.1, v: 25, h: 30 },
+    shot: { az: [30, -4], dist: [6.8, 6.2], y: [1.0, 1.3], aim: 1.1, v: 25, h: 30 },
   };
 }
 
@@ -368,8 +369,12 @@ function hesitation() {
 
 /* ---- The catches ---- */
 
-// Where a right hand held straight up is, off the spot a player stands on: [forward, up, left].
-const HAND_UP = [0.12, 2.3, -0.3];
+// The ball in a posed player's right hand, as the reel's scene holds it there (reelScene.js: a little over the palm).
+const BALL_R = 0.09;
+const inHand = (place, pose) => {
+  const [f, y, s] = fromPlayer(place, handOf(pose, 'r'));
+  return [f, y + BALL_R * 0.4, s];
+};
 const oneHand = shape({
   lean: -0.12,
   twist: 0.25,
@@ -408,7 +413,7 @@ function oneHanded() {
         u,
       ),
     thrown = [-24, 2, 7],
-    hand = [HAND_UP[0], HAND_UP[1] + LEAP, HAND_UP[2]];
+    hand = inHand(place(CATCH), oneHand);
   return {
     key: 'onehand',
     seconds: 3.6,
@@ -423,11 +428,11 @@ function oneHanded() {
         place: u =>
           placeAt(
             [
-              [0, { f: -6.6, s: 1.0 }],
-              [0.44, { f: -0.6, s: 0.8 }],
-              [CATCH, { f: 0.2, s: 0.75, rise: 0.3 }],
-              [0.7, { f: 0.9, s: 0.9 }],
-              [1, { f: 3.4, s: 1.2 }],
+              [0, { f: -6.6, s: 1.3 }],
+              [0.44, { f: -0.6, s: 1.1 }],
+              [CATCH, { f: 0.2, s: 1.0, rise: 0.3 }],
+              [0.7, { f: 0.9, s: 1.2 }],
+              [1, { f: 3.4, s: 1.5 }],
             ],
             u,
           ),
@@ -446,7 +451,7 @@ function oneHanded() {
       },
     ],
     ball: u => (u < CATCH ? arc(thrown, hand, span(u, 0, CATCH), 7.5) : HELD),
-    shot: { az: [-76, -108], dist: [8.4, 7.2], y: [0.6, 0.9], aim: 1.6, v: 29, h: 34 },
+    shot: { az: [-30, 2], dist: [8.4, 7.2], y: [0.6, 0.9], aim: 1.6, v: 29, h: 34 },
   };
 }
 
@@ -490,7 +495,7 @@ function toeTap() {
         u,
       ),
     thrown = [-22, 2, 9],
-    hands = [0.25, 2.0, 0.05];
+    hands = inHand(place(CATCH), tap);
   return {
     key: 'toetap',
     seconds: 4.0,
@@ -524,7 +529,7 @@ function toeTap() {
       },
     ],
     ball: u => (u < CATCH ? arc(thrown, hands, span(u, 0, CATCH), 6.5) : HELD),
-    shot: { az: [-34, -62], dist: [7.4, 6.4], y: [0.7, 1.0], aim: 1.25, v: 27, h: 32 },
+    shot: { az: [-130, -158], dist: [7.4, 6.4], y: [0.7, 1.0], aim: 1.25, v: 27, h: 32 },
   };
 }
 
@@ -552,7 +557,8 @@ function hailMary() {
         u,
       );
     },
-    far = [31, 2.3, -2.5];
+    far = [31, 2.3, -2.5],
+    letGo = inHand(place(LET_GO), pose(LET_GO, 0));
   return {
     key: 'hailmary',
     seconds: 4.0,
@@ -609,7 +615,7 @@ function hailMary() {
           ),
       },
     ],
-    ball: u => (u < LET_GO ? HELD : arc([0.5, 2.1, -0.3], far, span(u, LET_GO, 0.96), 11)),
+    ball: u => (u < LET_GO ? HELD : arc(letGo, far, span(u, LET_GO, 0.96), 11)),
     shot: { az: [-150, -168], dist: [7.4, 8.4], y: [1.5, 2.3], aim: 1.6, lead: 5, v: 30, h: 38, whip: 30 },
   };
 }

@@ -44,10 +44,12 @@ export function reelStar(state, positions) {
  * @param {(actor: object, palettes: object, index: number) => object} o.lookOf a player's kit
  * @param {() => object} o.makeBall the sport's ball
  * @param {string[]} o.positions who does the moves, for the name on the lower third
+ * @param {(dents: object | null) => void} [o.dent] what a trick's ball does to the field: called every frame of the
+ *   reel with the trick's `net(u)` (soccer's goal nets, pushed out by a finish), or null for a trick without one
  */
 export function withReel(
   base,
-  { sport, keys, trick, showcase, finishers, still: freeze, lookOf, makeBall, positions },
+  { sport, keys, trick, showcase, finishers, still: freeze, lookOf, makeBall, positions, dent },
 ) {
   const { scene, camera } = base,
     group = new THREE.Group(),
@@ -222,16 +224,17 @@ export function withReel(
           since: at.since,
           r: at.r,
           tall: height > width,
+          aspect: width / height,
           n: at.n,
         }),
         width,
         height,
-        focus: shot.focus,
       });
       if (sun) {
         sun.target.position.set(aimAt.x, 0, aimAt.z);
         sun.position.set(aimAt.x - 38, 62, aimAt.z + 40);
       }
+      dent?.(tr.net?.(at.u) ?? null); // after the scene's own play has had its say (base.frame)
       if (still) hideReel();
       else showReel({ sport, key: tr.key, n: at.n, since: at.since, who: star });
     },

@@ -47,9 +47,8 @@ const SHOTS = [
   }),
 ];
 
-function matchScene() {
-  const play = soccerPlay(),
-    pitch = buildPitch();
+function matchScene(pitch = buildPitch()) {
+  const play = soccerPlay();
   return buildMatchScene({
     ground: {
       halfLength: HALF.length + 1,
@@ -84,8 +83,9 @@ const huddleScene = () =>
   buildHuddleScene({ lookOf: (i, number) => soccerLook(kangs(), { number, skin: i * 5 + 1, hair: i * 3 }) });
 
 // On the title the pitch shows the reel: one of ours doing the skill tree's signature moves (./tricks.js).
-const reelScene = () =>
-  withReel(matchScene(), {
+const reelScene = () => {
+  const pitch = buildPitch();
+  return withReel(matchScene(pitch), {
     sport: 'soccer',
     keys: TRICK_KEYS,
     trick,
@@ -95,7 +95,10 @@ const reelScene = () =>
     lookOf,
     makeBall: buildSoccerBall,
     positions: ['W', 'AM', 'ST', 'CM'],
+    // a finish pushes out the net of the goal the Kangs attack, as the play's own goal does
+    dent: dents => dentGoal(pitch.goals[1], dents),
   });
+};
 
 const SCENES = { field: reelScene, gear: gearScene, huddle: huddleScene };
 export const stage = createStage({

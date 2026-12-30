@@ -43,8 +43,10 @@ export function showReel({ sport, key, n, since, who }) {
   const fresh = el.hidden;
   el.querySelector('.tt-third-who').textContent = words.who;
   el.querySelector('.tt-third-move').textContent = words.move;
-  // beside the plates the broadcast corner is where he stands: the plate takes the window's top corner there
-  el.dataset.spot = document.documentElement.dataset.mode === 'full' ? 'side' : 'end';
+  // Always its broadcast corner (css/title*.css): beside the plates, above the bar. The reel's camera stands him
+  // clear of it (reel.js FRAME), so the plate never moves to the window's top corner, where the stadium's scoreboard
+  // is in the picture and a notification opens over it.
+  el.dataset.spot = 'end';
   el.hidden = false;
   plate = el;
   said = id;

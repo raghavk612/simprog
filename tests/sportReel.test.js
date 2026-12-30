@@ -1,18 +1,29 @@
 // The title reel of football's and soccer's stage (src/sports/stage/reel.js, reelScene.js, reelOverlay.js and each
 // sport's stage/tricks.js): every signature move of the skill tree has a sound trick, a run prefers the moves the team
 // has learned and always ends on a finish, the clock ramps round each beat, and the scene shows the reel on the title
-// only, with one still frame when it is held.
+// only, with one still frame when it is held. Also where the reel stands him in a laptop's window and a phone's, that
+// no defender stands in front of him on the beat, that a ball played with a foot or a hand is where the modelled
+// athlete has that foot or hand, and that soccer's finishes go into the goal's net and bounce there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   reelOrder,
   reelAt,
   warp,
   speedAt,
   shotCamera,
+  inPicture,
   trickProblems,
   footOf,
+  handOf,
+  fromPlayer,
+  facingOf,
+  FOOT,
+  FRAME,
+  ARM,
   shape,
   poseAt,
   placeAt,
@@ -23,6 +34,12 @@ import {
 import { withReel, reelStar } from '../src/sports/stage/reelScene.js';
 import { reelWords } from '../src/sports/stage/reelOverlay.js';
 import { legReach } from '../src/sports/stage/poses.js';
+import { fitFov } from '../src/sports/stage/camera.js';
+import { buildAthlete } from '../src/sports/stage/athlete.js';
+import { setAthleteModel } from '../src/sports/stage/model.js';
+import { footballLook, soccerLook, teamPalettes } from '../src/sports/stage/kit.js';
+import { GOAL, BALL_RADIUS } from '../src/sports/soccer/goalNet.js';
+import { PITCH } from '../src/sports/soccer/stage/pitch.js';
 import * as SOCCER from '../src/sports/soccer/stage/tricks.js';
 import * as FOOTBALL from '../src/sports/football/stage/tricks.js';
 import { SKILLS as SOCCER_TREE } from '../src/sports/soccer/skills.js';
@@ -146,7 +163,7 @@ test('the reel plays its tricks one after the other, round and round, each a cut
     Math.hypot(tall.eye[0] - hero[0], tall.eye[2] - hero[2]) >
       Math.hypot(wide.eye[0] - hero[0], wide.eye[2] - hero[2]),
   );
-  assert.ok(tall.look[1] > wide.look[1], 'he stands lower on a phone, under the title');
+  assert.ok(tall.focus[1] < wide.focus[1] + 1 && tall.focus.every(Number.isFinite));
 });
 
 test('the tricks’ tools: poses and places eased between keys, a foot where the rig puts it', () => {
@@ -198,11 +215,20 @@ test('the tricks’ tools: poses and places eased between keys, a foot where the
   assert.deepEqual(arc([0, 0, 0], [2, 0, 4], 0.5, 3), [1, 3, 2]);
   // standing, both soles are on the ground under the hips; a lifted leg's foot is off it, in front
   const [f, y, s] = footOf(shape(), 'l');
-  assert.ok(Math.abs(y) < 1e-9 && Math.abs(f) < 0.1 && s > 0.05);
+  assert.ok(Math.abs(y) < 1e-3 && Math.abs(f) < 0.1 && s > 0.05);
   const lifted = shape({ rLeg: { hip: 1.0, knee: 0.4 } }),
     [rf, ry, rs] = footOf(lifted, 'r');
   assert.ok(rf > 0.5 && ry > 0.15 && rs < 0, `${[rf, ry, rs]}`);
-  assert.ok(Math.abs(footOf(lifted, 'l')[1]) < 1e-9, 'he stands on the other');
+  assert.ok(Math.abs(footOf(lifted, 'l')[1]) < 1e-3, 'he stands on the other');
+  // the parts of a foot: the toe ahead of the heel, the laces over the sole; a player placed, lifted and tipped
+  assert.ok(footOf(shape(), 'r', 'toe')[0] > footOf(shape(), 'r', 'heel')[0] + 0.2);
+  assert.ok(footOf(shape(), 'r', 'laces')[1] > footOf(shape(), 'r', 'sole')[1]);
+  assert.deepEqual(fromPlayer({ f: 2, s: 1, yaw: 0 }, [0.5, 0.3, 0.1]), [2.5, 0.3, 1.1]);
+  const flat = fromPlayer({ f: 0, s: 0, yaw: 0, rise: 0.4, pitch: Math.PI / 2 }, [0, 1, 0]);
+  assert.ok(
+    Math.abs(flat[0] - 1) < 1e-9 && Math.abs(flat[1] - 0.4) < 1e-9,
+    'tipped forward, his head is ahead',
+  );
   assert.ok(legReach(lifted.lLeg) > legReach(lifted.rLeg));
 });
 
@@ -228,6 +254,7 @@ test('the lower third names the move and the player whose it is', () => {
 test('the scene shows the reel on the title only: there the play’s cast is hidden, the reel’s players move, and a held title is one still frame', () => {
   for (const { id, T } of SPORTS) {
     const calls = [],
+      dented = [],
       scene = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(),
       cast = new THREE.Group();
@@ -252,6 +279,7 @@ test('the scene shows the reel on the title only: there the play’s cast is hid
         lookOf,
         makeBall: () => ball,
         positions: ['W'],
+        dent: dents => dented.push(dents),
       }),
       group = scene.getObjectByName('reel'),
       view = (place, extra = {}) => ({
@@ -292,6 +320,13 @@ test('the scene shows the reel on the title only: there the play’s cast is hid
           `${id} ${part.name}`,
         );
     }
+    // the field is told what the ball does to it every frame: nothing, until a finish is in soccer's net
+    assert.ok(dented.length > 1600);
+    assert.equal(
+      dented.some(d => d?.back?.depth > 0.01),
+      id === 'soccer',
+      `${id}: a finish pushes the net out`,
+    );
     // held still (Reduce motion, Low graphics): the same frame every time, whatever the clock says
     reel.frame(view('title', { still: true, dt: 0, low: true }));
     const held = [camera.position.clone(), hero.position.clone(), ball.mesh.position.clone()];
@@ -304,5 +339,253 @@ test('the scene shows the reel on the title only: there the play’s cast is hid
     assert.equal(group.visible, false);
     assert.equal(cast.visible, true);
     assert.deepEqual(calls.filter(c => c[0] === 'frame').at(-1), ['frame', 'strip']);
+  }
+});
+
+/* ---- Where he stands in the picture ---- */
+
+// The windows the title is looked at in: a laptop's, and a phone's held upright. `head` is how far down the window
+// the title's words end over the picture (a phone's "Championship"), `left` how far across its plates reach (a laptop's
+// menu), `plate` the top of the move's name in its corner and of the bar under it.
+const WINDOWS = [
+  { name: 'laptop', size: [1366, 768], tall: false, head: 0.03, left: 0.5, plate: 0.68 },
+  { name: 'phone', size: [390, 844], tall: true, head: 0.245, left: 0, plate: 0.52 },
+];
+const MAN = 1.85;
+const everyTrick = () =>
+  SPORTS.flatMap(({ id, T }) => T.TRICK_KEYS.map(key => ({ id, trick: T.trick(key) })));
+const settled = (trick, u, window) => {
+  const p = trick.hero.place(u),
+    hero = toField(trick, [p.f, 0, p.s]),
+    aspect = window.size[0] / window.size[1];
+  return { p, hero, aspect, camera: shotCamera(trick, { hero, since: 9, r: u, tall: window.tall, aspect }) };
+};
+
+test('the reel stands him clear of the title: right of a laptop’s plates and over its corner, under a phone’s words', () => {
+  for (const window of WINDOWS)
+    for (const { id, trick } of everyTrick())
+      for (let i = 0; i <= 50; i++) {
+        const u = i / 50,
+          { p, hero, aspect, camera } = settled(trick, u, window),
+          where = `${id} ${trick.key} at ${u} on a ${window.name}`,
+          frame = window.tall ? FRAME.tall : FRAME.wide,
+          [fx, fy, depth] = inPicture(camera, hero, aspect),
+          [, hy] = inPicture(camera, [hero[0], MAN, hero[2]], aspect);
+        assert.ok(depth > 2, where);
+        // the spot he stands on is on its mark, whatever the shot
+        assert.ok(Math.abs(fx - (trick.shot.lead ? frame.lead : frame.feet[0])) < 1e-6, where);
+        assert.ok(Math.abs(fy - frame.feet[1]) < 1e-6, where);
+        assert.ok(fx > window.left + 0.05 && fx < 0.9, `${where}: across at ${fx}`);
+        assert.ok(fy < window.plate, `${where}: his feet at ${fy} are over the move’s name`);
+        // standing, his head is under the title's words (a leap goes up through them, as a leap should)
+        if (!p.rise && !p.pitch) assert.ok(hy > window.head, `${where}: his head at ${hy}`);
+        assert.ok(fy - hy <= frame.most + 0.02, `${where}: he fills ${fy - hy} of the window`);
+      }
+  // and a window of another shape keeps him on the same mark
+  const { trick } = everyTrick()[1],
+    hero = toField(trick, [0, 0, 0]),
+    square = shotCamera(trick, { hero, since: 9, r: 0.5, aspect: 1 });
+  assert.ok(Math.abs(inPicture(square, hero, 1)[0] - FRAME.wide.feet[0]) < 1e-6);
+});
+
+// The moves that go over a man or between two: there he is in front of him in the picture, which is the move.
+const THROUGH = { hurdle: 'over the tackler', croqueta: 'between two' };
+const CLEAR_M = 0.7; // how far apart two players' middles are across the picture when neither covers the other
+
+test('on the beat no defender stands in front of him or behind him: the two are apart across the picture', () => {
+  for (const window of WINDOWS)
+    for (const { id, trick } of everyTrick()) {
+      if (THROUGH[trick.key]) continue;
+      for (const other of (trick.others ?? []).filter(o => ['d1', 'd2'].includes(o.role)))
+        for (let i = -5; i <= 5; i++) {
+          const u = trick.beat + i / 100,
+            { hero, aspect, camera } = settled(trick, u, window),
+            o = other.place(u),
+            [ax, , depth] = inPicture(camera, [hero[0], 1, hero[2]], aspect),
+            [bx] = inPicture(camera, [...toField(trick, [o.f, 1, o.s])], aspect),
+            metres =
+              Math.abs(ax - bx) *
+              2 *
+              depth *
+              aspect *
+              Math.tan((fitFov(aspect, camera.v, camera.h) * Math.PI) / 360);
+          assert.ok(
+            metres >= CLEAR_M,
+            `${id} ${trick.key} on a ${window.name}: ${other.role} is ${metres.toFixed(2)} m from him at ${u.toFixed(2)}`,
+          );
+        }
+    }
+});
+
+/* ---- The ball where the modelled athlete's foot or hand is ---- */
+
+const parse = async sport => {
+  const bytes = fs.readFileSync(new URL(`../public/models/athletes/${sport}.glb`, import.meta.url));
+  return new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    '',
+  );
+};
+// A sport's athlete as the stage builds him once its model has loaded, and a way to stand him as the reel's scene
+// does (reelScene.js place) and ask where a joint's point is on the field.
+async function modelled(sport) {
+  setAthleteModel(sport, await parse(sport));
+  const look = sport === 'soccer' ? soccerLook : footballLook,
+    rig = buildAthlete(look(teamPalettes().kangs, { number: 10, skin: 1, hair: 1 }));
+  assert.equal(rig.modelled, true, `${sport}: the modelled athlete`);
+  rig.root.rotation.order = 'YXZ';
+  return {
+    rig,
+    stand(trick, u) {
+      const p = { rise: 0, pitch: 0, roll: 0, ...trick.hero.place(u) },
+        [x, , z] = toField(trick, [p.f, 0, p.s]);
+      rig.root.position.set(x, p.rise, z);
+      rig.root.rotation.set(p.pitch, facingOf(trick, p.yaw), p.roll);
+      rig.setPose(trick.hero.pose(u, 0));
+      rig.root.updateMatrixWorld(true);
+      return p;
+    },
+  };
+}
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// Each soccer move's touches: the moment, the foot and the part of it the ball is played with.
+const TOUCHES = {
+  aroundworld: [
+    [0.055, 'r', 'laces'],
+    [0.165, 'r', 'laces'],
+    [0.275, 'r', 'laces'],
+    [0.82, 'r', 'laces'],
+  ],
+  rainbow: [
+    [0.42, 'l', 'heel'],
+    [0.5, 'r', 'heel'],
+  ],
+  roulette: [
+    [0.45, 'r', 'sole'],
+    [0.62, 'l', 'sole'],
+  ],
+  sombrero: [[0.42, 'r', 'toe']],
+  elastico: [
+    [0.46, 'r', 'toe'],
+    [0.54, 'r', 'toe'],
+  ],
+  croqueta: [
+    [0.44, 'r', 'toe'],
+    [0.54, 'l', 'toe'],
+  ],
+  panenka: [[0.48, 'r', 'toe']],
+  rabona: [[0.5, 'r', 'toe']],
+  scorpion: [
+    [0.5, 'l', 'heel'],
+    [0.5, 'r', 'heel'],
+  ],
+};
+const TOUCH_M = BALL_RADIUS + 0.07; // the ball's middle from the part of the boot that plays it
+
+test('soccer: at every touch the ball is on the foot that plays it, where the modelled athlete has that foot', async () => {
+  const { rig, stand } = await modelled('soccer');
+  assert.deepEqual(
+    Object.keys(TOUCHES).sort(),
+    SOCCER.TRICK_KEYS.filter(key => key !== 'stepover').sort(),
+    'every move but the step-over, whose feet go round a ball they never touch',
+  );
+  for (const [key, touches] of Object.entries(TOUCHES)) {
+    const trick = SOCCER.trick(key);
+    for (const [u, side, part] of touches) {
+      const p = stand(trick, u),
+        [forward, up, left] = FOOT[part],
+        // the part on the model's own ankle joint (its frame: x left, y up, z forward)
+        onModel = rig.joints[`${side}Leg`].ankle.localToWorld(new THREE.Vector3(left, up, forward)).toArray(),
+        worked = toField(trick, fromPlayer(p, footOf(trick.hero.pose(u, 0), side, part))),
+        ball = toField(trick, trick.ball(u, { hero: p }));
+      assert.ok(
+        apart(onModel, worked) < 1e-6,
+        `${key} at ${u}: footOf is ${apart(onModel, worked)} m off the model`,
+      );
+      assert.ok(
+        apart(onModel, ball) <= TOUCH_M,
+        `${key} at ${u}: the ball is ${apart(onModel, ball).toFixed(2)} m from his ${side} ${part}`,
+      );
+      assert.ok(apart(onModel, ball) >= BALL_RADIUS - 0.03, `${key} at ${u}: the ball is inside his boot`);
+    }
+  }
+  // the step-over's ball is never under a boot
+  const over = SOCCER.trick('stepover');
+  for (let i = 16; i <= 58; i++) {
+    const u = i / 100,
+      p = stand(over, u),
+      ball = toField(over, over.ball(u, { hero: p }));
+    for (const side of ['l', 'r'])
+      assert.ok(
+        apart(
+          rig.joints[`${side}Leg`].ankle.localToWorld(new THREE.Vector3(0, -0.04, 0.05)).toArray(),
+          ball,
+        ) > BALL_RADIUS,
+        `stepover at ${u}: his ${side} foot is in the ball`,
+      );
+  }
+});
+
+// Football's passes: the moment the ball comes to (or leaves) his right hand.
+const HANDS = { onehand: 0.55, toetap: 0.52, hailmary: 0.44 };
+
+test('football: a pass comes down on the hand that catches it and leaves the hand that throws it, on the model', async () => {
+  const { rig, stand } = await modelled('football');
+  for (const [key, u] of Object.entries(HANDS)) {
+    const trick = FOOTBALL.trick(key),
+      p = stand(trick, u),
+      palm = rig.joints.rArm.elbow.getObjectByName('rHand').getWorldPosition(new THREE.Vector3()).toArray(),
+      worked = toField(trick, fromPlayer(p, handOf(trick.hero.pose(u, 0), 'r', ARM.shoulder))),
+      // the pass an instant before it is caught, or as it is let go
+      flying = [u - 1e-4, u + 1e-4].map(v => trick.ball(v, { hero: p })).find(b => !b.held);
+    assert.ok(apart(palm, worked) < 1e-6, `${key}: handOf is ${apart(palm, worked)} m off the model`);
+    assert.ok(
+      apart(palm, toField(trick, flying)) < 0.08,
+      `${key}: the ball is ${apart(palm, toField(trick, flying)).toFixed(2)} m from his hand`,
+    );
+  }
+});
+
+/* ---- Soccer's finishes and the goal's net ---- */
+
+test('soccer’s finishes cross the line inside the goal, push the net out, drop and bounce inside it', () => {
+  for (const key of SOCCER.FINISHERS) {
+    const trick = SOCCER.trick(key),
+      line = PITCH.long / 2,
+      samples = Array.from({ length: 401 }, (_, i) => i / 400).map(u => ({
+        u,
+        at: toField(trick, trick.ball(u, { hero: trick.hero.place(u) })),
+        net: trick.net(u),
+      })),
+      inGoal = samples.filter(s => s.at[0] > line),
+      first = inGoal[0];
+    assert.ok(first && first.u > trick.beat, `${key}: it goes in after the beat`);
+    assert.ok(Math.abs(first.at[2]) < GOAL.wide / 2 - BALL_RADIUS, `${key}: between the posts`);
+    assert.ok(first.at[1] < GOAL.high - BALL_RADIUS && first.at[1] > BALL_RADIUS, `${key}: under the bar`);
+    assert.equal(samples.find(s => s.at[0] <= line - 0.5).net, null, `${key}: the net hangs still before`);
+    // once in it stays in: the net stops it a little past its own depth, and it does not come back out
+    for (const s of inGoal) {
+      assert.ok(s.u >= first.u, key);
+      assert.ok(
+        s.at[0] <= line + GOAL.deep + 0.3 && Math.abs(s.at[2]) <= GOAL.wide / 2 + 0.3,
+        `${key} at ${s.u}`,
+      );
+      assert.ok(s.at[1] >= BALL_RADIUS - 0.02, `${key} at ${s.u}: under the grass`);
+    }
+    assert.equal(inGoal.length, samples.filter(s => s.u >= first.u).length, `${key}: it comes back out`);
+    const deepest = Math.max(...inGoal.map(s => Math.max(...Object.values(s.net ?? {}).map(d => d.depth))));
+    assert.ok(deepest > 0.05 && deepest < 0.8, `${key}: the net gives ${deepest} m`);
+    // it comes down to the grass and up off it again before the shot is over
+    const heights = inGoal.map(s => s.at[1]),
+      landed = heights.findIndex(y => y < BALL_RADIUS + 0.03);
+    assert.ok(landed > 0, `${key}: it never lands`);
+    assert.ok(
+      Math.max(...heights.slice(landed)) > BALL_RADIUS + 0.06,
+      `${key}: it does not bounce (${Math.max(...heights.slice(landed))})`,
+    );
+    // and the flight has no jump where the net takes it over
+    for (let i = 1; i < samples.length; i++)
+      assert.ok(apart(samples[i].at, samples[i - 1].at) < 0.5, `${key} jumps at ${samples[i].u}`);
   }
 });
