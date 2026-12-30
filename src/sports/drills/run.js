@@ -87,6 +87,10 @@ function aimed(run, aim) {
 }
 /** The run aimed where `point` of the drill's surface asks (a pointer); unchanged while nothing can be aimed. */
 export const aimAt = (run, point) => (aiming(run) ? aimed(run, run.game.aimFrom(run.layout, point)) : run);
+const NOWHERE = Object.freeze({ x: 0, y: 0, z: 0 });
+/** Whether a pointer aims this run's drill. One it does not (a kick, timed and nothing else) has no reason to wait
+ *  for the pointer to lift: its press counts as it comes down, as a key's and a button's do. */
+export const pointerAims = run => run.game.aimFrom(run.layout, NOWHERE) !== null;
 /** The run aimed at `aim`, one of the game's own (its aim0's shape), kept in bounds. */
 export const setAim = (run, aim) => (aiming(run) ? aimed(run, aim) : run);
 /** The run's aim one key press on. */

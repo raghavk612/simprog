@@ -20,7 +20,7 @@ const DRILLS = {
   soccer: { shooting: 'finishing', defense: 'keeper', bond: 'through' },
 };
 const WAIT = { timeout: 30000 };
-// A finger's tap plays as it lifts, a moment after it is asked for: it is asked for that much sooner.
+// A finger's tap that aims plays as it lifts, a moment after it is asked for: it is asked for that much sooner.
 const TAP_MS = 20,
   TAP_LEAD_S = 0.03;
 
@@ -63,8 +63,9 @@ const firstPress = page =>
     .then(found => found.jsonValue());
 const untilLoaded = async (page, plan, lead = 0) =>
   until(page, (await firstPress(page)) + plan.at[1] - plan.at[0] - lead);
-// A finger's kick: two taps. A tap lands some time after it is asked for, more on a busy machine, and the needle of
-// the later kicks is quick: each first tap is asked for early by as long as the last one took to land.
+// A finger's kick: two taps, each played as the finger comes down (a kick has nothing to aim). On a busy machine a tap
+// still lands some time after it is asked for, and the needle of the later kicks is quick: each first tap is asked
+// for early by as long as the last one took to land.
 const tapLead = new WeakMap(); // a page: seconds
 const MAX_LEAD_S = 0.25;
 async function kickTaps(page, plan, tap) {

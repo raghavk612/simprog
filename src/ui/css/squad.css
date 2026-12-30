@@ -296,7 +296,7 @@
   height: 1.7em;
   padding-inline: 2px;
   box-sizing: border-box;
-  background: var(--plate-rim);
+  background: var(--draw-solid);
   color: var(--art-ink);
   font: 800 calc(11px * var(--ts, 1) * var(--ls, 1)) / 1 var(--display);
   font-style: normal;

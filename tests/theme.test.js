@@ -575,6 +575,20 @@ test('a panel\u2019s plate and a secondary\u2019s have a colour in every theme, 
     'a game stage is dark in light mode',
   );
 });
+test('a draw\u2019s pill has a colour of its own in every theme, and its white letter reads on it', () => {
+  // (it was the plate's rim, which high contrast makes white: a white D on a white pill)
+  const squad = read('../src/ui/css/squad.css');
+  assert.match(squad, /\.sq-res \{[^}]*background:\s*var\(--draw-solid\);[^}]*color:\s*var\(--art-ink\)/);
+  for (const [name, block] of [
+    ['dark', darkBlock],
+    ['light', lightBlock],
+    ['high contrast', HC_HEAD.exec(theme)[2]],
+  ])
+    assert.ok(
+      contrast(hexAny(block, '--draw-solid'), '#ffffff') >= 4.5,
+      `${name}: --art-ink on --draw-solid`,
+    );
+});
 
 // A button's look is the shared plate's alone. A rule that paints a .primary or a .secondary itself puts a rectangle
 // under the slanted plate (a .primary.small was a flat purple box in Help and the judge demo; a replay's secondary had

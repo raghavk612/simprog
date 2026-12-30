@@ -18,7 +18,7 @@ import { play } from '../../audio.js';
 import { esc } from '../../ui/html.js';
 import { reducedMotion } from '../../ui/uiMotion.js';
 import { pixelRatioFor } from '../stage/controller.js';
-import { AUTO, startRun, tick, aimAt, setAim, nudge, press, scoreOf, resultOf } from './run.js';
+import { AUTO, startRun, tick, aimAt, pointerAims, setAim, nudge, press, scoreOf, resultOf } from './run.js';
 
 const MAX_FRAME_S = 0.05;
 const KEYS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
@@ -243,8 +243,12 @@ export function mountDrill3d(root, { game, scene: buildScene }, onDone) {
     canvas.setPointerCapture?.(e.pointerId);
     canvas.focus({ preventScroll: true });
     aimWith(e);
-    holding = true;
-    if (game.hold) go();
+    // A press that aims is dragged and plays as it lifts. One that is held plays as it comes down and again as it
+    // lifts, and one with nothing to aim (a kick, read off a moving needle) as it comes down and no more: the moment
+    // is the finger's landing, as it is a key's and a button's, not however long the tap took to lift.
+    const aims = pointerAims(run);
+    holding = aims || !!game.hold;
+    if (game.hold || !aims) go();
     e.preventDefault();
   }
   function onMove(e) {

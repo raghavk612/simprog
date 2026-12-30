@@ -67,6 +67,8 @@ dialog.confirm-dlg,
   --good-soft: #1f3a2c;
   --bad: #f27c74;
   --bad-solid: #c8403a;
+  /* A result that is neither (a draw's pill beside a win's and a loss's): a grey --art-ink reads on in every theme. */
+  --draw-solid: #55575f;
   --bad-soft: #452528;
   --warn-soft: #3f3320;
   --shade: #0000004d;
@@ -205,6 +207,7 @@ html.theme-light:not(.a11y-high-contrast) {
   --good-soft: #dcf0e4;
   --bad: #b3261e;
   --bad-solid: #b3261e;
+  --draw-solid: #5c5f69;
   --bad-soft: #f9e2e0;
   --warn-soft: #fbeed2;
   --shade: #17181c14;
@@ -345,6 +348,7 @@ html.a11y-high-contrast
   --stage-floor: #000;
   --plate: #000;
   --plate-rim: #fff;
+  --draw-solid: #55575f; /* not the white rim: the pill's letter is white */
   --plate-btn: #000;
   --plate-btn-lit: #000;
 }

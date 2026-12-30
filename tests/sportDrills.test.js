@@ -22,6 +22,7 @@ import {
   press,
   setAim,
   aimAt,
+  pointerAims,
   nudge,
   scoreOf,
   resultOf,
@@ -560,4 +561,21 @@ test('every way an attempt can end has its words, found by playing each drill ev
     );
     assert.equal(typeof at(`sportDrills.${game.id}.name`), 'string');
   }
+});
+
+test('only a drill a pointer aims waits for the pointer to lift: a kick, which has nothing to aim, plays as it comes down', () => {
+  const aims = Object.fromEntries(
+    [...Object.values(FOOTBALL), ...Object.values(SOCCER)].map(game => [
+      game.id,
+      pointerAims(startRun(game)),
+    ]),
+  );
+  assert.deepEqual(aims, {
+    passing: true,
+    shed: true,
+    kick: false,
+    finishing: true,
+    keeper: true,
+    through: true,
+  });
 });
