@@ -342,6 +342,7 @@ export function mountDrill3d(root, { game, scene: buildScene }, onDone) {
       rep: run.i,
       play: run.play,
       steps: run.steps.length,
+      pressed: [...run.steps],
       kinds: run.outcomes.map(o => o.kind),
       started,
       frames: drawn,

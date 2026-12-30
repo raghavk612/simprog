@@ -52,6 +52,30 @@ const until = (page, play) =>
     play,
     { polling: 'raf', timeout: 20000 },
   );
+// A kick's second press: its power loads from the first press as it landed, not as it was planned, so the wait is
+// counted from that moment (a late first press, on a busy machine, would otherwise leave the kick short).
+const firstPress = page =>
+  page
+    .waitForFunction(() => document.querySelector('#modal .sdr')?.drill?.state().pressed[0] ?? false, null, {
+      polling: 'raf',
+      timeout: 5000,
+    })
+    .then(found => found.jsonValue());
+const untilLoaded = async (page, plan, lead = 0) =>
+  until(page, (await firstPress(page)) + plan.at[1] - plan.at[0] - lead);
+// A finger's kick: two taps. A tap lands some time after it is asked for, more on a busy machine, and the needle of
+// the later kicks is quick: each first tap is asked for early by as long as the last one took to land.
+const tapLead = new WeakMap(); // a page: seconds
+const MAX_LEAD_S = 0.25;
+async function kickTaps(page, plan, tap) {
+  const lead = tapLead.get(page) ?? TAP_LEAD_S;
+  await until(page, plan.at[0] - lead);
+  await tap();
+  const took = Math.max(0, Math.min(MAX_LEAD_S, lead + (await firstPress(page)) - plan.at[0]));
+  tapLead.set(page, took);
+  await untilLoaded(page, plan, took);
+  await tap();
+}
 const phase = (page, name, rep) =>
   page.waitForFunction(
     ([p, r]) => {
@@ -88,7 +112,7 @@ const INPUT = {
     if (game === 'finishing') await until(page, plan.at[1]);
     await page.mouse.up();
     if (game !== 'kick') return;
-    await until(page, plan.at[1]);
+    await untilLoaded(page, plan);
     await page.mouse.down();
     await page.mouse.up();
   },
@@ -115,7 +139,7 @@ const INPUT = {
     }
     await page.keyboard.press('Space');
     if (game !== 'kick') return;
-    await until(page, plan.at[1]);
+    await untilLoaded(page, plan);
     await page.keyboard.press('Space');
   },
   // a finger (Chrome): it comes down on the place and lifts
@@ -126,10 +150,8 @@ const INPUT = {
       return h.touchPress(x, y, 40);
     }
     const [mx, my] = game === 'kick' ? await middle(page) : [x, y];
+    if (game === 'kick') return kickTaps(page, plan, () => h.touchPress(mx, my, TAP_MS));
     await until(page, plan.at[0] - TAP_LEAD_S);
-    await h.touchPress(mx, my, TAP_MS);
-    if (game !== 'kick') return;
-    await until(page, plan.at[1]);
     await h.touchPress(mx, my, TAP_MS);
   },
   // a finger in WebKit, where Playwright has a tap and no more
@@ -140,10 +162,8 @@ const INPUT = {
       return page.touchscreen.tap(x, y);
     }
     const [mx, my] = game === 'kick' ? await middle(page) : [x, y];
+    if (game === 'kick') return kickTaps(page, plan, () => page.touchscreen.tap(mx, my));
     await until(page, plan.at[0] - TAP_LEAD_S);
-    await page.touchscreen.tap(mx, my);
-    if (game !== 'kick') return;
-    await until(page, plan.at[1]);
     await page.touchscreen.tap(mx, my);
   },
 };
