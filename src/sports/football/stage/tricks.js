@@ -451,7 +451,7 @@ function oneHanded() {
       },
     ],
     ball: u => (u < CATCH ? arc(thrown, hand, span(u, 0, CATCH), 7.5) : HELD),
-    shot: { az: [-30, 2], dist: [8.4, 7.2], y: [0.6, 0.9], aim: 1.6, v: 29, h: 34 },
+    shot: { az: [-30, 2], dist: [8.4, 7.2], y: [0.6, 0.9], aim: 1.6, v: 29, h: 34, reach: 3.1 },
   };
 }
 

@@ -380,6 +380,15 @@ test('the reel stands him clear of the title: right of a laptop’s plates and o
         // standing, his head is under the title's words (a leap goes up through them, as a leap should)
         if (!p.rise && !p.pitch) assert.ok(hy > window.head, `${where}: his head at ${hy}`);
         assert.ok(fy - hy <= frame.most + 0.02, `${where}: he fills ${fy - hy} of the window`);
+        // a catch over his head is in a laptop's window: the hand that makes it, at the top of his leap
+        if (trick.shot.reach && !window.tall) {
+          const [, top] = inPicture(camera, [hero[0], trick.shot.reach, hero[2]], aspect),
+            hand = fromPlayer(p, handOf(trick.hero.pose(u, 0), 'r'))[1];
+          assert.ok(
+            top > 0.02 && hand < trick.shot.reach,
+            `${where}: his hand at ${hand} m is out of the window`,
+          );
+        }
       }
   // and a window of another shape keeps him on the same mark
   const { trick } = everyTrick()[1],

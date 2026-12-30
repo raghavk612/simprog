@@ -13,7 +13,7 @@
 //     others     [{ role, place(u), pose(u, t) }]: 'd1', 'd2' and 'keeper' are theirs, 'mate' is ours
 //     ball(u, c) the ball: [f, y, s] in the trick's own frame, or { held: role } in that player's hand
 //     net(u)     optional: what the ball does to the field then (soccer: the goal nets' dents once a finish is in)
-//     shot       the camera: { az: [from, to], dist: [from, to], y: [from, to], aim, lead, v, h, whip }
+//     shot       the camera: { az: [from, to], dist: [from, to], y: [from, to], aim, lead, v, h, whip, reach }
 //   }
 //
 // A trick's own frame: `f` metres forward of `at`, `s` metres to the left of that, `y` up. place(u) is
@@ -287,7 +287,10 @@ export function shotCamera(trick, { hero, since, r, tall = false, n = 1, aspect 
     v = s.v ?? 24,
     h = (s.h ?? 30) * frame.narrow,
     // no closer than shows him whole with room over his head (the cut's kick of the lens is on top of this)
-    least = MAN / (frame.most * 2 * Math.tan((fitFov(shape, v, h) * DEG) / 2)),
+    // (a shot may say how high it `reach`es, a catch over his head: a laptop's window then shows all of that; a
+    // phone's lets a leap go up through the title's words, as it does a hurdle)
+    tallest = tall ? MAN : (s.reach ?? MAN),
+    least = tallest / (frame.most * 2 * Math.tan((fitFov(shape, v, h) * DEG) / 2)),
     dist = Math.max(lerp(s.dist[0], s.dist[1], k) * frame.back, least),
     kick = EDIT.punch * (1 - easeOut(since / EDIT.kick)),
     camera = {
