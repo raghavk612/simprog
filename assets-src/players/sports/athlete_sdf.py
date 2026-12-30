@@ -14,6 +14,8 @@ A piece is { name, f (P -> distance), box (lo, hi), voxel, tris, region (int, or
   region  what colour a vertex takes at run time (REGIONS): the kit is recoloured per team, the skin per player
   bind    how it follows the skeleton: 'body' (blended by where it is), or a bone's name (rigid on it)
   mirror  meshed on the left and mirrored to the right, so the two sides are the same triangles
+  base    what buries part of the piece (a trim's own garment; the shirt over the shorts' waist): the Houdini build cuts
+          away what lies deep inside it
 """
 import json, math, os, sys
 import numpy as np
@@ -151,7 +153,8 @@ def boot(P):
 
 
 def trims(name, f, zone, box, tris, region=R['trim'], bind='body', mirror=False, voxel=.003, grow=.0014):
-    return dict(name=name, f=over(f, zone, grow), box=box, voxel=voxel, tris=tris, region=region, bind=bind, mirror=mirror)
+    return dict(name=name, f=over(f, zone, grow), box=box, voxel=voxel, tris=tris, region=region, bind=bind, mirror=mirror,
+                base=f)
 
 
 BOOT = [
@@ -196,9 +199,9 @@ FACE = [
     dict(name='irises', f=irises, box=(HEAD_O + (-.04, .019, .086), HEAD_O + (.04, .034, .1)), voxel=.0009, tris=96,
          region=R['eyeDark'], bind='neck'),
     dict(name='brows', f=brows, box=(HEAD_O + (-.058, .035, .08), HEAD_O + (.058, .052, .112)), voxel=.0011, tris=120,
-         region=R['hair'], bind='neck'),
+         region=R['hair'], bind='neck', base=head),
     dict(name='lips', f=lips, box=(HEAD_O + (-.03, -.068, .07), HEAD_O + (.03, -.03, .115)), voxel=.0011, tris=70,
-         region=R['lips'], bind='neck'),
+         region=R['lips'], bind='neck', base=head),
 ]
 
 
@@ -315,7 +318,7 @@ def soccer_pieces():
               ((-.12, 1.46, -.1), (.12, 1.63, .13)), 280, voxel=.002),
         trims('cuff', soccer_shirt, cuff_zone('soccer', .16), ((.2, 1.2, -.1), (.36, 1.4, .1)), 120, R['cuff'], mirror=True),
         dict(name='shorts', f=soccer_shorts, box=((-.24, .62, -.2), (.24, 1.07, .18)), voxel=.005, tris=620,
-             region=R['shorts'], bind='body'),
+             region=R['shorts'], bind='body', base=soccer_shirt),
         dict(name='thigh', f=soccer_thigh, box=((0, .42, -.12), (.2, .72, .12)), voxel=.004, tris=230, region=R['skin'],
              bind='body', mirror=True),
         dict(name='sock', f=lambda P: sock(P, .49), box=((.01, .08, -.12), (.18, .51, .1)), voxel=.004, tris=230,
@@ -438,7 +441,7 @@ def football_pieces():
     gloss = [dict(name='helmet', f=helmet, box=(HEAD_O + (-.13, -.14, -.15), HEAD_O + (.13, .18, .15)), voxel=.003,
                   tris=1100, region=R['shell'], bind='neck'),
              dict(name='helmetStripe', f=helmet_stripe, box=(HEAD_O + (-.03, -.14, -.15), HEAD_O + (.03, .18, .15)),
-                  voxel=.003, tris=160, region=R['shellStripe'], bind='neck')]
+                  voxel=.003, tris=160, region=R['shellStripe'], bind='neck', base=helmet)]
     return pieces, gloss
 
 
