@@ -153,7 +153,9 @@ sampleCycle('carry', phase); // the run with a ball tucked under the right arm
   of the two is all there is for 5 and 6 m/s. `backpedal` goes backwards: its anchor moves against the way he faces
   (`clipInfo('backpedal').back`).
 - **One-shots.** `clipInfo(name).marks` are the moments that matter (a kick's `contact`, a throw's `release`, a jump's
-  `takeoff`, `apex` and `land`, a fall's `impact`), in seconds; `contacts.l` and `contacts.r` are when each foot is
+  `takeoff`, `apex` and `land`, a fall's `impact`), in seconds. A `takeoff`, a `land` and an `impact` are when the
+  clip itself leaves the ground and first touches it again (a test holds them to that), so they are the moments for
+  a thud or a tuft of turf. `contacts.l` and `contacts.r` are when each foot is
   held still on the ground (a foot touches a frame or two before it is held, and rolls off its toe a frame or two
   after); `travel` is where it leaves him. A clip can be entered late: `fallFront` from its `apex` is a man already
   in the air. A clip that was sped up says so in its `about`.

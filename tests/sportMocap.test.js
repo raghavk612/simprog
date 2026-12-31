@@ -383,6 +383,32 @@ test('whenever nothing of him is on the ground he falls as things fall', () => {
     assert.equal(airborne(name).length, 2, `${name}: a run is in the air twice a turn`);
 });
 
+test('a flight’s marks are where the clip leaves the ground and where it first touches it again', () => {
+  const MOMENT = 0.06, // seconds inside a flight by which he is clear of the ground,
+    JUST = 0.03, // and outside it by which he is on it
+    ON = 0.01,
+    CLEAR = 0.02;
+  let flights = 0;
+  for (const name of clipNames().filter(n => !clipInfo(n).loop)) {
+    const { marks } = clipInfo(name),
+      down = marks.land ?? marks.impact ?? marks.hands,
+      at = t => clearance(sampleClip(name, t));
+    if (marks.takeoff !== undefined) {
+      assert.ok(down > marks.takeoff, `${name} comes down after it takes off`);
+      assert.ok(at(marks.takeoff - JUST) < ON, `${name}: on the ground just before its takeoff`);
+      assert.ok(at(marks.takeoff + MOMENT) > CLEAR, `${name}: in the air just after its takeoff`);
+      if (marks.apex !== undefined)
+        assert.ok(marks.apex > marks.takeoff && marks.apex < down, `${name}: its apex is in the flight`);
+    }
+    if (down !== undefined) {
+      assert.ok(at(down - MOMENT) > CLEAR, `${name}: in the air just before it comes down`);
+      assert.ok(at(down + JUST) < ON, `${name}: on the ground just after`);
+      flights++;
+    }
+  }
+  assert.ok(flights >= 8, `${flights} clips say when they come down`);
+});
+
 test('a cycle steps as a person does at its speed, and no running leg goes dead straight', () => {
   for (const name of loops()) {
     const info = clipInfo(name),
@@ -494,8 +520,7 @@ test('a fall ends on the ground and a get-up ends standing', () => {
       clearance(end) > -UNDER_M && clearance(end) < 0.03,
       `${name}: he lies on the ground, not in or over it`,
     );
-    if (info.marks.impact !== undefined)
-      assert.ok(sampleClip(name, info.marks.impact).height < 0.5, `${name}: he has landed by the impact`);
+    assert.ok(info.marks.impact > 0, `${name} says when he hits the ground`);
   }
   for (const name of clipNames().filter(n => /^getUp/.test(n))) {
     const info = clipInfo(name);

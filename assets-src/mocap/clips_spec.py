@@ -4,7 +4,9 @@ for those CAPTURED_AT names).
 
   kind 'cycle'    one turn of a run: `between` (first, last) frames to look for the best-matching turn in, or `turn`
                   (first, last, zero) to name it (zero: a frame at which the left foot lands, the clip's phase 0)
-  kind 'oneshot'  `frames` (first, last); `marks` {name: frame} are moments worth knowing (a kick's contact);
+  kind 'oneshot'  `frames` (first, last); `marks` {name: frame} are moments worth knowing (a kick's contact; a
+                  flight's takeoff and land, and a fall's impact, are the frames at which the built clip leaves the
+                  ground and first touches it again);
                   `rate` plays it faster than it was done (1.5: half as fast again; the clip's `about` says so);
                   `lock` False leaves the feet unplanted (a roll, a get-up); `straighten` is a frame from which his
                   turning is taken out
@@ -63,18 +65,18 @@ CLIPS = [
     dict(name='jumpHigh', trial='16_03', kind='oneshot', frames=(100, 310),
          marks={'takeoff': 180, 'apex': 215, 'land': 250},
          about='a deep crouch and a high jump, both arms thrown up'),
-    dict(name='leap', trial='49_05', kind='oneshot', frames=(0, 150), marks={'takeoff': 45, 'apex': 80, 'land': 107},
+    dict(name='leap', trial='49_05', kind='oneshot', frames=(0, 150), marks={'takeoff': 51, 'apex': 80, 'land': 107},
          about='a running leap off the right foot onto the left, and on'),
     dict(name='diveRoll', trial='127_23', kind='oneshot', frames=(20, 270), lock=False,
-         marks={'takeoff': 65, 'ground': 140},
+         marks={'takeoff': 68, 'hands': 83, 'ground': 140},
          about='a run, a dive onto the hands, a roll over the shoulders and up onto the feet'),
     # ---- down, and up again
-    dict(name='fallBack', trial='90_18', kind='oneshot', frames=(56, 236), marks={'impact': 134},
+    dict(name='fallBack', trial='90_18', kind='oneshot', frames=(56, 236), marks={'impact': 123},
          about='his feet go from under him and he lands flat on his back'),
     dict(name='fallFront', trial='90_16', kind='oneshot', frames=(252, 480), straighten=346,
-         marks={'takeoff': 346, 'apex': 394, 'impact': 445},
+         marks={'takeoff': 346, 'apex': 394, 'impact': 437},
          about='a crouch, a jump up, and he comes down flat on his front, head the way he was facing'),
-    dict(name='slip', trial='90_17', kind='oneshot', frames=(300, 470), marks={'impact': 432},
+    dict(name='slip', trial='90_17', kind='oneshot', frames=(300, 470), marks={'impact': 425},
          about='a step, the foot slides away in front and he sits down hard, legs in the air'),
     dict(name='stumble', trial='104_13', kind='oneshot', frames=(62, 196),
          about='shoved from behind: he lurches forward, arms out, and staggers three steps, still bent over'),
@@ -89,7 +91,7 @@ CLIPS = [
     dict(name='celebrate', trial='79_69', kind='oneshot', frames=(104, 278),
          about='both arms thrown up in a V and held, then brought down to the hips'),
     dict(name='backflip', trial='87_03', kind='oneshot', frames=(96, 246), lock=False,
-         marks={'takeoff': 139, 'apex': 164, 'land': 184},
+         marks={'takeoff': 142, 'apex': 158, 'land': 175},
          about='a hop, then a standing back somersault'),
 ]
 
