@@ -11,8 +11,9 @@ The shapes are athlete_sdf.py's signed distance functions. With --from-houdini a
 its OBJ as Houdini made them (read_obj); otherwise each piece is sampled on a voxel grid, meshed (marching cubes),
 reduced to its triangle budget and snapped back onto its surface (cloudmesh/mesher.py, the basketball players' own
 mesher) with the SDF's gradient as its normals. Either way each piece then gets its region per vertex, a baked ambient
-shade (how enclosed the vertex is, from the whole athlete's SDF) and its skin weights, the number's two patches are laid
-on the shirt, and the GLB is written. Deterministic: the same inputs write the same bytes.
+shade (how enclosed the vertex is, from the whole athlete's SDF) and its skin weights (hip_weights says how the seat is
+shared between the pelvis and the thighs), the number's two patches are laid on the shirt, and the GLB is written.
+Deterministic: the same inputs write the same bytes.
 
 What is in a .glb (y up, +z forward, feet at y = 0, metres):
   * the skeleton the stage poses (src/sports/stage/athlete.js): body > spine > neck, spine > l/rShoulder > l/rElbow >
@@ -142,6 +143,18 @@ def tube(path, radius, sides=6):
     return V, F, N
 
 
+# The hips. A thigh takes a vertex over between two heights: a short way in front (the groin's crease), a long way
+# behind, so the seat is stretched from the pelvis to the thigh, not carried off whole by it. Above the fork the
+# midline is the pelvis's and each thigh's hold fades towards it over CLEFT; were the two thighs to share the midline
+# (as they do below the fork, an INSEAM apart, where the legs are two surfaces), a stride would shear the seat in two.
+GROIN = (.86, .985)    # y: all thigh below, none above, in front
+SEAT = (.76, 1.0)      # the same behind
+HIP_FRONT = .05        # z: front to back over twice this
+FORK = (.76, .87)      # y: where the two legs become one pelvis
+INSEAM = .01           # x: half the width the legs are told apart over, below the fork
+CLEFT = .1             # x: how far from the midline a thigh's hold is whole, above the fork
+
+
 def number_patches(shirt, spec):
     """Two patches on the shirt's surface, chest and back, a little proud of it: the number's texture goes on them."""
     w, y0, y1, nx, ny = spec['w'], spec['y0'], spec['y1'], 9, 7
@@ -165,6 +178,15 @@ def number_patches(shirt, spec):
     return V, np.array(F), gradient(shirt, V), np.concatenate(UV)
 
 
+def hip_weights(x, y, z):
+    """How much of a vertex each thigh moves, as (left, right); what is left of 1 is the pelvis's (the body bone)."""
+    back = 1 - smooth(-HIP_FRONT, HIP_FRONT, z)
+    legs = 1 - smooth(GROIN[0] + (SEAT[0] - GROIN[0]) * back, GROIN[1] + (SEAT[1] - GROIN[1]) * back, y)
+    fork = smooth(*FORK, y)   # 0 where the legs are two, 1 where they are one pelvis
+    lo, hi = -INSEAM * (1 - fork), INSEAM + (CLEFT - INSEAM) * fork
+    return legs * smooth(lo, hi, x), legs * smooth(lo, hi, -x)
+
+
 def skin_weights(V, bind, sport, trunk, limb):
     """15 weights per vertex. A rigid piece follows its bone; the rest blend by where the vertex is."""
     W = np.zeros((len(V), len(BONES)))
@@ -182,15 +204,14 @@ def skin_weights(V, bind, sport, trunk, limb):
         W[:, B[s + 'Shoulder']] = a * (1 - fore); W[:, B[s + 'Elbow']] = a * fore
         arm[k] = a
     rest = 1 - np.clip(arm.sum(0), 0, 1)
-    legs = 1 - smooth(.85, .99, y)
     shin = 1 - smooth(A.KNEE_Y - .05, A.KNEE_Y + .05, y)
     foot = 1 - smooth(.09, .15, y)
-    left = smooth(-.025, .025, x)
-    for s, part in (('l', left), ('r', 1 - left)):
-        W[:, B[s + 'Hip']] = rest * legs * part * (1 - shin)
-        W[:, B[s + 'Knee']] = rest * legs * part * shin * (1 - foot)
-        W[:, B[s + 'Ankle']] = rest * legs * part * shin * foot
-    up = rest * (1 - legs)
+    thighs = hip_weights(x, y, z)
+    for s, leg in zip('lr', thighs):
+        W[:, B[s + 'Hip']] = rest * leg * (1 - shin)
+        W[:, B[s + 'Knee']] = rest * leg * shin * (1 - foot)
+        W[:, B[s + 'Ankle']] = rest * leg * shin * foot
+    up = rest * (1 - thighs[0] - thighs[1])
     spine = smooth(.97, 1.13, y)
     neck = smooth(1.5, 1.6, y) * (1 - smooth(.07, .11, np.hypot(x, z + .01)) * (1 - smooth(1.58, 1.62, y)))
     neck = np.maximum(neck, smooth(.048, .072, z) * smooth(1.545, 1.57, y))   # the jaw and chin are the head's, whole

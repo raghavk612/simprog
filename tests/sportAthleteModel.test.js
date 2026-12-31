@@ -1,7 +1,7 @@
 // The modelled athletes of football and soccer (public/models/athletes/*.glb, meshed in Houdini by
 // assets-src/players/houdini/sports/build_athletes_houdini.py and rigged by assets-src/players/sports/build_athletes.py
 // --from-houdini): what is in the files, that every piece's Houdini mesh is in the repository, that the stage's rig poses them as it posed the
-// box figure, the kit as colours per region, the box figure where a model has not loaded, portraits, and that a stage
+// box figure, that a stride does not part the seat, the kit as colours per region, the box figure where a model has not loaded, portraits, and that a stage
 // frees what it built. Nothing is drawn here; what it looks like is looked at in the browser (scripts/stage-shots.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -196,6 +196,78 @@ test('with its model loaded an athlete is the model, posed by the same joints; w
       );
       assert.ok(worldY(rig.joints.neck) > 0.5 && worldY(rig.joints.neck) < 2.2);
     }
+  }
+});
+
+// The seat at rest (metres): the back of the pelvis between the fold under it and the waistband.
+const SEAT = { low: 0.86, high: 1.02, behind: -0.03 };
+const MIDLINE_M = 0.012; // a vertex this near x = 0 is on the cleft
+const STRIDE = { lLeg: { hip: 1.0, out: 0.1, knee: 0.9 }, rLeg: { hip: -0.5, out: 0.1, knee: 0.5 } }; // a dive's legs
+const MAX_CLEFT_STRETCH = 1.25; // an edge from one half of the seat to the other, posed length over rest length
+const MAX_SEAT_STRETCH = 2.6; // any edge of the seat
+const MAX_CLEFT_THIGH = 0.05; // how much of a vertex on the cleft the thighs may move
+const MAX_BOTH_THIGHS = 0.02; // how much of a seat vertex the lesser of its two thighs may move
+
+test('a stride does not part the seat: the cleft is the pelvis’s, no vertex is two thighs’, and no edge across it tears', async () => {
+  for (const sport of SPORTS) {
+    // Arrange
+    setAthleteModel(sport, await parse(sport));
+    const rig = buildAthlete(lookOf(sport, { number: 9 })),
+      figure = rig.root.getObjectByName('figure'),
+      g = figure.geometry,
+      rest = g.getAttribute('position'),
+      joint = g.getAttribute('skinIndex'),
+      weight = g.getAttribute('skinWeight'),
+      at = i => new THREE.Vector3().fromBufferAttribute(rest, i),
+      inSeat = p => p.y > SEAT.low && p.y < SEAT.high && p.z < SEAT.behind,
+      held = (i, bone) =>
+        [0, 1, 2, 3].reduce(
+          (sum, k) =>
+            sum +
+            (figure.skeleton.bones[joint.getComponent(i, k)].name === bone ? weight.getComponent(i, k) : 0),
+          0,
+        );
+
+    // Act
+    rig.setPose({ ...P.rest(), ...STRIDE });
+    rig.root.updateMatrixWorld(true);
+    figure.skeleton.update();
+    const posed = i => figure.applyBoneTransform(i, at(i));
+    let across = 0,
+      worstAcross = 0,
+      worst = 0,
+      onCleft = 0;
+    for (let i = 0; i < rest.count; i++) {
+      const p = at(i);
+      if (!inSeat(p)) continue;
+      const left = held(i, 'lHip'),
+        right = held(i, 'rHip');
+      assert.ok(
+        Math.min(left, right) <= MAX_BOTH_THIGHS,
+        `${sport} vertex ${i}: thighs ${left} and ${right}`,
+      );
+      if (Math.abs(p.x) >= MIDLINE_M) continue;
+      onCleft++;
+      assert.ok(left + right <= MAX_CLEFT_THIGH, `${sport} cleft vertex ${i}: thighs hold ${left + right}`);
+    }
+    for (let f = 0; f < g.index.count; f += 3)
+      for (let k = 0; k < 3; k++) {
+        const a = g.index.getX(f + k),
+          b = g.index.getX(f + ((k + 1) % 3)),
+          pa = at(a),
+          pb = at(b);
+        if (a > b || !inSeat(pa) || !inSeat(pb)) continue;
+        const stretch = posed(a).distanceTo(posed(b)) / pa.distanceTo(pb);
+        worst = Math.max(worst, stretch);
+        if (pa.x * pb.x >= 0) continue;
+        across++;
+        worstAcross = Math.max(worstAcross, stretch);
+      }
+
+    // Assert
+    assert.ok(onCleft >= 4 && across >= 8, `${sport}: ${onCleft} cleft vertices, ${across} edges across it`);
+    assert.ok(worstAcross < MAX_CLEFT_STRETCH, `${sport}: an edge across the cleft stretched ${worstAcross}`);
+    assert.ok(worst < MAX_SEAT_STRETCH, `${sport}: a seat edge stretched ${worst}`);
   }
 });
 

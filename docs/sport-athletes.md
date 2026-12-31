@@ -1,8 +1,8 @@
 # Football and soccer athletes
 
 The players on football's and soccer's 3D stage (the title's stadium, Overview, the Gear turntable, the Locker room
-huddle) are modelled figures, one skinned mesh per sport: `public/models/athletes/football.glb` (325 KB) and
-`soccer.glb` (376 KB). Before, they were capsules, boxes and a ball for a head (`src/sports/stage/athlete.js`); that
+huddle) are modelled figures, one skinned mesh per sport: `public/models/athletes/football.glb` (365 KB) and
+`soccer.glb` (388 KB). Before, they were capsules, boxes and a ball for a head (`src/sports/stage/athlete.js`); that
 box figure is still built wherever a model has not loaded.
 
 ## How they are made
@@ -81,10 +81,31 @@ there showed nicks, because the reduced mesh has no edge loop along a hem.
   helmet...) and `_AO` (how enclosed it is). No colour and no texture: `src/sports/stage/model.js` bakes a look's
   colours (`kit.js` `look.colors`) into a colour attribute, shared by every athlete in that kit and skin.
 
-Triangles drawn per athlete: football 8,650 (figure 6,582 + helmet 1,876 + number 192; 9,226 before Houdini); soccer
-7,813 to 8,193 by hair (figure 7,101; 7,922 to 8,302 before),
-760 more for a keeper's gloves. Three draws each (figure, helmet or hair, number) against about thirty for the box
-figure.
+Triangles drawn per athlete: football 9,770 (figure 7,702 + helmet 1,876 + number 192); soccer 8,193 to 8,573 by
+hair (figure 7,481), 760 more for a keeper's gloves. Three draws each (figure, helmet or hair, number) against about
+thirty for the box figure.
+
+## The hips
+
+A dive, a stride or a high kick turns one thigh far from the other, and the seat has to stay one surface between
+them. Three things keep it so (`build_athletes.py` `hip_weights`, `athlete_sdf.py` `torso`):
+
+- **Weights.** A thigh takes a vertex over between two heights: a short way in front (the groin's crease, y 0.86 to
+  0.985), a long way behind (0.76 to 1.0), so the seat is stretched from the pelvis to the thigh, not carried off by
+  it. Above the fork of the legs the midline belongs to the pelvis (the `body` bone) and each thigh's hold fades
+  towards it over 10 cm; only below the fork, where the legs are two surfaces, do the two thighs meet at the midline.
+  Before, the thighs took everything under y 0.85 to 0.99 and shared the midline across 5 cm, so with one leg forward
+  and one back the two halves of the seat sheared apart along the cleft and the seat came away from the thigh as a
+  ball.
+- **Shape.** The seat stands 1 cm less proud and runs down into the back of the thigh (a second lobe) where it used to
+  end in a 7 cm overhang, which read as a second part once the body was tipped over.
+- **Triangles.** The pants have 1,700 (950 before) and the shorts 1,000 (620), so the bend has edges to bend along;
+  the belt and the stripes have 220 each (110 and 90) and stand 1.4 mm proud, so a bent hip does not show the pants
+  through them.
+
+`tests/sportAthleteModel.test.js` poses a stride and checks that no seat vertex is moved by both thighs, that the
+cleft is the pelvis's and that no edge across it stretches. To look at it, pose the GLB (linear blend skinning, as
+`athlete.js` `poser` sets the joints) in a dive, a kick and a crouch and render the hips from behind and the side.
 
 ## At run time
 

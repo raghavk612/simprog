@@ -96,7 +96,8 @@ def torso(P, bulk=1.0):
     for sx in (-1, 1):
         d = smin(d, capsule(P, (0, 1.565, -.022), (sx * .135 * b, 1.5, -.02), .05, .042), .04)       # trapezius
         d = smin(d, ellipsoid(P, (sx * .084 * b, 1.385, .066 * b), (.084, .064, .04)), .045)       # chest
-        d = smin(d, ellipsoid(P, (sx * .084, .93, -.066 * b), (.09 * b, .1, .086 * b)), .04)        # seat
+        d = smin(d, ellipsoid(P, (sx * .084, .925, -.06 * b), (.09 * b, .105, .082 * b)), .04)      # seat
+        d = smin(d, ellipsoid(P, (sx * .088, .835, -.04 * b), (.078 * b, .12, .07 * b)), .05)       # and down into the thigh
     return d
 
 
@@ -317,7 +318,7 @@ def soccer_pieces():
         trims('collar', soccer_shirt, lambda P: ellipsoid(P, (0, 1.585, .022), (.072, .06, .08)) - .017,
               ((-.12, 1.46, -.1), (.12, 1.63, .13)), 280, voxel=.002),
         trims('cuff', soccer_shirt, cuff_zone('soccer', .16), ((.2, 1.2, -.1), (.36, 1.4, .1)), 120, R['cuff'], mirror=True),
-        dict(name='shorts', f=soccer_shorts, box=((-.24, .62, -.2), (.24, 1.07, .18)), voxel=.005, tris=620,
+        dict(name='shorts', f=soccer_shorts, box=((-.24, .62, -.2), (.24, 1.07, .18)), voxel=.005, tris=1000,
              region=R['shorts'], bind='body', base=soccer_shirt),
         dict(name='thigh', f=soccer_thigh, box=((0, .42, -.12), (.2, .72, .12)), voxel=.004, tris=230, region=R['skin'],
              bind='body', mirror=True),
@@ -426,10 +427,10 @@ def football_pieces():
         trims('collar', football_shirt, lambda P: ellipsoid(P, (0, 1.6, .02), (.082, .075, .092)) - .016,
               ((-.13, 1.47, -.12), (.13, 1.66, .15)), 280, voxel=.002),
         trims('cuff', football_shirt, cuff_zone('football', .108), ((.22, 1.28, -.11), (.4, 1.45, .11)), 110, R['cuff'], mirror=True),
-        dict(name='pants', f=football_pants, box=((-.26, .43, -.2), (.26, 1.08, .2)), voxel=.005, tris=950,
+        dict(name='pants', f=football_pants, box=((-.26, .43, -.2), (.26, 1.08, .2)), voxel=.005, tris=1700,
              region=R['shorts'], bind='body'),
-        trims('belt', football_pants, lambda P: 1.014 - P[..., 1], ((-.26, 1.0, -.2), (.26, 1.08, .2)), 110, voxel=.004),
-        trims('stripe', football_pants, stripe_zone, ((.1, .43, -.05), (.26, 1.01, .05)), 90, R['stripe'], mirror=True),
+        trims('belt', football_pants, lambda P: 1.014 - P[..., 1], ((-.26, 1.0, -.2), (.26, 1.08, .2)), 220, voxel=.004),
+        trims('stripe', football_pants, stripe_zone, ((.1, .43, -.05), (.26, 1.01, .05)), 220, R['stripe'], mirror=True),
         dict(name='sock', f=lambda P: sock(P, .47, guard=False), box=((.01, .08, -.12), (.18, .49, .1)), voxel=.004,
              tris=200, region=R['socks'], bind='body', mirror=True),
         *BOOT,

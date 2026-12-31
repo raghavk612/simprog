@@ -52,7 +52,7 @@ SETTINGS = {
     'head': dict(FINE, smooth=1), 'shorts': dict(CLOTH, remesh_ratio=8.0), 'eyes': TINY, 'irises': TINY, 'brows': dict(TINY, hide_depth=.0015, proud=.0007), 'hand': FINE, 'gloves': FINE,
     'lips': dict(TRIM, cusp=180.0, proud=.0003),
     'hairBuzz': FINE, 'hairCrop': dict(FINE, smooth=1), 'hairQuiff': FINE, 'hairCurls': FINE,
-    'collar': dict(TRIM, proud=.0015), 'cuff': TRIM, 'belt': TRIM, 'stripe': TRIM, 'sole': dict(TRIM, proud=.0004), 'sockBand': TRIM,
+    'collar': dict(TRIM, proud=.0015), 'cuff': TRIM, 'belt': dict(TRIM, proud=.0014), 'stripe': dict(TRIM, proud=.0014), 'sole': dict(TRIM, proud=.0004), 'sockBand': TRIM,
     'helmetStripe': dict(TRIM, voxel_scale=.5, proud=.0012, hide_depth=.004, remesh_ratio=8.0),
     'football brows': dict(TINY, hide_depth=.0015, proud=.0002),     # under the helmet's brow: kept thin
     'helmet': dict(CLOTH, voxel_scale=.6, smooth=1, cusp=40.0),
