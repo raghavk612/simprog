@@ -284,6 +284,9 @@ function releaseClip(perf, kind, c, fa, catalogue) {
         if (w <= 0) return;
         set3(chestTarget, curveAt(hand[0], tau), curveAt(hand[1], tau), curveAt(hand[2], tau));
         set3(chestPole, curveAt(poles[0], tau), curveAt(poles[1], tau), curveAt(poles[2], tau));
+        // (a throw's arm comes nearly straight, and comes to it smoothly: the hand's path is held inside its reach)
+        set3(shoulderAt, -flip * frame.actor.dims.shoulderX, frame.actor.dims.shoulderY, 0);
+        withinReach(shoulderAt, chestTarget, THROW_EASY, THROW_MOST);
         Object.assign(solved[arm], frame.pose[arm]);
         armIKInto(frame.actor.dims, side, chestTarget, chestPole, solved[arm]);
         solved[arm].roll = curveAt(rolls, tau);
@@ -334,15 +337,18 @@ const others = new Map();
 // over from one to the other is smooth, so an arm near its full length never snaps straight or snaps bent.
 const ARM_REACH = 0.64, // shoulder to palm, metres
   EASY = 0.85,
-  MOST = 0.97;
-function withinReach(shoulder, at) {
+  MOST = 0.97,
+  THROW_EASY = 0.88, // a throwing arm opens further than one that pushes
+  THROW_MOST = 0.99,
+  shoulderAt = [0, 0, 0];
+function withinReach(shoulder, at, easy = EASY, most = MOST) {
   const dx = at[0] - shoulder[0],
     dy = at[1] - shoulder[1],
     dz = at[2] - shoulder[2],
     far = Math.hypot(dx, dy, dz),
     x = far / ARM_REACH;
-  if (x <= EASY) return at;
-  const k = ((MOST - (MOST - EASY) * Math.exp(-(x - EASY) / (MOST - EASY))) * ARM_REACH) / far;
+  if (x <= easy) return at;
+  const k = ((most - (most - easy) * Math.exp(-(x - easy) / (most - easy))) * ARM_REACH) / far;
   at[0] = shoulder[0] + dx * k;
   at[1] = shoulder[1] + dy * k;
   at[2] = shoulder[2] + dz * k;
