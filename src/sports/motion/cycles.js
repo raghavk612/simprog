@@ -321,28 +321,47 @@ function swingEnds(c) {
   c.onRate = on.map((x, i) => ((onAfter[i] - x) / eps) * perSwing);
 }
 // A curve through a swing's keys at part `s` of it: `first` and `last` (with their rates) and the four written
-// keys between. `which` 1 reads the thighs of the keys, 2 the knees.
+// keys between. `which` 1 reads the thighs of the keys, 2 the knees. (Plain functions of what they are given, not
+// closures made per call: this runs for every swinging leg of every athlete every frame.)
+const keyTime = (keys, n) => (n < 0 ? 0 : n > 3 ? 1 : keys[n * 3]);
+const keyValue = (keys, which, first, last, n) => (n < 0 ? first : n > 3 ? last : keys[n * 3 + which]);
+// an end's slope is the stance leg's own, held to what keeps the curve from swinging past its next key
+const heldSlope = (rate, chord) =>
+  rate * chord <= 0 ? 0 : Math.sign(rate) * Math.min(Math.abs(rate), 3 * Math.abs(chord));
+// the slope at key `n`: the mean of the two stretches either side; the ends' own are the stance leg's
+function keySlope(c, keys, which, first, last, n) {
+  if (n < 0)
+    return heldSlope(
+      c.offRate[which - 1],
+      (keyValue(keys, which, first, last, 0) - first) / keyTime(keys, 0),
+    );
+  if (n > 3)
+    return heldSlope(
+      c.onRate[which - 1],
+      (last - keyValue(keys, which, first, last, 3)) / (1 - keyTime(keys, 3)),
+    );
+  return (
+    (keyValue(keys, which, first, last, n + 1) - keyValue(keys, which, first, last, n - 1)) /
+    (keyTime(keys, n + 1) - keyTime(keys, n - 1))
+  );
+}
 function swingCurve(c, which, s) {
   const keys = c.f.swing,
     first = c.off[which - 1],
     last = c.on[which - 1];
-  // the stretch `s` is in: its ends' times and values, and the slopes there (the mean of the two stretches either
-  // side; the ends' own are the stance leg's)
+  // the stretch `s` is in: its ends' times and values, and the slopes there
   let i = 0;
   while (i < 4 && keys[i * 3] <= s) i++;
-  const time = n => (n < 0 ? 0 : n > 3 ? 1 : keys[n * 3]),
-    value = n => (n < 0 ? first : n > 3 ? last : keys[n * 3 + which]),
-    // an end's slope is the stance leg's own, held to what keeps the curve from swinging past its next key
-    held = (rate, chord) =>
-      rate * chord <= 0 ? 0 : Math.sign(rate) * Math.min(Math.abs(rate), 3 * Math.abs(chord)),
-    slope = n => {
-      if (n < 0) return held(c.offRate[which - 1], (value(0) - first) / time(0));
-      if (n > 3) return held(c.onRate[which - 1], (last - value(3)) / (1 - time(3)));
-      return (value(n + 1) - value(n - 1)) / (time(n + 1) - time(n - 1));
-    },
-    a = i - 1,
-    span = time(i) - time(a);
-  return hermite(value(a), slope(a), value(i), slope(i), (s - time(a)) / span, span);
+  const a = i - 1,
+    span = keyTime(keys, i) - keyTime(keys, a);
+  return hermite(
+    keyValue(keys, which, first, last, a),
+    keySlope(c, keys, which, first, last, a),
+    keyValue(keys, which, first, last, i),
+    keySlope(c, keys, which, first, last, i),
+    (s - keyTime(keys, a)) / span,
+    span,
+  );
 }
 // A swing leg at part `s` of its swing: thigh, knee and the foot's pitch, into thighAt, kneeAt, legPitch.
 function swingLeg(c, s) {

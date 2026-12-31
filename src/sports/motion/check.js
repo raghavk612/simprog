@@ -38,7 +38,8 @@ const GAP = 0.04, // metres: a surface this far from the ball at its contact is 
   UNDER = -0.01, // metres under the turf
   DOWN = 0.005, // metres over the turf an edge of a boot still counts as on it
   HELD_FAST = 19.2, // m/s: as fast as a hand carries a ball about the man who holds it (a throw's wind-up)
-  INSIDE = 0.01; // metres of anybody that may be inside the ball (a ball gives that much against a boot or a rib)
+  INSIDE = 0.01, // metres of anybody that may be inside the ball (a ball gives that much against a boot or a rib)
+  IK_MOST = 0.06; // metres a touch in stride may move the boot from where the stride had it
 const deep = { depth: 0, part: '' };
 const deg = r => (r * 180) / Math.PI;
 
@@ -132,6 +133,7 @@ export function analyse(perf, { hz = 240 } = {}) {
       creep: 0,
       inside: 0,
       heldInside: 0,
+      ik: 0,
       lowest: Infinity,
       armsUnder: 0,
       reach: 0,
@@ -348,6 +350,19 @@ function contacts(perf, frame, c, numbers, add) {
     return;
   }
   if (NO_BALL.includes(c.mode) || c.mode === 'release') return;
+  // a touch in stride: how far it moved the boot from where the stride had it
+  if (c.ik > 0) {
+    numbers.ik = Math.max(numbers.ik, c.ik);
+    if (c.ik > IK_MOST)
+      add(
+        'contact.ik',
+        c.who,
+        c.t,
+        c.ik,
+        IK_MOST,
+        `${c.kind} at ${c.t.toFixed(2)}s: his boot is moved ${(c.ik * 100).toFixed(1)} cm off his stride to reach the ball`,
+      );
+  }
   const who = c.who,
     limit = c.surface === 'sole' ? SOLE_FACE : FACE,
     held = { gap: 0, face: 0, at: [0, 0, 0] },

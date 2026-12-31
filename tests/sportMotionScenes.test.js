@@ -21,6 +21,7 @@ const KNOWN_INSIDE = {
   'core.defend.stab': 0.025, // the stabbing foot, as the ball leaves it
   'core.keeper.catch': 0.08, // a caught ball brought in to a crouching keeper's throat, and into it
   'core.keeper.diveSave': 0.105, // the hand that parried, as the ball rolls away
+  'core.play.crowd': 0.055, // (its two passers are core.touch.passInside's)
   'core.touch.dribble': 0.03, // the shin, after the boot's touch
   'core.touch.juggle': 0.15, // the thigh and the shin, on the last touch's way out
   'core.touch.liftVolley': 0.05, // the shin under the lift

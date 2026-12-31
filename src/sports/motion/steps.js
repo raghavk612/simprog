@@ -143,7 +143,7 @@ export function planSteps(track, o = {}) {
     for (const side of ['l', 'r']) rests(track, plan, side, restFoot, frees);
   }
   if (o.after) takeOver(track, plan, o.after, restFoot);
-  heights(plan, o.after?.t);
+  heights(plan, o.after?.t, track.duration);
   for (const side of ['l', 'r']) swingsOf(track, plan, side);
   return plan;
 }
@@ -573,7 +573,7 @@ function swingsOf(track, plan, side) {
 
 // The hips' height over the plan: spans between every landing and every leaving, each a smooth curve between the
 // heights the strides give those moments. With no foot down it is a thrown body's arc; on one foot, a dip.
-function heights(plan, blown = Infinity) {
+function heights(plan, blown = Infinity, ends = Infinity) {
   const events = [];
   for (const side of ['l', 'r'])
     for (const stance of plan.feet[side]) {
@@ -611,7 +611,9 @@ function heights(plan, blown = Infinity) {
     if (span.t0 >= blown - 0.06) return;
     if (T > MOST_FLIGHT_S) {
       // no stride is in the air this long: the footwork is wrong (a leg taken from him too soon). He is carried
-      // level rather than thrown a metre up, and the scene is told
+      // level rather than thrown a metre up, and the scene is told (not for the stride he is in as the scene ends:
+      // its landing is after the scene, and its length is only that of what was cut off)
+      if (span.t0 >= ends - 1e-6) return;
       plan.problems.push({
         code: 'gait.flight',
         t: span.t0,

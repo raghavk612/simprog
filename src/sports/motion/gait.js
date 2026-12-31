@@ -388,22 +388,25 @@ function standingHeight(plan, track, t, at, hipY) {
     const on = stanceAt(plan.feet[side], t),
       swing = on ? null : swingAt(plan.swings[side], t),
       part = swing ? (t - swing.t0) / (swing.t1 - swing.t0) : 0;
-    for (const [stance, weight] of [
-      [on, 1],
-      [swing?.from, swing ? 1 - smooth(part / 0.45) : 0],
-      [swing?.to, swing ? smooth((part - 0.55) / 0.45) : 0],
-    ]) {
-      if (!stance || !stance.rest || weight <= 0) continue;
-      plantedInto(stance, t, at, 0, planted);
-      const s = side === 'l' ? 1 : -1,
-        dx = planted.ankle[0] - s * DIMS.hipX - fk.hips[0],
-        dz = planted.ankle[2] - fk.hips[2],
-        under = (LEG * STANDING_REACH) ** 2 - dx * dx - dz * dz,
-        cap = planted.ankle[1] + Math.sqrt(Math.max(0.04, under));
-      high = Math.min(high, hipY + (Math.min(cap, hipY) - hipY) * weight);
+    // (three plain calls, not a list made each time: this runs for every athlete every frame)
+    high = heldDownBy(on, 1, side, t, at, hipY, high);
+    if (swing) {
+      high = heldDownBy(swing.from, 1 - smooth(part / 0.45), side, t, at, hipY, high);
+      high = heldDownBy(swing.to, smooth((part - 0.55) / 0.45), side, t, at, hipY, high);
     }
   }
   return high;
+}
+// The highest his hips can be for one foot he stands on (`weight` of the way): `high`, or lower.
+function heldDownBy(stance, weight, side, t, at, hipY, high) {
+  if (!stance || !stance.rest || weight <= 0) return high;
+  plantedInto(stance, t, at, 0, planted);
+  const s = side === 'l' ? 1 : -1,
+    dx = planted.ankle[0] - s * DIMS.hipX - fk.hips[0],
+    dz = planted.ankle[2] - fk.hips[2],
+    under = (LEG * STANDING_REACH) ** 2 - dx * dx - dz * dz,
+    cap = planted.ankle[1] + Math.sqrt(Math.max(0.04, under));
+  return Math.min(high, hipY + (Math.min(cap, hipY) - hipY) * weight);
 }
 /** The whole moving pose: the body, then the legs. `out.reach` is gaitLegsInto's answer. */
 export function gaitInto(plan, track, t, at, pose, out = null) {

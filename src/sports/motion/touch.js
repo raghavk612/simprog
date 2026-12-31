@@ -307,6 +307,16 @@ export function strideClip(perf, actor, kind, c, fa) {
   Object.assign(solved[limb], own);
   c.reach = bootOnBallInto(fa, kind.surface, side, c.C, r, c.toward, c.toe, solved[limb], 1);
   for (const key of LEG_KEYS) change[key] = wrapAngle((solved[limb][key] ?? 0) - (own[key] ?? 0));
+  // how far that moves the boot's surface from where his stride had it: what the touch asks of the stride (a ball
+  // that is where his foot is going asks nothing; ./check.js holds it under 6 cm)
+  surfacePointInto(fkInto(fa.pose, actor.dims, fa.fk), kind.surface, side, at);
+  const stride = [...at.p],
+    kept = { ...own };
+  Object.assign(own, solved[limb]);
+  surfacePointInto(fkInto(fa.pose, actor.dims, fa.fk), kind.surface, side, at);
+  c.ik = Math.hypot(at.p[0] - stride[0], at.p[1] - stride[1], at.p[2] - stride[2]);
+  Object.assign(own, kept);
+  fa.fkAt = NaN;
   return {
     t0: Math.min(t0, c.t + (track?.t0 ?? 0) - 0.1),
     t1: Math.max(t1, c.t + (track?.t1 ?? 0) + 0.1),

@@ -38,7 +38,90 @@ function bouncingTo(at, t, rise, speed) {
   return { at: [spot[0], spot[1] - v[1] * fall + (GRAVITY * fall * fall) / 2, spot[2] - v[2] * fall], v };
 }
 
+// A whole pitch of players for seven seconds: two of them pass the ball between them and play it on, the others run,
+// jog, shuffle and back off on their own ways, and each keeper stands his line. Not a move anyone would play: a
+// scene the size of the match preview's, for what a full cast costs to compile and to sample
+// (tests/sportMotionPerf.test.js) and for the stage's own cast run on a compiled play (tests/sportMotionStage.test.js).
+function crowdedPitch() {
+  const SECONDS = 7,
+    // [x, z, metres a second up the field, metres across by the end, gait]
+    kangs = [
+      [-14, -6, 4.2, 3],
+      [-22, 2, 5.6, -2],
+      [12, -4, 3.1, 4],
+      [20, 4, 6.4, -3],
+      [-9, -22, 2.8, 2],
+      [9, -24, 3.4, -2],
+      [-24, -18, 4.8, 1],
+      [24, -16, 5.2, -1],
+    ],
+    others = [
+      [-12, 24, -3.0, 2],
+      [14, 26, -3.6, -3],
+      [-20, 16, -4.4, 4],
+      [22, 18, -2.8, -2],
+      [-6, 30, 3.2, 0, 'backpedal'],
+      [7, 33, 3.0, 0, 'backpedal'],
+      [0, 22, 2.9, 0, 'backpedal'],
+      [-16, 36, 2.2, 0, 'shuffle'],
+      [17, 38, -2.2, 0, 'shuffle'],
+      [3, 40, 2.1, 0, 'shuffle'],
+    ],
+    onHisWay = (team, first) => (row, i) => {
+      const [x, z, v, across, gait] = row,
+        // a shuffle goes across the field, facing up or down it; the rest go up or down it
+        sideways = gait === 'shuffle',
+        way = sideways ? [v, 0] : [across / SECONDS, v],
+        speed = Math.hypot(...way),
+        on = seconds => [x + way[0] * seconds, z + way[1] * seconds],
+        from = {
+          t: 0,
+          at: [x, z],
+          v: speed,
+          ...(gait ? { gait } : null),
+          ...(sideways ? { face: BACK } : null),
+        };
+      return {
+        id: `${team[0]}${first + i}`,
+        team,
+        number: first + i,
+        // a runner runs on through the end of the scene; a man backing off or shuffling comes to a stand in it
+        path: gait
+          ? [from, { t: 5.2, at: on(5.2), v: speed }, { t: 6.2, at: on(5.7) }, { t: SECONDS, at: on(5.7) }]
+          : [from, { t: SECONDS, at: on(SECONDS), v: speed }],
+      };
+    };
+  return scene(
+    {
+      duration: SECONDS,
+      actors: [
+        // the two who have the ball (core.touch.passInside's two, a pitch round them)
+        still('runner', [0, 0], 0),
+        still('mate', [0.3, 12], BACK),
+        ...kangs.map(onHisWay('kangs', 12)),
+        still('keeper', [0, -48], 0, { number: 1, keeper: true, acts: [{ t: 0, do: 'set' }] }),
+        ...others.map(onHisWay('opponent', 2)),
+        still('theirKeeper', [0, 48], BACK, {
+          team: 'opponent',
+          number: 1,
+          keeper: true,
+          acts: [{ t: 0, do: 'set' }],
+        }),
+      ],
+      touches: [
+        { t: 1.0, who: 'runner', kind: 'pass.inside', side: 'r' },
+        { t: 2.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.14, 11.5], speed: 1.3 },
+        { t: 3.0, who: 'mate', kind: 'pass.inside', side: 'l' },
+        { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.3, 0.5], speed: 1.2 },
+        { t: 5.0, who: 'runner', kind: 'pass.inside', side: 'r', to: [3, 30], speed: 14 },
+      ],
+    },
+    { focus: 'runner' },
+  );
+}
+
 export const scenes = {
+  'core.play.crowd': crowdedPitch,
   // a side-foot pass, a cushioned first touch and the pass back, with the right foot and then the left
   'core.touch.passInside': () =>
     scene({
