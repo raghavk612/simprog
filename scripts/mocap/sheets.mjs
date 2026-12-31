@@ -65,16 +65,32 @@ try {
   }
   await page.close();
   if (has('video')) {
-    for (const name of names) {
+    // Chrome now and then gives a page no graphics: such a film is blank, so it is asked how much it drew, and
+    // filmed again if that was nothing
+    const film = async name => {
       const context = await browser.newContext({ viewport: VIDEO, recordVideo: { dir: out, size: VIDEO } }),
-        film = await context.newPage();
-      await film.goto(`${url}&clip=${name}`);
-      await film.waitForFunction(() => window.__mocap, null, { timeout: 30000 });
-      await film.evaluate(([n, o]) => window.__mocap.play(n, o), [name, { mirror: options.mirror }]);
-      const video = film.video();
+        page = await context.newPage(),
+        said = [];
+      page.on('pageerror', e => said.push(e.message));
+      await page.goto(`${url}&clip=${name}`);
+      await page.waitForFunction(() => window.__mocap, null, { timeout: 30000 });
+      const before = await page.evaluate(() => window.__mocap.health().drawn);
+      await page.evaluate(([n, o]) => window.__mocap.play(n, o), [name, { mirror: options.mirror }]);
+      const { drawn, lost } = await page.evaluate(() => window.__mocap.health()),
+        video = page.video();
       await context.close();
-      fs.renameSync(await video.path(), path.join(out, `${name}${suffix}.webm`));
-      console.log(`  ${name}${suffix}.webm`);
+      return { file: await video.path(), good: drawn - before > 20 && !lost && !said.length, said };
+    };
+    for (const name of names) {
+      let take = await film(name);
+      for (let again = 0; !take.good && again < 3; again++) {
+        fs.rmSync(take.file, { force: true });
+        take = await film(name);
+      }
+      if (!take.good)
+        errors.push(`${name}: the film is blank${take.said.length ? ` (${take.said.join('; ')})` : ''}`);
+      fs.renameSync(take.file, path.join(out, `${name}${suffix}.webm`));
+      console.log(`  ${name}${suffix}.webm${take.good ? '' : ' (blank)'}`);
       alive();
     }
   }

@@ -225,11 +225,13 @@ $('time').oninput = e => {
 };
 await sourceOf(state.clip);
 let last = performance.now(),
+  drawn = 0, // frames the loop has drawn, for sheets.mjs to tell a film from a blank
   driven = false; // scripts/mocap/sheets.mjs has taken the clock
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (driven) return;
+  drawn += 1;
   const info = clipInfo(state.clip);
   if (state.playing) {
     state.t += dt * state.speed;
@@ -321,4 +323,15 @@ function probe(name, steps = 20) {
     };
   });
 }
-window.__mocap = { names: clipNames(), info: clipInfo, sheet, play, probe, state, modelled: !!rig.modelled };
+/** Whether the loop is drawing: how many frames so far, and whether the graphics context was lost. */
+const health = () => ({ drawn, lost: renderer.getContext().isContextLost() });
+window.__mocap = {
+  names: clipNames(),
+  info: clipInfo,
+  sheet,
+  play,
+  probe,
+  health,
+  state,
+  modelled: !!rig.modelled,
+};
