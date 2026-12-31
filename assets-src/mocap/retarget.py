@@ -12,6 +12,8 @@ captured body IS:
            line the way theirs was; the foot's pitch against the ground comes from the ankle-to-toe line
   ground   a foot the capture holds still is held still exactly (plant()), a sole never goes through the ground, and
            the body is lifted by however much any part of him would be under it (lying, rolling)
+  time     lengths are scaled by our leg over theirs, and times by the square root of that, so that he falls as
+           things fall whatever size the performer was (Analysis.fps)
 """
 import numpy as np
 import rig
@@ -24,7 +26,8 @@ TOE_R = float(np.hypot(rig.TOE, rig.ANKLE_HEIGHT))
 TOE_PHI = float(np.arctan2(rig.ANKLE_HEIGHT, rig.TOE))
 HEEL_R = float(np.hypot(rig.HEEL, rig.ANKLE_HEIGHT))
 HEEL_PHI = float(np.arctan2(rig.ANKLE_HEIGHT, rig.HEEL))
-CONTACT_SPEED = 0.9         # m/s: a foot slower than this, and low, is on the ground
+CONTACT_SPEED = 0.9         # m/s: a foot slower than this, and low, is on the ground (a runner's)
+CONTACT_SLOWER = (0.3, 0.25)  # for a slower man: this many m/s, plus this share of the speed he is going at
 CONTACT_TOE = 0.035         # m above its standing level
 CONTACT_ANKLE = 0.025
 FLAT = 0.008                # an ankle this near its standing height is standing
@@ -90,8 +93,13 @@ class Analysis:
 
     def __init__(self, trial, head_pitch=0.0):
         t = trial
-        self.n, self.fps = t.n, t.fps
+        self.n = t.n
         self.scale = s = rig.LEG / t.leg
+        # A body s times the size takes the square root of s times as long over the same movement: in the air nothing
+        # but gravity sets the time, and on the ground the pendulums he is made of swing that much slower. So the
+        # frames, 1 / t.fps apart as they were captured, are sqrt(s) / t.fps apart at the athlete's size. Without
+        # this a small performer's somersault, made 16% bigger, falls 16% faster than anything falls.
+        self.fps = t.fps / np.sqrt(s)
         pos, rot = t.pos, t.rot
         mid_hips = (pos['lHip'] + pos['rHip']) / 2
         speed = lambda p: np.linalg.norm(np.gradient(p[:, [0, 2]], axis=0), axis=1) * t.fps
@@ -115,6 +123,10 @@ class Analysis:
                 self.toe_level[sd] = float(np.percentile(toe[:, 1], 4))
             self.standing[sd] = stood
         floor = float(np.mean(list(self.ankle_level.values())))
+        # How slow a low foot must be to count as on the ground. A runner's planted foot still rolls, and reads up to
+        # CONTACT_SPEED; a walker's foot is as slow as that while it is still coming down, so the bar drops with him.
+        going = gaussian(speed(mid_hips), 0.1 * t.fps)
+        slow = np.clip(CONTACT_SLOWER[0] + CONTACT_SLOWER[1] * going, CONTACT_SLOWER[0], CONTACT_SPEED)
         size = lambda p, lvl: np.stack([p[:, 0] * s, (p[:, 1] - lvl) * s + rig.ANKLE_HEIGHT, p[:, 2] * s], axis=1)
         self.hips = size(mid_hips, floor)
         self.P = rot['hips']
@@ -152,8 +164,7 @@ class Analysis:
             # the ankle-to-toe line dips this much when the sole is level
             dip = float(-np.median(rise[flat])) if flat.sum() >= 4 else float(np.radians(19))
             level_dir = unit(np.stack([bone[:, 0], bone[:, 2]], axis=1))
-            contact = ((t_h < CONTACT_TOE) & (speed(toe) < CONTACT_SPEED)) | \
-                      ((a_h < CONTACT_ANKLE) & (speed(ankle) < CONTACT_SPEED))
+            contact = ((t_h < CONTACT_TOE) & (speed(toe) < slow)) | ((a_h < CONTACT_ANKLE) & (speed(ankle) < slow))
             # the ankle's own bend (toes up positive): the foot line against the shin, less what it is standing
             flex = np.arccos(np.clip(np.sum(sh * bone / length[:, None], axis=1), -1, 1)) - (np.pi / 2 - dip)
             # which way the knee sticks out from the line from hip to ankle: the thigh's own lean off that line, and,
@@ -257,13 +268,35 @@ def plant(ankle, pitch, yaw, contact, drift, lock=True):
     return A, theta, weight
 
 
+REACH = float(rig.LEG * np.cos(0.15))   # hip to ankle with the knee bent 0.3 radians
+LET_GO = 0.004              # m: a foot let move this far from where it was held is not held
+
+
+def within_reach(hip, wanted, held_at):
+    """Where to put an ankle that planting wants at `held_at` and the capture had at `wanted`: at `held_at`, unless
+    that stretches the leg further than the capture did and further than a knee a little bent. Holding a foot still
+    to the last frame of its contact, as the leg comes to its full length pushing off, pulls the knee dead straight
+    for a frame or two: it pops. A real foot is rolling off the ground by then, and is let go. -> (ankle, how much of
+    the hold is kept: 1 all of it)"""
+    limit = np.maximum(np.linalg.norm(wanted - hip, axis=1), REACH)
+    lo, hi = np.zeros(len(hip)), np.ones(len(hip))
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        fits = np.linalg.norm(wanted + mid[:, None] * (held_at - wanted) - hip, axis=1) <= limit
+        lo, hi = np.where(fits, mid, lo), np.where(fits, hi, mid)
+    keep = np.where(np.linalg.norm(held_at - hip, axis=1) <= limit, 1.0, lo)
+    return wanted + keep[:, None] * (held_at - wanted), keep
+
+
 def planted(track, drift=None, lock=True, tiles=1):
     """The track with both feet's targets and sole pitches through plant(). `tiles` 3: the track is one turn of a
-    cycle, so a contact that runs over its end carries on at its start (`drift` is then one turn's travel)."""
+    cycle, so a contact that runs over its end carries on at its start (`drift` is then one turn's travel). Each
+    leg's `held` says when its foot is held on the ground: its contact, less the frames, at one end of it or the
+    other, in which the foot had to be let go (within_reach())."""
     n = len(track['turn'])
     drift = np.zeros((n, 2)) if drift is None else np.asarray(drift, dtype=float)
     legs = {}
-    for sd, _ in SIDES:
+    for sd, side in SIDES:
         leg = dict(track['leg'][sd])
         if tiles == 3:
             turn = drift[-1] + (drift[-1] - drift[-2])          # the frame's travel over one whole turn
@@ -273,9 +306,29 @@ def planted(track, drift=None, lock=True, tiles=1):
             A, theta, level = A[n:2 * n], theta[n:2 * n], level[n:2 * n]
         else:
             A, theta, level = plant(leg['ankle'], leg['pitch'], leg['yaw'], leg['contact'], drift, lock)
-        leg.update(ankle=A, pitch=theta, level=level, held=np.asarray(leg['contact'], dtype=float))
+        held = np.asarray(leg['contact'], dtype=bool).copy()
+        if lock:
+            hip = track['hips'] + np.einsum('nij,j->ni', track['P'], np.array([side * rig.HIP_X, 0.0, 0.0]))
+            wanted = np.array(leg['ankle'], dtype=float)
+            wanted[:, 1] = np.maximum(wanted[:, 1], rig.ANKLE_HEIGHT)
+            held_at = A
+            A, keep = within_reach(hip, wanted, held_at)
+            let_go = (1 - keep) * np.linalg.norm(held_at - wanted, axis=1) > LET_GO
+            for a, b in runs(held):          # of each contact, the longest stretch through which the foot is held
+                kept = runs(~let_go[a:b + 1])
+                held[a:b + 1] = False
+                if kept:
+                    first, last = max(kept, key=lambda run: run[1] - run[0])
+                    held[a + first:a + last + 1] = True
+        leg.update(ankle=A, pitch=theta, level=level, held=held.astype(float))
         legs[sd] = leg
     return dict(track, leg=legs)
+
+
+# A leg at its longest keeps its knee bent this little (0.12 radians, which takes 1.6 mm off its length). The last few
+# millimetres of a leg's length are the whole of the knee's last ten degrees, so a target a hair too far, as any is
+# after it has been through another body's proportions, snaps the knee dead straight and back: a pop at every push-off.
+LONGEST = float(rig.LEG * np.cos(0.06))
 
 
 def leg_ik(hip, ankle, bend, swivel=None):
@@ -284,7 +337,7 @@ def leg_ik(hip, ankle, bend, swivel=None):
     hip-to-ankle line the way `bend` says (the capture's knee did), turned about that line by `swivel` radians."""
     v = ankle - hip
     d = np.linalg.norm(v, axis=1)
-    reach = np.clip(d, 1e-4, rig.LEG - 1e-5)
+    reach = np.clip(d, 1e-4, LONGEST)
     vh = v / np.maximum(d, 1e-9)[:, None]
     cos_a = np.clip(reach / (2 * rig.THIGH), -1, 1)     # thigh = shin: the angle at the hip is half the knee's bend
     alpha = np.arccos(cos_a)
@@ -464,37 +517,104 @@ def settle(track, drift=None, lock=True, tiles=1):
     return planted(dict(track, leg=legs), drift, lock, tiles)
 
 
-def grounded(track, wrap=False):
-    """solve(), then the whole body lifted by however far any part of him is under the ground (lying on a mat the
-    capture's floor gave way; the athlete is thicker than a skeleton). A foot on the ground stays there."""
+TOUCH = 0.003               # m: a part of him nearer the ground than this is on it
+HOVER_GAP = 0.08            # m, and
+HOVER_FALL = 5.0            # m/s^2 (half of what a body falls at), and
+HOVER_SECONDS = 0.07        # s: what makes a hover (hovering() says)
+FALL_HALF = 4               # frames either side of one that its fall is read from
+
+
+def falling(mass, fps, wrap=False):
+    """How hard his centre of mass is accelerating downwards in each frame, m/s^2: 9.81 while he is in the air, about
+    nothing while something holds him up. From the parabola through the FALL_HALF frames either side."""
+    x = np.arange(-FALL_HALF, FALL_HALF + 1, dtype=float)
+    weights = np.linalg.pinv(np.stack([np.ones_like(x), x, x * x], axis=1))[2]    # of the parabola's square term
+    n = len(mass)
+    centre = np.arange(n) if wrap else np.clip(np.arange(n), FALL_HALF, max(FALL_HALF, n - 1 - FALL_HALF))
+    at = centre[:, None] + x.astype(int)[None, :]
+    samples = np.asarray(mass)[at % n if wrap else np.clip(at, 0, n - 1)]
+    return -2 * (samples @ weights) * fps * fps
+
+
+def hovering(gap, fall, fps, wrap=False):
+    """The frames in which he hovers: nothing of him is on the ground, the lowest part of him is a little above it,
+    and yet his centre of mass is not falling, for longer than a moment. Something held the performer up there that
+    is not under the athlete: a landing mat thicker than the floor he took off from, a mat springing back under him,
+    a floor that was not level at the edge of what the cameras saw, a leg of other proportions."""
+    n = len(gap)
+    maybe = (gap > TOUCH) & (gap < HOVER_GAP) & (fall < HOVER_FALL)
+    least = max(3, int(round(HOVER_SECONDS * fps)))
+    out = np.zeros(n, dtype=bool)
+    tiled = np.concatenate([maybe, maybe, maybe]) if wrap else maybe
+    for a, b in runs(tiled):
+        if b - a + 1 >= least:
+            for i in range(a, b + 1):
+                if not wrap or n <= i < 2 * n:
+                    out[i % n] = True
+    return out
+
+
+def lowering(gap, hover, wrap=False):
+    """How far to lower him in each frame to put a hovering body on the ground: all the way where he hovers, not at
+    all where he already touches, and between those (in the air) on the straight line from the one to the other,
+    which moves where he takes off from and lands without bending how he falls."""
+    n = len(gap)
+    known = hover | (gap <= TOUCH)
+    if not hover.any():
+        return np.zeros(n)
+    at = np.flatnonzero(known)
+    value = np.where(hover, gap, 0.0)[at]
+    if wrap:
+        return np.interp(np.arange(n), np.concatenate([at - n, at, at + n]), np.concatenate([value, value, value]))
+    return np.interp(np.arange(n), at, value)
+
+
+def _raised(track, lift, free_only):
+    """The track with the hips, and the ankles' targets, `lift` higher (lower, if negative). `free_only`: a foot that
+    is held on the ground stays there."""
+    up = np.stack([0 * lift, lift, 0 * lift], axis=1)
+    legs = {}
+    for sd, _ in SIDES:
+        leg = dict(track['leg'][sd])
+        share = 1 - np.asarray(leg['held'], dtype=float) if free_only else np.ones(len(lift))
+        leg['ankle'] = leg['ankle'] + up * share[:, None]
+        legs[sd] = leg
+    return dict(track, hips=track['hips'] + up, leg=legs)
+
+
+def _out_of_the_ground(track):
+    """solve(), with the whole body lifted by however far any part of him is under the ground. -> (track, pose)"""
     pose = solve(track)
-    for _ in range(2):
+    for _ in range(3):
         points, _frames = rig.forward(pose)
-        need = np.maximum(0, -rig.body_low(points))
-        if need.max() < 1e-4:
+        lift = np.maximum(0, -rig.body_low(points))
+        if lift.max() < 1e-4:
             break
-        if wrap:
-            need3 = np.concatenate([need, need, need])
-            lift = gaussian(_grow(need3, 6), 3)[len(need):2 * len(need)]
-        else:
-            lift = gaussian(_grow(need, 6), 3)
-        lift = np.maximum(lift, need)
-        track = dict(track, hips=track['hips'] + np.stack([0 * lift, lift, 0 * lift], axis=1))
-        legs = {}
-        for sd, _ in SIDES:
-            leg = dict(track['leg'][sd])
-            free = 1 - np.asarray(leg['held'], dtype=float)
-            leg['ankle'] = leg['ankle'] + np.stack([0 * lift, lift * free, 0 * lift], axis=1)
-            legs[sd] = leg
-        track['leg'] = legs
+        track = _raised(track, lift, free_only=True)
         pose = solve(track)
+    return track, pose
+
+
+def grounded(track, fps, wrap=False):
+    """solve(), with the ground made the athlete's own: level, hard, and where his body is.
+
+    Up: the whole body is lifted by however far any part of him is under the ground (lying on a mat the capture's
+    floor gave way; the athlete is thicker than a skeleton). A foot on the ground stays there. He is lifted by just
+    what each frame needs, and so not before he touches: a body in the air does not slow for the ground on the way
+    down. (A lift eased in ahead of a landing looks gentle and is wrong: it bends the fall, which then reads half of
+    gravity, and he seems to settle onto a cushion.)
+
+    Down: where he hovers (hovering()) he is lowered onto the ground, and through the flights either side of that by
+    what changes evenly from one end to the other (lowering()).
+
+    `fps` is the track's frames a second; `wrap`: it is one turn of a cycle."""
+    track, pose = _out_of_the_ground(track)
+    points, _frames = rig.forward(pose)
+    gap = np.maximum(0, rig.lowest(points))
+    hover = hovering(gap, falling(rig.mass_height(points), fps, wrap), fps, wrap)
+    if hover.any():
+        track, pose = _out_of_the_ground(_raised(track, -lowering(gap, hover, wrap), free_only=False))
     return pose
-
-
-def _grow(a, k):
-    """Each value replaced by the largest within k frames of it."""
-    padded = np.pad(a, (k, k), mode='edge')
-    return np.max(np.stack([padded[i:i + len(a)] for i in range(2 * k + 1)]), axis=0)
 
 
 TRUNK = (0.17, 0.115)       # the trunk's half width and half depth, as an ellipse about the spine (the soccer model's)

@@ -25,7 +25,7 @@
 // which mixes the turns; mixing those three angles number by number goes wrong where a limb points straight out
 // sideways.
 //
-// The clips' data (./clips.js, about 180 KB) is not imported here: give it with installClips(CLIPS), from a static
+// The clips' data (./clips.js, about 186 KB) is not imported here: give it with installClips(CLIPS), from a static
 // import where the athletes are always wanted, or from `import('./clips.js')` to load it when they first are
 // (./load.js does that). Until then every sample is null, so a caller can fall back on a drawn pose.
 import { legReach } from '../poses.js';
@@ -38,7 +38,8 @@ export const CREDIT =
 
 const ANGLE = 1 / 1000, // a channel's unit per step: radians,
   METRE = 1 / 1000, // metres,
-  QUAT = 1 / 10000; // a quaternion's part
+  QUAT = 1 / 10000, // a quaternion's part,
+  FINE = 1 / 10000; // the hips' height, finer than the other lengths: how he falls in the air is read off it
 // the channels in the order assets-src/mocap/pack.py writes them
 const quaternion = name => ['X', 'Y', 'Z', 'W'].map(part => [`${name}${part}`, QUAT]);
 const CHANNELS = [
@@ -49,7 +50,7 @@ const CHANNELS = [
   ['headTurn', ANGLE],
   ['headTilt', ANGLE],
   ...quaternion('hips'),
-  ['height', METRE],
+  ['height', FINE],
   ['moveX', METRE],
   ['moveZ', METRE],
   ['turn', ANGLE],

@@ -1,19 +1,27 @@
-"""A CMU trial as the retargeter wants it: named joints in metres, in a frame where Y is up.
+"""A CMU trial as the retargeter wants it: named joints in metres, in a frame where Y is up, 120 frames a second.
 
-The trials are the BVH conversion of the CMU Graphics Lab Motion Capture Database (see README.md). That conversion
-places the children of a bone that has several (the thorax: neck and both collar bones; the wrist: hand and thumb) at
-the bone's start, so its skeleton is short by the thorax and by the outer third of each forearm. The original
-skeletons (ASF) give the wrist as half the radius, and the thorax as long as the upper back to within a few percent;
-both are put back here.
+The trials are the BVH conversion of the CMU Graphics Lab Motion Capture Database (see README.md). Two things about
+that conversion are mended here.
+
+Its skeleton: it places the children of a bone that has several (the thorax: neck and both collar bones; the wrist:
+hand and thumb) at the bone's start, so the skeleton is short by the thorax and by the outer third of each forearm.
+The original skeletons (ASF) give the wrist as half the radius, and the thorax as long as the upper back to within a
+few percent; both are put back.
+
+Its clock: it stamps every file 120 frames a second, but CMU captured some sessions at 60 (clips_spec.py CAPTURED_AT
+says which, and how that is known). Read at 120 those play at twice their speed: a jog becomes a seven-metre-a-second
+"sprint" with six steps a second. A trial captured at 60 is given its true rate and filled in to 120 (a cubic through
+the frames either side), so that everything after this works in one rate.
 """
 import numpy as np
+import rig
 from bvh import read_bvh, forward, end_positions
 
 INCH = 0.0254
 ASF_LENGTH = 0.45                # CMU's ASF files: lengths are inches / 0.45
 UNIT = INCH / ASF_LENGTH         # metres per unit of the files
 THORAX_TO_UPPER_BACK = 1.02      # the thorax bone against the upper back's (09.asf: 2.009 / 1.962)
-SOURCE_FPS = 120
+WORK_FPS = 120                   # frames a second every trial is brought to
 
 # our name -> the BVH conversion's joint
 JOINTS = {
@@ -31,12 +39,41 @@ ENDS = {'headTop': 'Head', 'lToeTip': 'LeftToeBase', 'rToeTip': 'RightToeBase',
         'lFingerTip': 'LeftHandIndex1', 'rFingerTip': 'RightHandIndex1'}
 
 
+def _between(a):
+    """`a` (N, ...) with a sample put between each pair: a cubic through the two either side of the gap and the two
+    beyond them (the ends repeat). -> (2N - 1, ...)."""
+    n = len(a)
+    at = lambda k: a[np.clip(np.arange(n - 1) + k, 0, n - 1)]
+    mid = (-at(-1) + 9 * at(0) + 9 * at(1) - at(2)) / 16
+    out = np.empty((2 * n - 1,) + a.shape[1:])
+    out[0::2] = a
+    out[1::2] = mid
+    return out
+
+
+def _between_turns(rot):
+    """Rotation matrices (N, J, 3, 3) with one put between each pair, through their quaternions."""
+    n, joints = rot.shape[:2]
+    out = np.empty((2 * n - 1, joints, 3, 3))
+    for j in range(joints):
+        q = rig.continuous_quat(rig.quat_of(rot[:, j]))
+        out[:, j] = rig.mat_of(_between(q))
+    return out
+
+
 class Trial:
     """pos[name] (N, 3) metres, rot[name] (N, 3, 3) world rotations (identity in the files' rest pose: standing, facing
-    +Z, arms out along X, left is +X), lengths of the bones, and `fps`."""
+    +Z, arms out along X, left is +X), lengths of the bones, and `fps` (always WORK_FPS). `captured` is the rate the
+    trial was really captured at (the file's own word for it is not to be trusted) and `per_frame` how many of these
+    frames there are to one of the file's."""
 
-    def __init__(self, path):
-        skel, frames, dt = read_bvh(path)
+    def __init__(self, path, captured=WORK_FPS):
+        skel, frames, _stated = read_bvh(path)
+        if WORK_FPS % captured:
+            raise ValueError(f'{path}: {captured} frames a second does not go into {WORK_FPS}')
+        self.captured, self.per_frame = captured, WORK_FPS // captured
+        if self.per_frame not in (1, 2):
+            raise ValueError(f'{path}: a trial captured at {captured} a second is not catered for')
         offsets = skel.offsets.copy()
         idx = skel.index
         thorax = np.array([0.0, np.linalg.norm(offsets[idx['Spine1']]) * THORAX_TO_UPPER_BACK, 0.0])
@@ -52,9 +89,11 @@ class Trial:
         skel.offsets = offsets
         frames = frames[1:]                          # the conversion's first frame is a T pose it added
         pos, rot = forward(skel, frames)
+        if self.per_frame == 2:
+            pos, rot = _between(pos), _between_turns(rot)
         ends = end_positions(skel, pos, rot)
-        self.fps = round(1 / dt)
-        self.n = len(frames)
+        self.fps = WORK_FPS
+        self.n = len(pos)
         self.pos = {k: pos[:, idx[v]] * UNIT for k, v in JOINTS.items()}
         self.rot = {k: rot[:, idx[v]] for k, v in JOINTS.items()}
         for k, v in ENDS.items():

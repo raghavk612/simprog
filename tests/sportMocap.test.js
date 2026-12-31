@@ -1,6 +1,7 @@
 // The stage athletes' motion capture (src/sports/stage/mocap): that the clips load and sample, that a cycle goes
 // round without a seam and without a foot sliding, that every angle is one a body can make and nothing of him is
-// under the ground, that a mirrored clip is the same clip left for right, and that the rig is posed where the plain
+// under the ground, that he falls as things fall whenever nothing holds him up, that a cycle's steps are a person's
+// for its speed, that a mirrored clip is the same clip left for right, and that the rig is posed where the plain
 // sums say. What a clip looks like is looked at in the browser (scripts/mocap/sheets.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +37,7 @@ import {
 const CLIPS_FILE = new URL('../src/sports/stage/mocap/clips.js', import.meta.url);
 const PROBE = JSON.parse(fs.readFileSync(new URL('./fixtures/mocapProbe.json', import.meta.url), 'utf8'));
 const MAX_DATA_KB = 256; // the clips' file, as JavaScript text
-const NEEDED = ['jog', 'run', 'sprint']; // what a play cannot do without
+const NEEDED = ['jog', 'run', 'runFast', 'sprint']; // what a play cannot do without, slowest first
 const LIMBS = ['lArm', 'rArm', 'lLeg', 'rLeg'];
 const STEPS = 48; // moments of a clip looked at
 // The widest a joint goes in any clip, in radians (a little past what an athlete's does: the capture has some noise).
@@ -54,6 +55,48 @@ const LIMITS = {
 };
 const SLIDE_M = 0.012; // a planted foot's grounded part stays this near where it stood
 const UNDER_M = 0.012; // and nothing of him is further under the ground than this
+// In the air: nothing of him within AIR_M of the ground, for AIR_S or longer (a shorter spell is too few frames to
+// read a fall from). There his centre of mass falls at FALL m/s^2: 9.81, give or take what a few frames, a body
+// of other proportions and joints for a centre of mass allow. A clip played at the wrong rate reads 2.5 or 39.
+const AIR_M = 0.015,
+  AIR_S = 0.075,
+  FALL = [7, 14];
+const FLIES = [
+  'jog',
+  'run',
+  'runFast',
+  'sprint',
+  'leap',
+  'jump',
+  'jumpHigh',
+  'diveRoll',
+  'backflip',
+  'fallFront',
+];
+// What a person's legs do at a speed, from docs/sport-mocap.md's sources: steps a second against metres a second,
+// for runners from a jog to a sprint; a cycle is within STEP_BAND of it, and of the step length that goes with it.
+const CADENCE = [
+  [2.5, 2.69],
+  [3.5, 2.86],
+  [4.5, 3.06],
+  [6.3, 3.4],
+  [7.3, 3.8],
+  [8.44, 4.14],
+  [9.37, 4.34],
+];
+const STEP_BAND = [0.8, 1.25];
+const WALK = { below: 2.2, cadence: [1.3, 2.4], step: [0.4, 1.0] }; // m/s, steps/s, m: a walk, forwards or back
+const SPRINT = {
+  speed: 6.5, // m/s at least
+  stride: [3.6, 4.2], // m a turn
+  cadence: [3.6, 4.3], // steps a second
+  flight: 0.4, // of each step in the air, at least
+  thigh: [0.98, 1.35], // radians the thigh drives forward to, from straight down
+  knee: [2.1, 2.5], // the swinging knee's fold
+  lean: [0.1, 0.24], // the trunk's lean
+  grounded: 0.01, // m: a sole nearer the ground than this is on it
+};
+const KNEE_LEAST = 0.1; // radians: a running leg never goes dead straight
 
 /** The pose at moment `i` of STEPS of a clip. */
 const moment = (name, i, options) => {
@@ -71,6 +114,71 @@ const near = (a, b, tolerance, what) =>
   assert.ok(Math.abs(a - b) <= tolerance, `${what}: ${a} against ${b} (within ${tolerance})`);
 const within = (value, [lo, hi], what) =>
   assert.ok(value >= lo && value <= hi, `${what} is ${value.toFixed(3)}, outside ${lo} to ${hi}`);
+const loops = () => clipNames().filter(name => clipInfo(name).loop);
+const middle = (a, b) => (a[1] + b[1]) / 2;
+/** The height of his centre of mass, near enough: the joints weighted by what of him lies between them
+ *  (assets-src/mocap/rig.py's mass_height weighs the same way). */
+function massHeight(pose) {
+  const at = jointsOf(pose);
+  let y = at.hips[1] * 0.2 + at.belly[1] * 0.15 + at.chest[1] * 0.15 + at.head[1] * 0.08;
+  for (const s of 'lr')
+    y +=
+      middle(at[`${s}Hip`], at[`${s}Knee`]) * 0.1 +
+      middle(at[`${s}Knee`], at[`${s}Ankle`]) * 0.045 +
+      at[`${s}Ankle`][1] * 0.015 +
+      middle(at[`${s}Shoulder`], at[`${s}Elbow`]) * 0.028 +
+      middle(at[`${s}Elbow`], at[`${s}Hand`]) * 0.022;
+  return y;
+}
+/** What `height(t)` falls at between two times, m/s^2: twice the square term of the parabola that fits it best. */
+function fallOf(height, from, to, samples = 48) {
+  const sums = [0, 0, 0, 0, 0],
+    ys = [0, 0, 0];
+  for (let i = 0; i <= samples; i++) {
+    const x = ((to - from) * i) / samples,
+      y = height(from + x);
+    sums.forEach((_, k) => (sums[k] += x ** k));
+    ys.forEach((_, k) => (ys[k] += y * x ** k));
+  }
+  const [s0, s1, s2, s3, s4] = sums,
+    det = s4 * (s2 * s0 - s1 * s1) - s3 * (s3 * s0 - s1 * s2) + s2 * (s3 * s1 - s2 * s2),
+    square =
+      (ys[2] * (s2 * s0 - s1 * s1) - s3 * (ys[1] * s0 - s1 * ys[0]) + s2 * (ys[1] * s1 - s2 * ys[0])) / det;
+  return -2 * square;
+}
+/** The spells of a clip in which `up(pose)` holds, [from, to] seconds, looked for at four times its frames a second
+ *  (a cycle's that run over its end are followed round). */
+function spells(name, up) {
+  const info = clipInfo(name),
+    step = 1 / (info.fps * 4),
+    count = Math.round(info.duration / step),
+    last = info.loop ? 2 * count : count,
+    out = [];
+  let start = null;
+  for (let i = 0; i <= last; i++) {
+    const is = i < last && up(sampleClip(name, i * step));
+    if (is && start === null) start = i;
+    if (!is && start !== null) {
+      if (start > 0 && start < count && i < last) out.push([start * step, i * step]);
+      start = null;
+    }
+  }
+  return out;
+}
+const airborne = name => spells(name, pose => clearance(pose) > AIR_M).filter(([a, b]) => b - a >= AIR_S);
+/** The steps a second a person takes at a speed (CADENCE, a straight line between its rows). */
+function cadenceAt(speed) {
+  const i = Math.max(
+      1,
+      Math.min(
+        CADENCE.length - 1,
+        CADENCE.findIndex(([v]) => v >= speed),
+      ),
+    ),
+    [v0, c0] = CADENCE[i - 1],
+    [v1, c1] = CADENCE[i];
+  return c0 + ((c1 - c0) * (Math.min(Math.max(speed, CADENCE[0][0]), CADENCE.at(-1)[0]) - v0)) / (v1 - v0);
+}
 
 test('before the clips are given, a sample is null and nothing is listed', () => {
   assert.equal(clipsReady(), false);
@@ -148,10 +256,9 @@ test('a pose has poses.js’ shape, so setPose and poses.js’ blend take it', (
   near(rig.joints.body.position.y, pose.height, 1e-9, 'setPose stands him at the capture’s height');
 });
 
-test('a cycle goes round without a seam, and its time and stride make a running speed', () => {
-  const loops = clipNames().filter(name => clipInfo(name).loop);
-  assert.ok(loops.length >= 3);
-  for (const name of loops) {
+test('a cycle goes round without a seam, and its time and stride make its speed', () => {
+  assert.ok(loops().length >= 4);
+  for (const name of loops()) {
     const info = clipInfo(name),
       a = numbers(sampleCycle(name, 0)),
       b = new Map(numbers(sampleCycle(name, 1))),
@@ -169,7 +276,7 @@ test('a cycle goes round without a seam, and its time and stride make a running 
       near(byTime.get(key), value, 1e-9, `${name} ${key} by time`);
     assert.ok(info.stride > 1 && info.stride < 5, `${name} stride ${info.stride}`);
     near(info.speed, info.stride / info.duration, 1e-9, `${name} speed`);
-    assert.ok(info.speed > 1.5 && info.speed < 10.5, `${name} runs at ${info.speed.toFixed(1)} m/s`);
+    assert.ok(info.speed > 0.8 && info.speed < 10.5, `${name} goes at ${info.speed.toFixed(1)} m/s`);
     // the anchor carries him: the pelvis only sways about it
     for (let i = 0; i < STEPS; i++) {
       const pose = moment(name, i);
@@ -178,17 +285,22 @@ test('a cycle goes round without a seam, and its time and stride make a running 
       assert.equal(pose.turn, 0, `${name} keeps its heading`);
     }
   }
-  const speeds = ['jog', 'run', 'sprint'].map(name => clipInfo(name).speed);
-  assert.ok(speeds[0] < speeds[1] && speeds[1] < speeds[2], `jog, run, sprint get faster: ${speeds}`);
+  const speeds = NEEDED.map(name => clipInfo(name).speed);
+  speeds
+    .slice(1)
+    .forEach((speed, i) =>
+      assert.ok(speed > speeds[i] + 0.3, `${NEEDED[i + 1]} is faster than ${NEEDED[i]}: ${speeds}`),
+    );
 });
 
 test('a cycle starts as the left foot lands, and driven by distance no foot slides', () => {
-  for (const name of clipNames().filter(n => clipInfo(n).loop)) {
+  for (const name of loops()) {
     const info = clipInfo(name),
       way = info.back ? -1 : 1,
       fine = info.frames * 4;
     assert.ok(info.contacts.l.length && info.contacts.r.length, `${name} has both feet down in turn`);
-    near(info.contacts.l[0][0], 0, 1.5 / info.fps, `${name}: the left foot lands at phase 0`);
+    // a contact is the time a foot is held still: it lands at phase 0 and is held within a few frames of that
+    near(info.contacts.l[0][0], 0, 3.5 / info.fps, `${name}: the left foot lands at phase 0`);
     assert.ok(footDown(sampleCycle(name, 0.02), 'l')[1] < 0.03, `${name}: the left foot is down just after`);
     for (const side of 'lr')
       for (const [from, to] of info.contacts[side]) {
@@ -253,6 +365,98 @@ test('every angle is one a body can make, the pelvis’ turn is a unit turn, and
         `${at}: ${(clearance(pose) * 1000).toFixed(1)} mm under the ground`,
       );
     }
+});
+
+test('whenever nothing of him is on the ground he falls as things fall', () => {
+  // every clip: a spell in the air is a flight, never a hover
+  for (const name of clipNames())
+    for (const [from, to] of airborne(name)) {
+      const fall = fallOf(t => massHeight(sampleClip(name, t)), from, to);
+      within(fall, FALL, `${name} in the air from ${from.toFixed(2)} to ${to.toFixed(2)} s: his fall, m/s²`);
+    }
+  // and the clips that leave the ground do
+  for (const name of FLIES) {
+    assert.ok(clipInfo(name), `${name} is a clip`);
+    assert.ok(airborne(name).length >= 1, `${name} has a spell in the air long enough to read`);
+  }
+  for (const name of loops().filter(n => clipInfo(n).speed > 2.5))
+    assert.equal(airborne(name).length, 2, `${name}: a run is in the air twice a turn`);
+});
+
+test('a cycle steps as a person does at its speed, and no running leg goes dead straight', () => {
+  for (const name of loops()) {
+    const info = clipInfo(name),
+      cadence = 2 / info.duration,
+      step = info.stride / 2,
+      what = `${name} at ${info.speed.toFixed(2)} m/s`;
+    if (info.speed < WALK.below) {
+      within(cadence, WALK.cadence, `${what}: steps a second`);
+      within(step, WALK.step, `${what}: a step's length`);
+    } else {
+      const usual = cadenceAt(info.speed);
+      within(
+        cadence / usual,
+        STEP_BAND,
+        `${what}: its ${cadence.toFixed(2)} steps a second against ${usual.toFixed(2)}`,
+      );
+      within(
+        step / (info.speed / usual),
+        STEP_BAND,
+        `${what}: its ${step.toFixed(2)} m step against the usual`,
+      );
+      within(step, [0.8, 2.3], `${what}: a step's length`);
+    }
+    for (let i = 0; i < info.frames * 2; i++) {
+      const pose = sampleCycle(name, i / (info.frames * 2));
+      for (const side of ['lLeg', 'rLeg'])
+        assert.ok(
+          pose[side].knee >= KNEE_LEAST,
+          `${what}: ${side} is straight (${pose[side].knee.toFixed(3)})`,
+        );
+    }
+  }
+  const back = clipInfo('backpedal');
+  assert.equal(back.back, true, 'backpedal goes backwards');
+  assert.ok(back.speed <= WALK.below, `backpedal is a walk backwards: ${back.speed.toFixed(2)} m/s`);
+});
+
+test('the sprint is a sprint: fast, long, mostly in the air, knees high, and says it was made', () => {
+  const info = clipInfo('sprint'),
+    cadence = 2 / info.duration,
+    fine = info.frames * 8,
+    thigh = { l: [], r: [] },
+    knee = { l: [], r: [] },
+    lean = [];
+  let inAir = 0;
+  for (let i = 0; i < fine; i++) {
+    const pose = sampleCycle('sprint', i / fine),
+      at = jointsOf(pose),
+      up = [at.neck[1] - at.spine[1], at.neck[2] - at.spine[2]];
+    for (const s of 'lr') {
+      thigh[s].push(Math.atan2(at[`${s}Knee`][2] - at[`${s}Hip`][2], at[`${s}Hip`][1] - at[`${s}Knee`][1]));
+      knee[s].push(pose[`${s}Leg`].knee);
+    }
+    lean.push(Math.atan2(up[1], up[0]));
+    const lowest = Math.min(...['lHeel', 'lToe', 'rHeel', 'rToe'].map(part => at[part][1]));
+    if (lowest > SPRINT.grounded) inAir++;
+  }
+  assert.ok(info.speed >= SPRINT.speed, `it goes at ${info.speed.toFixed(2)} m/s`);
+  assert.ok(info.speed > clipInfo('runFast').speed * 1.5, 'half as fast again as the fastest run captured');
+  within(info.stride, SPRINT.stride, 'its stride');
+  within(cadence, SPRINT.cadence, 'its steps a second');
+  assert.ok(
+    cadence < (2 / clipInfo('runFast').duration) * 1.45,
+    'faster by its stride, not by quick little steps',
+  );
+  assert.ok(inAir / fine >= SPRINT.flight, `in the air ${((100 * inAir) / fine).toFixed(0)}% of each step`);
+  for (const s of 'lr') {
+    within(Math.max(...thigh[s]), SPRINT.thigh, `the ${s} thigh's drive`);
+    within(Math.max(...knee[s]), SPRINT.knee, `the ${s} knee's fold`);
+  }
+  within(lean.reduce((sum, v) => sum + v, 0) / fine, SPRINT.lean, 'the trunk’s lean');
+  assert.ok(Math.max(...lean) - Math.min(...lean) < 0.15, 'which stays steady');
+  assert.match(info.about, /made from runFast, not captured/);
+  assert.equal(info.source.trial, clipInfo('runFast').source.trial, 'and names the trial it was made from');
 });
 
 test('a one-shot holds its ends, says where it leaves him and when its feet are down', () => {

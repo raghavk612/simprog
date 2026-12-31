@@ -187,3 +187,16 @@ def lowest(points):
     """How far the lowest part of him is above the ground in each frame (negative: through it), soles included."""
     feet = np.min([points[s + name][:, 1] for s in 'lr' for name in SOLE], axis=0)
     return np.minimum(body_low(points), feet)
+
+
+def mass_height(points):
+    """The height of his centre of mass in each frame, near enough: the joints, weighted by what of him lies between
+    them (trunk a half, head, thighs, shanks, feet, upper arms, forearms and hands). It is this, not the hips, that
+    falls freely when he is in the air; tests/sportMocap.test.js weighs the same way."""
+    y = lambda name: points[name][:, 1]
+    mid = lambda a, b: (y(a) + y(b)) / 2
+    out = y('hips') * 0.2 + y('belly') * 0.15 + y('chest') * 0.15 + y('head') * 0.08
+    for s in 'lr':
+        out = out + mid(s + 'Hip', s + 'Knee') * 0.1 + mid(s + 'Knee', s + 'Ankle') * 0.045 + y(s + 'Ankle') * 0.015 \
+            + mid(s + 'Shoulder', s + 'Elbow') * 0.028 + mid(s + 'Elbow', s + 'Hand') * 0.022
+    return out

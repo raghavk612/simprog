@@ -18,13 +18,14 @@ trials give the same `clips.js` byte for byte.
 
 | File | What it does |
 | --- | --- |
-| `clips_spec.py` | which frames of which trial become which clip, and each clip's marks |
+| `clips_spec.py` | which frames of which trial become which clip, each clip's marks, and the rate each trial was captured at |
 | `fetch.sh` | downloads those trials |
 | `bvh.py` | reads a BVH file; every joint's place and turn in every frame |
-| `source.py` | a trial with named joints in metres; mends the conversion's skeleton; the heading |
+| `source.py` | a trial with named joints in metres, at 120 frames a second whatever it was captured at; mends the conversion's skeleton; the heading |
 | `rig.py` | the stage athlete's skeleton as numbers, and where a pose puts it (the game's sums, in numpy) |
-| `retarget.py` | a trial as the athlete's channels: chest, arms, leg IK, planted feet, the ground |
+| `retarget.py` | a trial as the athlete's channels: chest, arms, leg IK, planted feet, the ground (nothing under it, nothing hovering over it), time at the athlete's size |
 | `clipbuild.py` | cuts a one-shot or one turn of a cycle; closes the loop; measures the stride and the slide |
+| `sprint.py` | makes the sprint from the fastest run's turn: its timing, flight, legs, lean and arms |
 | `pack.py` | rounds, thins to keys within a tolerance, writes base64; and reads it back |
 | `build_clips.py` | all of the above for every clip; writes `clips.js`, the test's probe and the doc's table |
 | `survey.py` | stick-figure sheets of raw trials, for choosing frames: `survey.py --raw /tmp/cmu --out /tmp/sheets 09_01` |
@@ -35,14 +36,16 @@ trials give the same `clips.js` byte for byte.
    to a scratch list for `fetch.sh`, or fetch the one file by hand.
 2. `survey.py` draws it every few frames from the side and the front with the frame numbers. Choose the frames.
 3. Add a line to `clips_spec.py`. A cycle needs only `between`, the frames to look for the best turn in; a one-shot
-   needs `frames`, and `marks` for the moments a play will want (a kick's `contact`).
+   needs `frames`, and `marks` for the moments a play will want (a kick's `contact`). **Find out what rate the trial
+   was captured at** (docs/sport-mocap.md, "Time"): the file says 120 whatever it was. If it leaves the ground, the
+   test of how he falls will say so when the rate is wrong; if it does not, nothing will.
 4. Build, then look at it on the athlete (`scripts/mocap/sheets.mjs --only=<name>`), with the capture's skeleton drawn
    over him. The numbers the build prints are not enough: a clip can pass every test and look wrong.
 
 ## What the build prints
 
 ```
-jog   16_35   48f  0.81s keys   740   4.0KB slide L  3.6 R  5.6mm under  1.3mm lowest   -1.3mm stride 2.409m 2.98m/s
+jog   16_35   50f  0.83s keys   764   4.1KB slide L  6.0 R  7.7mm under  1.9mm lowest   -1.9mm stride 2.409m 2.91m/s
 ```
 
 `keys`: how many keys the 38 channels keep in all. `slide`: the furthest a planted foot's grounded part strays from

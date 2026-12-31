@@ -1,7 +1,7 @@
 """Clips as compact text for src/sports/stage/mocap/clips.js, and back.
 
 A clip is its channels (CHANNELS, 38 of them, in the order src/sports/stage/mocap/sample.js reads them in). Each channel is rounded to
-whole steps (a thousandth of a radian or of a metre, a ten-thousandth for a quaternion's part), then thinned to the
+whole steps (a thousandth of a radian or of a metre, a ten-thousandth for a quaternion's part and for the hips' height), then thinned to the
 keys a straight line between which stays within the channel's tolerance of every frame (reduce(): the error is bounded,
 rounding included). A channel is written as little-endian 16-bit integers: its number of keys, each key's frame, each
 key's value. The clip's channels end to end are base64 text.
@@ -10,6 +10,7 @@ import base64
 import numpy as np
 
 ANGLE, METRE, QUAT = 1000, 1000, 10000
+FINE = 10000                 # the hips' height, to a tenth of a millimetre: how he falls in the air is read off it
 # name, steps per unit, tolerance (in the channel's own unit)
 QUAT_TOL = 0.0025            # a quaternion's part: about a third of a degree of turn
 _quat = lambda name: tuple((f'{name}{k}', QUAT, QUAT_TOL) for k in 'XYZW')
@@ -17,7 +18,7 @@ CHANNELS = (
     ('lean', ANGLE, 0.006), ('twist', ANGLE, 0.006), ('tilt', ANGLE, 0.006),
     ('head', ANGLE, 0.012), ('headTurn', ANGLE, 0.012), ('headTilt', ANGLE, 0.012),
     *_quat('hips'),
-    ('height', METRE, 0.002), ('moveX', METRE, 0.002), ('moveZ', METRE, 0.002), ('turn', ANGLE, 0.004),
+    ('height', FINE, 0.0006), ('moveX', METRE, 0.002), ('moveZ', METRE, 0.002), ('turn', ANGLE, 0.004),
     *_quat('lArm.q'), ('lArm.elbow', ANGLE, 0.01),
     *_quat('rArm.q'), ('rArm.elbow', ANGLE, 0.01),
     *_quat('lLeg.q'), ('lLeg.knee', ANGLE, 0.004), ('lLeg.ankle', ANGLE, 0.008), ('lLeg.footRoll', ANGLE, 0.01),

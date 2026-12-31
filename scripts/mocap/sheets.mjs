@@ -4,6 +4,7 @@
 //   node scripts/mocap/sheets.mjs --only=run,kick --sport=football     some clips, the football player
 //   node scripts/mocap/sheets.mjs --video                              also <clip>.webm, played at its own speed
 //   node scripts/mocap/sheets.mjs --mirror --plain --box               mirrored; posed by setPose alone; the box figure
+//   node scripts/mocap/sheets.mjs --only=sprint --count=16             more moments of a clip than the usual
 //
 // It starts its own Vite server (a port of its own) and Chrome, and stops both. The capture's skeleton is drawn over
 // the athlete when assets-src/mocap/build_clips.py --debug ui-shots/mocap/source has written it.
@@ -52,7 +53,12 @@ try {
   const names = (await page.evaluate(() => window.__mocap.names)).filter(
       n => !only || only.split(',').includes(n),
     ),
-    options = { mirror: has('mirror'), plain: has('plain'), source: !has('no-source') },
+    options = {
+      mirror: has('mirror'),
+      plain: has('plain'),
+      source: !has('no-source'),
+      count: flag('count') ? Number(flag('count')) : undefined,
+    },
     suffix = `${sport === 'soccer' ? '' : `-${sport}`}${options.mirror ? '-mirror' : ''}${options.plain ? '-plain' : ''}${has('box') ? '-box' : ''}`;
   console.log(
     `${names.length} clips on the ${(await page.evaluate(() => window.__mocap.modelled)) ? 'modelled' : 'box'} ${sport} athlete`,

@@ -17,7 +17,8 @@ import numpy as np
 import clipbuild as cb
 import pack
 import rig
-from clips_spec import CLIPS
+import sprint
+from clips_spec import CLIPS, captured_at
 from retarget import Analysis, SIDES, runs
 from source import Trial
 
@@ -32,12 +33,17 @@ PROBED = ('head', 'lHand', 'rHand', 'lToe', 'rToe', 'lHeel', 'rKnee', 'hips')
 _trials = {}
 
 
+def trial_of(spec):
+    """The trial a clip comes from: its own, or that of the cycle it is made from."""
+    return spec['trial'] if 'trial' in spec else trial_of(next(c for c in CLIPS if c['name'] == spec['of']))
+
+
 def analysed(raw, name):
     if name not in _trials:
         hits = glob.glob(os.path.join(raw, '*', name + '.bvh'))
         if not hits:
             raise SystemExit(f'no {name}.bvh under {raw}')
-        trial = Trial(hits[0])
+        trial = Trial(hits[0], captured_at(name))
         _trials[name] = (trial, Analysis(trial))
     return _trials[name]
 
@@ -46,37 +52,65 @@ def spans(mask):
     return [[int(a), int(b)] for a, b in runs(np.asarray(mask, dtype=bool))]
 
 
-def build(spec, raw):
+def cycle_frames(spec, raw):
+    """The trial, its analysis and the turn a cycle's spec names, in the frames everything is worked in."""
     trial, an = analysed(raw, spec['trial'])
-    if spec['kind'] == 'cycle':
-        turn = spec.get('turn') or cb.best_turn(an, *spec.get('between', (None, None)))[:3]
-        first, last, zero = turn
-        pose, info = cb.cycle(an, first, last, zero, lock=spec.get('lock', True))
+    k = trial.per_frame                              # the spec counts the file's frames
+    if spec.get('turn'):
+        turn = tuple(f * k for f in spec['turn'])
+    else:
+        lo, hi = spec.get('between', (None, None))
+        found = cb.best_turn(an, None if lo is None else lo * k, None if hi is None else hi * k)
+        if not found:
+            raise SystemExit(f"{spec['name']}: no turn of a cycle between those frames of {spec['trial']}")
+        turn = found[:3]
+    return trial, an, turn
+
+
+def build(spec, raw, made):
+    """A clip from its spec. `made` holds the cycles' tracks built so far, for the clips that are made from one."""
+    if spec['kind'] == 'sprint':
+        base = next(c for c in CLIPS if c['name'] == spec['of'])
+        trial, an, (first, last, zero) = cycle_frames(base, raw)
+        track, what = made[spec['of']]
+        track, what, zero_at, facts = sprint.sprint(track, what)
+        pose, info = cb.cycle_pose(track, what, zero_at)
+        frames = np.arange(first, last)
+    elif spec['kind'] == 'cycle':
+        trial, an, (first, last, zero) = cycle_frames(spec, raw)
+        track, what = cb.cycle_track(an, first, last)
+        made[spec['name']] = (track, what)
+        pose, info = cb.cycle_pose(track, what, zero - first, lock=spec.get('lock', True))
         frames = np.arange(first, last)
     else:
-        first, last = spec['frames']
+        trial, an = analysed(raw, spec['trial'])
+        k = trial.per_frame
+        first, last = (f * k for f in spec['frames'])
         rate = spec.get('rate', 1.0)
-        pose, info = cb.oneshot(an, first, last, rate, spec.get('lock', True), spec.get('straighten'))
+        straighten = spec.get('straighten')
+        pose, info = cb.oneshot(an, first, last, rate, spec.get('lock', True),
+                                None if straighten is None else straighten * k)
         step = an.fps / cb.OUT_FPS * rate
         frames = np.round(first + np.arange(len(pose['height'])) * step).astype(int)
         zero = first
+    k = trial.per_frame
     channels = pack.channels_of(pose)
-    loop = spec['kind'] == 'cycle'
+    loop = spec['kind'] != 'oneshot'
     text, keys, worst = pack.pack(channels, loop)
     count = len(pose['height'])
     seen = pack.pose_of(pack.unpack(text, count, loop))
     slide = cb.skate(seen, info, loop)
     points, _ = rig.forward(seen)
-    meta = {'fps': round(info['fps'], 4), 'frames': count, 'loop': loop, 'src': spec['trial'],
-            'from': int(first), 'to': int(last), 'about': spec['about'],
+    meta = {'fps': round(info['fps'], 4), 'frames': count, 'loop': loop, 'src': trial_of(spec),
+            'from': int(first // k), 'to': int(last // k), 'about': spec['about'],
             'contacts': {sd: spans(info['contacts'][sd]) for sd, _ in SIDES}}
     if loop:
         meta.update(stride=round(info['stride'], 4), back=info['back'])
     else:
         meta['travel'] = [round(float(seen['moveX'][-1]), 3), round(float(seen['moveZ'][-1]), 3),
                           round(float(seen['turn'][-1]), 3)]
-        meta['marks'] = {k: round((f - first) / an.fps / spec.get('rate', 1.0), 3)
-                         for k, f in spec.get('marks', {}).items()}
+        meta['marks'] = {name: round((f * k - first) / an.fps / spec.get('rate', 1.0), 3)
+                         for name, f in spec.get('marks', {}).items()}
     at = sorted({0, count // 3, (2 * count) // 3, count - 1})
     probe = {'frames': at, 'joints': {j: np.round(points[j][at], 4).tolist() for j in PROBED}}
     report = {'name': spec['name'], 'keys': keys, 'chars': len(text), 'slide': slide, 'probe': probe,
@@ -90,7 +124,7 @@ def source_json(spec, built):
     trial, an, frames, info, zero = built
     first = frames[0]
     phase0, fps = 0.0, float(cb.OUT_FPS)
-    if spec['kind'] == 'cycle':
+    if spec['kind'] != 'oneshot':
         last = frames[-1] + 1
         travel = an.hips[last, [0, 2]] - an.hips[first, [0, 2]]
         way = np.arctan2(travel[0], travel[1]) + (np.pi if info['back'] else 0)
@@ -107,7 +141,7 @@ def source_json(spec, built):
         x, z = c * p[:, 0] + s * p[:, 2], -s * p[:, 0] + c * p[:, 2] - ride
         out.append(np.stack([x, p[:, 1] + rig.ANKLE_HEIGHT, z], axis=1))
     frames_out = np.stack(out, axis=1)
-    if spec['kind'] == 'cycle':      # over the frame's origin on average, as the athlete is
+    if spec['kind'] != 'oneshot':    # over the frame's origin on average, as the athlete is
         hips = frames_out[:, DRAWN.index('lHip')] / 2 + frames_out[:, DRAWN.index('rHip')] / 2
         frames_out[:, :, 0] -= hips[:, 0].mean()
         frames_out[:, :, 2] -= hips[:, 2].mean()
@@ -135,7 +169,7 @@ def table(path, clips, reports):
     """Rewrites the clip table of docs/sport-mocap.md (between its two markers)."""
     rows = ['| Clip | CMU trial, frames | Length | Loop | Stride, speed | What it is |', '| --- | --- | --- | --- | --- | --- |']
     for (name, (meta, _text)), report in zip(clips.items(), reports):
-        stride = f"{meta['stride']:.2f} m, {meta['stride'] / report['seconds']:.1f} m/s" if meta['loop'] else ''
+        stride = f"{meta['stride']:.2f} m, {meta['stride'] / report['seconds']:.2f} m/s" if meta['loop'] else ''
         rows.append(f"| `{name}` | {meta['src']}, {meta['from']}-{meta['to']} | {report['seconds']:.2f} s, "
                     f"{meta['frames']} frames | {'yes' if meta['loop'] else ''} | {stride} | {meta['about']} |")
     with open(path) as f:
@@ -158,20 +192,28 @@ def main():
     a = ap.parse_args()
     only = a.only.split(',') if a.only else None
     clips, reports = {}, []
+    made = {}
     for spec in CLIPS:
+        if only and spec['name'] not in only and not any(c.get('of') == spec['name'] and c['name'] in only for c in CLIPS):
+            continue
+        meta, text, report, built = build(spec, a.raw, made)
         if only and spec['name'] not in only:
             continue
-        meta, text, report, built = build(spec, a.raw)
         clips[spec['name']] = (meta, text)
         reports.append(report)
         slide = report['slide']
-        print(f"{spec['name']:14s} {spec['trial']:7s} {meta['frames']:4d}f {report['seconds']:5.2f}s keys {report['keys']:5d} "
+        print(f"{spec['name']:14s} {trial_of(spec):7s} {meta['frames']:4d}f {report['seconds']:5.2f}s keys {report['keys']:5d} "
               f"{report['chars'] / 1024:5.1f}KB slide L{slide['l'] * 1000:5.1f} R{slide['r'] * 1000:5.1f}mm "
               f"under {slide['under'] * 1000:4.1f}mm lowest {report['lowest'] * 1000:6.1f}mm"
               + (f" stride {meta['stride']:.3f}m {meta['stride'] / report['seconds']:.2f}m/s" if meta['loop'] else ''))
         if a.debug:
             os.makedirs(a.debug, exist_ok=True)
-            with open(os.path.join(a.debug, spec['name'] + '.json'), 'w') as f:
+            where = os.path.join(a.debug, spec['name'] + '.json')
+            if spec['kind'] == 'sprint':       # made, not captured: there is no skeleton of the capture to lay over it
+                if os.path.exists(where):
+                    os.remove(where)
+                continue
+            with open(where, 'w') as f:
                 json.dump(source_json(spec, built), f, separators=(',', ':'))
     text = js(clips)
     if not only:

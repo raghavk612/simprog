@@ -50,14 +50,15 @@ def oneshot(an, first, last, rate=1.0, lock=True, straighten=None):
     if straighten is not None:
         track = straightened(track, straighten - a, first - a)
     track['arm'] = {sd: clear_arms(track['arm'][sd], side) for sd, side in SIDES}
-    pose = grounded(settle(track, lock=lock))
+    settled = settle(track, lock=lock)
+    pose = grounded(settled, an.fps)
     step = an.fps / OUT_FPS * rate
     at = first - a + np.arange(int(np.floor((last - first) / step)) + 1) * step
     i = np.minimum(np.floor(at).astype(int), len(frames) - 2)
     k = at - i
     mix = lambda v: v[i] * (1 - k.reshape((-1,) + (1,) * (v.ndim - 1))) + v[i + 1] * k.reshape((-1,) + (1,) * (v.ndim - 1))
     out = {name: unit(mix(v)) if v.ndim == 2 else mix(v) for name, v in pose.items()}
-    contacts = {sd: mix(an.leg[sd]['contact'][frames].astype(float)) > 0.5 for sd, _ in SIDES}
+    contacts = {sd: mix(settled['leg'][sd]['held']) > 0.99 for sd, _ in SIDES}
     return out, {'fps': float(OUT_FPS), 'contacts': contacts, 'rate': rate}
 
 
@@ -76,6 +77,21 @@ def _close_rot(R):
     return mat_of(_close(continuous_quat(quat_of(R)), unitise=True))
 
 
+def _close_in_the_air(a, touching):
+    """_close for where a foot is from the hips: what does not match between this stride and the next is taken up
+    while the foot is in the air, and none of it while it is on the ground. Spread evenly over the turn it would
+    stretch a leg that is already at its longest as it pushes off, and lock the knee."""
+    a = np.array(a, dtype=float)
+    n = len(a) - 1
+    in_air = ~np.asarray(touching[:n], dtype=bool)
+    if not in_air.any():
+        return _close(a)
+    done = np.concatenate([[0.0], np.cumsum(in_air)]) / in_air.sum()     # of the mismatch, by each frame: 0 to 1
+    on_ground = ~in_air
+    middle = float(done[:n][on_ground].mean()) if on_ground.any() else 0.5
+    return (a - (a[-1] - a[0]) * (done - middle)[:, None])[:-1]
+
+
 def resample(a, count, start=0.0):
     """A periodic track (N, ...) at `count` evenly spaced phases, the first of them `start` (0 to 1) into it."""
     a = np.asarray(a, dtype=float)
@@ -86,22 +102,23 @@ def resample(a, count, start=0.0):
     return a[i % n] * (1 - k) + a[(i + 1) % n] * k
 
 
-def cycle(an, first, last, zero=None, count=None, lock=True):
-    """One turn of a cycle: `first` and `last` are the same moment of two successive strides. The clip's phase 0 is
-    frame `zero` of the turn (the left foot landing; `first` if not given). -> (pose of `count` samples, info with
-    the stride's length and the turn's time)."""
+def cycle_track(an, first, last):
+    """One turn of a cycle as a track in the frame that runs along with him: `first` and `last` are the same moment of
+    two successive strides. What difference there is between them is spread over the turn, so the track closes.
+    -> (track of last - first frames, what it is: its stride, whether it goes backwards, its frames a second)."""
     frames = np.arange(first, last + 1)
     n = last - first
     travel = an.hips[last, [0, 2]] - an.hips[first, [0, 2]]
     stride = float(np.linalg.norm(travel))
     way = float(np.arctan2(travel[0], travel[1]))
     facing_now = an.heading[frames].mean()
-    back = np.cos(facing_now - way) < 0                   # going backwards: he faces away from where he goes
+    back = bool(np.cos(facing_now - way) < 0)             # going backwards: he faces away from where he goes
     facing = way + np.pi if back else way
     track = to_clip_frame(an, frames, an.hips[first, [0, 2]], facing)
     along = (-1.0 if back else 1.0) * stride
     u = np.arange(n + 1) / n
     ride = np.stack([0 * u, 0 * u, along * u], axis=1)     # the frame runs along with him
+    reach = {sd: track['leg'][sd]['ankle'] - track['hips'] for sd, _ in SIDES}      # each ankle from the hips
     hips = _close(track['hips'] - ride)
     centre = np.array([hips[:, 0].mean(), 0.0, hips[:, 2].mean()])   # he runs over the frame's origin, on average
     track['hips'] = hips - centre
@@ -109,23 +126,44 @@ def cycle(an, first, last, zero=None, count=None, lock=True):
     track['turn'] = np.zeros(n)
     for sd, _ in SIDES:
         arm = track['arm'][sd]
-        closed = {'q': _close(continuous_quat(arm['q']), unitise=True), 'elbow': _close(arm['elbow'])}
-        track['arm'][sd] = clear_arms(closed, 1 if sd == 'l' else -1, wrap=True)
+        track['arm'][sd] = {'q': _close(continuous_quat(arm['q']), unitise=True), 'elbow': _close(arm['elbow'])}
         leg = track['leg'][sd]
         touching = leg['contact'][:-1].copy()
         touching[0] = touching[0] or leg['contact'][-1]
-        track['leg'][sd] = {'ankle': _close(leg['ankle'] - ride) - centre, 'bend': _close(leg['bend'], True),
+        track['leg'][sd] = {'ankle': track['hips'] + _close_in_the_air(reach[sd], leg['contact']),
+                            'bend': _close(leg['bend'], True),
                             'thigh': _close(leg['thigh'], True), 'shin': _close(leg['shin'], True),
                             'pitch': _close(leg['pitch']), 'flex': _close(leg['flex']),
                             'yaw': _close(leg['yaw'], True), 'contact': touching}
-    drift = np.stack([0 * u[:-1], along * u[:-1]], axis=1)
-    pose = grounded(settle(track, drift, lock=lock, tiles=3), wrap=True)
-    count = count or int(round(n / 2))
-    start = 0.0 if zero is None else ((zero - first) % n) / n
+    return track, {'stride': stride, 'back': back, 'fps': float(an.fps)}
+
+
+def cycle_pose(track, what, zero=0, count=None, lock=True):
+    """A cycle's track solved, with its feet planted against a ground that moves back a stride a turn, and sampled
+    `count` times round the turn starting at its frame `zero` (the left foot landing).
+    -> (pose, info with the stride's length and the turn's time)."""
+    n = len(track['turn'])
+    seconds = n / what['fps']
+    along = (-1.0 if what['back'] else 1.0) * what['stride']
+    u = np.arange(n) / n
+    drift = np.stack([0 * u, along * u], axis=1)
+    track = dict(track, arm={sd: clear_arms(track['arm'][sd], side, wrap=True) for sd, side in SIDES})
+    settled = settle(track, drift, lock=lock, tiles=3)
+    pose = grounded(settled, what['fps'], wrap=True)
+    count = count or int(round(seconds * OUT_FPS))
+    start = (zero % n) / n
     out = {k: unit(resample(v, count, start)) if v.ndim == 2 else resample(v, count, start) for k, v in pose.items()}
-    contacts = {sd: resample(track['leg'][sd]['contact'].astype(float), count, start) > 0.5 for sd, _ in SIDES}
-    return out, {'stride': stride, 'seconds': n / an.fps, 'back': bool(back), 'contacts': contacts,
-                 'fps': count / (n / an.fps)}
+    # a sample counts as on the ground only if the frames either side of it both are
+    contacts = {sd: resample(settled['leg'][sd]['held'], count, start) > 0.99 for sd, _ in SIDES}
+    return out, {'stride': what['stride'], 'seconds': seconds, 'back': what['back'], 'contacts': contacts,
+                 'fps': count / seconds}
+
+
+def cycle(an, first, last, zero=None, count=None, lock=True):
+    """One turn of a cycle: `first` and `last` are the same moment of two successive strides. The clip's phase 0 is
+    frame `zero` of the capture (the left foot landing; `first` if not given)."""
+    track, what = cycle_track(an, first, last)
+    return cycle_pose(track, what, 0 if zero is None else zero - first, count, lock)
 
 
 def best_turn(an, lo=None, hi=None):
