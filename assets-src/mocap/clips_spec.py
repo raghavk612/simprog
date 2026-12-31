@@ -4,7 +4,8 @@ Database; frames count from 0 at the capture's first frame, 120 a second.
   kind 'cycle'    one turn of a run: `between` (first, last) frames to look for the best-matching turn in, or `turn`
                   (first, last, zero) to name it (zero: a frame at which the left foot lands, the clip's phase 0)
   kind 'oneshot'  `frames` (first, last); `marks` {name: frame} are moments worth knowing (a kick's contact);
-                  `rate` plays it faster than it was done (1.5: half as fast again)
+                  `rate` plays it faster than it was done (1.5: half as fast again); `lock` False leaves the feet
+                  unplanted (a roll, a get-up); `straighten` is a frame from which his turning is taken out
 """
 
 CLIPS = [
@@ -46,9 +47,9 @@ CLIPS = [
     # ---- down, and up again
     dict(name='fallBack', trial='90_18', kind='oneshot', frames=(56, 236), marks={'impact': 134},
          about='his feet go from under him and he lands flat on his back'),
-    dict(name='fallFront', trial='90_16', kind='oneshot', frames=(252, 480),
+    dict(name='fallFront', trial='90_16', kind='oneshot', frames=(252, 480), straighten=346,
          marks={'takeoff': 346, 'apex': 394, 'impact': 445},
-         about='a crouch, a jump up and forward, and he comes down flat on his front'),
+         about='a crouch, a jump up, and he comes down flat on his front, head the way he was facing'),
     dict(name='slip', trial='90_17', kind='oneshot', frames=(300, 470), marks={'impact': 432},
          about='a step, the foot slides away in front and he sits down hard, legs in the air'),
     dict(name='stumble', trial='104_13', kind='oneshot', frames=(62, 196),

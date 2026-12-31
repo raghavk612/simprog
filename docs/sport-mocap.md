@@ -157,7 +157,8 @@ sampleCycle('carry', phase); // the run with a ball tucked under the right arm
      goes under the ground (a raised heel puts our stiff foot on its toe); the ankle rolls to lay a planted sole flat;
      and the whole body is lifted by however much any part of it would be under the ground (several falls were
      captured on a crash mat, which gave way under the actor).
-3. **Cut** (`clipbuild.py`). A one-shot is a range of frames, starting at the origin facing +Z. A cycle is one turn
+3. **Cut** (`clipbuild.py`). A one-shot is a range of frames, starting at the origin facing +Z (and, for the one
+   clip that asks, with the turning he does in the air taken out). A cycle is one turn
    between two landings of the same foot, chosen where the two poses match best; what difference is left is spread
    over the turn so that it closes, its phase is turned to start on the left foot's landing, and its stride is the
    distance covered. The feet are planted against a ground that moves back a stride a turn.
@@ -194,9 +195,11 @@ a video of every clip. Neither is in the build (its one entry is `index.html`).
 - **`carry` is not a capture of a man carrying a ball**: it is `run` with the right arm folded by `tucked()`.
 - **`throw` is an actor miming a pass** (subject 79, "football"), feet planted. That trial's knees bend the wrong way
   in the data; the legs are solved with the knees forward instead, so they are ours, not his.
-- **`fallFront` is a stunt**: a jump up and a belly flop onto a crash mat. From its `apex` mark it reads as a man
-  thrown forward. `slip` ends on his shoulders with his legs still in the air (the actor held it there): ease out of
-  it into `getUpBack`. `stumble` is acted, and broad.
+- **`fallFront` is a stunt**: a jump up and a belly flop onto a crash mat. The stuntman turned half round in the
+  air; that turn is taken out (`straighten` in `clips_spec.py`), so he lands head the way he was facing, but it is
+  no longer exactly what was captured. From its `apex` mark it reads as a man thrown forward. `slip` ends on his
+  shoulders with his legs still in the air (the actor held it there): ease out of it into `getUpBack`. `stumble` is
+  acted, and broad.
 - **`getUpBack` and `getUpFront` are played half as fast again** as they were done (`rate` in `clips_spec.py`), and
   both end in a crouch, not standing straight.
 - **The feet.** The athlete's foot is one stiff piece with no toe joint: at push-off it stands on its toe tip where a
@@ -237,7 +240,7 @@ a video of every clip. Neither is in the build (its one entry is `index.html`).
 | `leap` | 49_05, 0-150 | 1.27 s, 76 frames |  |  | a running leap off the right foot onto the left, and on |
 | `diveRoll` | 127_23, 20-270 | 2.10 s, 126 frames |  |  | a run, a dive onto the hands, a roll over the shoulders and up onto the feet |
 | `fallBack` | 90_18, 56-236 | 1.52 s, 91 frames |  |  | his feet go from under him and he lands flat on his back |
-| `fallFront` | 90_16, 252-480 | 1.92 s, 115 frames |  |  | a crouch, a jump up and forward, and he comes down flat on his front |
+| `fallFront` | 90_16, 252-480 | 1.92 s, 115 frames |  |  | a crouch, a jump up, and he comes down flat on his front, head the way he was facing |
 | `slip` | 90_17, 300-470 | 1.43 s, 86 frames |  |  | a step, the foot slides away in front and he sits down hard, legs in the air |
 | `stumble` | 104_13, 62-196 | 1.13 s, 68 frames |  |  | shoved from behind: he lurches forward, arms out, and staggers three steps, still bent over |
 | `getUpBack` | 140_08, 60-680 | 3.45 s, 207 frames |  |  | from flat on his back: sits up, turns onto a knee and stands, knees bent |

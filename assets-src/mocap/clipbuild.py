@@ -4,7 +4,7 @@ covered the feet do not slide.
 """
 import numpy as np
 import rig
-from rig import unit, quat_of, continuous_quat, mat_of
+from rig import unit, ry, quat_of, continuous_quat, mat_of
 from retarget import SIDES, clear_arms, to_clip_frame, settle, grounded, runs
 
 PAD = 14          # frames of the capture kept either side of a one-shot while it is solved, then dropped
@@ -16,12 +16,39 @@ def strikes(an, side):
     return [a for a, _b in runs(an.leg[side]['contact']) if a > 0]
 
 
-def oneshot(an, first, last, rate=1.0, lock=True):
+def straightened(track, start, begin):
+    """The track with the turning he does from frame `start` on taken out: over the next quarter of a second his
+    heading comes back to what it was at frame `begin` (the clip's first) and stays, and everything is carried round
+    with him. For a turn made in the air (a stuntman's half twist on the way down to his front), which leaves the
+    fall itself: the body pitching over and landing the way it was facing."""
+    n = len(track['turn'])
+    ease = np.clip((np.arange(n) - start) / 30.0, 0, 1)
+    ease = ease * ease * (3 - 2 * ease)
+    extra = ease * (track['turn'] - track['turn'][begin])
+    undo = ry(-extra)
+    spin = lambda v: np.einsum('nij,nj->ni', undo, v)
+    hips = track['hips'].copy()
+    for i in range(start + 1, n):
+        hips[i] = hips[i - 1] + undo[i] @ (track['hips'][i] - track['hips'][i - 1])
+    legs = {}
+    for sd, _ in SIDES:
+        leg = track['leg'][sd]
+        flat = spin(np.stack([leg['yaw'][:, 0], 0 * leg['yaw'][:, 0], leg['yaw'][:, 1]], axis=1))
+        legs[sd] = dict(leg, ankle=hips + spin(leg['ankle'] - track['hips']), bend=spin(leg['bend']),
+                        thigh=spin(leg['thigh']), shin=spin(leg['shin']), yaw=flat[:, [0, 2]])
+    return dict(track, hips=hips, P=undo @ track['P'], C=undo @ track['C'], H=undo @ track['H'],
+                turn=track['turn'] - extra, leg=legs)
+
+
+def oneshot(an, first, last, rate=1.0, lock=True, straighten=None):
     """Frames `first`..`last` of the capture as a clip that starts at the origin facing +Z, 60 poses a second; `rate`
-    1.5 plays it half as fast again. -> (pose, info)."""
+    1.5 plays it half as fast again; `straighten` is a frame from which his turning is taken out (straightened).
+    -> (pose, info)."""
     a, b = max(0, first - PAD), min(an.n - 1, last + PAD)
     frames = np.arange(a, b + 1)
     track = to_clip_frame(an, frames, an.hips[first, [0, 2]], an.heading[first])
+    if straighten is not None:
+        track = straightened(track, straighten - a, first - a)
     track['arm'] = {sd: clear_arms(track['arm'][sd], side) for sd, side in SIDES}
     pose = grounded(settle(track, lock=lock))
     step = an.fps / OUT_FPS * rate

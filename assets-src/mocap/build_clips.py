@@ -56,7 +56,7 @@ def build(spec, raw):
     else:
         first, last = spec['frames']
         rate = spec.get('rate', 1.0)
-        pose, info = cb.oneshot(an, first, last, rate, spec.get('lock', True))
+        pose, info = cb.oneshot(an, first, last, rate, spec.get('lock', True), spec.get('straighten'))
         step = an.fps / cb.OUT_FPS * rate
         frames = np.round(first + np.arange(len(pose['height'])) * step).astype(int)
         zero = first
