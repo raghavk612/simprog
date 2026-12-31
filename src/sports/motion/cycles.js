@@ -28,7 +28,8 @@ const TOE = DIMS.boot.toe, // the toe's tip ahead of the ankle
   SHIN = DIMS.shin,
   LEG = THIGH + SHIN;
 const ROLL_LEADS = 0.6; // radians of the stride by which the pelvis' tip leads its turn
-const HEEL_OFF_FROM = 0.42; // of a stance: from here the heel rises
+const HEEL_OFF_FROM = 0.36; // of a stance: from here the heel rises
+const HEEL_OFF_CURVE = 1.7;
 const LAND_FLAT_BY = 0.22; // of a stance: by here a foot that landed on its heel (or its toes) is flat (or at rest)
 
 /** The running figures by speed (m/s). Between rows they are read off in proportion. */
@@ -197,8 +198,18 @@ function footOnGround(pitch) {
 // A stance foot's pitch at part `u` of the stance: as it lands, flat (or the sprinter's raised heel), then heel off.
 function stancePitch(f, u) {
   const settled = lerp(f.pitchTD, f.pitchMS, smooth(u / LAND_FLAT_BY)),
-    off = smooth((u - HEEL_OFF_FROM) / (1 - HEEL_OFF_FROM));
-  return lerp(settled, f.pitchTO, off * off);
+    off = clamp((u - HEEL_OFF_FROM) / (1 - HEEL_OFF_FROM), 0, 1);
+  // the heel comes up faster and faster to the end: the push-off is the ankle's, the knee does not snap straight
+  return lerp(settled, f.pitchTO, off ** HEEL_OFF_CURVE);
+}
+/** How far a foot's lowest edge is under the turf for its ankle's height and its pitch (heel up positive): what to
+ *  raise the ankle by so that neither the toe's tip nor the heel digs in (0 when it is clear). */
+export function footUnder(ankleHeight, pitch) {
+  const s = Math.sin(pitch),
+    c = Math.cos(pitch),
+    toeTip = ankleHeight - TOE * s - SOLE * c,
+    heel = ankleHeight + HEEL * s - SOLE * c;
+  return Math.max(0, -Math.min(toeTip, heel));
 }
 // The thigh's and the knee's angles of a leg whose ankle is `z` ahead of the hip and `y` under it (in one plane,
 // the pelvis upright), into thighAt and kneeAt.
@@ -353,9 +364,10 @@ function swingLeg(c, s) {
 /* ---- The pieces ./gait.js puts together over footsteps that are planned on the real ground ---- */
 
 /** A foot on the ground at part `u` of its stance: its pitch (heel up positive), and where its ankle is from where it
- *  would be flat ([z ahead, y up]), into `out` ({ pitch, z, y }). `least` raises the heel at least that far. */
-export function stanceFootInto(c, u, out, least = -9) {
-  out.pitch = Math.max(least, stancePitch(c.f, u));
+ *  would be flat ([z ahead, y up]), into `out` ({ pitch, z, y }). `least` raises the heel at least that far; `set`
+ *  gives the pitch outright (toes up negative: it then turns about its heel). */
+export function stanceFootInto(c, u, out, least = -9, set = NaN) {
+  out.pitch = Number.isFinite(set) ? set : Math.max(least, stancePitch(c.f, u));
   footOnGround(out.pitch);
   out.z = ankleZ;
   out.y = ankleY;
@@ -440,6 +452,7 @@ function legInto(c, p, s, hipY, pose, leg) {
     x = lerp(c.footX, DIMS.hipX * 0.8, Math.sin(Math.PI * part) ** 2);
   }
   ankleAt[0] = s * x;
+  if (p >= c.duty) ankleAt[1] += footUnder(ankleAt[1], legPitch);
   toe[0] = 0;
   toe[1] = -Math.sin(legPitch);
   toe[2] = Math.cos(legPitch);

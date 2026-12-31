@@ -15,7 +15,8 @@ import { makeTrack, newRoot, rootInto } from './path.js';
 import { heightOf, mixPartInto, mixPoseInto, newPose } from './pose.js';
 import { BONE, fkInto, figureOf, newFk } from './rig.js';
 import { planSteps } from './steps.js';
-import { hash01, mulQ, setQ, smooth } from './vec.js';
+import { legToInto } from './ik.js';
+import { axis, hash01, mulQ, place, set, setQ, smooth } from './vec.js';
 
 const ACT_BLEND_S = 0.22; // one act eases into the next over this long
 const FULLY_MOVING = 1.15; // m/s: from here his pose is all his gait's
@@ -108,6 +109,7 @@ export const newActorFrame = actor => ({
   fkAt: NaN, // the moment the skeleton was last filled for (NaN: not this frame)
   pelvis: newPelvis(),
   moving: 0,
+  pinned: true, // his feet are on the plan's footsteps (false: his act has his legs)
   t: 0,
   reach: 0,
   actor,
@@ -122,9 +124,9 @@ const about = (out, axis, angle) => {
   const s = Math.sin(angle / 2);
   return setQ(out, axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2));
 };
-// Moves and turns a pose's pelvis by what the layers asked for: down, sideways and ahead, and turned about the
-// upright, then leaned, then tipped, on top of the turn it has.
-function movePelvis(pose, p) {
+/** Moves and turns a pose's pelvis by what the layers asked for (./clips.js newPelvis): down, sideways and ahead,
+ *  and turned about the upright, then leaned, then tipped, on top of the turn it has. */
+export function movePelvis(pose, p) {
   if (!p.pitch && !p.yaw && !p.roll && !p.drop && !p.x && !p.z) return;
   pose.height = heightOf(pose) - p.drop;
   pose.moveX = (pose.moveX || 0) + p.x;
@@ -192,7 +194,48 @@ export function sampleActorInto(actor, t, fa, scene) {
       mixPartInto(pose, actPose, 'rLeg', 1 - moving);
     }
   }
+  let taken = false;
   for (const layer of actor.layers)
-    if (layer.limbs && t >= layer.t0 && t <= layer.t1) layer.limbs(fa, t, scene);
+    if (layer.limbs && t >= layer.t0 && t <= layer.t1) {
+      layer.limbs(fa, t, scene);
+      taken = true;
+    }
+  // feet that are not on the plan's footsteps (a clip has a leg, or his act has both) are kept out of the turf
+  fa.pinned = !act || act.pins || moving > 0;
+  if (taken || !fa.pinned) feetOffTurf(fa);
   return fa;
+}
+
+const FOOT_UNDER_FULL = 0.012, // metres under the turf from which a foot is lifted all the way out
+  lifted = newPose();
+const toeWay = [0, 0, 0],
+  upWay = [0, 0, 0],
+  edge = [0, 0, 0],
+  ankleTo = [0, 0, 0];
+// A foot that a clip has posed is lifted out of the turf if its toe or its heel went under: the leg is put on the
+// same foot a little higher, by as much as it was under.
+function feetOffTurf(fa) {
+  const dims = fa.actor.dims,
+    boot = dims.boot;
+  for (const side of ['l', 'r']) {
+    const fk = fkInto(fa.pose, dims, fa.fk),
+      bone = BONE[`${side}Foot`],
+      O = fk.O[bone],
+      R = fk.R[bone];
+    let low = 0;
+    for (const z of [boot.toe, boot.heel]) {
+      place(edge, O, R, set(edge, 0, boot.sole, z));
+      low = Math.min(low, edge[1]);
+    }
+    if (low > -1e-4) continue;
+    // eased in over the first centimetres, so a foot that grazes the turf is not snatched off it
+    const limb = `${side}Leg`;
+    set(ankleTo, O[0], O[1] - low, O[2]);
+    axis(toeWay, R, 2);
+    axis(upWay, R, 1);
+    Object.assign(lifted[limb], fa.pose[limb]);
+    legToInto(fk, side, ankleTo, toeWay, upWay, lifted[limb]);
+    mixPartInto(fa.pose, lifted, limb, smooth(-low / FOOT_UNDER_FULL));
+    fa.fkAt = NaN;
+  }
 }

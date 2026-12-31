@@ -10,9 +10,9 @@
 // They are two calls so that whatever moves the hips for a moment (a kick's drop, a turn of the pelvis) can do so
 // between them, and the planted foot still stays on its spot. Nothing is made while sampling.
 import { GRAVITY } from './ball.js';
-import { bodyInto, kneeByFoot, runCycleAt, stanceFootInto, swingFootInto } from './cycles.js';
+import { bodyInto, footUnder, kneeByFoot, runCycleAt, stanceFootInto, swingFootInto } from './cycles.js';
 import { legToInto } from './ik.js';
-import { gaitOf, toOwnInto } from './path.js';
+import { gaitOf, newRoot, rootInto, toOwnInto } from './path.js';
 import { pelvisInto } from './pose.js';
 import { figureOf, newFk, pelvisFkInto } from './rig.js';
 import { clamp, hermite, lerp, smooth } from './vec.js';
@@ -28,6 +28,8 @@ export const MOVING_FROM = 0.3;
 export const SLOWEST_CYCLE = 1.4;
 const MOST_REACH = 0.985; // of a leg's length: a planted leg never has to be longer
 const STANDING_REACH = 0.992; // and a leg he stands on, flat-footed
+const MOST_HEEL = 1.3; // radians: as far as a heel comes up off a planted toe
+const MOST_TOE = 0.6; // and as far as the toes come up off a planted heel
 
 /** How each way of moving differs from a plain run. `cycle` false: stepped (no stride of its own to follow). */
 export const GAITS = Object.freeze({
@@ -129,16 +131,16 @@ const foot = { pitch: 0, z: 0, y: 0 },
 export const newPlanted = () => ({ ankle: [0, 0, 0], pitch: 0 });
 /**
  * A planted foot at moment `t`, for the athlete's root `at`: its ankle in his own frame and its pitch (heel up
- * positive), into `out` (newPlanted). `phase` is the stride's phase then; `least` raises the heel at least that far.
+ * positive), into `out` (newPlanted). `phase` is the stride's phase then; `set` gives the foot's pitch outright.
  */
-export function plantedInto(stance, t, at, phase, out, least = -9) {
+export function plantedInto(stance, t, at, phase, out, set = NaN) {
   // how far through its stance: by the stride's phase where there is one (a stride that stalls does not roll the
   // foot on), else by the clock
   const u = stance.duty
     ? clamp((phase - stance.p0) / stance.duty, 0, 1)
     : clamp((t - stance.t0) / (stance.t1 - stance.t0 || 1), 0, 1);
-  if (stance.cycle && !stance.rest) stanceFootInto(stance.cycle, u, foot, least);
-  else if (least > 0) stanceFootInto(runCycleAt(SLOWEST_CYCLE), 1, foot, least);
+  if (stance.cycle && !stance.rest) stanceFootInto(stance.cycle, u, foot, -9, set);
+  else if (Number.isFinite(set)) stanceFootInto(runCycleAt(SLOWEST_CYCLE), 1, foot, -9, set);
   else {
     foot.pitch = 0;
     foot.z = 0;
@@ -150,6 +152,50 @@ export function plantedInto(stance, t, at, phase, out, least = -9) {
   out.ankle[1] = foot.y + (stance.y ?? 0);
   out.ankle[2] = spot[1];
   out.pitch = foot.pitch;
+  return out;
+}
+
+/**
+ * A planted foot as the leg can hold it: plantedInto, with the heel brought up just as far as the leg needs to stay
+ * on its spot when his hips (at height `hipY`) have gone further than it reaches flat. A foot he stands on stays
+ * flat (his hips come down instead: standingHeight).
+ */
+export function plantedReachInto(stance, t, at, phase, hipY, out) {
+  plantedInto(stance, t, at, phase, out);
+  if (stance.rest) return out;
+  const s = stance.side === 'l' ? 1 : -1,
+    reachOf = () => Math.hypot(out.ankle[0] - s * DIMS.hipX, out.ankle[1] - hipY, out.ankle[2]) / LEG;
+  if (reachOf() <= MOST_REACH) return out;
+  // a foot behind his hips comes up onto its toe; one ahead of them back onto its heel: either brings the ankle
+  // nearer his hips. Between the pitch it has and as far as a foot turns that way: the least that is enough.
+  const own = out.pitch,
+    most = out.ankle[2] < 0 ? MOST_HEEL : -MOST_TOE;
+  let lo = 0,
+    hi = 1;
+  for (let pass = 0; pass < 7; pass++) {
+    const mid = (lo + hi) / 2;
+    plantedInto(stance, t, at, phase, out, own + (most - own) * mid);
+    if (reachOf() > MOST_REACH) lo = mid;
+    else hi = mid;
+  }
+  return plantedInto(stance, t, at, phase, out, own + (most - own) * hi);
+}
+
+const endRoot = newRoot(),
+  from = { ankle: [0, 0, 0], pitch: 0, yaw: 0, phase: 0, inScene: true },
+  to = { ankle: [0, 0, 0], pitch: 0, yaw: 0, phase: 0, inScene: true };
+// One end of a swing: the stance's foot at moment `t` (when it leaves, or lands) for hips at `hipY`, from where his
+// root is at that moment. Into `out`: its ankle and pitch, the way it points from the way he then faces, the phase.
+function endInto(plan, track, stance, t, hipY, out) {
+  const at = clamp(t, 0, track.duration);
+  rootInto(track, at, endRoot);
+  out.inScene = at === t;
+  // a moment before the scene begins or after it ends: he was (he will be) on his way as he is at its edge
+  endRoot.x += endRoot.vx * (t - at);
+  endRoot.z += endRoot.vz * (t - at);
+  out.phase = phaseAt(track, plan, at);
+  plantedReachInto(stance, at, endRoot, out.phase, hipY, out);
+  out.yaw = stance.yaw - endRoot.yaw;
   return out;
 }
 
@@ -175,46 +221,56 @@ function legInto(plan, track, t, at, side, hipY, leg) {
     stance = stanceAt(plan.feet[side], t),
     phase = phaseAt(track, plan, t);
   if (stance) {
-    // planted: the heel comes up as far as the leg needs to stay on its spot (a foot he stands on stays flat: his
-    // hips come down instead, standingHeight)
-    plantedInto(stance, t, at, phase, planted);
-    for (let pass = 0; pass < 5 && !stance.rest; pass++) {
-      const reach =
-        Math.hypot(planted.ankle[0] - s * DIMS.hipX, planted.ankle[1] - hipY, planted.ankle[2]) / LEG;
-      if (reach <= MOST_REACH || planted.pitch > 1.25) break;
-      plantedInto(stance, t, at, phase, planted, Math.max(planted.pitch, 0) + 0.14);
-    }
+    plantedReachInto(stance, t, at, phase, hipY, planted);
     footAxes(planted.pitch, stance.yaw - at.yaw);
     return legToInto(fk, side, planted.ankle, toe, up, leg);
   }
   const swing = swingAt(plan.swings[side], t);
   if (!swing) return 0;
   const part = (t - swing.t0) / (swing.t1 - swing.t0);
+  // the foot as it left the ground and as it will land, each as it lies from his hips at its own moment and for
+  // his hips as high as they now are: what the swing begins from and ends on, whatever has moved his hips since
+  endInto(plan, track, swing.from, swing.from.t1, hipY, from);
+  endInto(plan, track, swing.to, swing.to.t0, hipY, to);
   if (swing.cycle) {
     // the stride's own swing, eased from exactly where the foot left to exactly where it lands
     const out = 1 - smooth(part / 0.4),
-      into = smooth((part - 0.5) / 0.5);
-    swingFootInto(swing.cycle, part, phase - (side === 'l' ? 0 : 0.5), hipY, air);
-    ankle[0] = s * air.x + swing.lift[0] * out + swing.land[0] * into;
-    ankle[1] = air.y + swing.lift[1] * out + swing.land[1] * into;
-    ankle[2] = air.z + swing.lift[2] * out + swing.land[2] * into;
-    // the foot keeps the way it pointed on the ground and comes round to the way it will point
-    footAxes(
-      air.pitch + swing.lift[3] * out + swing.land[3] * into,
-      lerp(swing.from.yaw, swing.to.yaw, smooth(part)) - at.yaw,
-    );
+      into = smooth((part - 0.5) / 0.5),
+      own = side === 'l' ? 0 : 0.5;
+    // (a stride that left before the scene began, or lands after it ends, is the stride's own swing there)
+    swingFootInto(swing.cycle, 0, from.phase - own, hipY, air);
+    const real0 = from.inScene ? 1 : 0,
+      l0 = (from.ankle[0] - s * air.x) * real0,
+      l1 = (from.ankle[1] - air.y) * real0,
+      l2 = (from.ankle[2] - air.z) * real0,
+      l3 = (from.pitch - air.pitch) * real0;
+    swingFootInto(swing.cycle, 1, to.phase - own, hipY, air);
+    const real1 = to.inScene ? 1 : 0,
+      d0 = (to.ankle[0] - s * air.x) * real1,
+      d1 = (to.ankle[1] - air.y) * real1,
+      d2 = (to.ankle[2] - air.z) * real1,
+      d3 = (to.pitch - air.pitch) * real1;
+    swingFootInto(swing.cycle, part, phase - own, hipY, air);
+    ankle[0] = s * air.x + l0 * out + d0 * into;
+    ankle[1] = air.y + l1 * out + d1 * into;
+    ankle[2] = air.z + l2 * out + d2 * into;
+    // the foot keeps the way it pointed on the ground and comes round to the way it will point; neither its toe
+    // nor its heel digs into the turf on the way
+    const pitch = air.pitch + l3 * out + d3 * into;
+    ankle[1] += footUnder(ankle[1], pitch) * Math.sin(Math.PI * part);
+    footAxes(pitch, lerp(from.yaw, to.yaw, smooth(part)));
     return legToInto(fk, side, ankle, toe, up, leg, kneeByFoot(part));
   }
-  // a step: an arc from where the foot stood to where it will stand
+  // a step: an arc from the foot as it left to the foot as it will land
   const k = smooth(part),
     arc = Math.sin(Math.PI * part),
-    lift = (swing.to.style?.lift ?? 0.08) * arc;
-  toOwnInto(at, lerp(swing.from.x, swing.to.x, k), lerp(swing.from.z, swing.to.z, k), spot);
-  ankle[0] = spot[0];
-  ankle[1] = SOLE + lerp(swing.from.y ?? 0, swing.to.y ?? 0, k) + lift;
-  ankle[2] = spot[1];
-  // the toes hang as it leaves and come up to land
-  footAxes(0.3 * arc * (part < 0.5 ? 1 : -0.35), lerp(swing.from.yaw, swing.to.yaw, k) - at.yaw);
+    // the toes hang as it leaves and come up to land
+    tip = lerp(from.pitch, to.pitch, k) + 0.3 * arc * (part < 0.5 ? 1 : -0.35);
+  ankle[0] = lerp(from.ankle[0], to.ankle[0], k);
+  ankle[1] = lerp(from.ankle[1], to.ankle[1], k) + (swing.to.style?.lift ?? 0.08) * arc;
+  ankle[2] = lerp(from.ankle[2], to.ankle[2], k);
+  ankle[1] += footUnder(ankle[1], tip) * arc;
+  footAxes(tip, lerp(from.yaw, to.yaw, k));
   return legToInto(fk, side, ankle, toe, up, leg);
 }
 
@@ -260,14 +316,25 @@ export function gaitLegsInto(plan, track, t, at, pose) {
 function standingHeight(plan, track, t, at, hipY) {
   let high = hipY;
   for (const side of ['l', 'r']) {
-    const stance = stanceAt(plan.feet[side], t);
-    if (!stance || !stance.rest) continue;
-    plantedInto(stance, t, at, 0, planted);
-    const s = side === 'l' ? 1 : -1,
-      dx = planted.ankle[0] - s * DIMS.hipX - fk.hips[0],
-      dz = planted.ankle[2] - fk.hips[2],
-      under = (LEG * STANDING_REACH) ** 2 - dx * dx - dz * dz;
-    high = Math.min(high, planted.ankle[1] + Math.sqrt(Math.max(0.04, under)));
+    // a foot he stands on, wholly; one that has just left such a place or is about to land on one, by how near it
+    // is to it: so his hips come down to a stance and up out of it, never in a frame
+    const on = stanceAt(plan.feet[side], t),
+      swing = on ? null : swingAt(plan.swings[side], t),
+      part = swing ? (t - swing.t0) / (swing.t1 - swing.t0) : 0;
+    for (const [stance, weight] of [
+      [on, 1],
+      [swing?.from, swing ? 1 - smooth(part / 0.45) : 0],
+      [swing?.to, swing ? smooth((part - 0.55) / 0.45) : 0],
+    ]) {
+      if (!stance || !stance.rest || weight <= 0) continue;
+      plantedInto(stance, t, at, 0, planted);
+      const s = side === 'l' ? 1 : -1,
+        dx = planted.ankle[0] - s * DIMS.hipX - fk.hips[0],
+        dz = planted.ankle[2] - fk.hips[2],
+        under = (LEG * STANDING_REACH) ** 2 - dx * dx - dz * dz,
+        cap = planted.ankle[1] + Math.sqrt(Math.max(0.04, under));
+      high = Math.min(high, hipY + (Math.min(cap, hipY) - hipY) * weight);
+    }
   }
   return high;
 }

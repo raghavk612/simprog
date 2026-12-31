@@ -9,6 +9,8 @@
 //   npm run sport:sheet -- --scene reel.soccer.roulette --strip 16 --cams quarter
 //   npm run sport:sheet -- --scene core.gait.stop --times 1.9,2.1,2.3,2.5,2.7 --cams side
 //   ... --figure box (the box figure; the sport's model by default) --cell 420x420 --out dir
+//   ... --across (the cameras across and the moments down: a pose from every side in one row)
+//   ... --focus <actor id> (the athlete the cameras stay with; the scene's own by default)
 //
 // Everything lands in ui-shots/sport-motion/<scene id>/ (or --out). It drives the motion page (scripts/motion/
 // stage.html) on a Vite server of its own, with time set by hand: the same sheet on every run.
@@ -50,8 +52,15 @@ async function sheet(page, browser, out, name, title, cams, times, captions = t 
     }
     rows.push({ label: cam, cells });
   }
-  const to = path.join(out, `${name}.png`);
-  await layOutSheet(browser, { title, rows, cellPx: Math.min(cell[0], 360), to });
+  const to = path.join(out, `${name}.png`),
+    // --across: the cameras across and the moments down (a single moment from every side is one row)
+    turned = args.across
+      ? times.map((t, i) => ({
+          label: `${t.toFixed(2)} s`,
+          cells: rows.map(r => ({ ...r.cells[i], caption: r.label })),
+        }))
+      : rows;
+  await layOutSheet(browser, { title, rows: turned, cellPx: Math.min(cell[0], 360), to });
   return to;
 }
 
@@ -67,8 +76,8 @@ try {
   await page.waitForFunction(() => window.__motion?.ready, null, { timeout: 60000 });
   const figure = args.figure ?? 'model',
     info = await page.evaluate(
-      ([id, fig]) => window.__motion.load(id, { figure: fig }),
-      [args.scene, figure],
+      ([id, fig, who]) => window.__motion.load(id, { figure: fig, focus: who }),
+      [args.scene, figure, args.focus ?? null],
     );
   if (!info) throw new Error(`no scene ${args.scene}`);
   const out = path.resolve(args.out ?? `${ROOT}ui-shots/sport-motion/${args.scene}`),

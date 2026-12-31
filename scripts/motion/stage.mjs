@@ -92,7 +92,7 @@ const lookOf = (sport, actor, i) => {
       });
 };
 
-function load(id, { figure = state.figure, camera: cam = state.camera } = {}) {
+function load(id, { figure = state.figure, camera: cam = state.camera, focus: who = null } = {}) {
   const make = registry.get(id);
   if (!make) return null;
   if (state.group) world.remove(state.group);
@@ -120,7 +120,7 @@ function load(id, { figure = state.figure, camera: cam = state.camera } = {}) {
   const first = state.performer.frame(0, 0),
     focus = Math.max(
       0,
-      perf.actors.findIndex(a => a.id === scene.focus),
+      perf.actors.findIndex(a => a.id === (who ?? scene.focus)),
     );
   state.focus = focus;
   state.basis = scene.facing ?? first.actors[focus].yaw;
