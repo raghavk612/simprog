@@ -10,6 +10,7 @@ import { GRASS, GRAVITY, isAttached, segmentAt } from './ball.js';
 import { plantedAt } from './gait.js';
 import { ballRadius } from './grip.js';
 import { BONE, CAPSULES, fkInto, newSurfacePoint, surfacePointInto } from './rig.js';
+import { runRules } from './rules.js';
 import { place, set, turnBack } from './vec.js';
 
 export const LIMITS_HZ = Object.freeze({ thigh: 16, shin: 40, upperArm: 30, forearm: 50, lean: 8, twist: 9 });
@@ -275,17 +276,33 @@ export function analyse(perf, { hz = 240 } = {}) {
     ballBefore.seg = seg;
   }
   for (const c of perf.touches) contacts(perf, frame, c, numbers, add);
-  for (const rule of perf.rules ?? []) {
-    const found = typeof rule === 'function' ? rule(perf) : [];
-    for (const pb of found ?? [])
-      add(pb.code ?? 'rule', pb.who ?? '', pb.t ?? 0, pb.value, pb.limit, pb.text);
-  }
+  // (each of a scene's own rules is reported, however many there are of a kind)
+  for (const pb of runRules(perf, frame))
+    problems.push({ code: pb.code ?? 'rule', who: pb.who ?? '', t: pb.t ?? 0, text: pb.text });
   if (!Number.isFinite(numbers.lowest)) numbers.lowest = 0;
   return { numbers, problems };
 }
 const NO_BALL = ['none', 'regrip', 'hold'];
 // One touch: its surface on the ball at the contact, on it for as long as it stays, and moving as the ball needs.
 function contacts(perf, frame, c, numbers, add) {
+  if (c.mode === 'none' && c.def.target) {
+    // hands laid on another man: how far the palm is from the place it is put on, as the clip itself finds it
+    c.reached = NaN;
+    sampleScene(perf, c.t, 0, frame);
+    if (Number.isFinite(c.reached)) {
+      numbers.gap = Math.max(numbers.gap, c.reached);
+      if (c.reached > GAP)
+        add(
+          'contact.gap',
+          c.who,
+          c.t,
+          c.reached,
+          GAP,
+          `${c.kind} at ${c.t.toFixed(2)}s: his hand is ${(c.reached * 100).toFixed(1)} cm from the ${c.def.target}`,
+        );
+    }
+    return;
+  }
   if (NO_BALL.includes(c.mode) || c.mode === 'release') return;
   const who = c.who,
     limit = c.surface === 'sole' ? SOLE_FACE : FACE,

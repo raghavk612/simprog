@@ -88,8 +88,10 @@ export const scenes = {
         { t: 2.06, who: 'runner', kind: 'tuck', side: 'r' },
       ],
     }),
-  // the stiff arm: the runner's free hand on the tackler's chest plate, the ball in his far arm; the tackler is
-  // stood up, stumbles back, sits down with his hands, rocks, slides and props himself up to look after him
+  // the stiff arm: the runner's free hand on the tackler's chest plate, the ball in his far arm. The tackler comes at
+  // him from ahead and to his left; the hand lands with the elbow bent and punches to a lock as the runner goes by
+  // (a tenth of a second: he covers an arm's length in that), and the tackler is stood up, stumbles back, sits
+  // down with his hands, rocks, slides and props himself up to look after him
   'core.react.stiffArm': () =>
     scene(
       {
@@ -110,13 +112,13 @@ export const scenes = {
             team: 'opponent',
             number: 52,
             path: [
-              { t: 0, at: [-3.3, 12.6], v: 4.6 },
-              { t: 1.3, at: [-0.74, 8.46], v: 3.4 },
+              { t: 0, at: [1.75, 12.2], v: 4.4 },
+              { t: 1.3, at: [0.83, 8.33], v: 2.4 },
             ],
             reacts: [{ t: 1.3, kind: 'fallBack', by: 'runner' }],
           },
         ],
-        touches: [{ t: 1.3, who: 'runner', kind: 'stiffArm', side: 'l', on: 'tackler', hold: 0.28 }],
+        touches: [{ t: 1.3, who: 'runner', kind: 'stiffArm', side: 'l', on: 'tackler', hold: 0.1 }],
       },
       { focus: 'tackler' },
     ),

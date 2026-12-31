@@ -12,6 +12,7 @@
 import { GRAVITY } from './ball.js';
 import { bodyInto, footUnder, kneeByFoot, runCycleAt, stanceFootInto, swingFootInto } from './cycles.js';
 import { legToInto } from './ik.js';
+import { adopted } from './library.js';
 import { gaitOf, newRoot, rootInto, toOwnInto } from './path.js';
 import { pelvisInto } from './pose.js';
 import { figureOf, newFk, pelvisFkInto } from './rig.js';
@@ -31,6 +32,17 @@ const STANDING_REACH = 0.992; // and a leg he stands on, flat-footed
 const MOST_HEEL = 1.3; // radians: as far as a heel comes up off a planted toe
 const MOST_TOE = 0.6; // and as far as the toes come up off a planted heel
 
+// The motion each way of moving is known by (./library.js), and the plain run's by its speed.
+const CYCLE_NAMES = Object.freeze({
+  jog: 'cycle.jog',
+  run: 'cycle.run',
+  sprint: 'cycle.sprint',
+  backpedal: 'cycle.backpedal',
+  shuffle: 'cycle.shuffle',
+  carry: 'cycle.carry',
+  dribble: 'cycle.dribble',
+});
+const speedName = v => (v < 3.6 ? 'jog' : v < 6.2 ? 'run' : 'sprint');
 /** How each way of moving differs from a plain run. `cycle` false: stepped (no stride of its own to follow). */
 export const GAITS = Object.freeze({
   run: Object.freeze({ cycle: true, step: 1 }),
@@ -286,7 +298,8 @@ function legInto(plan, track, t, at, side, hipY, leg) {
  * speeds up and into a turn, at the plan's height. `at` is his root at `t` (./path.js rootInto).
  */
 export function gaitBodyInto(plan, track, t, at, pose) {
-  const style = styleOf(gaitOf(track, t)),
+  const gait = gaitOf(track, t),
+    style = styleOf(gait),
     v = at.speed,
     moving = smooth((v - 0.1) / 1.1),
     phase = phaseAt(track, plan, t),
@@ -298,6 +311,8 @@ export function gaitBodyInto(plan, track, t, at, pose) {
     bodyInto(runCycleAt(Math.max(v, SLOWEST_CYCLE)), phase, pose, size, drive, bank);
     if (style.shoulders) pose.twist *= style.shoulders;
   } else steppedBodyInto(style, phase, pose, drive, bank);
+  // a stride that is played from a recorded clip (./library.js) lays its own trunk and arms over this one
+  adopted(CYCLE_NAMES[gait] ?? CYCLE_NAMES[speedName(v)])?.bodyInto?.(phase, v, pose);
   pose.height = heightAt(plan, t);
   return pose;
 }

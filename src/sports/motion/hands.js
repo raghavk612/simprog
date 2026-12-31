@@ -287,6 +287,26 @@ const set3 = (out, x, y, z) => {
 
 let nested = 0; // inside a hands-on layer: the other athlete is sampled without his own (or each would ask the other)
 const others = new Map();
+// A place a hand is put, brought within the arm's easy reach of his shoulder (both in his own frame): what is nearer
+// than most of the arm's length is left where it is, what is farther is reached towards and no more, and the going
+// over from one to the other is smooth, so an arm near its full length never snaps straight or snaps bent.
+const ARM_REACH = 0.64, // shoulder to palm, metres
+  EASY = 0.85,
+  MOST = 0.97;
+function withinReach(shoulder, at) {
+  const dx = at[0] - shoulder[0],
+    dy = at[1] - shoulder[1],
+    dz = at[2] - shoulder[2],
+    far = Math.hypot(dx, dy, dz),
+    x = far / ARM_REACH;
+  if (x <= EASY) return at;
+  const k = ((MOST - (MOST - EASY) * Math.exp(-(x - EASY) / (MOST - EASY))) * ARM_REACH) / far;
+  at[0] = shoulder[0] + dx * k;
+  at[1] = shoulder[1] + dy * k;
+  at[2] = shoulder[2] + dz * k;
+  return at;
+}
+
 function handsOnClip(perf, kind, c) {
   const other = perf.byId.get(c.on),
     hands = kind.hands ?? 2,
@@ -346,6 +366,7 @@ function handsOnClip(perf, kind, c) {
         way[1] = at.n[1];
         way[2] = -s * at.n[0] + co * at.n[2];
         ownInto(frame, point, target);
+        withinReach(skeletonOf(frame)[side].shoulder, target);
         ownDirInto(frame, way, facing);
         facing[0] = -facing[0];
         facing[1] = -facing[1];
@@ -356,6 +377,8 @@ function handsOnClip(perf, kind, c) {
         const arm = ARM_OF[side];
         Object.assign(solved[arm], frame.pose[arm]);
         handOnInto(skeletonOf(frame), side, target, facing, pole, solved[arm], report);
+        // (for the record: how far short the hand is, the worse of the two)
+        c.reached = Number.isFinite(c.reached) ? Math.max(c.reached, report.gap) : report.gap;
         mixPartInto(frame.pose, solved, arm, w);
         frame.fkAt = NaN;
       }

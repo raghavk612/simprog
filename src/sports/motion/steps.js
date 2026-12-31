@@ -315,10 +315,20 @@ function rests(track, plan, side, restFoot, frees = []) {
     while (n < 4 && busy(n)) n++;
     back.p0 = first.p0 - n;
     back.t0 = (back.p0 - plan.phase[0]) / rate;
-    back.t1 = back.t0 + first.duty / rate;
+    back.t1 = back.t0 + Math.min(first.duty / rate, first.t1 - first.t0);
+    if (first.cycle) {
+      // a stride of the run he is in as the scene begins (he may be slowing into its first): that stride's own time
+      // down, heights and reach
+      const c = runCycleAt(Math.max(root.speed, SLOWEST_CYCLE)),
+        low = first.style?.low ?? 0;
+      Object.assign(back, { cycle: c, duty: c.duty, natural: c.contact, reach: c.behind });
+      Object.assign(back, { yTD: c.yTD - low, yMS: c.yMS - low, yTO: c.yTO - low });
+      back.t1 = back.t0 + Math.min(c.duty / rate, c.contact * 1.1);
+    }
+    // as far from his hips as the first is from them when it lands (his root then: before the scene he was on his
+    // way as he is at its edge)
     rootInto(track, first.t0, landing);
     toOwnInto(landing, first.x, first.z, spot);
-    // (his root then: before the scene he was on his way as he is at its edge)
     landing.x = root.x + root.vx * back.t0;
     landing.z = root.z + root.vz * back.t0;
     landing.yaw = root.yaw;
