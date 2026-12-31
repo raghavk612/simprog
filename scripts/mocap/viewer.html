@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mocap clips on the stage athlete</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #14121f;
+        color: #e9e6f5;
+        font: 13px/1.4 system-ui, sans-serif;
+      }
+      #bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        padding: 8px 12px;
+        background: #1d1a2ecc;
+        z-index: 2;
+      }
+      #bar label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #time {
+        width: 260px;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      #note {
+        position: fixed;
+        inset: auto 12px 10px 12px;
+        opacity: 0.85;
+        z-index: 2;
+        white-space: pre-wrap;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A dev page (npm run dev, then /scripts/mocap/viewer.html): the build's one entry is index.html, so this never
+         ships. ?sport=football|soccer  ?clip=run  ?figure=box (the built-in figure instead of the model). -->
+    <div id="bar">
+      <label>Clip <select id="clip"></select></label>
+      <label>View
+        <select id="view">
+          <option value="both">side + front</option>
+          <option value="side">side</option>
+          <option value="front">front</option>
+          <option value="quarter">three-quarter</option>
+          <option value="top">top</option>
+        </select>
+      </label>
+      <button id="play" type="button">Pause</button>
+      <input id="time" type="range" min="0" max="1" step="0.001" value="0" />
+      <label>Speed <select id="speed"><option>1</option><option>0.5</option><option>0.25</option><option>0.1</option></select></label>
+      <label><input id="mirror" type="checkbox" /> mirror</label>
+      <label><input id="travel" type="checkbox" checked /> travel</label>
+      <label><input id="source" type="checkbox" checked /> capture's skeleton</label>
+      <label><input id="plain" type="checkbox" /> setPose only</label>
+    </div>
+    <div id="stage"></div>
+    <div id="note"></div>
+    <script type="module" src="./viewer.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,165 @@
+"""Cuts clips out of an analysed trial (retarget.Analysis): a one-shot (a kick, a fall), or one turn of a cycle (a run)
+made to loop, its phase starting as the left foot lands and its stride measured, so that driven by the distance
+covered the feet do not slide.
+"""
+import numpy as np
+import rig
+from rig import unit, quat_of, continuous_quat, mat_of
+from retarget import SIDES, clear_arms, to_clip_frame, settle, grounded, runs
+
+PAD = 14          # frames of the capture kept either side of a one-shot while it is solved, then dropped
+OUT_FPS = 60      # poses a second in a one-shot
+
+
+def strikes(an, side):
+    """The frames at which a foot lands (its contacts' first frames)."""
+    return [a for a, _b in runs(an.leg[side]['contact']) if a > 0]
+
+
+def oneshot(an, first, last, rate=1.0, lock=True):
+    """Frames `first`..`last` of the capture as a clip that starts at the origin facing +Z, 60 poses a second; `rate`
+    1.5 plays it half as fast again. -> (pose, info)."""
+    a, b = max(0, first - PAD), min(an.n - 1, last + PAD)
+    frames = np.arange(a, b + 1)
+    track = to_clip_frame(an, frames, an.hips[first, [0, 2]], an.heading[first])
+    track['arm'] = {sd: clear_arms(track['arm'][sd], side) for sd, side in SIDES}
+    pose = grounded(settle(track, lock=lock))
+    step = an.fps / OUT_FPS * rate
+    at = first - a + np.arange(int(np.floor((last - first) / step)) + 1) * step
+    i = np.minimum(np.floor(at).astype(int), len(frames) - 2)
+    k = at - i
+    mix = lambda v: v[i] * (1 - k.reshape((-1,) + (1,) * (v.ndim - 1))) + v[i + 1] * k.reshape((-1,) + (1,) * (v.ndim - 1))
+    out = {name: unit(mix(v)) if v.ndim == 2 else mix(v) for name, v in pose.items()}
+    contacts = {sd: mix(an.leg[sd]['contact'][frames].astype(float)) > 0.5 for sd, _ in SIDES}
+    return out, {'fps': float(OUT_FPS), 'contacts': contacts, 'rate': rate}
+
+
+def _close(a, unitise=False):
+    """A track of one turn plus its first frame again (N + 1 samples), made to end as it starts: the difference is
+    spread evenly over the turn. -> N samples."""
+    a = np.array(a, dtype=float)
+    n = len(a) - 1
+    ramp = np.arange(n + 1) / n - 0.5
+    a = a - (a[-1] - a[0]) * ramp.reshape((-1,) + (1,) * (a.ndim - 1))
+    a = a[:-1]
+    return unit(a) if unitise else a
+
+
+def _close_rot(R):
+    return mat_of(_close(continuous_quat(quat_of(R)), unitise=True))
+
+
+def resample(a, count, start=0.0):
+    """A periodic track (N, ...) at `count` evenly spaced phases, the first of them `start` (0 to 1) into it."""
+    a = np.asarray(a, dtype=float)
+    n = len(a)
+    at = (start + np.arange(count) / count) * n
+    i = np.floor(at).astype(int)
+    k = (at - i).reshape((-1,) + (1,) * (a.ndim - 1))
+    return a[i % n] * (1 - k) + a[(i + 1) % n] * k
+
+
+def cycle(an, first, last, zero=None, count=None, lock=True):
+    """One turn of a cycle: `first` and `last` are the same moment of two successive strides. The clip's phase 0 is
+    frame `zero` of the turn (the left foot landing; `first` if not given). -> (pose of `count` samples, info with
+    the stride's length and the turn's time)."""
+    frames = np.arange(first, last + 1)
+    n = last - first
+    travel = an.hips[last, [0, 2]] - an.hips[first, [0, 2]]
+    stride = float(np.linalg.norm(travel))
+    way = float(np.arctan2(travel[0], travel[1]))
+    facing_now = an.heading[frames].mean()
+    back = np.cos(facing_now - way) < 0                   # going backwards: he faces away from where he goes
+    facing = way + np.pi if back else way
+    track = to_clip_frame(an, frames, an.hips[first, [0, 2]], facing)
+    along = (-1.0 if back else 1.0) * stride
+    u = np.arange(n + 1) / n
+    ride = np.stack([0 * u, 0 * u, along * u], axis=1)     # the frame runs along with him
+    hips = _close(track['hips'] - ride)
+    centre = np.array([hips[:, 0].mean(), 0.0, hips[:, 2].mean()])   # he runs over the frame's origin, on average
+    track['hips'] = hips - centre
+    track['P'], track['C'], track['H'] = (_close_rot(track[k]) for k in 'PCH')
+    track['turn'] = np.zeros(n)
+    for sd, _ in SIDES:
+        arm = track['arm'][sd]
+        closed = {'q': _close(continuous_quat(arm['q']), unitise=True), 'elbow': _close(arm['elbow'])}
+        track['arm'][sd] = clear_arms(closed, 1 if sd == 'l' else -1, wrap=True)
+        leg = track['leg'][sd]
+        touching = leg['contact'][:-1].copy()
+        touching[0] = touching[0] or leg['contact'][-1]
+        track['leg'][sd] = {'ankle': _close(leg['ankle'] - ride) - centre, 'bend': _close(leg['bend'], True),
+                            'thigh': _close(leg['thigh'], True), 'shin': _close(leg['shin'], True),
+                            'pitch': _close(leg['pitch']), 'flex': _close(leg['flex']),
+                            'yaw': _close(leg['yaw'], True), 'contact': touching}
+    drift = np.stack([0 * u[:-1], along * u[:-1]], axis=1)
+    pose = grounded(settle(track, drift, lock=lock, tiles=3), wrap=True)
+    count = count or int(round(n / 2))
+    start = 0.0 if zero is None else ((zero - first) % n) / n
+    out = {k: unit(resample(v, count, start)) if v.ndim == 2 else resample(v, count, start) for k, v in pose.items()}
+    contacts = {sd: resample(track['leg'][sd]['contact'].astype(float), count, start) > 0.5 for sd, _ in SIDES}
+    return out, {'stride': stride, 'seconds': n / an.fps, 'back': bool(back), 'contacts': contacts,
+                 'fps': count / (n / an.fps)}
+
+
+def best_turn(an, lo=None, hi=None):
+    """The pair of successive landings of one foot between frames `lo` and `hi` whose poses match best, the second
+    moved a few frames either way to match better still, and a landing of the left foot inside it for phase 0.
+    -> (first, last, zero, mismatch) or None."""
+    inside = lambda f: (lo is None or f >= lo) and (hi is None or f <= hi)
+    feature = lambda f: np.concatenate(
+        [an.leg[sd]['ankle'][f] - an.hips[f] for sd, _ in SIDES] + [[an.hips[f, 1]]] +
+        [np.append(an.arm[sd]['q'][f] * 0.3, an.arm[sd]['elbow'][f] * 0.2) for sd, _ in SIDES])
+    lefts = [f for f in strikes(an, 'l') if inside(f)]
+    best = None
+    for side in 'lr':
+        marks = [f for f in strikes(an, side) if inside(f)]
+        for a, b in zip(marks, marks[1:]):
+            zero = a if side == 'l' else next((f for f in lefts if a <= f < b), None)
+            if zero is None:
+                continue
+            for shift in range(-4, 5):
+                c = b + shift
+                if c >= an.n or c - a < 20:
+                    continue
+                err = float(np.linalg.norm(_level(an, a, feature(a)) - _level(an, c, feature(c))))
+                if best is None or err < best[3]:
+                    best = (a, c, zero, err)
+    return best
+
+
+def _level(an, f, feat):
+    c, s = np.cos(-an.heading[f]), np.sin(-an.heading[f])
+    out = feat.copy()
+    for i in (0, 3):
+        x, z = feat[i], feat[i + 2]
+        out[i], out[i + 2] = c * x + s * z, -s * x + c * z
+    return out
+
+
+def skate(pose, info, cyclic):
+    """How far each foot slides over the ground while it is on it (metres: the furthest its grounded part strays from
+    where it is on average, in any one contact), and how deep any sole goes under the ground. A foot rolling from heel
+    to toe does not slide; the part of it that is down moving does."""
+    points, _ = rig.forward(pose)
+    n = len(pose['height'])
+    per_frame = (-1 if info.get('back') else 1) * info['stride'] / n if cyclic else 0.0
+    out = {}
+    for sd, _ in SIDES:
+        heel, toe = points[sd + 'Heel'], points[sd + 'Toe']
+        touching = np.asarray(info['contacts'][sd], dtype=bool)
+        worst = 0.0
+        for a, b in runs(np.concatenate([touching, touching]) if cyclic else touching):
+            if cyclic and (a >= n or b - a + 1 >= n):
+                continue
+            at, path = np.zeros(2), [np.zeros(2)]
+            for i in range(a, b):
+                j, k = i % n, (i + 1) % n
+                w = float(np.clip(0.5 + (heel[j, 1] - toe[j, 1]) / 0.02, 0, 1))     # 1: on the toe, 0: on the heel
+                move = (1 - w) * (heel[k] - heel[j]) + w * (toe[k] - toe[j])
+                at = at + [move[0], move[2] + per_frame]
+                path.append(at)
+            path = np.array(path)
+            worst = max(worst, float(np.linalg.norm(path - path.mean(0), axis=1).max()))
+        out[sd] = worst
+    out['under'] = float(-min(0.0, min(points[sd + k][:, 1].min() for sd in 'lr' for k in rig.SOLE)))
+    return out
