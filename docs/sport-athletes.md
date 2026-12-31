@@ -112,6 +112,16 @@ cleft is the pelvis's and that no edge across it stretches. To look at it, pose 
 - `model.js`: `loadAthleteModel(sport)` (once; never rejects; gives up after 6 s), `athleteModel(sport)`,
   `buildModelAthlete`. A sport's stage waits for its model before building a scene (`controller.js` `prepare`), the
   flat art showing meanwhile; if the file does not come the box figures play.
+- `ground.js`: `grounding(rig)` gives a function that keeps a placed and posed athlete out of the turf. The title
+  reel tips a tackler onto his face and a keeper onto his side about a point at his feet (`reelScene.js`), and a pose
+  knows nothing of the ground: a diving man's arms pointed 48 cm down into the grass, a keeper's lower leg 26 cm, and
+  toes dug in 2 to 6 cm at every push-off. The athlete's surface is kept as probes (the outermost skin points of each
+  joint, found once from the model's weights or the box figure's shapes). First the whole man is lifted until his
+  trunk lies on the turf and a thigh or shin pointing down into it stands on it; then each limb still under is turned
+  about its own joint, from the trunk outwards, by the least turn that lays it on the turf, so arms slide out along
+  the grass, legs lie flat and a foot comes level. He is never lowered: a man the trick leaves hanging over the turf
+  still hangs (the stiff-arm's defender, on his back at the end). `tests/sportGround.test.js` puts every role of every
+  trick through the model's skin (nothing more than 1.2 cm under) and runs a whole reel.
 - `portrait.js`: `await renderPortrait(sport, player, { size, team, opponent })` gives a head-and-shoulders PNG data
   URL of a roster player in kit (his number; skin and hair from his id; the keeper in his colours), cached, or `null`
   where WebGL is refused. It uses its own small renderer, given back 4 s after the last portrait.

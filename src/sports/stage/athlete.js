@@ -135,16 +135,17 @@ export function buildAthlete(look) {
   return buildFigure(look);
 }
 
-// Puts a rig's joints in a pose (poses.js) and stands the body on its lower foot.
+// Puts a rig's joints in a pose (poses.js) and stands the body on its lower foot. Every joint's whole rotation is set,
+// so whatever turned one since (./ground.js lays a limb on the turf) is gone with the next pose.
 function poser({ body, spine, neck, lArm, rArm, lLeg, rLeg }) {
   const setArm = (a, side, p) => {
     a.shoulder.rotation.set(-p.swing, 0, side * p.out);
-    a.elbow.rotation.x = -p.elbow;
+    a.elbow.rotation.set(-p.elbow, 0, 0);
   };
   const setLeg = (l, side, p) => {
     l.hip.rotation.set(-p.hip, 0, side * p.out);
-    l.knee.rotation.x = p.knee;
-    l.ankle.rotation.x = Math.max(-0.5, Math.min(0.6, p.hip - p.knee)); // the sole stays near level
+    l.knee.rotation.set(p.knee, 0, 0);
+    l.ankle.rotation.set(Math.max(-0.5, Math.min(0.6, p.hip - p.knee)), 0, 0); // the sole stays near level
   };
   return function setPose(pose) {
     spine.rotation.set(pose.lean, pose.twist, pose.tilt);

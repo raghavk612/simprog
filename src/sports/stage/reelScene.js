@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { buildAthlete, blobShadow } from './athlete.js';
 import { aim } from './camera.js';
+import { grounding } from './ground.js';
 import { teamPalettes } from './kit.js';
 import { nextOpponent } from './match.js';
 import { reelOrder, reelAt, shotCamera, toField, facingOf, warp } from './reel.js';
@@ -95,6 +96,7 @@ export function withReel(
             ),
           );
         rig.blob = blobShadow();
+        rig.settle = grounding(rig);
         rig.root.add(rig.blob);
         rig.root.name = `reel-${role}`;
         rig.root.rotation.order = 'YXZ'; // the way he faces, then tipped forward, then onto his side
@@ -140,6 +142,7 @@ export function withReel(
       rig.root.position.set(x, p.rise, z);
       rig.root.rotation.set(p.pitch, facingOf(tr, p.yaw), p.roll);
       rig.setPose(who.pose(u, t));
+      rig.settle(); // the turf is solid: a man tipped onto it lies on it (./ground.js)
       rig.blob.visible = low && !p.rise;
     }
     const b = tr.ball(u, placed);
