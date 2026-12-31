@@ -132,7 +132,7 @@ function accelerations(track, { maxSpeed, maxAccel, maxCut }) {
       v = speed[i];
     if (v > 1e-3) {
       along[i] = (ax * vx[i] + az * vz[i]) / v;
-      across[i] = (az * vx[i] - ax * vz[i]) / v; // to his left, positive
+      across[i] = (ax * vz[i] - az * vx[i]) / v; // to his left, positive (going up the field, his left is +x)
     } else {
       along[i] = Math.hypot(ax, az);
       across[i] = 0;

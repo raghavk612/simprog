@@ -7,6 +7,7 @@
 // A problem is { code, who, t, value, limit, text }. The numbers are the worst of each kind, for the line.
 import { newFrame, sampleScene } from './compile.js';
 import { GRASS, GRAVITY, isAttached, segmentAt } from './ball.js';
+import { stepProblems } from './checkGait.js';
 import { plantedAt } from './gait.js';
 import { ballRadius } from './grip.js';
 import { BONE, CAPSULES, fkInto, newSurfacePoint, surfacePointInto } from './rig.js';
@@ -33,7 +34,8 @@ const GAP = 0.04, // metres: a surface this far from the ball at its contact is 
   SOLE_FACE = 20,
   SKATE = 0.02, // metres a planted foot may travel
   UNDER = -0.01, // metres under the turf
-  DOWN = 0.005; // metres over the turf an edge of a boot still counts as on it
+  DOWN = 0.005, // metres over the turf an edge of a boot still counts as on it
+  HELD_FAST = 19.2; // m/s: as fast as a hand carries a ball about the man who holds it (a throw's wind-up)
 const deg = r => (r * 180) / Math.PI;
 
 // A point given in an actor's own frame, on the field, into `out`.
@@ -123,6 +125,7 @@ export function analyse(perf, { hz = 240 } = {}) {
       gap: 0,
       face: 0,
       skate: 0,
+      creep: 0,
       lowest: Infinity,
       reach: 0,
       boot: 0,
@@ -172,10 +175,18 @@ export function analyse(perf, { hz = 240 } = {}) {
           continue;
         }
         const edges = edgesInto(fa, fk, side);
-        if (pin[side]?.stance !== stance) pin[side] = { stance, at: [null, null] };
+        if (pin[side]?.stance !== stance) pin[side] = { stance, at: [null, null], was: [null, null] };
         edges.forEach((edge, k) => {
-          if (edge[1] - (stance.y ?? 0) > DOWN) return;
+          const was = pin[side].was[k];
+          if (edge[1] - (stance.y ?? 0) > DOWN) {
+            pin[side].was[k] = null;
+            return;
+          }
           pin[side].at[k] ??= [edge[0], edge[2]];
+          // (how fast it creeps, from one moment to the next, as well as how far it gets)
+          if (was)
+            numbers.creep = Math.max(numbers.creep, Math.hypot(edge[0] - was[0], edge[2] - was[1]) * hz);
+          pin[side].was[k] = was ? ((was[0] = edge[0]), (was[1] = edge[2]), was) : [edge[0], edge[2]];
           const far = Math.hypot(edge[0] - pin[side].at[k][0], edge[2] - pin[side].at[k][1]);
           numbers.skate = Math.max(numbers.skate, far);
           if (far > SKATE)
@@ -255,7 +266,8 @@ export function analyse(perf, { hz = 240 } = {}) {
           ball.p[2] - ballBefore.p[2],
         ),
         fast = Math.max(Math.hypot(...ball.v), Math.hypot(...ballBefore.v));
-      if (far > fast * dt + 0.012 + (isAttached(seg) || isAttached(ballBefore.seg) ? 0.08 : 0))
+      // (a held ball goes with the hand that has it, which moves faster than the man: HELD_FAST)
+      if (far > fast * dt + 0.012 + (isAttached(seg) || isAttached(ballBefore.seg) ? HELD_FAST * dt : 0))
         add(
           'ball.jump',
           '',
@@ -281,6 +293,7 @@ export function analyse(perf, { hz = 240 } = {}) {
     ballBefore.seg = seg;
   }
   for (const c of perf.touches) contacts(perf, frame, c, numbers, add);
+  stepProblems(perf, add);
   // (each of a scene's own rules is reported, however many there are of a kind)
   for (const pb of runRules(perf, frame))
     problems.push({ code: pb.code ?? 'rule', who: pb.who ?? '', t: pb.t ?? 0, text: pb.text });

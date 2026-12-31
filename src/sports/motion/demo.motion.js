@@ -116,7 +116,8 @@ export const scenes = {
       ball: { at: [3, R, 4] },
       touches: [],
     }),
-  // a quarterback's drop: side on to the line, three steps back, then set
+  // a quarterback's drop from the shotgun: side on to the line, three steps back (three yards: he gets going and
+  // stops as hard as legs do, and no harder), then set
   'core.gait.drop': () =>
     scene({
       sport: 'football',
@@ -124,15 +125,17 @@ export const scenes = {
       actors: [
         runner(
           [
-            { t: 0, at: [0, 0], face: Math.PI / 2 },
-            { t: 0.3, at: [0, 0], gait: 'drop', face: Math.PI / 2 },
-            { t: 1.5, at: [0, -4.2] },
-            { t: 3, at: [0, -4.2] },
+            { t: 0, at: [0, 0], gait: 'drop', face: Math.PI / 2 },
+            { t: 0.3, at: [0, 0], face: Math.PI / 2 },
+            { t: 0.75, at: [0, -0.7], v: 3.1 },
+            { t: 1.2, at: [0, -2.08], v: 3.1 },
+            { t: 1.65, at: [0, -2.78] },
+            { t: 3, at: [0, -2.78] },
           ],
           {
             acts: [
               { t: 0, do: 'ready' },
-              { t: 1.4, do: 'set' },
+              { t: 1.55, do: 'set' },
             ],
           },
         ),

@@ -229,7 +229,10 @@ export function sampleActorInto(actor, t, fa, scene) {
     held = after ? after.t - HELD_BEFORE_S : NaN,
     hit = after && t >= held && !(t >= after.resume),
     ahead = after && t < after.t ? Math.min(t + SOON_S, after.t) : t + SOON_S,
-    soon = track.speed[Math.min(track.n - 1, Math.round(ahead / track.dt))],
+    // (read between the table's rows: a speed taken from the nearest row would step, and his pose with it)
+    soonAt = Math.min(track.n - 1, Math.max(0, ahead / track.dt)),
+    soonRow = Math.min(track.n - 2, Math.floor(soonAt)),
+    soon = track.speed[soonRow] + (track.speed[soonRow + 1] - track.speed[soonRow]) * (soonAt - soonRow),
     moving = hit ? after.moving : movingOf(Math.max(root.speed, soon));
   fa.t = t;
   fa.x = root.x;
@@ -270,6 +273,8 @@ export function sampleActorInto(actor, t, fa, scene) {
   // feet that are not on the plan's footsteps (a clip has a leg, or his act has both) are kept out of the turf
   fa.pinned = !act || act.pins || moving > 0;
   if (taken || !fa.pinned) feetOffTurf(fa);
+  // (a made pose stands by its `height`: its `rise` is what a mix last left there, and is nobody's)
+  pose.rise = 0;
   return fa;
 }
 

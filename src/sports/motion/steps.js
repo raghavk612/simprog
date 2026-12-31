@@ -21,6 +21,8 @@ import {
   MOVING_FROM,
   REST_HEIGHT,
   SLOWEST_CYCLE,
+  bankOf,
+  bankedHipInto,
   newPlanted,
   pastOf,
   phaseAt,
@@ -61,7 +63,8 @@ const DIMS = figureOf('soccer'),
   LANDING_REACH = 0.965; // of a leg's length: no landing asks for more
 const root = newRoot(),
   landing = newRoot(),
-  spot = [0, 0];
+  spot = [0, 0],
+  hip = [0, 0, 0];
 /** A stance: one foot on the ground from `t0` to `t1`, with its ankle (as it would be flat) at x, z, pointing `yaw`. */
 export const newStance = (side, t0, t1) => ({
   side,
@@ -181,8 +184,8 @@ function placeInto(stance, s, half, ahead) {
     cos = Math.cos(root.yaw),
     wayX = (cos * root.vx - sin * root.vz) / v, // his way in his own frame, one long
     wayZ = (sin * root.vx + cos * root.vz) / v,
-    ax = root.along * wayX - root.across * wayZ, // and how he is speeding up, in it
-    az = root.along * wayZ + root.across * wayX,
+    ax = root.along * wayX + root.across * wayZ, // and how he is speeding up, in it (across: to his left)
+    az = root.along * wayZ - root.across * wayX,
     size = Math.hypot(ax, az),
     shift = size > 1e-6 ? Math.min(MOST_SHIFT, size * SHIFT_PER_ACCEL) / size : 0,
     // along his way: no further ahead than a leg reaches, and not so far back that it has no stance left
@@ -272,15 +275,19 @@ function leaveInReach(track, plan, stance) {
       return;
     }
     pastBefore = past;
-    // (a foot planted for a touch stays for it: the touch has its hips)
-    if (!stance.cycle || stance.marked || i * dt < stance.t0 + SHORTEST_STANCE_S) continue;
+    // (a foot planted for a touch stays for it: the touch has his hips. Once the touch is done with it, it leaves
+    // as any foot does, when the leg can hold it no longer)
+    if (!stance.cycle || i * dt < stance.t0 + SHORTEST_STANCE_S) continue;
+    if (stance.marked && i * dt <= (stance.until ?? stance.t0)) continue;
     // (only a foot that is some way off is worth the sum)
     if (Math.hypot(track.x[i] - stance.x, track.z[i] - stance.z) < FAR_FOOT) {
       reachBefore = 0;
       continue;
     }
     rootInto(track, i * dt, root);
-    const reach = plantedMostReach(stance, i * dt, root, plan.phase[i], stance.yTO, held),
+    // (his pelvis leans into a turn: the leg is measured from its own hip as that leaves it)
+    bankedHipInto(stance.side, stance.yTO, bankOf(root), hip);
+    const reach = plantedMostReach(stance, i * dt, root, plan.phase[i], stance.yTO, held, hip),
       limit = MOST_REACH - REACH_MARGIN;
     if (reach > limit) {
       stance.t1 = Math.min(stance.t1, reachBefore ? crossing(i, reachBefore, reach, limit) : (i - 1) * dt);

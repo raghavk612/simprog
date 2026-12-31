@@ -52,7 +52,7 @@ export const GAITS = Object.freeze({
   jog: Object.freeze({ cycle: true, step: 1 }),
   sprint: Object.freeze({ cycle: true, step: 1 }),
   walk: Object.freeze({ cycle: true, step: 1 }),
-  carry: Object.freeze({ cycle: true, step: 0.99, shoulders: 0.6 }),
+  carry: Object.freeze({ cycle: true, step: 0.99, shoulders: 0.72 }),
   dribble: Object.freeze({ cycle: true, step: 0.86, low: 0.02 }),
   backpedal: Object.freeze({
     cycle: false,
@@ -213,13 +213,29 @@ export function plantedReachInto(stance, t, at, phase, hipY, out) {
  * How much of a leg's length a planted foot asks for at moment `t` with the heel brought up (or the toes) as far as
  * a foot turns: over MOST_REACH, the leg cannot hold it there any longer (./steps.js ends the stance).
  */
-export function plantedMostReach(stance, t, at, phase, hipY, out) {
+export function plantedMostReach(stance, t, at, phase, hipY, out, joint = null) {
   plantedInto(stance, t, at, phase, out);
   const own = out.pitch,
     most = own > PITCHED ? MOST_HEEL : own < -PITCHED ? -MOST_TOE : out.ankle[2] < 0 ? MOST_HEEL : -MOST_TOE,
     s = stance.side === 'l' ? 1 : -1;
   plantedInto(stance, t, at, phase, out, most);
-  return Math.hypot(out.ankle[0] - s * DIMS.hipX, out.ankle[1] - hipY, out.ankle[2]) / LEG;
+  return joint
+    ? Math.hypot(out.ankle[0] - joint[0], out.ankle[1] - joint[1], out.ankle[2] - joint[2]) / LEG
+    : Math.hypot(out.ankle[0] - s * DIMS.hipX, out.ankle[1] - hipY, out.ankle[2]) / LEG;
+}
+/** How far he leans into a turn at a moment (`at`: his root): to his left positive, from the ankles. */
+export const bankOf = at =>
+  clamp(Math.atan2(at.across, GRAVITY) * 0.75, -0.36, 0.36) * smooth((at.speed - 0.1) / 1.1);
+/**
+ * Where a leg's hip is, in his own frame, under a pelvis leaned into a turn by `bank` at height `hipY`: the outer
+ * hip is lifted. Into `out`. (./steps.js, which plans before there is a pose.)
+ */
+export function bankedHipInto(side, hipY, bank, out) {
+  const s = side === 'l' ? 1 : -1;
+  out[0] = s * DIMS.hipX * Math.cos(bank);
+  out[1] = hipY - s * DIMS.hipX * Math.sin(bank);
+  out[2] = 0;
+  return out;
 }
 
 const endRoot = newRoot(),
@@ -334,7 +350,7 @@ export function gaitBodyInto(plan, track, t, at, pose) {
     phase = phaseAt(track, plan, t),
     // how he leans as he speeds up or slows, and into a turn: from the ankles
     drive = clamp(Math.atan2(at.along, GRAVITY) * 0.95, -0.4, 0.72) * moving,
-    bank = clamp(Math.atan2(at.across, GRAVITY) * 0.75, -0.36, 0.36) * moving;
+    bank = bankOf(at);
   if (style.cycle) {
     const size = Math.min(1, 0.25 + (0.75 * v) / SLOWEST_CYCLE);
     bodyInto(runCycleAt(Math.max(v, SLOWEST_CYCLE)), phase, pose, size, drive, bank);
