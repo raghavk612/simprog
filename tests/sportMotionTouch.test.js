@@ -206,6 +206,65 @@ test('a sole that drags a ball stays on top of it all the way, with either foot'
   }
 });
 
+test('a sole steps onto the top of the ball and off it again over the ball, never through its side; and a ball that is dragged goes on the way it was dragged', () => {
+  const perf = SOCCER['core.touch.soleDrag']().perf,
+    frame = newFrame(perf),
+    r = perf.ball.r,
+    seen = { gap: 0, face: 0, at: [0, 0, 0] };
+  for (const drag of perf.touches) {
+    const what = `${drag.kind} (${drag.side}) at ${drag.t.toFixed(2)}s`;
+    // on its way on: half way there the sole is over the ball's top, not beside it
+    let highest = 0;
+    for (let t = drag.t - 0.28; t < drag.t; t += 1 / 120) {
+      sampleScene(perf, t, 0, frame);
+      contactOf(perf, frame, drag, seen);
+      highest = Math.max(highest, seen.at[1]);
+    }
+    assert.ok(
+      highest > 2 * r + 0.03,
+      `${what}: the sole comes over the ball (${(highest * 100).toFixed(0)} cm up; its top is at ${(200 * r).toFixed(0)})`,
+    );
+    // let go, the ball goes on the way the sole was taking it
+    const before = [0, 0, 0];
+    sampleScene(perf, drag.t + drag.span - 0.02, 0, frame);
+    before.splice(0, 3, ...frame.ball.p);
+    sampleScene(perf, drag.t + drag.span, 0, frame);
+    const way = [frame.ball.p[0] - before[0], frame.ball.p[2] - before[2]],
+      at = [...frame.ball.p];
+    sampleScene(perf, drag.t + drag.span + 0.08, 0, frame);
+    const on = [frame.ball.p[0] - at[0], frame.ball.p[2] - at[2]];
+    assert.ok(
+      on[0] * way[0] + on[1] * way[1] > 0 && Math.hypot(...on) > 0.003,
+      `${what}: let go, the ball goes on the way it was dragged (${on.map(v => (v * 100).toFixed(1))} cm after ${way.map(v => (v * 100).toFixed(1))})`,
+    );
+  }
+  // and no part of either foot is in the ball from the first step onto it to the last step off it
+  assert.deepEqual(
+    analyse(perf, { hz: 240 }).problems.map(p => p.text),
+    [],
+  );
+});
+
+test('a struck ball is away at once: the boot that passed it is not in it a frame later', () => {
+  for (const speed of [8, 11, 16])
+    for (const side of ['r', 'l']) {
+      const perf = soccer({
+          duration: 2.4,
+          actors: [still('runner', [0, 0], 0), still('mate', [0, 14], BACK)],
+          touches: [{ t: 1, who: 'runner', kind: 'pass.inside', side, to: [0, 14], speed }],
+        }),
+        { numbers, problems } = analyse(perf, { hz: 240 });
+      assert.ok(
+        numbers.inside <= 0.01,
+        `a pass at ${speed} m/s with the ${side} foot: ${(numbers.inside * 100).toFixed(1)} cm of him is in the ball`,
+      );
+      assert.deepEqual(
+        problems.filter(p => p.code === 'contact.clear').map(p => p.text),
+        [],
+      );
+    }
+});
+
 test('a thrown ball leaves the hand that threw it, and a caught one is in the hands from the catch on', () => {
   const perf = FOOTBALL['core.touch.throwCatch']().perf,
     frame = newFrame(perf),

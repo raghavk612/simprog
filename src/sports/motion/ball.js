@@ -18,7 +18,12 @@ export const BALLS = Object.freeze({
   soccer: Object.freeze({ kind: 'soccer', r: 0.11, long: 0.11 }),
   football: Object.freeze({ kind: 'football', r: 0.09, long: 0.1458 }),
 });
-const STRIKE_S = 0.01; // a boot and a ball are together for about this long
+/**
+ * How long a struck ball takes to come up to the speed it leaves at. A boot and a real ball are together for about a
+ * hundredth of a second, the ball flattened against the boot by 2 to 4 cm; this ball does not flatten, so one that
+ * took that long to get going had the boot 5 cm inside it for a frame. It is as good as struck at once.
+ */
+export const STRIKE_S = 0.0005;
 const UP = [0, 1, 0];
 const SPIRAL_HZ = 7.5; // a thrown football turns about itself 400 to 500 times a minute
 const TUMBLE_HZ = 5; // a kicked one goes end over end four to six times a second

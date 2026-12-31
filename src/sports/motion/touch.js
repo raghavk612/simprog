@@ -34,6 +34,12 @@ const REACH_SURE = 1, // of a leg's length: a ball within this is reached
 const SHORTEST_WINDUP_S = 0.06; // a leg is never taken into its backswing faster than this
 const IK_RISE_S = 0.12, // a boot is brought onto a ball it stays on over this long before it meets it
   IK_FALL_S = 0.08, // and let go over this long after
+  // a sole steps onto the top of a ball, and off it again: over this long each way, lifted this far over the
+  // straight way between where the foot stands and the ball's top (a foot taken straight there goes through the
+  // ball's side on its way up and on its way down), and the leg's the step's for this share of it
+  SOLE_STEP_S = 0.28,
+  SOLE_LIFT = 0.14,
+  SOLE_OWN = 0.3,
   STRIDE_FALL_S = 0.075, // a foot in stride sooner: it is its own again as it lands
   EPS = 1e-4;
 const SWAP = { lArm: 'rArm', rArm: 'lArm', lLeg: 'rLeg', rLeg: 'lLeg' };
@@ -87,6 +93,43 @@ export function sided(kind, side) {
     arm: kind.arm && { ...kind.arm },
   };
 }
+const stands = [0, 0, 0],
+  under = [0, 0, 0];
+/**
+ * A sole that stays on a ball (a drag back, a roll across): the foot steps onto the ball's top from where it stands
+ * and off it again to where it stands then, over the ball and not through it. The leg is his own (what the layers
+ * below have: his stance) until the step takes it; on the ball it is where the ball is. `c` is the touch, `limb`
+ * its leg, `r` the ball's radius.
+ */
+function soleStepInto(frame, t, scene, c, kind, limb, r) {
+  const before = c.t - t,
+    after = t - c.t - c.span;
+  if (before >= SOLE_STEP_S || after >= SOLE_STEP_S) return;
+  // how far onto the ball it is: nothing where it stands, one on the ball
+  const u = smooth(before > 0 ? 1 - before / SOLE_STEP_S : after > 0 ? 1 - after / SOLE_STEP_S : 1),
+    ball = !scene || t <= c.t ? c.C : after >= 0 ? c.pOut : scene.ball.p;
+  // where his sole is as he stands, on the field: the top of a ball that lies under the turf there
+  surfacePointInto(fkInto(frame.pose, frame.actor.dims, frame.fk), 'sole', c.side, at);
+  const sin = Math.sin(frame.yaw),
+    cos = Math.cos(frame.yaw);
+  stands[0] = frame.x + cos * at.p[0] + sin * at.p[2];
+  stands[1] = at.p[1] - r;
+  stands[2] = frame.z - sin * at.p[0] + cos * at.p[2];
+  const lift = SOLE_LIFT * Math.sin(Math.PI * u);
+  under[0] = stands[0] + (ball[0] - stands[0]) * u;
+  under[1] = stands[1] + (ball[1] - stands[1]) * u + lift;
+  under[2] = stands[2] + (ball[2] - stands[2]) * u;
+  Object.assign(solved[limb], frame.pose[limb]);
+  const reach = bootOnBallInto(frame, kind.surface, c.side, under, r, c.toward, c.toe, solved[limb]);
+  // (a leg that cannot get there is left as it stands)
+  mixPartInto(
+    frame.pose,
+    solved,
+    limb,
+    smooth(u / SOLE_OWN) * (1 - smooth((reach - REACH_SURE) / REACH_FADE)),
+  );
+}
+
 /** The leg a kind plays the ball with on a side, and the other one. */
 export const legOf = side => (side === 'l' ? 'lLeg' : 'rLeg');
 export const otherSide = side => (side === 'l' ? 'r' : 'l');
@@ -212,9 +255,10 @@ export function legClip(perf, actor, kind, c, fa) {
         });
       },
       limbs(frame, t, scene) {
+        const held = c.span; // a cushion's is worked out from the ball it takes
+        if (held > 0 && kind.surface === 'sole') return soleStepInto(frame, t, scene, c, kind, limb, r);
         // the leg winds up into its backswing: it is the clip's by the time of its own first key
         trackInto(track, t - c.t, frame.pose, inForce(t, legFrom, t1, windup, fall), { only: limbs });
-        const held = c.span; // a cushion's is worked out from the ball it takes
         if (!(held > 0)) return;
         // a surface that stays on the ball follows it: onto it before they meet, with it while they are together
         const on = Math.min(

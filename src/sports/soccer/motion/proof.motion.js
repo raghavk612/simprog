@@ -112,7 +112,7 @@ function crowdedPitch() {
         { t: 1.0, who: 'runner', kind: 'pass.inside', side: 'r' },
         { t: 2.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.14, 11.5], speed: 1.3 },
         { t: 3.0, who: 'mate', kind: 'pass.inside', side: 'l' },
-        { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.3, 0.5], speed: 1.2 },
+        { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.32, 0.6], speed: 1.2 },
         { t: 5.0, who: 'runner', kind: 'pass.inside', side: 'r', to: [3, 30], speed: 14 },
       ],
     },
@@ -125,15 +125,17 @@ export const scenes = {
   // a side-foot pass, a cushioned first touch and the pass back, with the right foot and then the left
   'core.touch.passInside': () =>
     scene({
-      duration: 6.4,
+      duration: 7.2,
       actors: [still('runner', [0, 0], 0), still('mate', [0.3, 12], BACK)],
       touches: [
         { t: 1.0, who: 'runner', kind: 'pass.inside', side: 'r' },
         // (each first touch is taken across his body, so the other foot has it for the pass)
         { t: 2.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.14, 11.5], speed: 1.3 },
         { t: 3.0, who: 'mate', kind: 'pass.inside', side: 'l' },
-        { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.3, 0.5], speed: 1.2 },
-        { t: 5.0, who: 'runner', kind: 'pass.inside', side: 'r', to: [0, 12], speed: 11 },
+        { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.32, 0.6], speed: 1.2 },
+        { t: 5.0, who: 'runner', kind: 'pass.inside', side: 'r' },
+        // (and the last pass is taken too: a ball nobody takes rolls on through the man it was sent to)
+        { t: 6.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.14, 11.5], speed: 1.3 },
       ],
     }),
   // the sole on top of the ball: dragged back, then across, the ball under the sole all the way
@@ -142,9 +144,11 @@ export const scenes = {
       duration: 4.6,
       actors: [still('runner', [0, 0], 0)],
       touches: [
-        { t: 1.0, who: 'runner', kind: 'sole.dragBack', side: 'r', speed: 0.6 },
-        { t: 2.2, who: 'runner', kind: 'sole.drag', side: 'l', path: [[0.5, 0.02]], speed: 0.7, facing: 0 },
-        { t: 3.5, who: 'runner', kind: 'sole.dragBack', side: 'l', speed: 0.5 },
+        // (each drag lets the ball go slowly, the way it was dragged: a quarter of a metre back leaves it a foot's
+        // length in front of his toes, not under them)
+        { t: 1.0, who: 'runner', kind: 'sole.dragBack', side: 'r', path: [[0, -0.24]], speed: 0.2 },
+        { t: 2.2, who: 'runner', kind: 'sole.drag', side: 'l', path: [[0.45, 0.02]], speed: 0.3, facing: 0 },
+        { t: 3.5, who: 'runner', kind: 'sole.dragBack', side: 'l', path: [[0, -0.24]], speed: 0.2 },
       ],
     }),
   // a dribble at a run: a touch by the swinging foot every third step, the ball slowing between and caught up

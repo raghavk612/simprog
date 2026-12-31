@@ -72,6 +72,10 @@ on the turf.
 | After a catch the second hand stays on its own place of the ball, and coming into a two-handed grip both palms slide over the ball from where they were to where the grip has them, as his body sees it while the ball turns under them | The second hand followed where the catch meant to take the ball, not the ball: it came 7 to 10 cm off for a tenth of a second as the ball went to his chest, then came back |
 | A catch's `bring` is a place on his chest (written from the feet of a man standing upright), the ball is never brought nearer his chest than that place, and hands that no grip takes the ball from keep it there | In his own frame it took the ball 8 cm into a crouching keeper's throat; and with no grip to go to, the catch let go after a quarter of a second and the ball rode out to his side on one forearm |
 | A receiver who runs away from the thrower catches over his shoulder in a basket (`core.touch.throwCatch`); the diamond is for a man who faces the ball (`core.touch.catchDiamond`) | A diamond in front of the chest of a man running away has the ball come through his helmet to get there |
+| A struck ball comes up to the speed it leaves at at once (`STRIKE_S` 0.0005 s, was 0.01) | A boot and a real ball are together for a hundredth of a second, the ball flattened 2 to 4 cm against the boot. This ball does not flatten: while it took that long to get going the boot, already at its full speed, went 5 cm into it for a frame after every pass and shot |
+| A sole that stays on the ball steps onto its top from where the foot stands and off it again, lifted 14 cm over the straight way (`touch.js` `soleStepInto`); the leg's wind-up keys are not used for it | Taken to the ball's top by its keys the foot went 3.7 cm through the ball's side on its way up, and 6.3 cm through it coming down from where the drag had begun |
+| A ball that a sole has dragged goes on the way it was dragged | With only a speed given it was let go the way he faces: dragged back, it rolled forward again |
+| The lift is a dab (the knee bending a little as the hip lifts), not a swing through | To give the ball its 6.7 m/s upward a leg swinging through went at 13 m/s, and the shin ran 3.9 cm into the ball it had just lifted |
 
 Merged into `fix14/ball-motion` for this work: `fix16/mocap` v2 (`ab2a3e0e`: the CMU clips at the speed they were
 done; its files are untouched) and `origin/main` `ec6a2713` (fix15: the hip seam and `ground.js`).
@@ -143,8 +147,14 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 
 **The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js`; `sport:qa` exits 1 on them)
 
-- A boot or a shin is 1.5 to 6 cm inside the ball in the frames after a contact (pass, shot, lift, dribble, stab,
-  sole drag); the keeper's parrying hand follows through the ball; the juggle's last touch.
+- `core.touch.juggle`: the ball is kept up on the laces 36 cm in front of him, which is where his shin and then his
+  lifted knee are: the shin is 6 cm in it at each touch and the thigh up to 14.6 cm as it rises. It wants the top of
+  the toes (as the lift has), the touch further out and the knee kept back; tried, that left the toes off the ball
+  for part of the touch and a thigh turning too fast, so it is as it was.
+- `core.keeper.diveSave`: the parrying hand follows the ball it has pushed away and is up to 7.9 cm in it.
+- `core.touch.dribble`: the toe of the swinging boot is 1.4 to 2.5 cm in the ball for the 10 ms before the outside of
+  the foot meets it (a touch in stride does not change the stride to come at the ball squarely).
+- `core.touch.liftVolley`: the ball sits on the top of his toes against the front of his shin: 1.3 cm for 5 ms.
 - Securing a ball caught with the diamond, the right palm cannot lie flat for about 25 ms half way to its place in
   the chest grip: the hand rests its edge on the ball then (the palm up to 2.8 cm off it), where it used to cut
   2.7 cm into it. A keeper's catch in `core.keeper.catch` is made 4 cm from his chest (the scene's own timing): on

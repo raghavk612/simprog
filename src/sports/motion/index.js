@@ -40,6 +40,7 @@ export {
   BALLS,
   GRASS,
   GRAVITY,
+  STRIKE_S,
   demand,
   flightApex,
   flightOver,

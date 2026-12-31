@@ -20,6 +20,7 @@ import {
   isAttached,
   newBallSample,
   onSeg,
+  STRIKE_S,
   pushSeg,
   restSeg,
   rollSeg,
@@ -273,7 +274,7 @@ function ownPoint(at0, meet, r) {
 }
 // Where a touch lets the ball go, for the velocity it leaves with: a boot and a ball part within a ball's width.
 function leavePoint(c) {
-  const span = c.mode === 'strike' || c.mode === 'run' ? 0.01 : c.span;
+  const span = c.mode === 'strike' || c.mode === 'run' ? STRIKE_S : c.span;
   if (c.mode === 'drag' && c.dragTo) return c.dragTo;
   return [
     c.C[0] + ((c.vIn[0] + c.vOut[0]) / 2) * span,
@@ -281,7 +282,7 @@ function leavePoint(c) {
     c.C[2] + ((c.vIn[2] + c.vOut[2]) / 2) * span,
   ];
 }
-const leaveTime = c => c.t + (c.mode === 'strike' || c.mode === 'run' ? 0.01 : c.span);
+const leaveTime = c => c.t + (c.mode === 'strike' || c.mode === 'run' ? STRIKE_S : c.span);
 
 // A cushion's time on the ball: the surface gives a set distance, so a faster ball is on it for less long.
 function cushion(c) {
@@ -370,6 +371,12 @@ function leaveFree(perf, c, until) {
         c.vOut = fly.v0;
       }
     }
+  } else if (c.speed !== undefined && c.mode === 'drag' && c.dragPts.length > 1) {
+    // a ball a sole has dragged goes on the way it was being dragged (not the way he faces: dragged back, it was
+    // let go rolling forward again)
+    const [a, b] = c.dragPts.slice(-2),
+      far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    c.vOut = [((b[0] - a[0]) / far) * c.speed, 0, ((b[1] - a[1]) / far) * c.speed];
   } else if (c.speed !== undefined) c.vOut = [Math.sin(c.yaw) * c.speed, 0, Math.cos(c.yaw) * c.speed];
   else c.vOut = [c.vRoot[0], 0, c.vRoot[1]]; // nothing said: it is left where he is going
   c.pOut = leavePoint(c);
