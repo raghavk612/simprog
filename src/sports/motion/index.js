@@ -2,7 +2,7 @@
 // soccer/motion/kinds.js, keeper.js, defend.js; football/motion/grips.js, kinds.js, contact.js).
 // README.md says how a touch, a grip, a reaction and a scene are written and checked.
 export { validateScript, compileScene, newFrame, sampleScene, ballOf } from './compile.js';
-export { analyse, contactOf } from './check.js';
+export { SKIN_P99_LIMIT, analyse, contactOf } from './check.js';
 export { strideNumbers } from './checkGait.js';
 export { rules, runRules } from './rules.js';
 export { legacyPlay, legacyTrick } from './legacy.js';

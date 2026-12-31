@@ -358,11 +358,34 @@ export function measureGrip(
 
 /* ---- What the checker is handed for --glb ---- */
 
+const drawnAt = new THREE.Vector3();
+/** The lowest point of an athlete's skin as he is drawn (the real rig, posed): { y, tag }. */
+export function lowestDrawn(rig) {
+  rig.root.updateMatrixWorld(true);
+  let y = Infinity,
+    tag = '';
+  rig.root.traverse(o => {
+    const position = o.geometry?.getAttribute('position');
+    if (!position || o.name === 'blob' || o.name === 'number') return;
+    if (o.isSkinnedMesh) o.skeleton.update();
+    for (let i = 0; i < position.count; i++) {
+      if (o.isSkinnedMesh) o.getVertexPosition(i, drawnAt);
+      else drawnAt.fromBufferAttribute(position, i);
+      const at = drawnAt.applyMatrix4(o.matrixWorld).y;
+      if (at < y) {
+        y = at;
+        tag = o.name;
+      }
+    }
+  });
+  return { y, tag };
+}
 /**
- * The models, loaded, as the checker's `rig` for a scene: `probe.for(perf)` gives { hz, at(fa) } and at(fa) what the
- * real athlete shows at that frame of an actor: { low (the lowest point of his skin, metres), lowTag, stretch (how
- * far his skin is stretched: ./skin.mjs stretchOf), settle (how far the turf's last say moves any joint of him,
- * metres; only looked at for a man who is in the air or down) }.
+ * The models, loaded, as the checker's `rig` for a scene: `probe.for(perf)` gives { hz, at(fa) }, and at(fa) what
+ * the real athlete shows at that frame of an actor: { low (the lowest point of his skin, metres), lowTag, stretch
+ * (how far his skin is stretched: stretchOf), settle (how far the turf's last say, src/sports/stage/ground.js,
+ * moves the whole of him: only run, as on the stage, for a man who is hit, in the air or down) }. A man on his feet
+ * is measured on his skin as the pure skeleton places it; a fallen one on the real rig after that last say.
  */
 export async function skinProbe() {
   const figures = await buildFigures(),
@@ -373,20 +396,10 @@ export async function skinProbe() {
       rig = figures[sport].rig;
     made[sport] = { skin, rig, settle: grounding(rig), buffer: new Float64Array(skin.count * 3) };
   }
-  const before = [],
-    world = new THREE.Vector3(),
-    jointsOf = rig => [
-      rig.joints.body,
-      rig.joints.spine,
-      rig.joints.neck,
-      ...['lArm', 'rArm'].flatMap(arm => [rig.joints[arm].shoulder, rig.joints[arm].elbow]),
-      ...['lLeg', 'rLeg'].flatMap(leg => [rig.joints[leg].hip, rig.joints[leg].knee, rig.joints[leg].ankle]),
-    ];
   return {
     figures,
     for(perf) {
-      const { skin, rig, settle, buffer } = made[perf.figure] ?? made[perf.sport],
-        joints = jointsOf(rig);
+      const { skin, rig, settle, buffer } = made[perf.figure] ?? made[perf.sport];
       return {
         hz: 30,
         at(fa) {
@@ -394,18 +407,16 @@ export async function skinProbe() {
             placed = skinInto(skin, fk, buffer),
             low = lowestOf(skin, placed),
             out = { low: low.y, lowTag: low.tag, stretch: stretchOf(skin, placed), settle: 0 };
-          if (fa.mode === 'up') return out;
-          // the real athlete, posed, and what laying him on the turf then moves
+          if (fa.mode === 'up' && !(fa.reacting > 0)) return out;
+          // the real athlete, posed and laid on the turf as the stage's performer does it
           rig.root.position.set(0, 0, 0);
           rig.root.rotation.set(0, 0, 0);
           applyPose(rig.joints, fa.pose);
-          rig.root.updateMatrixWorld(true);
-          joints.forEach((joint, i) => (before[i] = joint.getWorldPosition(new THREE.Vector3())));
           settle();
-          rig.root.updateMatrixWorld(true);
-          joints.forEach((joint, i) => {
-            out.settle = Math.max(out.settle, joint.getWorldPosition(world).distanceTo(before[i]));
-          });
+          const drawn = lowestDrawn(rig);
+          out.settle = Math.abs(rig.root.position.y);
+          out.low = drawn.y;
+          out.lowTag = drawn.tag;
           return out;
         },
       };

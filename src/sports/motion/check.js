@@ -9,10 +9,11 @@ import { newFrame, sampleScene } from './compile.js';
 import { GRASS, GRAVITY, isAttached, segmentAt } from './ball.js';
 import { lowsOf } from './body.js';
 import { deepestInBall } from './checkBall.js';
+import { contactProblems, fieldInto } from './checkContact.js';
 import { stepProblems } from './checkGait.js';
 import { plantedAt } from './gait.js';
 import { ballRadius } from './grip.js';
-import { BONE, CAPSULES, fkInto, newSurfacePoint, surfacePointInto } from './rig.js';
+import { BONE, CAPSULES, fkInto } from './rig.js';
 import { runRules } from './rules.js';
 import { place, set, turnBack } from './vec.js';
 
@@ -30,75 +31,13 @@ const LIMB_BONES = [
 ];
 const ARM_BONE = /Upper$|Fore$/;
 const dir = [0, 0, 0];
-const GAP = 0.04, // metres: a surface this far from the ball at its contact is not on it
-  ON = 0.02, // while it stays on the ball
-  FACE = 25, // degrees: how far a surface may face off the ball's middle
-  SOLE_FACE = 20,
-  SKATE = 0.02, // metres a planted foot may travel
+const SKATE = 0.02, // metres a planted foot may travel
   UNDER = -0.01, // metres under the turf
   DOWN = 0.005, // metres over the turf an edge of a boot still counts as on it
   HELD_FAST = 19.2, // m/s: as fast as a hand carries a ball about the man who holds it (a throw's wind-up)
-  INSIDE = 0.01, // metres of anybody that may be inside the ball (a ball gives that much against a boot or a rib)
-  IK_MOST = 0.06; // metres a touch in stride may move the boot from where the stride had it
+  INSIDE = 0.01; // metres of anybody that may be inside the ball (a ball gives that much against a boot or a rib)
+const own = [0, 0, 0];
 const deep = { depth: 0, part: '' };
-const deg = r => (r * 180) / Math.PI;
-
-// A point given in an actor's own frame, on the field, into `out`.
-function fieldInto(fa, p, out) {
-  const s = Math.sin(fa.yaw),
-    c = Math.cos(fa.yaw);
-  out[0] = fa.x + c * p[0] + s * p[2];
-  out[1] = p[1];
-  out[2] = fa.z - s * p[0] + c * p[2];
-  return out;
-}
-function fieldDirInto(fa, v, out) {
-  const s = Math.sin(fa.yaw),
-    c = Math.cos(fa.yaw);
-  out[0] = c * v[0] + s * v[2];
-  out[1] = v[1];
-  out[2] = -s * v[0] + c * v[2];
-  return out;
-}
-const at = newSurfacePoint(),
-  p = [0, 0, 0],
-  n = [0, 0, 0],
-  own = [0, 0, 0];
-const HAND_SIDES = c => ((c.def.hands ?? 1) === 2 ? ['l', 'r'] : [c.side]);
-
-/**
- * How a touch's surface stands to the ball in a frame: { gap (metres between them), face (degrees its way out is off
- * the line to the ball's middle), speed (the surface's, along the push, when `before` is the same measure a moment
- * earlier) }. For a touch by both hands it is the worse hand.
- */
-export function contactOf(perf, frame, c, out = { gap: 0, face: 0, at: [0, 0, 0] }) {
-  const fa = frame.actors[c.actor.index],
-    fk = fkInto(fa.pose, c.actor.dims, fa.fk),
-    ball = frame.ball,
-    sides = c.legged ? [c.side] : HAND_SIDES(c);
-  out.gap = 0;
-  out.face = 0;
-  for (const side of sides) {
-    surfacePointInto(fk, c.surface, side, at);
-    fieldInto(fa, at.p, p);
-    fieldDirInto(fa, at.n, n);
-    const dx = ball.p[0] - p[0],
-      dy = ball.p[1] - p[1],
-      dz = ball.p[2] - p[2],
-      far = Math.hypot(dx, dy, dz) || 1e-9,
-      gap = Math.abs(far - perf.ball.r),
-      face = deg(Math.acos(Math.max(-1, Math.min(1, (n[0] * dx + n[1] * dy + n[2] * dz) / far))));
-    if (gap >= out.gap) {
-      out.gap = gap;
-      out.at[0] = p[0];
-      out.at[1] = p[1];
-      out.at[2] = p[2];
-    }
-    out.face = Math.max(out.face, face);
-  }
-  return out;
-}
-
 const corners = [
   [0, 0, 0],
   [0, 0, 0],
@@ -119,9 +58,24 @@ const WILLED = 1.25, // how far over a limb's own most a moment may be before it
   THROWN = 2.2, // an arm that throws: the shoulder turns the forearm over faster than anything else a body does
   THROW_S = 0.16; // (within this long of the ball leaving the hand)
 /**
- * Measures a compiled scene. `hz` moments a second (240: everything; 120: the tests). Returns { numbers, problems }.
+ * How far a model's skin may be stretched: the growth of the edge that 99 in 100 of its edges grow less than
+ * (1.37: by 137 %), by figure. Each is the worst found in the motion the game shipped before this code (every
+ * role of every trick of both title reels and every actor of both match previews, 30 times a second, on that
+ * sport's model: the football reel's one-handed catch, soccer's goal celebration with both arms straight up), so a
+ * scene that passes stretches no skin further than what was already accepted. docs/sport-motion/README.md says how
+ * it was measured.
  */
-export function analyse(perf, { hz = 240 } = {}) {
+export const SKIN_P99_LIMIT = Object.freeze({ football: 1.37, soccer: 3.51 });
+const SKIN_UNDER = -0.012, // metres of the model's skin that may be under the turf: the grass is deeper than this
+  SETTLE_MOST = 0.01; // metres the stage's last say may move the whole of a man the scene has already laid down
+/**
+ * Measures a compiled scene. `hz` moments a second (240: everything; 120: the tests). Returns { numbers, problems }.
+ * `rig` is a probe on the real models, made by the tools (scripts/motion/skin.mjs skinProbe().for(perf); nothing
+ * here draws): { hz, at(fa) -> { low, lowTag, stretch, settle } } is asked `rig.hz` times a second for each athlete
+ * as the stage would draw him, and adds the lowest point of his skin (`ground.pen`), how far his skin is stretched
+ * (`skin.stretch`) and how far the stage's last say moves the whole of him (`ground.settle`).
+ */
+export function analyse(perf, { hz = 240, rig = null } = {}) {
   const frame = newFrame(perf),
     dt = 1 / hz,
     problems = [],
@@ -138,7 +92,10 @@ export function analyse(perf, { hz = 240 } = {}) {
       armsUnder: 0,
       reach: 0,
       boot: 0,
+      ...(rig ? { skinLow: Infinity, stretch: 0, settle: 0 } : null),
     },
+    every = rig ? Math.max(1, Math.round(hz / rig.hz)) : 0,
+    stretchMost = SKIN_P99_LIMIT[perf.figure] ?? Math.max(...Object.values(SKIN_P99_LIMIT)),
     seen = new Set(),
     add = (code, who, t, value, limit, text) => {
       const key = `${code}|${who}`;
@@ -273,6 +230,40 @@ export function analyse(perf, { hz = 240 } = {}) {
         now[key] = pose[key];
       }
       now.has = true;
+      // on the model's own skin, as the stage draws him (last: the probe poses him again for itself)
+      if (rig && i % every === 0) {
+        const real = rig.at(fa);
+        numbers.skinLow = Math.min(numbers.skinLow, real.low);
+        numbers.stretch = Math.max(numbers.stretch, real.stretch);
+        numbers.settle = Math.max(numbers.settle, real.settle);
+        if (real.low < SKIN_UNDER)
+          add(
+            'ground.pen',
+            actor.id,
+            t,
+            real.low,
+            SKIN_UNDER,
+            `his skin (${real.lowTag}) is ${(-real.low * 100).toFixed(1)} cm under the turf`,
+          );
+        if (real.stretch > stretchMost)
+          add(
+            'skin.stretch',
+            actor.id,
+            t,
+            real.stretch,
+            stretchMost,
+            `his skin is stretched ${(real.stretch * 100).toFixed(0)} % (${(stretchMost * 100).toFixed(0)} allowed)`,
+          );
+        if (real.settle > SETTLE_MOST)
+          add(
+            'ground.settle',
+            actor.id,
+            t,
+            real.settle,
+            SETTLE_MOST,
+            `the stage moves the whole of him ${(real.settle * 100).toFixed(1)} cm to lay him on the turf`,
+          );
+      }
     });
     // the ball: never in the turf, never jumping, changing its way only when something touches it
     const ball = frame.ball,
@@ -320,7 +311,7 @@ export function analyse(perf, { hz = 240 } = {}) {
     ballBefore.t = t;
     ballBefore.seg = seg;
   }
-  for (const c of perf.touches) contacts(perf, frame, c, numbers, add);
+  for (const c of perf.touches) contactProblems(perf, frame, c, numbers, add);
   stepProblems(perf, add);
   // (each of a scene's own rules is reported, however many there are of a kind)
   for (const pb of runRules(perf, frame))
@@ -328,108 +319,6 @@ export function analyse(perf, { hz = 240 } = {}) {
   if (!Number.isFinite(numbers.lowest)) numbers.lowest = 0;
   return { numbers, problems };
 }
-const NO_BALL = ['none', 'regrip', 'hold'];
-// One touch: its surface on the ball at the contact, on it for as long as it stays, and moving as the ball needs.
-function contacts(perf, frame, c, numbers, add) {
-  if (c.mode === 'none' && c.def.target) {
-    // hands laid on another man: how far the palm is from the place it is put on, as the clip itself finds it
-    c.reached = NaN;
-    sampleScene(perf, c.t, 0, frame);
-    if (Number.isFinite(c.reached)) {
-      numbers.gap = Math.max(numbers.gap, c.reached);
-      if (c.reached > GAP)
-        add(
-          'contact.gap',
-          c.who,
-          c.t,
-          c.reached,
-          GAP,
-          `${c.kind} at ${c.t.toFixed(2)}s: his hand is ${(c.reached * 100).toFixed(1)} cm from the ${c.def.target}`,
-        );
-    }
-    return;
-  }
-  if (NO_BALL.includes(c.mode) || c.mode === 'release') return;
-  // a touch in stride: how far it moved the boot from where the stride had it
-  if (c.ik > 0) {
-    numbers.ik = Math.max(numbers.ik, c.ik);
-    if (c.ik > IK_MOST)
-      add(
-        'contact.ik',
-        c.who,
-        c.t,
-        c.ik,
-        IK_MOST,
-        `${c.kind} at ${c.t.toFixed(2)}s: his boot is moved ${(c.ik * 100).toFixed(1)} cm off his stride to reach the ball`,
-      );
-  }
-  const who = c.who,
-    limit = c.surface === 'sole' ? SOLE_FACE : FACE,
-    held = { gap: 0, face: 0, at: [0, 0, 0] },
-    name = `${c.kind} at ${c.t.toFixed(2)}s`;
-  sampleScene(perf, c.t, 0, frame);
-  contactOf(perf, frame, c, held);
-  numbers.gap = Math.max(numbers.gap, held.gap);
-  numbers.face = Math.max(numbers.face, held.face);
-  if (held.gap > GAP)
-    add(
-      'contact.gap',
-      who,
-      c.t,
-      held.gap,
-      GAP,
-      `${name}: his ${c.surface} is ${(held.gap * 100).toFixed(1)} cm from the ball`,
-    );
-  if (held.face > limit && c.legged)
-    add(
-      'contact.face',
-      who,
-      c.t,
-      held.face,
-      limit,
-      `${name}: his ${c.surface} faces ${held.face.toFixed(0)}° off the ball`,
-    );
-  // while it stays on the ball
-  if (c.span > 0.02 && c.mode !== 'catch')
-    for (let t = c.t; t <= c.t + c.span; t += 1 / 240) {
-      sampleScene(perf, t, 0, frame);
-      contactOf(perf, frame, c, held);
-      if (held.gap > ON || (c.surface === 'sole' && held.face > SOLE_FACE)) {
-        add(
-          'contact.on',
-          who,
-          t,
-          held.gap,
-          ON,
-          `${name}: his ${c.surface} leaves the ball (${(held.gap * 100).toFixed(1)} cm, ${held.face.toFixed(0)}°) while it should be on it`,
-        );
-        break;
-      }
-    }
-  // the surface's own speed along the push explains what the ball does (a boot that is too slow cannot have sent it)
-  if (c.mode === 'strike' && c.need > 1.5 && !c.def.passive) {
-    const h = 0.004,
-      a = [0, 0, 0],
-      b = [0, 0, 0];
-    sampleScene(perf, c.t - h, 0, frame);
-    contactOf(perf, frame, c, held);
-    a.splice(0, 3, ...held.at);
-    sampleScene(perf, c.t + h, 0, frame);
-    contactOf(perf, frame, c, held);
-    b.splice(0, 3, ...held.at);
-    const speed = ((b[0] - a[0]) * c.n[0] + (b[1] - a[1]) * c.n[1] + (b[2] - a[2]) * c.n[2]) / (2 * h);
-    numbers.boot = Math.max(numbers.boot, speed);
-    c.measured = speed;
-    if (Math.abs(speed - c.need) > 0.25 * c.need + 0.5)
-      add(
-        'contact.transfer',
-        who,
-        c.t,
-        speed,
-        c.need,
-        `${name}: his ${c.surface} moves at ${speed.toFixed(1)} m/s where the ball needs ${c.need.toFixed(1)}`,
-      );
-  }
-}
 /** A ball's radius towards a point, for a ball that is not a sphere (a football held along a forearm). */
 export { ballRadius };
+export { contactOf } from './checkContact.js';
