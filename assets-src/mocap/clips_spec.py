@@ -60,7 +60,7 @@ CLIPS = [
          about='from flat on his front: pushes up onto hands and knees and stands'),
     # ---- after the whistle
     dict(name='celebrate', trial='79_69', kind='oneshot', frames=(100, 500),
-         about='both arms thrown up in a V, fists to the chest, a fist pump, arms up again'),
+         about='both arms thrown up in a V, hands to the hips, a lean and a sweep of the arm, arms up again'),
     dict(name='backflip', trial='87_03', kind='oneshot', frames=(96, 246), lock=False,
          marks={'takeoff': 139, 'apex': 164, 'land': 184},
          about='a hop, then a standing back somersault'),

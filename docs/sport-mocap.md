@@ -245,6 +245,6 @@ a video of every clip. Neither is in the build (its one entry is `index.html`).
 | `stumble` | 104_13, 62-196 | 1.13 s, 68 frames |  |  | shoved from behind: he lurches forward, arms out, and staggers three steps, still bent over |
 | `getUpBack` | 140_08, 60-680 | 3.45 s, 207 frames |  |  | from flat on his back: sits up, turns onto a knee and stands, knees bent |
 | `getUpFront` | 140_01, 190-600 | 2.28 s, 137 frames |  |  | from flat on his front: pushes up onto hands and knees and stands |
-| `celebrate` | 79_69, 100-500 | 3.35 s, 201 frames |  |  | both arms thrown up in a V, fists to the chest, a fist pump, arms up again |
+| `celebrate` | 79_69, 100-500 | 3.35 s, 201 frames |  |  | both arms thrown up in a V, hands to the hips, a lean and a sweep of the arm, arms up again |
 | `backflip` | 87_03, 96-246 | 1.27 s, 76 frames |  |  | a hop, then a standing back somersault |
 <!-- clips:end -->

@@ -440,7 +440,7 @@ export const CLIPS = {
     src: '79_69',
     from: 100,
     to: 500,
-    about: 'both arms thrown up in a V, fists to the chest, a fist pump, arms up again',
+    about: 'both arms thrown up in a V, hands to the hips, a lean and a sweep of the arm, arms up again',
     contacts: { l: [[0, 200]], r: [[0, 200]] },
     travel: [-0.026, 0.02, 0.168],
     marks: {},
