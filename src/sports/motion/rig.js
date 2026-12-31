@@ -257,10 +257,10 @@ function legInto(fk, dims, s, thigh, shin, foot, l) {
   mul(R[foot], R[shin], local);
 }
 /**
- * Fills `out` (newFk) with a pose's skeleton for a figure (figureOf): every joint, every bone's turn.
- * With `body` it also fills the body's skin and finds the lowest point of it (bodyInto).
+ * Fills only the pelvis of `out` (newFk) for a pose: where the hips are and how they are turned. Enough to put a
+ * foot somewhere (./ik.js legToInto) before the legs' own angles are known.
  */
-export function fkInto(pose, dims, out, body = false) {
+export function pelvisFkInto(pose, dims, out) {
   const { O, R } = out,
     height = num(pose.height, Math.max(legReach(pose.lLeg), legReach(pose.rLeg)) + num(pose.rise, 0));
   out.dims = dims;
@@ -273,6 +273,15 @@ export function fkInto(pose, dims, out, body = false) {
     hipsTurn[3] = pose.hipsW;
     mul(R[BONE.pelvis], R[BONE.pelvis], fromQ(local, hipsTurn));
   }
+  return out;
+}
+/**
+ * Fills `out` (newFk) with a pose's skeleton for a figure (figureOf): every joint, every bone's turn.
+ * With `body` it also fills the body's skin and finds the lowest point of it (bodyInto).
+ */
+export function fkInto(pose, dims, out, body = false) {
+  const { O, R } = out;
+  pelvisFkInto(pose, dims, out);
   place(O[BONE.chest], O[BONE.pelvis], R[BONE.pelvis], set(offset, 0, dims.spineY, 0));
   mul(R[BONE.chest], R[BONE.pelvis], rotXYZ(local, pose.lean, pose.twist, pose.tilt));
   place(O[BONE.head], O[BONE.chest], R[BONE.chest], set(offset, 0, dims.neckY, 0));
