@@ -11,7 +11,31 @@ import { loadScenes, sceneFiles } from '../scripts/motion/scenes.mjs';
 const HZ = 120;
 // What is held here, in `npm test` (design §13.3): the rest (a limb's speed, a stride's numbers, a reaction's order)
 // is measured by the tests of each part and by `npm run sport:qa`.
-const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|rule\.|react$|scene)/;
+const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|grip\.|rule\.|react$|scene)/;
+// Nothing of anybody is inside the ball by more than a centimetre (design §13.1 contact.clear, grip): the rule is
+// newer than these scenes, and this is what is known of them today and being worked off: how deep, in metres, a
+// part of somebody still gets, measured 240 times a second. A scene not listed holds the rule whole. One that is
+// listed may not get worse, and when it is mended its line goes (the test says so).
+const INSIDE = /^(contact\.clear|grip\.inside)$/;
+const KNOWN_INSIDE = {
+  'core.defend.stab': 0.025, // the stabbing foot, as the ball leaves it
+  'core.grip.chest': 0.065, // the off hand
+  'core.grip.cover': 0.115, // the chest
+  'core.grip.throw': 0.085, // the thigh, the arm hanging
+  'core.grip.tuck': 0.115, // the chest
+  'core.grip.tuckLeft': 0.12, // the hips
+  'core.keeper.catch': 0.035, // the chest, the ball clutched
+  'core.keeper.diveSave': 0.105, // the hand that parried, as the ball rolls away
+  'core.react.stiffArm': 0.06, // the tucked ball, the hips
+  'core.touch.carry': 0.06, // the tucked ball, the hips
+  'core.touch.dribble': 0.03, // the boot, after its touch
+  'core.touch.juggle': 0.1, // the shin, on the last touch's way out
+  'core.touch.liftVolley': 0.05, // the shin under the lift
+  'core.touch.passInside': 0.055, // the boot's follow-through
+  'core.touch.shot': 0.015, // the boot's follow-through
+  'core.touch.soleDrag': 0.065, // the foot coming down beside the ball it has let go
+  'core.touch.throwCatch': 0.105, // the thrower's hands, and the ball through the catcher's helmet
+};
 // Who may name a scene what: an id's first part is its owner's.
 const OWNERS = /^(core|soccer\.play|football\.play|gear|drill|reel|mocap)[.\w]*$/;
 const MOMENTS = [0, 0.13, 0.31, 0.5, 0.77, 1];
@@ -56,13 +80,28 @@ test('every scene is a compiled scene of one of the two sports, with someone in 
 
 test('every scene holds, 120 times a second: touches on the ball, feet that stay put, nobody under the turf, a ball that only changes its way when touched, and the move’s own rules', () => {
   for (const entry of scenes) {
-    const { problems } = analyse(sceneOf(entry).perf, { hz: HZ }),
-      held = problems.filter(p => HELD.test(p.code));
+    const known = KNOWN_INSIDE[entry.id],
+      { problems } = analyse(sceneOf(entry).perf, { hz: HZ }),
+      held = problems.filter(p => HELD.test(p.code) && !(known && INSIDE.test(p.code)));
     assert.deepEqual(
       held.map(p => `${p.code} ${p.who} @${p.t}: ${p.text}`),
       [],
       `${entry.id}`,
     );
+  }
+});
+
+test('what is known to be inside the ball gets no worse, and a scene that is mended leaves the list', () => {
+  for (const [id, known] of Object.entries(KNOWN_INSIDE)) {
+    const entry = scenes.find(scene => scene.id === id);
+    assert.ok(entry, `${id} is a scene`);
+    const { numbers } = analyse(sceneOf(entry).perf, { hz: 240 }),
+      worst = Math.max(numbers.inside, numbers.heldInside);
+    assert.ok(
+      worst <= known,
+      `${id}: ${(worst * 100).toFixed(1)} cm inside the ball, worse than the ${known * 100} known`,
+    );
+    assert.ok(worst > 0.01, `${id} holds the rule now: take its line out of KNOWN_INSIDE`);
   }
 });
 

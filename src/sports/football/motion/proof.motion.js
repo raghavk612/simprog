@@ -8,9 +8,11 @@ import { GRIPS } from './grips.js';
 import { FOOTBALL_KINDS } from './kinds.js';
 
 const CATALOGUE = { kinds: { ...FOOTBALL_KINDS, ...CONTACT }, grips: GRIPS };
+// (where nobody has the ball it lies off to one side, out of everybody's way)
+const ASIDE = { at: [3.4, 0, -2.2] };
 const scene = (script, more = {}) => ({
   sport: 'football',
-  perf: compileScene({ sport: 'football', ...script }, CATALOGUE),
+  perf: compileScene({ sport: 'football', ball: ASIDE, ...script }, CATALOGUE),
   focus: 'runner',
   ...more,
 });

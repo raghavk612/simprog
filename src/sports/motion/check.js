@@ -7,6 +7,7 @@
 // A problem is { code, who, t, value, limit, text }. The numbers are the worst of each kind, for the line.
 import { newFrame, sampleScene } from './compile.js';
 import { GRASS, GRAVITY, isAttached, segmentAt } from './ball.js';
+import { deepestInBall } from './checkBall.js';
 import { stepProblems } from './checkGait.js';
 import { plantedAt } from './gait.js';
 import { ballRadius } from './grip.js';
@@ -35,7 +36,9 @@ const GAP = 0.04, // metres: a surface this far from the ball at its contact is 
   SKATE = 0.02, // metres a planted foot may travel
   UNDER = -0.01, // metres under the turf
   DOWN = 0.005, // metres over the turf an edge of a boot still counts as on it
-  HELD_FAST = 19.2; // m/s: as fast as a hand carries a ball about the man who holds it (a throw's wind-up)
+  HELD_FAST = 19.2, // m/s: as fast as a hand carries a ball about the man who holds it (a throw's wind-up)
+  INSIDE = 0.01; // metres of anybody that may be inside the ball (a ball gives that much against a boot or a rib)
+const deep = { depth: 0, part: '' };
 const deg = r => (r * 180) / Math.PI;
 
 // A point given in an actor's own frame, on the field, into `out`.
@@ -126,6 +129,8 @@ export function analyse(perf, { hz = 240 } = {}) {
       face: 0,
       skate: 0,
       creep: 0,
+      inside: 0,
+      heldInside: 0,
       lowest: Infinity,
       reach: 0,
       boot: 0,
@@ -145,10 +150,24 @@ export function analyse(perf, { hz = 240 } = {}) {
     add(pb.code ?? 'scene', pb.who ?? '', pb.t ?? 0, pb.value, pb.limit, pb.text);
   for (let i = 0, t = 0; t <= perf.duration + 1e-9; i++, t = i * dt) {
     sampleScene(perf, t, 0, frame);
+    const loose = !isAttached(segmentAt(perf.track, t));
     frame.actors.forEach((fa, a) => {
       const actor = fa.actor,
         fk = fkInto(fa.pose, actor.dims, fa.fk, true),
         pose = fa.pose;
+      // nothing of him is inside the ball: a boot through one it is not kicking, a held one sunk into his ribs
+      deepestInBall(perf, frame, fa, deep);
+      if (loose) numbers.inside = Math.max(numbers.inside, deep.depth);
+      else numbers.heldInside = Math.max(numbers.heldInside, deep.depth);
+      if (deep.depth > INSIDE)
+        add(
+          loose ? 'contact.clear' : 'grip.inside',
+          actor.id,
+          t,
+          deep.depth,
+          INSIDE,
+          `his ${deep.part} is ${(deep.depth * 100).toFixed(1)} cm inside the ball${loose ? '' : ' he holds'}`,
+        );
       // the turf
       numbers.lowest = Math.min(numbers.lowest, fk.low);
       if (fk.low < UNDER)

@@ -3,11 +3,12 @@
 // and films are taken of them (npm run sport:sheet, sport:video). No page of the game shows them.
 import { compileScene } from './index.js';
 
-const R = 0.11;
+// (nobody plays the ball in these: it lies off to one side, out of every runner's way)
+const ASIDE = { at: [-2.4, 0, 1.2] };
 const runner = (path, more = {}) => ({ id: 'runner', team: 'kangs', number: 9, path, ...more });
 const scene = (script, more = {}) => ({
   sport: script.sport,
-  perf: compileScene(script),
+  perf: compileScene({ ball: ASIDE, ...script }),
   focus: 'runner',
   ...more,
 });
@@ -113,7 +114,6 @@ export const scenes = {
           { t: 3, at: [6.9, 0], v: 2.3 },
         ]),
       ],
-      ball: { at: [3, R, 4] },
       touches: [],
     }),
   // a quarterback's drop from the shotgun: side on to the line, three steps back (three yards: he gets going and
