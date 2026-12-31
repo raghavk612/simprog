@@ -2,12 +2,22 @@
 // an arm switch on a straight stride, and blockers with their hands on chest plates, on a bare field. The checker
 // holds them (tests/sportMotionScenes.test.js, npm run sport:qa) and the sheets and films are taken of them.
 // No page of the game shows them.
-import { compileScene } from '../../motion/index.js';
+import { ACTS, compileScene } from '../../motion/index.js';
 import { CONTACT } from './contact.js';
 import { GRIPS } from './grips.js';
 import { FOOTBALL_KINDS } from './kinds.js';
 
-const CATALOGUE = { kinds: { ...FOOTBALL_KINDS, ...CONTACT }, grips: GRIPS };
+// A man showing what is in his hand: standing, that arm raised in front of him (the throwing grip seen from every
+// side, clear of his body).
+const showing = {
+  pins: true,
+  into(t, seed, out) {
+    ACTS.stand.into(t, seed, out);
+    Object.assign(out.rArm, { swing: 1.1, out: 0.25, elbow: 1.5, twist: 0, roll: 0 });
+    return out;
+  },
+};
+const CATALOGUE = { kinds: { ...FOOTBALL_KINDS, ...CONTACT }, grips: GRIPS, acts: { show: showing } };
 // (where nobody has the ball it lies off to one side, out of everybody's way)
 const ASIDE = { at: [3.4, 0, -2.2] };
 const scene = (script, more = {}) => ({
@@ -40,7 +50,7 @@ export const scenes = {
   'core.grip.tuckLeft': holding('tuck', 'l'),
   'core.grip.cover': holding('cover'),
   'core.grip.chest': holding('chest', 'r', 'set'),
-  'core.grip.throw': holding('throw'),
+  'core.grip.throw': holding('throw', 'r', 'show'),
   // running with it: the ball arm fixed to the body, the free arm swinging, then into the other arm on a stride
   'core.touch.carry': () =>
     scene({

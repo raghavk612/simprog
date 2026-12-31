@@ -19,22 +19,15 @@ const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|grip\.|rule\.|react$|scene
 const INSIDE = /^(contact\.clear|grip\.inside)$/;
 const KNOWN_INSIDE = {
   'core.defend.stab': 0.025, // the stabbing foot, as the ball leaves it
-  'core.grip.chest': 0.065, // the off hand
-  'core.grip.cover': 0.115, // the chest
-  'core.grip.throw': 0.085, // the thigh, the arm hanging
-  'core.grip.tuck': 0.115, // the chest
-  'core.grip.tuckLeft': 0.12, // the hips
-  'core.keeper.catch': 0.035, // the chest, the ball clutched
+  'core.keeper.catch': 0.08, // a caught ball brought in to a crouching keeper's throat, and into it
   'core.keeper.diveSave': 0.105, // the hand that parried, as the ball rolls away
-  'core.react.stiffArm': 0.06, // the tucked ball, the hips
-  'core.touch.carry': 0.06, // the tucked ball, the hips
-  'core.touch.dribble': 0.03, // the boot, after its touch
-  'core.touch.juggle': 0.1, // the shin, on the last touch's way out
+  'core.touch.dribble': 0.03, // the shin, after the boot's touch
+  'core.touch.juggle': 0.15, // the thigh and the shin, on the last touch's way out
   'core.touch.liftVolley': 0.05, // the shin under the lift
   'core.touch.passInside': 0.055, // the boot's follow-through
   'core.touch.shot': 0.015, // the boot's follow-through
   'core.touch.soleDrag': 0.065, // the foot coming down beside the ball it has let go
-  'core.touch.throwCatch': 0.105, // the thrower's hands, and the ball through the catcher's helmet
+  'core.touch.throwCatch': 0.105, // the ball through the catcher's helmet, and his hands in it as he brings it in
 };
 // Who may name a scene what: an id's first part is its owner's.
 const OWNERS = /^(core|soccer\.play|football\.play|gear|drill|reel|mocap)[.\w]*$/;

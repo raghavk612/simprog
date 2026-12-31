@@ -173,7 +173,8 @@ function catchClip(perf, kind, c, fa) {
     hands = kind.hands ?? 2,
     rise = kind.rise ?? 0.3,
     give = kind.give ?? 0.15,
-    bring = kind.bring ?? [c.side === 'l' ? 0.03 : -0.03, 1.28, 0.2],
+    // (onto his chest, not into it: the ball's own thickness in front of a padded chest's front)
+    bring = kind.bring ?? [c.side === 'l' ? 0.03 : -0.03, 1.28, 0.27],
     track = kind.keys?.length ? makeTrack(kind.keys) : null,
     C = [0, 0, 0],
     way = [0, 0, 0],

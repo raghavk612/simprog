@@ -16,30 +16,32 @@ import { ACTS } from '../../motion/acts.js';
 import { TURF_MU } from '../../motion/body.js';
 import { REACTIONS } from '../../motion/react.js';
 
+// (a ball brought in is brought ONTO his chest: its middle its own radius in front of his chest's front, which on
+// the modelled keeper is 15 cm ahead of the line of his spine)
 const take = o => ({ surface: 'palm', mode: 'catch', hands: 2, spread: 0.85, give: 0.12, rise: 0.26, ...o });
 
 /** The keeper's part of soccer's catalogue. */
 export const KEEPER = Object.freeze({
   acts: Object.freeze({ set: ACTS.keeper }),
   kinds: Object.freeze({
-    'save.catch': take({ meet: [0, 1.34, 0.4], bring: [0, 1.24, 0.22] }),
+    'save.catch': take({ meet: [0, 1.34, 0.4], bring: [0, 1.24, 0.27] }),
     'save.catch.high': take({
       meet: [0, 2.05, 0.24],
-      bring: [0, 1.28, 0.22],
+      bring: [0, 1.28, 0.27],
       keep: 0.34,
       // prettier-ignore
       keys: [{ at: -0.2, lean: -0.06, head: -0.5 }, { at: 0, lean: -0.08, head: -0.55 }, { at: 0.34, lean: 0.1, head: 0 }],
     }),
     'save.scoop': take({
       meet: [0, 0.3, 0.42],
-      bring: [0, 1.16, 0.22],
+      bring: [0, 1.16, 0.27],
       lift: -0.8,
       spread: 0.55,
       keep: 0.4,
       // prettier-ignore
       keys: [{ at: -0.25, lean: 0.5, head: 0.35, pelvis: { drop: 0.3 } }, { at: 0, lean: 0.62, head: 0.4, pelvis: { drop: 0.38 } }, { at: 0.4, lean: 0.2, head: 0.1, pelvis: { drop: 0.05 } }],
     }),
-    'save.clutch': take({ meet: [0, 1.1, 0.3], bring: [0, 1.14, 0.18], give: 0.08, spread: 1.1 }),
+    'save.clutch': take({ meet: [0, 1.1, 0.3], bring: [0, 1.14, 0.255], give: 0.08, spread: 1.1 }),
     'save.parry': Object.freeze({
       surface: 'palm',
       mode: 'strike',

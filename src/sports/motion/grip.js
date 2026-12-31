@@ -261,7 +261,8 @@ export function holdLayers(perf, actor, touches) {
       t1: until + 0.2,
       order: 20,
       limbs(fa, t) {
-        const w = inForce(t, c.t, until + 0.2, ease, 0.2);
+        // (a ball he has as the scene begins is in his grip from its first moment: he does not take it up)
+        const w = inForce(t, c.t <= 1e-6 ? c.t - ease : c.t, until + 0.2, ease, 0.2);
         // once the ball has gone on to his next grip the hands follow it there as they let go; once it has left
         // him they are simply his own again
         const gone = t > until,

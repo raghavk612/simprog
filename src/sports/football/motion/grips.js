@@ -1,9 +1,12 @@
 // Where a football sits when it is held, and what the arms do about it. Each grip is a place and a turn on a bone
 // (the forearm, whose hand goes with it; or the chest), the holding arm's own angles, and where the second hand
 // sits on the ball (../../motion/grip.js says how they are read). Written for the right arm: the left is its mirror
-// image. The figures are the football reference's (docs/sport-motion/README.md), fitted on the modelled athlete:
-// tests/sportMotionGrip.test.js measures every one again (the ball against the ribs, along the forearm, the nose up,
-// nothing of it inside him).
+// image. What a grip has to be is the football reference's (docs/sport-motion/README.md); the numbers are found on
+// the modelled athlete's own skin by scripts/sport-grips.mjs (`--fit tuck`, `--fit chest`: the arm, the ball's place
+// and its tilt searched together), and tests/sportMotionGrip.test.js measures every one again: the ball on the
+// chest and along the forearm, the back point closed in the elbow, the hand over the nose, nothing of it inside him.
+// The model's forearm and hand are one piece 38 cm from elbow to palm and the ball is 29 cm long, so a tucked ball
+// sits a hand's length up the forearm from the elbow: that is what puts the palm on its nose.
 //
 // In a forearm's own frame the elbow is the origin, the hand is 0.34 m down its own y, and for the right arm x
 // points across the body to his left. In the chest's, y is up from the base of the spine and z is ahead.
@@ -15,29 +18,29 @@ export const GRIPS = Object.freeze({
   // inside of the ball on the ribs
   tuck: {
     bone: 'fore',
-    at: [0.118, -0.172, 0.012],
-    turn: [QUARTER, -0.26, 0],
-    arm: { swing: 0.2, out: 0.06, elbow: 2.0, twist: -0.45, roll: 0.3 },
+    at: [0.108, -0.264, -0.018],
+    turn: [QUARTER + 0.033, -0.041, 0],
+    arm: { swing: 0.151, out: 0.381, elbow: 2.099, twist: 0.069, roll: -0.73 },
   },
   // into contact: the same, with the other hand over the nose
   cover: {
     bone: 'fore',
-    at: [0.118, -0.172, 0.012],
-    turn: [QUARTER, -0.26, 0],
-    arm: { swing: 0.2, out: 0.06, elbow: 2.0, twist: -0.45, roll: 0.3 },
+    at: [0.108, -0.264, -0.018],
+    turn: [QUARTER + 0.033, -0.041, 0],
+    arm: { swing: 0.151, out: 0.381, elbow: 2.099, twist: 0.069, roll: -0.73 },
     other: [0.25, 0.35, 0.9],
   },
   // in two hands at the chest: a quarterback's set, a catch brought in
   chest: {
     bone: 'chest',
-    at: [0, 0.33, 0.245],
-    turn: [-0.42, 0.25, 0],
-    palms: { hold: [-0.92, -0.1, -0.38], other: [0.92, -0.1, -0.38] },
+    at: [0, 0.3, 0.285],
+    turn: [-0.9, 0.05, 0],
+    palms: { hold: [-1, -0.709, 0.037], other: [1, -0.709, 0.037] },
   },
   // in the throwing hand: the long axis along the fingers, a little air under the palm
   throw: {
     bone: 'fore',
-    at: [0.122, -0.43, 0],
+    at: [0.134, -0.43, 0],
     turn: [QUARTER, -0.1, 0],
   },
   // one hand, the fingers round the nose
@@ -49,9 +52,9 @@ export const GRIPS = Object.freeze({
   // a handoff's pocket: at the belly, the near forearm over it and the far one under
   handoff: {
     bone: 'chest',
-    at: [0, 0.1, 0.22],
-    turn: [0, QUARTER, 0],
-    palms: { hold: [0, 0.95, -0.3], other: [0, -0.95, -0.3] },
+    at: [0, 0.13, 0.26],
+    turn: [0, 0.6, 0],
+    palms: { hold: [-1, -0.9, 0.6], other: [1, -0.9, 0.6] },
   },
   // a holder's: the point on the spot, a finger on its top
   holder: {

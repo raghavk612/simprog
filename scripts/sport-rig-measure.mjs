@@ -101,20 +101,24 @@ const jointsOf = ({ body, spine, neck, lArm, rArm, lLeg, rLeg }) => ({
 // Every point of the figure's surface that every athlete of it wears (a model's figure and helmet, not one style of
 // hair or a keeper's gloves), by the joint that holds most of it: part -> [point]. A point is { at: [x, y, z] in that
 // joint's frame, tag: its region on a model or its mesh's name on the box figure, share: [[part, x, y, z, weight]]
-// for every joint it moves with, the first its own }. `faces` has each part's triangles, for the way a patch faces.
+// for every joint it moves with, the first its own }. `faces` has each part's triangles, for the way a patch faces;
+// `triangles` every triangle of the surface as its three points, whatever parts they are on (./motion/skin.mjs
+// measures how the skin stretches along their edges).
 const WORN_BY_ALL = ['figure', 'gloss'];
-function cloudsOf(figure) {
+export function cloudsOf(figure) {
   const joints = jointsOf(figure.rig.joints),
     byObject = new Map(Object.entries(joints).map(([name, joint]) => [joint, PART_OF[name]])),
     parts = Object.values(PART_OF),
     clouds = Object.fromEntries(parts.map(part => [part, []])),
     faces = Object.fromEntries(parts.map(part => [part, []])),
+    all = [],
     // a mesh's triangles, each given to the part all three of its corners are in
     triangles = (geometry, placed) => {
       const index = geometry.index;
       if (!index) return;
       for (let f = 0; f < index.count; f += 3) {
         const corners = [0, 1, 2].map(k => placed[index.getX(f + k)]);
+        if (corners.every(Boolean)) all.push(corners.map(c => c.point));
         if (corners.every(c => c && c.part === corners[0].part))
           faces[corners[0].part].push(corners.map(c => c.point.at));
       }
@@ -173,7 +177,7 @@ function cloudsOf(figure) {
     }
     triangles(o.geometry, placed);
   });
-  return { clouds, faces };
+  return { clouds, faces, triangles: all };
 }
 
 /* ---- Sums on a cloud ---- */
