@@ -151,7 +151,11 @@ Written down so the next stage starts from facts. Each has a test that says so, 
   lifted knee are: the shin is 6 cm in it at each touch and the thigh up to 14.6 cm as it rises. It wants the top of
   the toes (as the lift has), the touch further out and the knee kept back; tried, that left the toes off the ball
   for part of the touch and a thigh turning too fast, so it is as it was.
-- `core.keeper.diveSave`: the parrying hand follows the ball it has pushed away and is up to 7.9 cm in it.
+- `core.keeper.diveSave`: the shot is only half a metre from him, so he meets it 0.3 s into a dive that carries his
+  body on past it, and the scene sends the parried ball wide and back round the post: under where his chest and
+  head then land (4.7 and 4.3 cm in it), after his hand has gone 6.6 cm into it on its way. It wants a shot he meets
+  at full stretch at the end of the dive. A parry's palm is also still put exactly where it is asked, not laid flat
+  (2.2 cm of the hand is in the ball at the contact, the palm facing 29 degrees off).
 - `core.touch.dribble`: the toe of the swinging boot is 1.4 to 2.5 cm in the ball for the 10 ms before the outside of
   the foot meets it (a touch in stride does not change the stride to come at the ball squarely).
 - `core.touch.liftVolley`: the ball sits on the top of his toes against the front of his shin: 1.3 cm for 5 ms.
