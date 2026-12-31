@@ -174,19 +174,43 @@ test('the proof scenes that hold or carry a ball have no part of anybody inside 
   }
 });
 
-// Known today, and next to be mended (the handoff file of the stage says how): going from one grip to another the
-// ball is carried from the one place to the other on a line of its own, and for a moment no hand is on it.
-test(
-  'going from grip to grip the ball never leaves a hand: an arm switch, a catch brought in and tucked, a ball taken up to throw',
-  { todo: true },
-  () => {
-    const perf = PROOF['core.touch.carry']().perf;
-    for (let t = 1.6; t <= 1.95; t += 1 / 60) {
-      const m = measureGrip(skins.football, perf, t);
+// Going from one grip to another the ball is never on a line of its own between two places: it stays in the grip it
+// was in until the hand that takes it is on it, and is then carried on that hand's own forearm.
+test('going from grip to grip the ball never leaves a hand: an arm switch on a stride, a ball drawn up to throw, a catch brought in and tucked', () => {
+  const ON = 0.035; // metres from a palm's point to the ball's surface for the hand to be on it
+  for (const [id, from, to, what] of [
+    ['core.touch.carry', 0.1, 3.1, 'the carrier, through his arm switch'],
+    ['core.touch.throwCatch', 0.02, 0.69, 'the quarterback, from the set to the release'],
+    ['core.touch.throwCatch', 1.76, 4.3, 'the catcher, from the catch through the tuck'],
+  ]) {
+    const perf = PROOF[id]().perf;
+    let moments = 0;
+    for (let t = from; t <= to; t += 1 / 60, moments++) {
+      const m = measureGrip(skins.football, perf, t),
+        nearest = Math.min(Math.abs(m.palms.l), Math.abs(m.palms.r));
       assert.ok(
-        Math.abs(m.palm) <= 0.03,
-        `at ${t.toFixed(2)}s the holding palm is ${cm(m.palm)} from the ball`,
+        nearest <= ON,
+        `${what}: at ${t.toFixed(2)}s no hand is on the ball (${m.grip}: the nearest palm is ${cm(nearest)} off)`,
       );
     }
-  },
-);
+    assert.ok(moments > 30, `${what} was watched`);
+  }
+});
+
+test('through an arm switch the ball stays on his chest, with both hands on it as it changes arms', () => {
+  const perf = PROOF['core.touch.carry']().perf,
+    swap = perf.touches.find(touch => touch.kind === 'switch');
+  let both = 0;
+  for (let t = swap.t - 0.1; t <= swap.t + 0.6; t += 1 / 120) {
+    const m = measureGrip(skins.football, perf, t);
+    assert.ok(m.ribs <= 0.1, `at ${t.toFixed(2)}s the ball is ${cm(m.ribs)} off his chest`);
+    assert.ok(m.inside <= 0.03, `at ${t.toFixed(2)}s his ${m.insidePart} is ${cm(m.inside)} inside it`);
+    if (Math.abs(m.palms.l) <= 0.035 && Math.abs(m.palms.r) <= 0.035) both++;
+  }
+  assert.ok(both >= 4, `both hands are on it as it changes arms (${both} moments of 1/120 s)`);
+  // it began in his right arm and ends in his left
+  assert.equal(measureGrip(skins.football, perf, swap.t - 0.1).side, 'r');
+  const after = measureGrip(skins.football, perf, swap.t + 0.6);
+  assert.equal(after.side, 'l');
+  assert.deepEqual(gripProblems(after, { tucked: true }), [], 'and is tucked there as any tucked ball is');
+});

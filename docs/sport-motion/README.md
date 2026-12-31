@@ -65,6 +65,8 @@ on the turf.
 | `SKIN_P99_LIMIT` is per model (football 1.37, soccer 3.51) | Each is the worst of the motion that model shipped with; one number for both would hold football to nothing |
 | The cut scenes lean about 0.5 rad at 5.5 m/s² | A body on a curve leans as a whole by atan(a/g); the reference's 10 to 20 degrees is a quick cut's tilt |
 | A hand's facing on a ball is held to 45°, a boot's to 25° | A palm can only face ways square to its forearm |
+| Going from grip to grip the ball stays in the first grip until the taking hand is on it, then rides that hand's own forearm (fitted when the scene is compiled, after every layer that poses the arm) | Carried on a line between the two places it floated for 0.1 to 0.15 s with no palm within 8 cm, and went 14 cm into the trunk on the way to the throwing hand |
+| A throw draws the ball into the throwing hand as that hand first moves, and the hand goes out round the shoulder and a helmet's breadth from the head | The hand left the ball at the chest and the ball followed it later; straight up from the chest it went through the shoulder pad and the helmet |
 
 Merged into `fix14/ball-motion` for this work: `fix16/mocap` v2 (`ab2a3e0e`: the CMU clips at the speed they were
 done; its files are untouched) and `origin/main` `ec6a2713` (fix15: the hip seam and `ground.js`).
@@ -136,12 +138,9 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 
 **The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js`; `sport:qa` exits 1 on them)
 
-- Going from grip to grip the ball is carried on a line between the two places, and for 0.1 to 0.15 s no palm is
-  within 8 cm of it: the arm switch, chest to throwing hand (where it also passes 3 cm into the trunk), chest to
-  tuck (`todo` in `tests/sportMotionGrip.test.js`). The plan: keep the ball in the first grip until the receiving
-  hand is on it, then carry it in that hand's own frame to the second.
 - `core.touch.throwCatch`: a ball thrown from behind is caught with a diamond in front of the chest, so it passes
-  through the catcher's helmet; his hands are 5 cm in it as he brings it in.
+  through the catcher's helmet; his hands are 5 cm in it as he brings it in; the thrown ball grazes the thrower's
+  helmet (1.6 cm) just before it leaves his hand.
 - A catch's `bring` is in his own frame, so a crouched keeper brings the ball to his throat and 7 cm in; soccer has
   no grips, so after a catch the ball stays on the catching forearm and rides out to his side when the arm goes back
   to `set`.

@@ -18,7 +18,7 @@
 import { makeActor, newActorFrame, planActor, reactActor, sampleActorInto, skeletonOf } from './actor.js';
 import { BALLS, ballTrack, flyFrom, isAttached, newBallSample, restSeg, sampleBallInto } from './ball.js';
 import { lookLayers } from './look.js';
-import { compileTouches, putAttachedBall } from './touches.js';
+import { compileTouches, fitRegrips, putAttachedBall } from './touches.js';
 import { copyQ, set } from './vec.js';
 
 const text = (code, who, t, value, limit, words) => ({ code, who, t, value, limit, text: words });
@@ -97,6 +97,8 @@ export function compileScene(script, catalogue = {}) {
     actor.layers.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.t0 - b.t0);
     for (const p of [...actor.problems, ...actor.plan.problems]) perf.problems.push({ ...p, who: actor.id });
   }
+  // (last: a ball that changes grips is fitted to his arms as every layer, in its order, then has them)
+  fitRegrips(perf);
   perf.contactTimes = Float64Array.from(perf.touches.map(c => c.t));
   for (const [name, at] of Object.entries(script.marks ?? {}))
     perf.marks[name] = typeof at === 'number' ? at : (perf.touches.find(c => c.id === at)?.t ?? NaN);

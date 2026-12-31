@@ -215,7 +215,8 @@ const deg = radians => (radians * 180) / Math.PI,
  *   forearm             the ball's surface from the holding forearm (negative: into it)
  *   upper               and from that arm above the elbow (a tucked ball's back point is closed in the elbow)
  *   hand                how far the hand is inside the ball (negative: clear of it)
- *   palm                the palm's point from the ball's surface (either way)
+ *   palm                the palm's point from the ball's surface (either way): the holding arm's
+ *   palms { l, r }      and each hand's (a ball that is held has at least one of them on it)
  *   front               the palm's point from the front third of the ball (0: on it, over the nose's end)
  *   palmFace            how far the palm faces off the ball's own length (the nearest point of its axis)
  *   back                the ball's back point from the middle of the holding elbow (a tucked ball's is in its crook)
@@ -260,6 +261,7 @@ export function measureGrip(
       upper: Infinity,
       hand: -Infinity,
       palm: 0,
+      palms: { l: 0, r: 0 },
       front: 0,
       palmFace: 0,
       back: 0,
@@ -311,7 +313,11 @@ export function measureGrip(
       out.insidePart = 'trunk';
     }
   }
-  // the palm, and the nose: the end of the ball that is nearer the hand
+  // each palm, then the holding one, and the nose: the end of the ball that is nearer the hand
+  for (const hand of ['l', 'r']) {
+    surfacePointInto(fk, 'palm', hand, palm);
+    out.palms[hand] = -insideBall(ball, own, ballQ, palm.p);
+  }
   surfacePointInto(fk, 'palm', side, palm);
   out.palm = -insideBall(ball, own, ballQ, palm.p);
   turnQ(axis, ballQ, [0, 0, 1]);

@@ -26,14 +26,22 @@ export const FOOTBALL_KINDS = Object.freeze({
     surface: 'palm',
     mode: 'release',
     grip: 'throw',
+    // the ball goes into the throwing hand as that hand first moves off (the clip's own start), and settles into its
+    // grip on the way up to the ear: the hand never leaves it
+    draw: -0.64,
+    drawEase: 0.36,
     meet: [-0.2, 2.02, 0.34],
     rise: 0.22,
     fall: 0.3,
     rates: { swing: 6, elbow: -16 },
     reach: [
-      { at: -0.42, hand: [-0.14, 0.34, 0.24], pole: [-0.6, -0.7, -0.2] }, // at the chest
-      { at: -0.27, hand: [-0.27, 0.66, -0.06], pole: [-1, -0.1, -0.4] }, // up and back by the ear
-      { at: -0.12, hand: [-0.3, 0.7, -0.16], pole: [-1, 0.05, -0.3] }, // laid back, the elbow leading
+      { at: -0.42, hand: [-0.16, 0.32, 0.3], pole: [-0.6, -0.7, -0.2] }, // at the chest, where both hands have it
+      // out round the front of the shoulder (the ball is in the palm, on the head's side of the hand: a hand that
+      // went straight up from the chest would take it through the shoulder pad)
+      { at: -0.34, hand: [-0.33, 0.47, 0.2], pole: [-0.9, -0.5, -0.2] },
+      // up and back by the ear: a helmet and a ball's breadth out from the middle of his head
+      { at: -0.25, hand: [-0.42, 0.68, 0.0], pole: [-1, -0.1, -0.4] },
+      { at: -0.12, hand: [-0.43, 0.72, -0.14], pole: [-1, 0.05, -0.3] }, // laid back, the elbow leading
       { at: 0, hand: [-0.2, 1.0, 0.42], pole: [-0.8, -0.3, -0.5] }, // let go ahead of the head
       { at: 0.16, hand: [0.02, 0.5, 0.52], pole: [-0.7, -0.5, -0.3] }, // through
       { at: 0.34, hand: [0.2, 0.02, 0.3], pole: [-0.6, -0.6, -0.4] }, // to the other hip, thumb down
@@ -173,7 +181,7 @@ export const FOOTBALL_KINDS = Object.freeze({
     ],
   },
   // across the front of the chest into the other arm, on a straight stride
-  switch: { surface: 'palm', mode: 'regrip', grip: 'tuck', ease: 0.28, bulge: 0.13, meet: [0.16, 1.2, 0.12] },
+  switch: { surface: 'palm', mode: 'regrip', grip: 'tuck', ease: 0.34, meet: [0.16, 1.2, 0.12] },
   // in hand from the start (a carrier who has it as the scene begins)
   hold: { surface: 'palm', mode: 'hold', grip: 'tuck' },
 });

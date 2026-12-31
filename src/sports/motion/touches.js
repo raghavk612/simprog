@@ -27,7 +27,15 @@ import {
   sampleBallInto,
   sampleSegInto,
 } from './ball.js';
-import { attachedBallInto, fitTurn, fittedGrip, holdLayers } from './grip.js';
+import {
+  REACH_SHARE,
+  attachedBallInto,
+  fitRegrip,
+  fitTurn,
+  fittedGrip,
+  holdLayers,
+  takingArm,
+} from './grip.js';
 import { armClip } from './hands.js';
 import { newRoot, rootInto, toFieldInto } from './path.js';
 import { newSurfacePoint, surfacePointInto } from './rig.js';
@@ -113,7 +121,7 @@ export function compileTouches(perf, script, catalogue) {
       side: t.side,
       kind: `${t.kind}.draw`,
       held: true,
-      def: { surface: 'palm', mode: 'regrip', grip: kinds[t.kind].grip, ease: 0.2 },
+      def: { surface: 'palm', mode: 'regrip', grip: kinds[t.kind].grip, ease: kinds[t.kind].drawEase ?? 0.2 },
     }));
   const touches = [...list, ...holds, ...draws]
     .sort((a, b) => a.t - b.t)
@@ -197,6 +205,7 @@ function record(perf, touch, kinds, index) {
   };
 }
 const HELD = ['catch', 'regrip', 'hold'];
+const TAKEN_S = 1e-4; // a regrip is fitted this long either side of the moment the ball changes hands
 const isHolding = c => HELD.includes(c.mode);
 
 // Where each touch happens and what the ball does between them: C, vIn, vOut, the push and its frame.
@@ -486,12 +495,18 @@ function track(perf, script, touches) {
           c.def.ease ?? 0,
         ),
       );
-      Object.assign(segs.at(-1), {
+      const ease = c.fromDef ? (c.def.ease ?? 0.16) : 0,
+        // a hand coming from the other side to a ball a forearm has: it gets to the ball before it carries it
+        across = c.fromDef && (c.fromSide ?? c.side) !== c.side && !c.fromDef.fitted,
+        forearms = c.gripDef.bone !== 'chest' && c.fromDef?.bone !== 'chest';
+      c.seg = Object.assign(segs.at(-1), {
         def: c.gripDef,
         from: c.fromDef ?? null,
         fromSide: c.fromSide ?? c.side,
-        ease: c.fromDef ? (c.def.ease ?? 0.16) : 0,
-        bulge: c.def.bulge ?? 0,
+        ease,
+        reach: across && forearms ? ease * REACH_SHARE : 0,
+        mid: null, // fitted to the moment the ball is taken, once his arms are known (regrips, below)
+        armAt: null,
       });
       return;
     }
@@ -566,5 +581,26 @@ function turns(perf) {
       sampleActorInto(holder.actor, seg.t0, holder, null);
       fitTurn(perf, seg, out.q, holder);
     }
+  }
+}
+
+/**
+ * Fits every regrip of a compiled scene (a ball going from one grip to another): the taking arm as it has the ball a
+ * moment before it takes it, then the ball's place on that forearm (or the chest) a moment after, so the ball is
+ * carried on from exactly where the hand finds it. Run last, when every layer that poses him is in its place and in
+ * its order (./compile.js): what is fitted is what will be sampled.
+ */
+export function fitRegrips(perf) {
+  const frames = new Map();
+  for (const seg of perf.track.segs) {
+    if (!(seg.type === 'held' && seg.from && seg.ease > 0)) continue;
+    const actor = perf.byId.get(seg.who);
+    if (!frames.has(actor)) frames.set(actor, newActorFrame(actor));
+    const holder = frames.get(actor),
+      taken = seg.t0 + seg.reach;
+    sampleActorInto(actor, Math.max(0, taken - TAKEN_S), holder, null);
+    takingArm(perf, seg, holder);
+    sampleActorInto(actor, taken + TAKEN_S, holder, null);
+    fitRegrip(perf, seg, holder);
   }
 }

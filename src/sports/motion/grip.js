@@ -20,6 +20,9 @@ import { mixQ, mulQ, place as placeInto, smooth, toQ, transpose, turn, turnQ, m3
 
 const ARM_OF = { l: 'lArm', r: 'rArm' },
   OTHER = { l: 'r', r: 'l' };
+// Where a hand that comes across to take a tucked ball first lays hold of it: over its nose from above (a direction
+// from the ball's middle in the ball's own frame, for a ball in the right arm; the left is its mirror image).
+const REACH_AT = { r: [0.25, 0.35, 0.9], l: [-0.25, 0.35, 0.9] };
 const quatOf = ([x, y, z]) => {
   // about the bone's x, then y, then z
   const q = [Math.sin(x / 2), 0, 0, Math.cos(x / 2)];
@@ -111,7 +114,37 @@ export function fitTurn(perf, seg, q, fa) {
 const at = newSurfacePoint(),
   p0 = [0, 0, 0],
   q0 = [0, 0, 0, 1],
-  yawQ = [0, 0, 0, 1];
+  yawQ = [0, 0, 0, 1],
+  carried = { bone: 'fore', at: [0, 0, 0], q: [0, 0, 0, 1] };
+/**
+ * Fits a regrip (a held segment that comes `from` another grip) to the moment the ball is taken: where the ball
+ * then is (still in the grip it comes from), in the taking bone's own frame. `fa` is the holder's frame sampled
+ * just after that moment, his taking arm already as takingArm found it. The ball is carried on from exactly there.
+ */
+export function fitRegrip(perf, seg, fa) {
+  const fk = fkInto(fa.pose, fa.actor.dims, fa.fk),
+    bone = boneOf(seg.def, seg.side),
+    R = fk.R[bone],
+    s = Math.sin(fa.yaw),
+    c = Math.cos(fa.yaw);
+  gripInto(seg.from, seg.fromSide ?? seg.side, fa, fk, p0, q0);
+  const dx = p0[0] - fa.x,
+    dz = p0[2] - fa.z,
+    mid = { at: [0, 0, 0], q: [0, 0, 0, 1] };
+  rel[0] = c * dx - s * dz - fk.O[bone][0];
+  rel[1] = p0[1] - fk.O[bone][1];
+  rel[2] = s * dx + c * dz - fk.O[bone][2];
+  turn(mid.at, transpose(frame, R), rel);
+  toQ(boneQ, R);
+  mulQ(boneQ, [0, Math.sin(fa.yaw / 2), 0, Math.cos(fa.yaw / 2)], boneQ);
+  inv[0] = -boneQ[0];
+  inv[1] = -boneQ[1];
+  inv[2] = -boneQ[2];
+  inv[3] = boneQ[3];
+  mulQ(mid.q, inv, q0);
+  seg.mid = mid;
+  return seg;
+}
 // A grip's ball for a filled skeleton, on the field: its middle into `p`, its turn into `q`.
 function gripInto(def, side, fa, fk, p, q) {
   const bone = boneOf(def, side),
@@ -140,19 +173,22 @@ export function attachedBallInto(perf, seg, t, fa, fk, out) {
     out.p[0] = fa.x + c * x + s * z;
     out.p[1] = at.p[1] + at.n[1] * perf.ball.r;
     out.p[2] = fa.z - s * x + c * z;
-  } else {
+  } else if (!(seg.from && seg.ease > 0 && t < seg.t0 + seg.ease))
     gripInto(seg.def, seg.side, fa, fk, out.p, out.q);
-    // from the grip before, over the regrip's own time: the ball goes from the one place to the other
-    if (seg.from && seg.ease > 0 && t < seg.t0 + seg.ease) {
-      const k = smooth((t - seg.t0) / seg.ease);
-      gripInto(seg.from, seg.fromSide ?? seg.side, fa, fk, p0, q0);
-      // (a ball going from one arm to the other goes out round the front of his chest, not through it)
-      const out0 = (seg.bulge ?? 0) * Math.sin(Math.PI * k);
-      out.p[0] = p0[0] + (out.p[0] - p0[0]) * k + Math.sin(fa.yaw) * out0;
-      out.p[1] = p0[1] + (out.p[1] - p0[1]) * k;
-      out.p[2] = p0[2] + (out.p[2] - p0[2]) * k + Math.cos(fa.yaw) * out0;
-      mixQ(out.q, q0, out.q, k);
-    }
+  // going from the grip before to this one, the ball is never on a line of its own between two places: it stays in
+  // the grip it was in until the hand that takes it is on it (`reach`), and is then carried in that hand's own
+  // forearm's frame (or the chest's) from where it was taken to where this grip has it
+  else if (!seg.mid || t < seg.t0 + seg.reach)
+    gripInto(seg.from, seg.fromSide ?? seg.side, fa, fk, out.p, out.q);
+  else {
+    const k = smooth((t - seg.t0 - seg.reach) / (seg.ease - seg.reach)),
+      to = seg.def;
+    carried.bone = to.bone;
+    carried.at[0] = seg.mid.at[0] + (to.at[0] - seg.mid.at[0]) * k;
+    carried.at[1] = seg.mid.at[1] + (to.at[1] - seg.mid.at[1]) * k;
+    carried.at[2] = seg.mid.at[2] + (to.at[2] - seg.mid.at[2]) * k;
+    mixQ(carried.q, seg.mid.q, to.q, k);
+    gripInto(carried, seg.side, fa, fk, out.p, out.q);
   }
   out.v[0] = fa.root.vx;
   out.v[1] = 0;
@@ -218,14 +254,44 @@ export function handOnBallInto(perf, fa, side, def, holderSide, where, weight, s
 }
 
 /**
+ * The arm that takes the ball in a regrip, as it has the ball at the moment it takes it: its hand on the ball
+ * where the grip before has it (the palm that was already on a ball both hands had; a hand come across from the
+ * other side, laid over the nose; the same arm in the grip's own angles). `fa` is the holder's frame sampled just
+ * before that moment. Kept on the segment (`armAt`): the carry starts from this arm, whatever else poses it later.
+ */
+export function takingArm(perf, seg, fa) {
+  const arm = ARM_OF[seg.side],
+    from = seg.from,
+    fromSide = seg.fromSide ?? seg.side,
+    same = fromSide === seg.side;
+  // (a caught ball's hands are the catch's own: they are as they are)
+  if (!from.fitted) {
+    if (from.palms)
+      handOnBallInto(perf, fa, seg.side, from, fromSide, same ? from.palms.hold : from.palms.other, 1);
+    else if (!same) handOnBallInto(perf, fa, seg.side, from, fromSide, REACH_AT[fromSide], 1);
+    else if (from.arm) Object.assign(fa.pose[arm], { twist: 0, roll: 0 }, from.arm);
+  }
+  seg.armAt = { ...fa.pose[arm] };
+  return seg;
+}
+
+const HOLDS = ['catch', 'regrip', 'hold'];
+const LET_GO_S = 0.22; // a hand that has given the ball up is his own again over this long
+/** How much of a regrip's time a hand coming from the other side spends getting to the ball before it carries it. */
+export const REACH_SHARE = 0.5;
+const taking = newPose();
+/**
  * The layers that pose an actor's arms to what he holds: for each span he has the ball in a grip, the holding arm
- * at the grip's own angles (eased in over the regrip), and the other hand on the ball where the grip says.
+ * at the grip's own angles, and the other hand on the ball where the grip says. Going from grip to grip (`c.seg`,
+ * the ball's own segment for the grip: ./touches.js) a hand that comes from the other side first reaches the ball
+ * where it still is, then carries it: the arm goes from how it was as it took the ball to the grip's angles, and
+ * the ball rides its forearm the whole way (attachedBallInto). The grip it leaves keeps its arm until it is taken.
  */
 export function holdLayers(perf, actor, touches) {
   const out = [],
     mine = touches.filter(c => c.who === actor.id);
   mine.forEach((c, i) => {
-    if (!['catch', 'regrip', 'hold'].includes(c.mode)) return;
+    if (!HOLDS.includes(c.mode)) return;
     const def = (c.gripDef ??= fittedGrip(perf, c)),
       nextMine = mine[i + 1],
       later = touches.find(o => o.t > c.t && o !== c),
@@ -236,44 +302,69 @@ export function holdLayers(perf, actor, touches) {
       arm = ARM_OF[holder],
       otherArm = ARM_OF[OTHER[holder]];
     // a regrip starts from the grip before it
-    if (before && ['catch', 'regrip', 'hold'].includes(before.mode) && c.mode !== 'catch') {
+    if (before && HOLDS.includes(before.mode) && c.mode !== 'catch') {
       c.fromDef = before.gripDef;
       c.fromSide = before.side;
     }
     if (def.fitted) return; // a catch's own clip has the arms until the ball is secured
-    // the grip the ball goes on to in his own hands (none: it leaves him), as the ball's own segment will have it
+    // the grip the ball goes on to in his own hands (none: it leaves him)
     const onward = nextMine && ['regrip', 'hold'].includes(nextMine.mode) ? nextMine : null,
-      onwardSeg = onward && {
-        type: 'held',
-        t0: onward.t,
-        def: (onward.gripDef ??= fittedGrip(perf, onward)),
-        side: onward.side,
-        from: def,
-        fromSide: holder,
-        ease: onward.def.ease ?? 0.16,
-        bulge: onward.def.bulge ?? 0,
-      };
-    const target = newPose();
+      target = newPose();
     if (def.arm) Object.assign(target[arm], { twist: 0, roll: 0 }, def.arm);
     if (def.otherArm) Object.assign(target[otherArm], { twist: 0, roll: 0 }, def.otherArm);
     out.push({
       t0: c.t,
-      t1: until + 0.2,
+      t1: until + ease + LET_GO_S,
       order: 20,
       limbs(fa, t) {
-        // (a ball he has as the scene begins is in his grip from its first moment: he does not take it up)
-        const w = inForce(t, c.t <= 1e-6 ? c.t - ease : c.t, until + 0.2, ease, 0.2);
-        // once the ball has gone on to his next grip the hands follow it there as they let go; once it has left
-        // him they are simply his own again
+        const seg = c.seg,
+          takes = seg?.from ? (seg.reach ?? 0) : 0,
+          // the ball is this grip's until the next one's hand has it
+          kept = until + (onward?.seg?.reach ?? 0),
+          letGo = 1 - smooth((t - kept) / LET_GO_S);
+        if (letGo <= 0) return;
+        if (seg?.from && t < c.t + ease) {
+          // a hand coming across to it: onto the ball where it still is (the grip before has it yet)
+          if (t < c.t + takes) {
+            handOnBallInto(
+              perf,
+              fa,
+              holder,
+              seg.from,
+              seg.fromSide,
+              REACH_AT[seg.fromSide],
+              smooth((t - c.t) / takes),
+            );
+            fa.fkAt = NaN;
+            return;
+          }
+          // carrying it into this grip: from the arm as it took the ball to the grip's own angles
+          if (seg.armAt) {
+            Object.assign(taking[arm], seg.armAt);
+            mixPartInto(fa.pose, taking, arm, 1);
+          }
+          if (def.arm) mixPartInto(fa.pose, target, arm, smooth((t - c.t - takes) / (ease - takes)));
+        } else if (def.arm) {
+          // (a ball he has as the scene begins is in his grip from its first moment: he does not take it up)
+          const began = c.t <= 1e-6 || seg?.from ? 1 : smooth((t - c.t) / ease);
+          mixPartInto(fa.pose, target, arm, began * letGo);
+        }
+        // once the ball has gone on to his next grip the hands that are not carrying it follow it as they let go;
+        // once it has left him they are simply his own again
         const gone = t > until,
-          via = gone ? onwardSeg : null;
-        if (def.arm) mixPartInto(fa.pose, target, arm, w);
+          via = gone ? (onward?.seg ?? null) : null,
+          w = (c.t <= 1e-6 ? 1 : smooth((t - c.t) / ease)) * letGo;
         if (gone && !via) return;
         if (def.palms) {
-          handOnBallInto(perf, fa, holder, def, holder, def.palms.hold, w, via, t);
-          handOnBallInto(perf, fa, OTHER[holder], def, holder, def.palms.other, w, via, t);
+          // (the hand that carries the ball on is the next grip's; the one that lets go stays where the ball was,
+          // in this grip's own place, as it comes off: it does not chase a ball the other arm now has)
+          if (!(via && via.side === holder))
+            handOnBallInto(perf, fa, holder, def, holder, def.palms.hold, w, null, t);
+          if (!(via && via.side === OTHER[holder]))
+            handOnBallInto(perf, fa, OTHER[holder], def, holder, def.palms.other, w, null, t);
         } else if (def.otherArm) mixPartInto(fa.pose, target, otherArm, w);
-        else if (def.other) handOnBallInto(perf, fa, OTHER[holder], def, holder, def.other, w, via, t);
+        else if (def.other && !gone)
+          handOnBallInto(perf, fa, OTHER[holder], def, holder, def.other, w, null, t);
         fa.fkAt = NaN;
       },
     });
