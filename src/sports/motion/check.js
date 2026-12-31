@@ -92,6 +92,8 @@ export function analyse(perf, { hz = 240, rig = null } = {}) {
       armsUnder: 0,
       reach: 0,
       boot: 0,
+      releaseOff: 0, // degrees a thrown ball leaves off the way its hand is going (the worst), and
+      releaseShare: 0, // how far that hand's speed is from the ball's, as a share of the ball's
       ...(rig ? { skinLow: Infinity, stretch: 0, settle: 0 } : null),
     },
     every = rig ? Math.max(1, Math.round(hz / rig.hz)) : 0,

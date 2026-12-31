@@ -69,7 +69,7 @@ export const scenes = {
       ],
       touches: [{ t: 1.6, who: 'runner', kind: 'switch', side: 'l' }],
     }),
-  // a throw from a set quarterback, caught in the hands out in front, brought in and tucked within a step
+  // a throw from a set quarterback, caught over the shoulder in stride, brought in and tucked within a step
   'core.touch.throwCatch': () =>
     scene({
       duration: 4.4,
@@ -92,6 +92,30 @@ export const scenes = {
             { t: 4.4, at: [0.8, 29], v: 6 },
           ],
         },
+      ],
+      touches: [
+        { t: 0.7, who: 'qb', kind: 'throw.overhand', side: 'r' },
+        // (he is going away from the thrower: the ball comes over his inside shoulder into a basket of his hands)
+        { t: 1.75, who: 'runner', kind: 'catch.basket', side: 'r' },
+        { t: 1.9, who: 'runner', kind: 'secure', side: 'r' },
+        { t: 2.06, who: 'runner', kind: 'tuck', side: 'r' },
+      ],
+    }),
+  // a throw to a man who waits for it, facing the thrower: caught out in front of his facemask with the diamond (thumbs
+  // and forefingers together behind the ball), brought down onto his chest and tucked
+  'core.touch.catchDiamond': () =>
+    scene({
+      duration: 3.2,
+      actors: [
+        {
+          id: 'qb',
+          team: 'kangs',
+          number: 12,
+          path: [{ t: 0, at: [0, 0], face: 0 }],
+          acts: [{ t: 0, do: 'set' }],
+          holds: [{ t: 0, grip: 'chest', side: 'r' }],
+        },
+        { id: 'runner', team: 'kangs', number: 81, path: [{ t: 0, at: [1, 13], face: Math.PI }] },
       ],
       touches: [
         { t: 0.7, who: 'qb', kind: 'throw.overhand', side: 'r' },

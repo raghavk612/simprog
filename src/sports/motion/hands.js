@@ -1,30 +1,46 @@
 // A touch by the hands: a catch, a throw, and hands laid on another body.
 //
-// A catch is posed backwards from the moment the ball arrives, as a kick is: both palms are put on the ball's back
-// half where it will be (./ik.js), the hands rise into that shape late, give with the ball for a moment once it is in
-// them, and bring it to the chest. From the catch on the ball is in the hands (./grip.js: it rides the catching
-// forearm), so it stops in them and never drifts to them.
+// A catch is posed backwards from the moment the ball arrives, as a kick is: both palms are laid flat on the ball's
+// back half where it will be (./ik.js; ./grip.js flatPlaceInto: a hand is one piece with its forearm, so each palm
+// is laid on the place nearest the one asked for that it can lie flat on), the hands rise into that shape late, give
+// with the ball for a moment once it is in them, and bring it onto the chest: never nearer his chest than the place
+// he will hold it at. From the catch on the ball is in the hands (./grip.js: it rides the catching forearm, and
+// the other hand stays on that place of the ball), so it stops in them and never drifts to them; with no grip of
+// his own to take it on (a keeper, who has none) his hands keep it there for as long as he has it.
 //
-// A throw is written as keys for the throwing arm and the trunk (a kind's keys, ./clips.js): the ball goes back by
-// the ear, the hips lead the shoulders, the elbow leads the hand, and at the release the arm's own speeds are set so
-// the hand moves as the ball must leave. Hands on a body (a blocker's on a chest plate, a stiff arm's on a pad) are
-// put on the named place of the other athlete's skeleton for as long as the touch holds.
+// A throw is written as a path for the throwing hand and keys for the trunk and the other arm (./clips.js): the
+// ball goes back by the ear, the hips lead the shoulders, the elbow leads the hand, and at the release the hand's
+// speed along its path is set so the hand moves as the ball must leave (the checker holds it: contact.transfer). The
+// release is up and out from the shoulder, the arm nearly square to the throw: a hand cannot go out along its own
+// straight arm. Hands on a body (a blocker's on a chest plate, a stiff arm's on a pad) are put on the named place
+// of the other athlete's skeleton for as long as the touch holds.
 //
 //   catch:   { surface: 'palm', mode: 'catch', hands: 2, meet: [x, y, z], spread: 0.9, give: 0.15, rise: 0.3,
-//              bring: [x, y, z] (where the ball is brought to, his own frame), keys?: [...] }
-//   release: { surface: 'palm', mode: 'release', grip: 'throw', meet: [...], keys: [...], rates: { swing, elbow } }
+//              bring: [x, y, z] (where the ball is brought to: written from the feet of a man standing upright, and
+//              a place on his chest wherever his chest then is), keep: 0.25, keys?: [...] }
+//   release: { surface: 'palm', mode: 'release', grip: 'throw', meet: [...] (about where it leaves, to plan by),
+//              draw: -0.64, drawEase: 0.36 (when the ball goes into the throwing hand, and how long it takes),
+//              reach: [{ at, hand: [x, y, z] from the base of his spine, pole }], keys: [...] }
 //   hands on: { surface: 'palm', mode: 'none', hands: 2, target: 'chestPlate', rise: 0.12, fall: 0.15 }
 import { newActorFrame, sampleActorInto, skeletonOf } from './actor.js';
 import { curveAt, inForce, makeCurve, makeTrack, trackInto } from './clips.js';
-import { gripFor, handOnBallInto } from './grip.js';
+import {
+  FLAT_PASSES,
+  PALM_POLE,
+  ballNormalInto,
+  ballRadius,
+  edgeLift,
+  flatPlaceInto,
+  gripFor,
+  handOnBallInto,
+} from './grip.js';
 import { armIKInto, handOnInto } from './ik.js';
 import { mixPartInto, newPose } from './pose.js';
-import { BONE, fkInto, newSurfacePoint, surfacePointInto, targetPointInto } from './rig.js';
-import { smooth, turnBack } from './vec.js';
+import { BONE, fkInto, newFk, newSurfacePoint, surfacePointInto, targetPointInto } from './rig.js';
+import { place as placeInto, smooth, turnBack } from './vec.js';
 
 const ARM_OF = { l: 'lArm', r: 'rArm' },
-  OTHER = { l: 'r', r: 'l' },
-  EPS = 1e-4;
+  OTHER = { l: 'r', r: 'l' };
 const solved = newPose(),
   target = [0, 0, 0],
   facing = [0, 0, 0],
@@ -53,8 +69,9 @@ function ownDirInto(fa, v, out) {
   out[2] = s * x + c * z;
   return out;
 }
-// Puts one palm on a ball: the ball's middle `C` (his own frame), the palm on the point that lies `d` from it
-// (one long), `weight` of the way from what the arm has. Returns how far it was left from its point.
+// Puts one palm on a ball exactly where it is asked (a parry's push is given through that point): the ball's middle
+// `C` (his own frame), the palm on the point that lies `r` along `d` from it (one long), `weight` of the way from
+// what the arm has. Returns how far it was left from its point.
 function palmOnInto(fa, side, C, d, r, weight) {
   const arm = ARM_OF[side],
     fk = fkInto(fa.pose, fa.actor.dims, fa.fk);
@@ -64,11 +81,8 @@ function palmOnInto(fa, side, C, d, r, weight) {
   facing[0] = -d[0];
   facing[1] = -d[1];
   facing[2] = -d[2];
-  pole[0] = side === 'l' ? 0.45 : -0.45;
-  pole[1] = -0.85;
-  pole[2] = -0.25;
   Object.assign(solved[arm], fa.pose[arm]);
-  handOnInto(fk, side, target, facing, pole, solved[arm], report);
+  handOnInto(fk, side, target, facing, PALM_POLE[side], solved[arm], report);
   mixPartInto(fa.pose, solved, arm, weight);
   fa.fkAt = NaN;
   return report.gap;
@@ -168,18 +182,104 @@ function parryClip(perf, kind, c, fa) {
   };
 }
 
+// The frame of a ball that comes nose first along `way` (one long, his own frame): two ways across it, and its length
+// (a spiral's length lies along its flight; a round ball has no length of its own, and any frame does).
+function ballFrame(way) {
+  const flat = Math.hypot(way[0], way[2]),
+    // (across its way and level; for a ball that drops straight down, across him)
+    u = flat > 1e-6 ? [way[2] / flat, 0, -way[0] / flat] : [1, 0, 0],
+    v = [way[1] * u[2] - way[2] * u[1], way[2] * u[0] - way[0] * u[2], way[0] * u[1] - way[1] * u[0]];
+  return { u, v, w: [...way] };
+}
+const intoBall = (frame, x, out) => {
+  const a = x[0] * frame.u[0] + x[1] * frame.u[1] + x[2] * frame.u[2],
+    b = x[0] * frame.v[0] + x[1] * frame.v[1] + x[2] * frame.v[2],
+    c = x[0] * frame.w[0] + x[1] * frame.w[1] + x[2] * frame.w[2];
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  return out;
+};
+const outOfBall = (frame, x, out) => {
+  const a = x[0] * frame.u[0] + x[1] * frame.v[0] + x[2] * frame.w[0],
+    b = x[0] * frame.u[1] + x[1] * frame.v[1] + x[2] * frame.w[1],
+    c = x[0] * frame.u[2] + x[1] * frame.v[2] + x[2] * frame.w[2];
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  return out;
+};
+const spot = [0, 0, 0],
+  asked = [0, 0, 0],
+  skin = [0, 0, 0],
+  line = [0, 0, 0],
+  own = [0, 0, 0];
+// Lays one palm flat on a ball that he catches: the ball's middle `C` (his own frame) and its frame `ball3`
+// (ballFrame), the palm on the spot of it that lies along `d` from its middle (one long, his own frame) where his
+// palm can lie flat there, else on the nearest spot it can (./grip.js flatPlaceInto: a hand is one piece with its
+// forearm). `weight` of the way from what the arm has. Returns how far the palm was left from its point.
+function layPalmInto(fa, side, C, d, ball, ball3, weight) {
+  const arm = ARM_OF[side],
+    fk = fkInto(fa.pose, fa.actor.dims, fa.fk);
+  intoBall(ball3, d, spot);
+  asked[0] = spot[0];
+  asked[1] = spot[1];
+  asked[2] = spot[2];
+  Object.assign(solved[arm], fa.pose[arm]);
+  for (let pass = 0, lift = 0; ; pass++) {
+    const far = ballRadius(ball, spot);
+    ballNormalInto(ball, spot, skin);
+    outOfBall(ball3, spot, own);
+    target[0] = C[0] + own[0] * far;
+    target[1] = C[1] + own[1] * far;
+    target[2] = C[2] + own[2] * far;
+    outOfBall(ball3, skin, own);
+    target[0] += own[0] * lift;
+    target[1] += own[1] * lift;
+    target[2] += own[2] * lift;
+    facing[0] = -own[0];
+    facing[1] = -own[1];
+    facing[2] = -own[2];
+    handOnInto(fk, side, target, facing, PALM_POLE[side], solved[arm], report);
+    if (pass > FLAT_PASSES) break;
+    if (pass === FLAT_PASSES) {
+      // (a palm that cannot lie flat even there rests its edge on the ball)
+      lift = edgeLift(report.miss);
+      if (lift <= 0) break;
+      continue;
+    }
+    flatPlaceInto(ball, ballNormalInto(ball, asked, skin), intoBall(ball3, report.axis, line), asked, spot);
+  }
+  mixPartInto(fa.pose, solved, arm, weight);
+  fa.fkAt = NaN;
+  return report.gap;
+}
+
+const GIVE_S = 0.07, // a catch's hands ride back with the ball for this long, then bring it in
+  STANDING = newPose(),
+  standingFk = newFk();
+// How high the base of a figure's chest is as he stands upright on straight legs.
+const chestHeight = dims => fkInto(STANDING, dims, standingFk).O[BONE.chest][1];
+
 function catchClip(perf, kind, c, fa) {
-  const r = perf.ball.r,
+  const { ball } = perf,
     hands = kind.hands ?? 2,
     rise = kind.rise ?? 0.3,
     give = kind.give ?? 0.15,
+    keep = kind.keep ?? 0.25,
     // (onto his chest, not into it: the ball's own thickness in front of a padded chest's front)
     bring = kind.bring ?? [c.side === 'l' ? 0.03 : -0.03, 1.28, 0.27],
+    // `bring` is written from the feet of a man standing upright, and is a place on his chest: it goes with his
+    // chest (a keeper who crouches, a receiver who leans into his run bring the ball onto it, never into it)
+    onChest = [bring[0], bring[1] - chestHeight(fa.actor.dims), bring[2]],
+    home3 = [0, 0, 0],
     track = kind.keys?.length ? makeTrack(kind.keys) : null,
     C = [0, 0, 0],
     way = [0, 0, 0],
     speed = Math.hypot(c.vIn[0], c.vIn[1], c.vIn[2]) || 1,
-    until = c.t + (kind.keep ?? 0.25),
+    // his hands have it until a grip of his own takes it; with none to take it (./touches.js clips), for as long
+    // as he has the ball: he does not let his arms fall with a ball in them
+    until = c.goesOn === false ? Math.max(c.t + keep, c.keptUntil) : c.t + keep,
     sides = hands === 2 ? ['l', 'r'] : [c.side];
   // the ball's way as it comes, in his own frame as he is at the catch
   ownDirInto(fa, [c.vIn[0] / speed, c.vIn[1] / speed, c.vIn[2] / speed], way);
@@ -187,7 +287,9 @@ function catchClip(perf, kind, c, fa) {
   c.way = [...way];
   // how well the hands get there, for the record
   behindBall(way, kind.spread ?? 0.95, kind.lift ?? 0);
-  c.gap = Math.max(...sides.map(side => palmOnInto(fa, side, C, side === 'l' ? dL : dR, r, 1)));
+  // (a football is longer than it is thick, and its skin does not face its middle: each palm is laid flat on it)
+  const ball3 = ballFrame(way);
+  c.gap = Math.max(...sides.map(side => layPalmInto(fa, side, C, side === 'l' ? dL : dR, ball, ball3, 1)));
   const t0 = c.t - rise,
     now = [0, 0, 0];
   return {
@@ -207,11 +309,34 @@ function catchClip(perf, kind, c, fa) {
       if (w <= 0) return;
       // before the ball is there the hands wait where it will be; then they ride back with it and bring it in
       const since = Math.max(0, t - c.t),
-        back0 = Math.min(1, since / 0.07) * give,
-        home = smooth((since - 0.07) / Math.max(0.05, until - c.t - 0.07));
-      for (let i = 0; i < 3; i++) now[i] = C[i] + way[i] * back0 + (bring[i] - (C[i] + way[i] * give)) * home;
+        yielded = Math.min(1, since / GIVE_S),
+        back0 = yielded * give,
+        home = smooth((since - GIVE_S) / Math.max(0.05, keep - GIVE_S));
+      if (since > 0) {
+        const fk = fkInto(frame.pose, frame.actor.dims, frame.fk);
+        placeInto(home3, fk.O[BONE.chest], fk.R[BONE.chest], onChest);
+      }
+      for (let i = 0; i < 3; i++) now[i] = C[i] + way[i] * back0 + (home3[i] - (C[i] + way[i] * give)) * home;
+      if (since > 0) {
+        // it gives with the ball no further than his chest: never nearer it than the place he will hold it at (a
+        // ball caught close to him is stopped by his chest and drawn down it, not taken through it)
+        const R = frame.fk.R[BONE.chest],
+          short =
+            ((home3[0] - now[0]) * R[2] + (home3[1] - now[1]) * R[5] + (home3[2] - now[2]) * R[8]) * yielded;
+        if (short > 0) {
+          now[0] += R[2] * short;
+          now[1] += R[5] * short;
+          now[2] += R[8] * short;
+        }
+      }
       behindBall(way, kind.spread ?? 0.95, kind.lift ?? 0);
-      for (const side of sides) palmOnInto(frame, side, now, side === 'l' ? dL : dR, r, w);
+      // once it is caught the ball is in the catching hand's grip and goes where that forearm takes it
+      // (./grip.js fittedGrip): the other hand stays on the ball itself, on the place of it where it was at the catch
+      const other = OTHER[c.side],
+        glued = t > c.t && hands === 2 && c.gripDef?.fitted ? (c.gripDef.palmsAt?.[other] ?? null) : null;
+      for (const side of sides)
+        if (!(glued && side === other)) layPalmInto(frame, side, now, side === 'l' ? dL : dR, ball, ball3, w);
+      if (glued) handOnBallInto(perf, frame, other, c.gripDef, c.side, glued, w, null, t, PALM_POLE[other]);
     },
   };
 }
@@ -306,7 +431,7 @@ function releaseClip(perf, kind, c, fa, catalogue) {
       actor.layers.pop();
       return b.map((x, k) => (x - a[k]) / (2 * MEASURE_S));
     };
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < MATCH_PASSES; pass++) {
       const now = moving(),
         fk = fkInto(fa.pose, actor.dims, fa.fk);
       // what is missing, on the field; then in his own frame, then in the chest's
@@ -323,7 +448,10 @@ function releaseClip(perf, kind, c, fa, catalogue) {
   }
   return layer;
 }
-const HAND_MOST_SPEED = 26; // m/s: as fast as a throwing hand goes against his own chest
+const HAND_MOST_SPEED = 26, // m/s: as fast as a throwing hand goes against his own chest
+  // how many times the hand's speed along its path is corrected by what it still lacks (an arm near its full
+  // length gives the hand less than its path asks, so one correction is not enough)
+  MATCH_PASSES = 4;
 const set3 = (out, x, y, z) => {
   out[0] = x;
   out[1] = y;

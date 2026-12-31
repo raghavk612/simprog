@@ -17,7 +17,12 @@ import {
   newFrame,
   sampleScene,
 } from '../src/sports/motion/index.js';
+import { FLAT_MOST, ballNormalInto, flatPlaceInto } from '../src/sports/motion/grip.js';
 import { REACTIONS } from '../src/sports/motion/react.js';
+import { BALLS } from '../src/sports/motion/ball.js';
+import { CONTACT } from '../src/sports/football/motion/contact.js';
+import { GRIPS } from '../src/sports/football/motion/grips.js';
+import { FOOTBALL_KINDS } from '../src/sports/football/motion/kinds.js';
 import { scenes as FOOTBALL } from '../src/sports/football/motion/proof.motion.js';
 import { DEFEND } from '../src/sports/soccer/motion/defend.js';
 import { KEEPER } from '../src/sports/soccer/motion/keeper.js';
@@ -224,6 +229,212 @@ test('a thrown ball leaves the hand that threw it, and a caught one is in the ha
       .map(p => p.text),
     [],
   );
+});
+
+// A quarterback set at his own place who throws to a man running away from him, with either hand (the left-hander
+// is the right-hander seen in a mirror: his man runs up the other side).
+function throwTo(side) {
+  const x = side === 'l' ? -1 : 1;
+  return compileScene(
+    {
+      sport: 'football',
+      duration: 3.6,
+      actors: [
+        {
+          id: 'qb',
+          team: 'kangs',
+          number: 12,
+          path: [{ t: 0, at: [0, 0], face: 0 }],
+          acts: [{ t: 0, do: 'set' }],
+          holds: [{ t: 0, grip: 'chest', side }],
+        },
+        {
+          id: 'runner',
+          team: 'kangs',
+          number: 81,
+          path: [
+            { t: 0, at: [4.5 * x, 6], v: 5.2 },
+            { t: 1.9, at: [2.2 * x, 15.2] },
+            { t: 3.6, at: [1.2 * x, 24], v: 6 },
+          ],
+        },
+      ],
+      touches: [
+        { t: 0.7, who: 'qb', kind: 'throw.overhand', side },
+        { t: 1.75, who: 'runner', kind: 'catch.basket', side },
+        { t: 1.9, who: 'runner', kind: 'secure', side },
+        { t: 2.06, who: 'runner', kind: 'tuck', side },
+      ],
+    },
+    { kinds: { ...FOOTBALL_KINDS, ...CONTACT }, grips: GRIPS },
+  );
+}
+
+test('a thrown ball leaves the way the hand that threw it is going, and about as fast, with either hand; from above his head, and past it', () => {
+  for (const side of ['r', 'l']) {
+    const perf = throwTo(side),
+      { problems, numbers } = analyse(perf, { hz: 240 }),
+      release = perf.touches.find(touch => touch.mode === 'release'),
+      leaves = Math.hypot(...release.vOut),
+      what = `a throw with the ${side} hand`;
+    assert.deepEqual(
+      problems.filter(p => p.who === 'qb').map(p => p.text),
+      [],
+      `${what}: nothing is wrong with the thrower (his hand's speed, his arm's, the ball against his head)`,
+    );
+    // the design's line is 20° and 30 % (contact.transfer); the throw itself is held closer
+    assert.ok(release.off <= 8, `${what}: the hand goes ${release.off.toFixed(1)}° off the ball’s way`);
+    assert.ok(
+      Math.abs(release.measured - leaves) <= 0.1 * leaves,
+      `${what}: the hand goes at ${release.measured.toFixed(1)} m/s, the ball leaves at ${leaves.toFixed(1)}`,
+    );
+    assert.ok(numbers.releaseOff <= 8 && numbers.releaseShare <= 0.1, 'and the checker’s numbers say so');
+    // let go above his head and ahead of it, on the throwing side (he is set, his knees bent: 1.9 m)
+    const frame = newFrame(perf);
+    sampleScene(perf, release.t, 0, frame);
+    const qb = frame.actors[0],
+      away = side === 'r' ? -(release.pOut[0] - qb.x) : release.pOut[0] - qb.x;
+    assert.ok(
+      release.pOut[1] >= 1.85 && release.pOut[1] <= 2.1,
+      `${what}: let go at ${release.pOut[1].toFixed(2)} m`,
+    );
+    assert.ok(
+      release.pOut[2] - qb.z >= 0.45,
+      `${what}: ${(release.pOut[2] - qb.z).toFixed(2)} m ahead of him`,
+    );
+    assert.ok(away >= 0.15 && away <= 0.5, `${what}: ${away.toFixed(2)} m out on the throwing side`);
+  }
+});
+
+test('a release whose hand does not go with the ball is a problem: the checker measures the hand', () => {
+  // the same throw with its hand let go out in front of him on a straight arm: the arm cannot carry it that fast
+  const kind = FOOTBALL_KINDS['throw.overhand'],
+    reach = kind.reach.map(key => (key.at === 0 ? { ...key, hand: [-0.05, 0.9, 0.62] } : key)),
+    perf = compileScene(
+      {
+        sport: 'football',
+        duration: 3,
+        actors: [
+          {
+            id: 'qb',
+            team: 'kangs',
+            number: 12,
+            path: [{ t: 0, at: [0, 0], face: 0 }],
+            acts: [{ t: 0, do: 'set' }],
+            holds: [{ t: 0, grip: 'chest', side: 'r' }],
+          },
+        ],
+        touches: [{ t: 0.7, who: 'qb', kind: 'throw.overhand', side: 'r', to: [1, 1.4, 16], T: 1.05 }],
+      },
+      { kinds: { ...FOOTBALL_KINDS, ...CONTACT, 'throw.overhand': { ...kind, reach } }, grips: GRIPS },
+    ),
+    { problems } = analyse(perf, { hz: 240 }),
+    release = perf.touches.find(touch => touch.mode === 'release'),
+    leaves = Math.hypot(...release.vOut);
+  assert.ok(
+    release.off > 20 || Math.abs(release.measured - leaves) > 0.3 * leaves,
+    `the hand: ${release.measured.toFixed(1)} m/s, ${release.off.toFixed(0)}° off a ball leaving at ${leaves.toFixed(1)}`,
+  );
+  assert.ok(
+    problems.some(p => p.code === 'contact.transfer' && p.who === 'qb'),
+    'and it is a problem',
+  );
+});
+
+test('a caught ball is brought onto the chest and kept in both hands for as long as he has it: a keeper does not let it ride out on one arm', () => {
+  const perf = SOCCER['core.keeper.catch']().perf,
+    frame = newFrame(perf),
+    caught = perf.touches.find(touch => touch.mode === 'catch'),
+    seen = { gap: 0, face: 0, at: [0, 0, 0] };
+  let moments = 0;
+  for (let t = caught.t; t <= perf.duration; t += 1 / 60, moments++) {
+    sampleScene(perf, t, 0, frame);
+    assert.equal(frame.ball.heldBy, 'runner', `he has it at ${t.toFixed(2)}s`);
+    // (both hands: the worse of the two)
+    contactOf(perf, frame, caught, seen);
+    assert.ok(
+      seen.gap <= GAP,
+      `at ${t.toFixed(2)}s a palm is ${(seen.gap * 100).toFixed(1)} cm off the ball`,
+    );
+    // in front of his chest, on his middle line
+    const keeper = frame.actors[0],
+      ahead = frame.ball.p[2] - keeper.z;
+    assert.ok(Math.abs(frame.ball.p[0] - keeper.x) <= 0.05, `at ${t.toFixed(2)}s it is on his middle line`);
+    assert.ok(ahead >= 0.25 && ahead <= 0.5, `at ${t.toFixed(2)}s it is ${ahead.toFixed(2)} m ahead of him`);
+  }
+  assert.ok(moments > 100, 'to the end of the scene');
+  // and nothing of him is in it: his chest stops it (it was 8 cm into his throat)
+  assert.deepEqual(
+    analyse(perf, { hz: 240 })
+      .problems.filter(p => /^(grip\.inside|contact\.clear|ball\.)/.test(p.code))
+      .map(p => p.text),
+    [],
+  );
+});
+
+test('a palm is laid flat on a ball: square to the ball’s own skin, on the place nearest the one asked for that his forearm lets it lie on', () => {
+  const football = BALLS.football,
+    round = BALLS.soccer,
+    unit = v => {
+      const size = Math.hypot(...v);
+      return v.map(x => x / size);
+    },
+    dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    deg = cos => (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI,
+    SAME = 1e-3; // degrees: the same way, as nearly as the sum can say
+  // a round ball's skin faces away from its middle everywhere; a football's leans towards its waist
+  const half = unit([1, 0, 1]),
+    out = [0, 0, 0];
+  assert.ok(deg(dot(ballNormalInto(round, half, out), half)) < SAME, 'a round ball');
+  ballNormalInto(football, half, out);
+  assert.ok(Math.abs(Math.hypot(...out) - 1) < 1e-9, 'one long');
+  const lean = deg(dot(out, half));
+  assert.ok(
+    lean > 20 && lean < 28 && out[0] > out[2],
+    `half way to a football’s nose its skin leans ${lean.toFixed(0)}° to its waist`,
+  );
+  for (const end of [
+    [1, 0, 0],
+    [0, 0, 1],
+  ])
+    assert.ok(deg(dot(ballNormalInto(football, end, out), end)) < SAME, 'but not at its waist or its nose');
+  // a palm cannot face along its own forearm: the place is moved to where the ball's skin is square to that line
+  for (const ball of [football, round])
+    for (const asked of [unit([1, 0.2, 0.4]), unit([0.3, -0.8, 0.5]), unit([-0.2, 0.5, -0.8])])
+      for (const line of [unit([0.2, 0.1, 1]), unit([0.6, 0.6, 0.5]), unit([0, 1, 0.3])]) {
+        const normal = ballNormalInto(ball, asked, [0, 0, 0]),
+          place = flatPlaceInto(ball, normal, line, asked, [...asked]),
+          moved = deg(dot(place, asked)),
+          skin = ballNormalInto(ball, place, [0, 0, 0]);
+        assert.ok(
+          Math.abs(Math.hypot(...place) - 1) < 1e-9,
+          'a place is a way from the ball’s middle, one long',
+        );
+        assert.ok(
+          moved <= (FLAT_MOST * 180) / Math.PI + 1e-6,
+          `never more than its most from where it was asked (${moved.toFixed(0)}°)`,
+        );
+        // (where it did not have to stop short, the skin there is square to his forearm)
+        if (moved < (FLAT_MOST * 180) / Math.PI - 0.5)
+          assert.ok(
+            Math.abs(dot(skin, line)) < 1e-6,
+            `the skin at the place is square to his forearm (${dot(skin, line).toFixed(4)})`,
+          );
+        else
+          assert.ok(
+            Math.abs(dot(skin, line)) < Math.abs(dot(normal, line)),
+            'or as near square as its most allows',
+          );
+      }
+  // a palm that can already lie flat where it is asked stays there
+  const flat = flatPlaceInto(
+    football,
+    ballNormalInto(football, [1, 0, 0], [0, 0, 0]),
+    [0, 0, 1],
+    [1, 0, 0],
+    [1, 0, 0],
+  );
+  assert.ok(deg(dot(flat, [1, 0, 0])) < SAME);
 });
 
 test('hands laid on another man are on him: a blocker’s on the chest plate, a stiff arm’s on the chest plate or the pad, never the facemask', () => {

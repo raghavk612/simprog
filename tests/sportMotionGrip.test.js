@@ -182,6 +182,7 @@ test('going from grip to grip the ball never leaves a hand: an arm switch on a s
     ['core.touch.carry', 0.1, 3.1, 'the carrier, through his arm switch'],
     ['core.touch.throwCatch', 0.02, 0.69, 'the quarterback, from the set to the release'],
     ['core.touch.throwCatch', 1.76, 4.3, 'the catcher, from the catch through the tuck'],
+    ['core.touch.catchDiamond', 1.76, 3.1, 'a man who catches it facing the thrower, through the tuck'],
   ]) {
     const perf = PROOF[id]().perf;
     let moments = 0;
@@ -213,4 +214,28 @@ test('through an arm switch the ball stays on his chest, with both hands on it a
   const after = measureGrip(skins.football, perf, swap.t + 0.6);
   assert.equal(after.side, 'l');
   assert.deepEqual(gripProblems(after, { tucked: true }), [], 'and is tucked there as any tucked ball is');
+});
+
+// A hand is one piece with its forearm: a palm is laid on the ball where it can lie flat (src/sports/motion/grip.js
+// flatPlaceInto), so from the catch to the tuck nothing of either hand is in the ball, and both palms are on it
+// until the tuck takes it into one arm.
+test('caught, brought in and tucked: both palms stay on the ball until it is tucked, and no part of a hand is in it', () => {
+  for (const id of ['core.touch.throwCatch', 'core.touch.catchDiamond']) {
+    const perf = PROOF[id]().perf,
+      caught = perf.touches.find(touch => touch.mode === 'catch'),
+      tuck = perf.touches.find(touch => touch.kind === 'tuck');
+    let moments = 0;
+    for (let t = caught.t + 0.005; t <= tuck.t + 0.6; t += 1 / 120, moments++) {
+      const m = measureGrip(skins.football, perf, t),
+        what = `${id} at ${t.toFixed(3)}s (${m.grip})`;
+      assert.ok(m.inside <= 0.012, `${what}: his ${m.insidePart} is ${cm(m.inside)} inside the ball`);
+      // (a palm that cannot lie flat for a moment rests the hand's edge on the ball: 3 cm at most)
+      if (t <= tuck.t)
+        assert.ok(
+          Math.abs(m.palms.l) <= 0.032 && Math.abs(m.palms.r) <= 0.032,
+          `${what}: his palms are ${cm(m.palms.l)} and ${cm(m.palms.r)} from the ball`,
+        );
+    }
+    assert.ok(moments > 80, `${id} was watched`);
+  }
 });

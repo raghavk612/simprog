@@ -12,7 +12,6 @@
 //            otherArm: { ... } | null }                      // or what the second arm does instead
 //
 // written for the right arm; the left is its mirror image.
-import { inForce } from './clips.js';
 import { handOnInto } from './ik.js';
 import { BONE, fkInto, newSurfacePoint, surfacePointInto } from './rig.js';
 import { mixPartInto, newPose } from './pose.js';
@@ -20,6 +19,10 @@ import { mixQ, mulQ, place as placeInto, smooth, toQ, transpose, turn, turnQ, m3
 
 const ARM_OF = { l: 'lArm', r: 'rArm' },
   OTHER = { l: 'r', r: 'l' };
+/** Where the elbow of a hand that a catch (or a parry) puts on a ball goes: down, out and a little back. */
+export const PALM_POLE = { l: [0.45, -0.85, -0.25], r: [-0.45, -0.85, -0.25] };
+// and of a hand that a grip puts on the ball it holds
+const GRIP_POLE = { l: [0.5, -0.8, -0.3], r: [-0.5, -0.8, -0.3] };
 // Where a hand that comes across to take a tucked ball first lays hold of it: over its nose from above (a direction
 // from the ball's middle in the ball's own frame, for a ball in the right arm; the left is its mirror image).
 const REACH_AT = { r: [0.25, 0.35, 0.9], l: [-0.25, 0.35, 0.9] };
@@ -84,8 +87,37 @@ const frame = m3(),
   boneQ = [0, 0, 0, 1],
   inv = [0, 0, 0, 1],
   rel = [0, 0, 0];
+const ON_BALL_M = 0.04, // a palm within this of a ball's surface is on it
+  palmFrom = [0, 0, 0];
+/**
+ * Where each palm is on a ball (its middle `p` and its turn `q`, on the field), as the way from the ball's middle to
+ * the palm in the ball's own frame: { l, r }, null for a hand that is not on it. `fa` and `fk` are the holder as he
+ * then is. Made when a scene is compiled: a hand that is on a ball stays on that place of it, or slides from it.
+ */
+function palmsOn(perf, fa, fk, p, q) {
+  const out = { l: null, r: null },
+    s = Math.sin(fa.yaw),
+    c = Math.cos(fa.yaw);
+  inv[0] = -q[0];
+  inv[1] = -q[1];
+  inv[2] = -q[2];
+  inv[3] = q[3];
+  for (const side of ['l', 'r']) {
+    surfacePointInto(fk, 'palm', side, at);
+    palmFrom[0] = fa.x + c * at.p[0] + s * at.p[2] - p[0];
+    palmFrom[1] = at.p[1] - p[1];
+    palmFrom[2] = fa.z - s * at.p[0] + c * at.p[2] - p[2];
+    turnQ(palmFrom, inv, palmFrom);
+    const far = Math.hypot(palmFrom[0], palmFrom[1], palmFrom[2]) || 1e-9;
+    palmFrom[0] /= far;
+    palmFrom[1] /= far;
+    palmFrom[2] /= far;
+    if (Math.abs(far - ballRadius(perf.ball, palmFrom)) <= ON_BALL_M) out[side] = [...palmFrom];
+  }
+  return out;
+}
 /** Fits a caught ball's grip to the catch: the ball's middle and its turn `q` as they are at the catch, in the
- *  forearm's own frame for the holder's frame `fa` (sampled at the catch). */
+ *  forearm's own frame for the holder's frame `fa` (sampled at the catch); and where his palms then are on it. */
 export function fitTurn(perf, seg, q, fa) {
   const def = seg.def,
     fk = fkInto(fa.pose, fa.actor.dims, fa.fk),
@@ -108,6 +140,7 @@ export function fitTurn(perf, seg, q, fa) {
   inv[2] = -boneQ[2];
   inv[3] = boneQ[3];
   mulQ(def.q, inv, q);
+  def.palmsAt = palmsOn(perf, fa, fk, def.C, q);
   return def;
 }
 
@@ -118,8 +151,9 @@ const at = newSurfacePoint(),
   carried = { bone: 'fore', at: [0, 0, 0], q: [0, 0, 0, 1] };
 /**
  * Fits a regrip (a held segment that comes `from` another grip) to the moment the ball is taken: where the ball
- * then is (still in the grip it comes from), in the taking bone's own frame. `fa` is the holder's frame sampled
- * just after that moment, his taking arm already as takingArm found it. The ball is carried on from exactly there.
+ * then is (still in the grip it comes from), in the taking bone's own frame, and where his palms are on it. `fa` is
+ * the holder's frame sampled just after that moment, his taking arm already as takingArm found it. The ball is
+ * carried on from exactly there.
  */
 export function fitRegrip(perf, seg, fa) {
   const fk = fkInto(fa.pose, fa.actor.dims, fa.fk),
@@ -143,6 +177,7 @@ export function fitRegrip(perf, seg, fa) {
   inv[3] = boneQ[3];
   mulQ(mid.q, inv, q0);
   seg.mid = mid;
+  seg.palmsAt = palmsOn(perf, fa, fk, p0, q0);
   return seg;
 }
 // A grip's ball for a filled skeleton, on the field: its middle into `p`, its turn into `q`.
@@ -201,18 +236,66 @@ const solved = newPose(),
   ballP = [0, 0, 0],
   ballQ = [0, 0, 0, 1],
   dir = [0, 0, 0],
+  asked = [0, 0, 0],
+  askedOut = [0, 0, 0],
+  normal = [0, 0, 0],
+  onField = [0, 0, 0],
+  outOf = [0, 0, 0],
+  lineOf = [0, 0, 0],
+  unturn = [0, 0, 0, 1],
   target = [0, 0, 0],
   facing = [0, 0, 0],
-  pole = [0, 0, 0],
   report = {};
+/** How many times a palm's place on a ball is moved to where the palm can lie flat (each is one more solve of the
+ *  arm), and how far round the ball from the place asked for it may go. */
+export const FLAT_PASSES = 2,
+  FLAT_MOST = 0.7,
+  FLAT_MOST_COS = Math.cos(FLAT_MOST);
+const HAND_EDGE = 0.07, // metres from a palm's point to the hand's far edge
+  FLAT_ENOUGH = 0.035, // radians a palm may lie off flat with no edge of the hand to speak of in the ball
+  LIFT_MOST = 0.03;
+/** How far a palm that lies `miss` radians off flat on a ball is lifted off it, for no edge of the hand to be in the
+ *  ball (nothing for a palm that lies flat). */
+export const edgeLift = miss =>
+  miss > FLAT_ENOUGH
+    ? Math.min(LIFT_MOST, HAND_EDGE * Math.sin(Math.min(miss, Math.PI / 2) - FLAT_ENOUGH))
+    : 0;
 /** How far a ball's surface is from its middle along `d` (one long, in the ball's own frame: z its long axis). */
 export const ballRadius = (ball, d) =>
   1 / Math.sqrt((d[0] * d[0] + d[1] * d[1]) / (ball.r * ball.r) + (d[2] * d[2]) / (ball.long * ball.long));
 /**
+ * The way out of a ball's surface at the point that lies along `d` from its middle (both one long, in the ball's
+ * own frame), into `out`. A round ball's is `d` itself; a football's leans towards its waist (as much as 24° half
+ * way to an end), and a palm laid on it faces along this, not at its middle.
+ */
+export function ballNormalInto(ball, d, out) {
+  const across = 1 / (ball.r * ball.r),
+    along = 1 / (ball.long * ball.long);
+  out[0] = d[0] * across;
+  out[1] = d[1] * across;
+  out[2] = d[2] * along;
+  const size = Math.hypot(out[0], out[1], out[2]) || 1;
+  out[0] /= size;
+  out[1] /= size;
+  out[2] /= size;
+  return out;
+}
+/**
  * Puts a hand on a ball that the other arm (or the chest) holds: the palm on the ball's surface where `where` (a
  * direction from the ball's middle, in the ball's own frame) says, `weight` of the way from what the arm has.
  */
-export function handOnBallInto(perf, fa, side, def, holderSide, where, weight, seg = null, t = 0) {
+export function handOnBallInto(
+  perf,
+  fa,
+  side,
+  def,
+  holderSide,
+  where,
+  weight,
+  seg = null,
+  t = 0,
+  elbow = null,
+) {
   if (weight <= 0) return;
   const fk = fkInto(fa.pose, fa.actor.dims, fa.fk),
     arm = ARM_OF[side],
@@ -233,24 +316,140 @@ export function handOnBallInto(perf, fa, side, def, holderSide, where, weight, s
   dir[0] = where[0] / size;
   dir[1] = where[1] / size;
   dir[2] = where[2] / size;
-  const far = ballRadius(perf.ball, dir);
-  turnQ(dir, ballQ, dir); // on the field
-  // the point on the ball, and the way out of the palm into it, in his own frame
-  const fx = ballP[0] + dir[0] * far - fa.x,
-    fz = ballP[2] + dir[2] * far - fa.z;
-  target[0] = c * fx - s * fz;
-  target[1] = ballP[1] + dir[1] * far;
-  target[2] = s * fx + c * fz;
-  facing[0] = -(c * dir[0] - s * dir[2]);
-  facing[1] = -dir[1];
-  facing[2] = -(s * dir[0] + c * dir[2]);
-  pole[0] = side === 'l' ? 0.5 : -0.5;
-  pole[1] = -0.8;
-  pole[2] = -0.3;
+  // (a palm is laid flat on the ball: on the place asked for where it can lie flat there, else the nearest it can)
+  asked[0] = dir[0];
+  asked[1] = dir[1];
+  asked[2] = dir[2];
+  unturn[0] = -ballQ[0];
+  unturn[1] = -ballQ[1];
+  unturn[2] = -ballQ[2];
+  unturn[3] = ballQ[3];
   Object.assign(solved[arm], fa.pose[arm]);
-  handOnInto(fk, side, target, facing, pole, solved[arm], report);
+  for (let pass = 0, lift = 0; ; pass++) {
+    const far = ballRadius(perf.ball, dir);
+    ballNormalInto(perf.ball, dir, normal);
+    turnQ(onField, ballQ, dir);
+    turnQ(outOf, ballQ, normal);
+    // the point on the ball, and the way out of the palm into it (square to the ball's skin there), in his own frame
+    const fx = ballP[0] + onField[0] * far + outOf[0] * lift - fa.x,
+      fz = ballP[2] + onField[2] * far + outOf[2] * lift - fa.z;
+    target[0] = c * fx - s * fz;
+    target[1] = ballP[1] + onField[1] * far + outOf[1] * lift;
+    target[2] = s * fx + c * fz;
+    facing[0] = -(c * outOf[0] - s * outOf[2]);
+    facing[1] = -outOf[1];
+    facing[2] = -(s * outOf[0] + c * outOf[2]);
+    // (the elbow goes where the caller's own clip has had it, or where a grip's hand has it)
+    handOnInto(fk, side, target, facing, elbow ?? GRIP_POLE[side], solved[arm], report);
+    if (pass > FLAT_PASSES) break;
+    if (pass === FLAT_PASSES) {
+      // a palm that cannot lie flat even there rests its edge on the ball: lifted by what its edge would be in it
+      lift = edgeLift(report.miss);
+      if (lift <= 0) break;
+      continue;
+    }
+    // his forearm's line in the ball's own frame, and the place of the ball whose skin is square to it
+    const a = report.axis;
+    lineOf[0] = c * a[0] + s * a[2];
+    lineOf[1] = a[1];
+    lineOf[2] = -s * a[0] + c * a[2];
+    turnQ(lineOf, unturn, lineOf);
+    flatPlaceInto(perf.ball, ballNormalInto(perf.ball, asked, askedOut), lineOf, asked, dir);
+  }
   mixPartInto(fa.pose, solved, arm, weight);
   fa.fkAt = NaN;
+}
+
+/**
+ * A hand is one piece with its forearm: its palm can face only ways that are square to the forearm, so a palm put on
+ * a place of a ball that faces some other way would lie across the ball's skin, its edge inside the ball. This moves
+ * the place to the nearest one the palm can lie flat on: `normal` is the way out of the ball's skin at the place
+ * asked for and `line` his forearm's line as it now is (both one long, in the ball's own frame), `asked` the place
+ * asked for (never left by more than FLAT_MOST). Into `dir` (one long): the way from the ball's middle to the new
+ * place. Solved again with the arm on that place, his forearm's line is a little other: twice is near enough.
+ */
+export function flatPlaceInto(ball, normal, line, asked, dir) {
+  const along = normal[0] * line[0] + normal[1] * line[1] + normal[2] * line[2],
+    // the way out of the ball that is square to his forearm, then the place of the ball that has it
+    nx = normal[0] - along * line[0],
+    ny = normal[1] - along * line[1],
+    nz = normal[2] - along * line[2],
+    px = nx * ball.r * ball.r,
+    py = ny * ball.r * ball.r,
+    pz = nz * ball.long * ball.long,
+    size = Math.hypot(px, py, pz);
+  if (size < 1e-9) return dir;
+  dir[0] = px / size;
+  dir[1] = py / size;
+  dir[2] = pz / size;
+  // no further round the ball than this from where it was asked for
+  const cos = dir[0] * asked[0] + dir[1] * asked[1] + dir[2] * asked[2];
+  if (cos < FLAT_MOST_COS) {
+    const angle = Math.acos(Math.max(-1, cos)),
+      sin = Math.sin(angle) || 1e-9,
+      stays = Math.sin(angle - FLAT_MOST) / sin,
+      goes = Math.sin(FLAT_MOST) / sin;
+    dir[0] = asked[0] * stays + dir[0] * goes;
+    dir[1] = asked[1] * stays + dir[1] * goes;
+    dir[2] = asked[2] * stays + dir[2] * goes;
+  }
+  return dir;
+}
+
+const SLIDE_ON_S = 0.05, // a hand that slides on from a pose of its arm's own angles is the grip's over this long
+  slide = [0, 0, 0],
+  ends = [0, 0, 0],
+  turned = [0, 0, 0, 1],
+  elbowAt = [0, 0, 0],
+  set3 = (out, x, y, z) => {
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    return out;
+  };
+// One palm of a grip that both hands hold the ball in. Coming into the grip (`seg`, `since` seconds of the `span` the
+// ball takes to get there), a hand that was on the ball as it was taken slides over it from that place to its own
+// in this grip, on the ball all the way; a hand that was not comes to the ball where it now is.
+function palmInto(perf, fa, side, def, holder, where, weight, seg, since, span, t) {
+  const was = seg?.palmsAt?.[side];
+  if (!was) return handOnBallInto(perf, fa, side, def, holder, where, weight, seg, t);
+  const size = Math.hypot(where[0], where[1], where[2]) || 1,
+    k = smooth(since / span),
+    from = seg.from;
+  // the ball turns in his hands as it comes into the grip, and his hands do not go round with it: the way from the
+  // ball's middle to the palm goes from what it was to what it will be as his body sees them (in the frame of the
+  // bone that carries the ball), and is then read on the ball as it is turned at this moment
+  turnQ(slide, seg.mid.q, was);
+  turnQ(ends, def.q, set3(ends, where[0] / size, where[1] / size, where[2] / size));
+  slide[0] += (ends[0] - slide[0]) * k;
+  slide[1] += (ends[1] - slide[1]) * k;
+  slide[2] += (ends[2] - slide[2]) * k;
+  mixQ(turned, seg.mid.q, def.q, k);
+  turned[0] = -turned[0];
+  turned[1] = -turned[1];
+  turned[2] = -turned[2];
+  turnQ(slide, turned, slide);
+  // a hand a catch had on the ball, or another two-handed grip, was put there as this one is: it goes on from the
+  // very pose it had (a catch's elbow going over to a grip's); one posed by its arm's own angles is eased on
+  if (from.fitted) {
+    const a = PALM_POLE[side],
+      b = GRIP_POLE[side];
+    elbowAt[0] = a[0] + (b[0] - a[0]) * k;
+    elbowAt[1] = a[1] + (b[1] - a[1]) * k;
+    elbowAt[2] = a[2] + (b[2] - a[2]) * k;
+    return handOnBallInto(perf, fa, side, def, holder, slide, 1, seg, t, elbowAt);
+  }
+  return handOnBallInto(
+    perf,
+    fa,
+    side,
+    def,
+    holder,
+    slide,
+    from.palms ? 1 : smooth(since / SLIDE_ON_S),
+    seg,
+    t,
+  );
 }
 
 /**
@@ -343,7 +542,12 @@ export function holdLayers(perf, actor, touches) {
             Object.assign(taking[arm], seg.armAt);
             mixPartInto(fa.pose, taking, arm, 1);
           }
-          if (def.arm) mixPartInto(fa.pose, target, arm, smooth((t - c.t - takes) / (ease - takes)));
+          const k = smooth((t - c.t - takes) / (ease - takes));
+          if (def.arm) mixPartInto(fa.pose, target, arm, k);
+          // (a ball carried across the front of him is held out a little on the way, the carrying elbow opened by
+          // the kind's `clear`: his chest is nearest in its middle, and the straight way from one arm to the other
+          // goes through the front of it)
+          if (c.def.clear) fa.pose[arm].elbow -= c.def.clear * Math.sin(Math.PI * k);
         } else if (def.arm) {
           // (a ball he has as the scene begins is in his grip from its first moment: he does not take it up)
           const began = c.t <= 1e-6 || seg?.from ? 1 : smooth((t - c.t) / ease);
@@ -357,11 +561,15 @@ export function holdLayers(perf, actor, touches) {
         if (gone && !via) return;
         if (def.palms) {
           // (the hand that carries the ball on is the next grip's; the one that lets go stays where the ball was,
-          // in this grip's own place, as it comes off: it does not chase a ball the other arm now has)
+          // in this grip's own place, as it comes off: it does not chase a ball the other arm now has. And as the
+          // ball comes into this grip both hands are on the ball itself, where it is on its way)
+          const coming = seg?.from && t < c.t + ease ? seg : null,
+            since = t - c.t - takes,
+            span = ease - takes;
           if (!(via && via.side === holder))
-            handOnBallInto(perf, fa, holder, def, holder, def.palms.hold, w, null, t);
+            palmInto(perf, fa, holder, def, holder, def.palms.hold, w, coming, since, span, t);
           if (!(via && via.side === OTHER[holder]))
-            handOnBallInto(perf, fa, OTHER[holder], def, holder, def.palms.other, w, null, t);
+            palmInto(perf, fa, OTHER[holder], def, holder, def.palms.other, w, coming, since, span, t);
         } else if (def.otherArm) mixPartInto(fa.pose, target, otherArm, w);
         else if (def.other && !gone)
           handOnBallInto(perf, fa, OTHER[holder], def, holder, def.other, w, null, t);

@@ -130,6 +130,23 @@ meets it in stride: no keys, only what the contact changes in the stride, laid o
 the release, its speed there the ball's), `regrip` and `hold` (grips), and hands laid on another man
 (`target: 'chestPlate' | 'shoulderPad' | 'helmetTop'`).
 
+What a hand kind's fields mean beyond a leg kind's:
+
+- `catch`: `bring` is where the ball is brought, written from the feet of a man standing upright; it is a place on
+  his chest and goes with his chest (a crouched keeper, a runner who leans). The ball is never brought nearer his
+  chest than that place. `keep` is how long the catch's own hands have it before a grip of his takes it (`secure`,
+  a throw's draw); with no grip to take it, they keep it for as long as he has the ball.
+- `release`: `reach` is the hand's path (from the base of his spine, in the chest's frame), `meet` only about where
+  the ball leaves (to plan its flight by: it leaves from the hand itself). `draw` and `drawEase` say when the ball
+  goes into the throwing hand before the release and how long that takes. Put the release where the arm is nearly
+  square to the throw: the checker measures the hand there (`contact.transfer`: within 20° and 30 % of the ball).
+- `regrip`: `ease` is how long the ball takes to come into the grip; `clear` opens the carrying elbow by that many
+  radians half way (a ball carried across the front of him clears his chest).
+- A palm on a ball is laid flat (`grip.js` `flatPlaceInto`): on the place asked for where the forearm lets it lie
+  flat there, else the nearest it can, no further than `FLAT_MOST` round the ball. Do not expect a palm exactly
+  where a kind or a grip says: expect it on the ball, flat, near there. A parry's palm alone is put exactly where it
+  is asked (its push goes through that point).
+
 A kind only one task needs lives in that task's own file, in the same format, merged into the catalogue it compiles
 with: `{ kinds: { ...SOCCER_KINDS, ...mine }, reactions: { ...REACTIONS, ...mine }, grips: GRIPS, acts }`.
 
@@ -182,9 +199,9 @@ npm run sport:video -- --scene core.react.stiffArm --slow 4
 
 | Code | Held to |
 |---|---|
-| `contact.gap`, `contact.face` | the named surface within 4 cm of the ball at its contact (the tests: 2), facing it within 25° (a sole 20°) |
+| `contact.gap`, `contact.face` | the named surface within 4 cm of the ball's own skin at its contact (the tests: 2), facing square to that skin within 25° (a sole 20°; on a football the skin does not face the ball's middle) |
 | `contact.on` | a surface that stays on the ball stays within 2 cm, a sole on its top |
-| `contact.transfer` | a kick's boot moves along the push as fast as the ball needs, within 25 % |
+| `contact.transfer` | a kick's boot moves along the push as fast as the ball needs, within 25 %; the hand that lets a ball go is going the way the ball leaves within 20°, at its speed within 30 % (`numbers.releaseOff`, `numbers.releaseShare`) |
 | `contact.ik` | a touch in stride moves the boot at most 6 cm off the stride |
 | `contact.clear`, `grip.inside` | nothing of anybody more than 1 cm inside the ball, loose or held |
 | `ball.inside`, `ball.jump`, `ball.dv` | the ball never in the turf, never jumping, changing its way only when touched |

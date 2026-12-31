@@ -67,6 +67,11 @@ on the turf.
 | A hand's facing on a ball is held to 45°, a boot's to 25° | A palm can only face ways square to its forearm |
 | Going from grip to grip the ball stays in the first grip until the taking hand is on it, then rides that hand's own forearm (fitted when the scene is compiled, after every layer that poses the arm) | Carried on a line between the two places it floated for 0.1 to 0.15 s with no palm within 8 cm, and went 14 cm into the trunk on the way to the throwing hand |
 | A throw draws the ball into the throwing hand as that hand first moves, and the hand goes out round the shoulder and a helmet's breadth from the head | The hand left the ball at the chest and the ball followed it later; straight up from the chest it went through the shoulder pad and the helmet |
+| A throw is let go up and out from the shoulder with the arm nearly square to the throw, and the checker measures a release's hand (`contact.transfer`: within 20° and 30 % of the ball) | Let go out in front on a straight arm, the hand would have to go out along the arm as fast as the ball leaves: it went at 10 m/s, 17° off, where the ball left at 14.3. Now 14.1 m/s, 1° off, from 1.90 m (he is set, knees bent), and the ball no longer passes through the side of his helmet |
+| A palm is laid flat on the ball: square to the ball's own skin (a football's leans up to 24° from the line to its middle), on the place nearest the one asked for that the forearm lets it lie on (no further than 40° round the ball); a palm that cannot lie flat even there rests the hand's edge on the ball (lifted 3 cm at most) | A hand is one piece with its forearm, so its palm faces only ways square to the forearm. Put on a place that faces another way, the hand lay across the ball's skin with its edge 2 to 3.5 cm inside it for the whole of a catch |
+| After a catch the second hand stays on its own place of the ball, and coming into a two-handed grip both palms slide over the ball from where they were to where the grip has them, as his body sees it while the ball turns under them | The second hand followed where the catch meant to take the ball, not the ball: it came 7 to 10 cm off for a tenth of a second as the ball went to his chest, then came back |
+| A catch's `bring` is a place on his chest (written from the feet of a man standing upright), the ball is never brought nearer his chest than that place, and hands that no grip takes the ball from keep it there | In his own frame it took the ball 8 cm into a crouching keeper's throat; and with no grip to go to, the catch let go after a quarter of a second and the ball rode out to his side on one forearm |
+| A receiver who runs away from the thrower catches over his shoulder in a basket (`core.touch.throwCatch`); the diamond is for a man who faces the ball (`core.touch.catchDiamond`) | A diamond in front of the chest of a man running away has the ball come through his helmet to get there |
 
 Merged into `fix14/ball-motion` for this work: `fix16/mocap` v2 (`ab2a3e0e`: the CMU clips at the speed they were
 done; its files are untouched) and `origin/main` `ec6a2713` (fix15: the hip seam and `ground.js`).
@@ -138,14 +143,14 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 
 **The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js`; `sport:qa` exits 1 on them)
 
-- `core.touch.throwCatch`: a ball thrown from behind is caught with a diamond in front of the chest, so it passes
-  through the catcher's helmet; his hands are 5 cm in it as he brings it in; the thrown ball grazes the thrower's
-  helmet (1.6 cm) just before it leaves his hand.
-- A catch's `bring` is in his own frame, so a crouched keeper brings the ball to his throat and 7 cm in; soccer has
-  no grips, so after a catch the ball stays on the catching forearm and rides out to his side when the arm goes back
-  to `set`.
 - A boot or a shin is 1.5 to 6 cm inside the ball in the frames after a contact (pass, shot, lift, dribble, stab,
   sole drag); the keeper's parrying hand follows through the ball; the juggle's last touch.
+- Securing a ball caught with the diamond, the right palm cannot lie flat for about 25 ms half way to its place in
+  the chest grip: the hand rests its edge on the ball then (the palm up to 2.8 cm off it), where it used to cut
+  2.7 cm into it. A keeper's catch in `core.keeper.catch` is made 4 cm from his chest (the scene's own timing): on
+  the model's skin the ball is 1.3 cm into his jersey for the first frames, before his chest stops it.
+- Soccer still has no grips: a keeper keeps a caught ball on his chest in the catch's own hands and cannot yet
+  shift it to one arm, roll it out or throw it.
 
 **Falls** (the `todo` test in `tests/sportMotionReact.test.js`, with today's numbers)
 

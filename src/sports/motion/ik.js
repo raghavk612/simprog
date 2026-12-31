@@ -188,7 +188,8 @@ const wantIn = [0, 0, 0],
 /**
  * The forearm's roll that turns the palm as nearly as it can towards `facing` (a direction in the athlete's frame),
  * for a skeleton filled with the arm as it now is. The hand is one piece with the forearm, so the palm can only face
- * ways that are square to the forearm: `out.miss` is the angle left over. Returns the roll (not clamped).
+ * ways that are square to the forearm: `out.miss` is the angle left over, `out.axis` the forearm's own line in the
+ * athlete's frame (what the palm cannot face along). Returns the roll (not clamped).
  */
 export function palmRollFor(fk, side, facing, arm, out) {
   const s = signOf(side),
@@ -199,7 +200,13 @@ export function palmRollFor(fk, side, facing, arm, out) {
   turnBack(wantIn, unrolled, facing);
   const flat = Math.hypot(wantIn[0], wantIn[2]),
     roll = -s * wrapAngle(Math.atan2(wantIn[0], wantIn[2]) - Math.atan2(palm[0], palm[2]));
-  if (out) out.miss = Math.atan2(Math.abs(wantIn[1]), flat);
+  if (out) {
+    out.miss = Math.atan2(Math.abs(wantIn[1]), flat);
+    out.axis ??= [0, 0, 0];
+    out.axis[0] = unrolled[1];
+    out.axis[1] = unrolled[4];
+    out.axis[2] = unrolled[7];
+  }
   return roll;
 }
 

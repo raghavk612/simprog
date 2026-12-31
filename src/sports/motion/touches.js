@@ -436,9 +436,16 @@ function steps(perf, touches, written) {
 // Each touch's body clip, as a layer of its actor.
 function clips(perf, touches, catalogue) {
   const frames = new Map(),
-    frameOf = actor => frames.get(actor) ?? frames.set(actor, newActorFrame(actor)).get(actor);
+    frameOf = actor => frames.get(actor) ?? frames.set(actor, newActorFrame(actor)).get(actor),
+    ball = touches.filter(c => c.mode !== 'none');
   for (const c of touches) {
     const fa = frameOf(c.actor);
+    if (c.mode === 'catch') {
+      // how long his hands have it: until the ball's next touch, and whether that is a grip of his own taking it
+      const next = ball.find(o => o.t > c.t);
+      c.keptUntil = next ? next.t : perf.duration;
+      c.goesOn = !!next && next.who === c.who && (next.mode === 'regrip' || next.mode === 'hold');
+    }
     sampleActorInto(c.actor, c.t, fa, null);
     let layer = null;
     if (c.mode === 'run') {
@@ -461,9 +468,8 @@ function clips(perf, touches, catalogue) {
         text: `cannot reach the ball for ${c.kind}`,
       });
   }
-  const held = touches.filter(c => c.mode !== 'none');
   for (const actor of perf.actors)
-    for (const layer of holdLayers(perf, actor, held, catalogue)) actor.layers.push(layer);
+    for (const layer of holdLayers(perf, actor, ball, catalogue)) actor.layers.push(layer);
 }
 
 // The ball's whole track: what it does before the first touch, then for each touch its contact and what follows.

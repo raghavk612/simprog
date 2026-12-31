@@ -19,7 +19,6 @@ const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|grip\.|rule\.|react$|scene
 const INSIDE = /^(contact\.clear|grip\.inside)$/;
 const KNOWN_INSIDE = {
   'core.defend.stab': 0.025, // the stabbing foot, as the ball leaves it
-  'core.keeper.catch': 0.08, // a caught ball brought in to a crouching keeper's throat, and into it
   'core.keeper.diveSave': 0.09, // the hand that parried, as the ball rolls away
   'core.play.crowd': 0.055, // (its two passers are core.touch.passInside's)
   'core.touch.dribble': 0.03, // the shin, after the boot's touch
@@ -28,7 +27,6 @@ const KNOWN_INSIDE = {
   'core.touch.passInside': 0.055, // the boot's follow-through
   'core.touch.shot': 0.015, // the boot's follow-through
   'core.touch.soleDrag': 0.065, // the foot coming down beside the ball it has let go
-  'core.touch.throwCatch': 0.105, // the ball through the catcher's helmet, and his hands in it as he brings it in
 };
 // Who may name a scene what: an id's first part is its owner's.
 const OWNERS = /^(core|soccer\.play|football\.play|gear|drill|reel|mocap)[.\w]*$/;
