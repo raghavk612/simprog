@@ -1,0 +1,209 @@
+# Football and soccer motion
+
+How the stage's athletes move in the football and soccer versions: a run planned as footsteps, a touch posed
+backwards from the moment the boot meets the ball, a football held in a fitted grip, a blow going through a body
+and the body lying on the turf afterwards. Everything here is numbers: no Three.js, no page, no clock, no dice
+(`tests/sportMotionPure.test.js`), so node's tests sample the same scene the stage draws, and a moment of a scene is
+the same picture every time. Basketball does not use this folder (its motion is `src/motion.js` and `src/moves/`).
+
+`docs/sport-motion/README.md` has the system as a whole, the decisions, the baselines and what is still open;
+`docs/sport-motion/references/` has the three technique references every figure here comes from.
+
+## The flow
+
+```
+script (data)  --compileScene(script, catalogue)-->  perf  --sampleScene(perf, t, dt, frame)-->  frame
+                 once per play, trick, drill piece         every frame: fills `frame`, keeps nothing
+frame  --buildPerformer({ perf, rigs, ball }).frame(t, dt)-->  the rigs and the ball on the stage
+```
+
+Scene code imports from `index.js` only (plus its own sport's catalogue files).
+
+| File | What it holds |
+|---|---|
+| `index.js` | The public surface |
+| `compile.js` | `validateScript`, `compileScene`, `newFrame`, `sampleScene` |
+| `actor.js` | One athlete of a scene, and him at a moment: gait or act, then every layer in force |
+| `path.js` | Waypoints to a track: place, speed, speeding up along and across (to his left positive), facing |
+| `cycles.js`, `steps.js`, `gait.js` | A stride for a speed; the path planned into footsteps; the pose on them |
+| `acts.js` | What he does standing: `stand`, `ready`, `keeper`, `threePoint`, `block`, `set`, `celebrate`, `huddle` |
+| `ball.js` | The ball's life as segments read in one sum each, and the solvers (`rollTo`, `flightTo`, `flightOver`...) |
+| `touches.js`, `touch.js`, `hands.js` | Where each touch happens and the ball between them; a leg kind's clip; a hand kind's |
+| `grip.js` | A held ball on a forearm or the chest, the holding arm, the second hand, going from grip to grip |
+| `react.js`, `body.js` | Reactions as chains, getting up, misses; the turf under a body |
+| `look.js` | Where he looks, with a lag |
+| `clips.js`, `pose.js`, `poser.js`, `rig.js`, `rig.data.js`, `ik.js`, `vec.js` | Keyed curves; the pose; the poser; the measured skeleton, surfaces and skin; IK; arithmetic |
+| `library.js`, `mocap/adopt.js` | Motions by name; which are played from recorded clips (none yet) |
+| `check.js`, `checkContact.js`, `checkBall.js`, `checkGait.js`, `checkReact.js`, `rules.js` | The checker and its measures; a move's own rules |
+| `legacy.js` | A compiled scene as the stage's old play and trick shapes |
+| `demo.motion.js` | The core's proof scenes for every way of moving |
+
+Each sport's catalogue is beside it: `../soccer/motion/kinds.js`, `keeper.js`, `defend.js`;
+`../football/motion/grips.js`, `kinds.js`, `contact.js`; and each has a `proof.motion.js`.
+
+## Space and signs
+
+- **The field**: x across, y up, z up the field, metres. An athlete's own frame: **x to his LEFT**, y up, z the way he
+  faces. `yaw` turns him to his left. A track's `across` (how hard he is turning) is to his left positive.
+- **A pose** (`pose.js`): `lean`, `twist`, `tilt`, `head`, `headTurn`, `headTilt`; `height` (hips over the turf);
+  `hipsX..W` (the pelvis' own turn); `lArm`, `rArm` `{ swing, out, elbow, twist, roll }`; `lLeg`, `rLeg`
+  `{ hip, out, knee, twist, ankle, footRoll }`. Radians. `out`, `twist`, `roll` mean "away from the body" on both
+  sides. Every pose of `../stage/poses.js` is a valid pose.
+- **The hand is one piece with the forearm** (the elbow bone): 0.30 m to the wrist, 0.38 m to the middle of the
+  palm. A palm can only face ways square to the forearm (`roll` turns it). A football is 0.29 m long.
+- A rig posed by `applyPose` is posed by it for its whole life (never `rig.setPose` again).
+
+## Writing a scene
+
+```js
+// src/sports/<where>/<name>.motion.js   (found by walking the folder: no list anywhere)
+import { compileScene } from '../../motion/index.js';
+import { SOCCER_KINDS } from './kinds.js';
+
+export const scenes = {
+  'core.touch.passInside': () => ({
+    sport: 'soccer',
+    focus: 'runner', // who the sheet's cameras stay with
+    perf: compileScene(
+      {
+        sport: 'soccer',
+        duration: 3,
+        actors: [
+          { id: 'runner', team: 'kangs', number: 9, path: [{ t: 0, at: [0, 0], face: 0 }] },
+          { id: 'mate', team: 'kangs', number: 4, path: [{ t: 0, at: [0, 12], face: Math.PI }] },
+        ],
+        touches: [{ t: 1, who: 'runner', kind: 'pass.inside', side: 'r', to: [0, 12], speed: 11 }],
+      },
+      { kinds: SOCCER_KINDS },
+    ),
+  }),
+};
+```
+
+- **An actor**: `{ id, team, number, keeper?, path, acts?, holds?, reacts?, look?, feet?, style? }`.
+  `path` is waypoints `{ t, at: [x, z], v?, gait?, face? }`: the track is a smooth curve through them, and what it
+  asks that legs cannot do (over 10.5 m/s, over 7 m/s² or 9 in a cut) is a problem, not an error. `gait` holds from
+  its waypoint on: `run` (by speed: jog, run, sprint), `carry`, `dribble`, `backpedal`, `shuffle`, `drop`.
+  `acts: [{ t, do }]` is what he does while he stands. `holds: [{ t, grip, side }]` gives him the ball in a grip
+  from a moment (from 0: in the grip from the first frame). `reacts: [{ t, kind, by? | dir?, mirror? }]`.
+- **A touch**: `{ t, who, kind, side?, to?, speed?, apex?, over?, at?, hold?, on?, id? }`, in time order. The ball
+  between touches is worked out: a pass leaves at the speed that gets it there on time. `{ t: [from, to], kind:
+  'dribble', every: 3, with: 'alt' }` is a run with the ball, a touch by the swinging foot every third step.
+- **Ids** are namespaced by owner: `core.*` (this folder and the two proof files), `soccer.play*`, `football.play*`,
+  `gear.*`, `drill.*`, `reel.*`, `mocap.*`. A `*.motion.js` imports no scene builder, so node can load it.
+- `marks: { beat: 'lift' }` names moments (a touch's `id`, or seconds); `rules: [...]` are the scene's own rules
+  (below). `anchor: { at, facing }` is a trick's or drill's own place on the field.
+- The ball as the scene begins: `ball: { at: [x, y, z], v? }`. A scene nobody plays the ball in should put it out
+  of the way (a runner will otherwise run through the one lying at the origin).
+
+A problem is recorded, never thrown (`perf.problems`); only a script that is not one throws.
+
+## Writing a touch (a kind)
+
+A kind is written once for the right side and seen in a mirror for the left. A leg kind (`touch.js` says what every
+field means):
+
+```js
+// ../soccer/motion/kinds.js
+'pass.inside': strike({
+  surface: 'inside',                 // the part of the boot that meets the ball (rig.js SURFACES)
+  k: 1.05,                           // how lively the contact is
+  meet: [-0.15, null, 0.3],          // where the ball is taken, in his frame (null: on the grass)
+  toe: [-0.97, 0.06, 0.22],          // the toes' way in the push's frame: the foot turned out
+  plant: { ...BESIDE, x: 0.21 },     // the standing foot from the ball: { x, z, yaw, lead, hold }
+  rates: { hip: 7.5, knee: -6 },     // the leg's joint speeds at contact, for a ball leaving at speedRef
+  body: { back: [0.5, 0.75], through: [0.5, -0.25], lean: [0.1, 0.14, 0.06], tilt: -0.14, turn: [-0.18, 0.16], arms: 0.6 },
+}),
+```
+
+`strike()` writes the four keys every kick has from `body`'s sizes: gather (-0.24 s), backswing (-0.10), contact
+(0), follow-through (+0.13). A kind may write its `keys` out instead:
+`[{ at: -0.1, rLeg: { hip: -0.5, knee: 0.75 }, lean: 0.1, pelvis: { yaw: -0.18 }, lArm: {...} }, { at: 0, rLeg: {} }, ...]`.
+
+The contact's own pose is solved (the named surface put on the ball's point, facing its middle); the playing leg's
+keys are offsets FROM that pose, everything else is what it says; the joint speeds at the contact are scaled until
+the surface, measured on him as he then moves, goes as fast along the push as the ball needs. So a hard shot has a
+fast boot, and the boot is on the ball whatever the wind-up does. Modes: `strike`, `cushion` (the surface gives with
+the ball), `drag` (a sole on its top along a path), `on` (the ball rides the surface), `run` (the swinging foot
+meets it in stride: no keys, only what the contact changes in the stride, laid over and taken off). Hand kinds
+(`hands.js`): `catch` (late hands on the ball's back half, a give, brought in), `release` (the hand on a path to
+the release, its speed there the ball's), `regrip` and `hold` (grips), and hands laid on another man
+(`target: 'chestPlate' | 'shoulderPad' | 'helmetTop'`).
+
+A kind only one task needs lives in that task's own file, in the same format, merged into the catalogue it compiles
+with: `{ kinds: { ...SOCCER_KINDS, ...mine }, reactions: { ...REACTIONS, ...mine }, grips: GRIPS, acts }`.
+
+## Writing a grip
+
+A grip is a place and a turn on a bone (`fore`: the forearm, whose hand goes with it; or `chest`), the holding
+arm's own angles, and where the second hand sits (`../football/motion/grips.js`). Do not set the numbers by eye:
+
+```sh
+node scripts/sport-grips.mjs                 # every grip on the model's own skin, against what it is held to
+node scripts/sport-grips.mjs --fit tuck      # search arm, place and tilt together (standing and at a run)
+node scripts/sport-grips.mjs --fit chest     # a ball in both hands: place, turn, where the palms sit
+npm run sport:sheet -- --scene core.grip.tuck --times 1 --cams front,side,quarter,back,top --across
+```
+
+The fit prints the entry; paste it, run the first command, then look at the sheet (a search finds numbers that
+hold and look wrong: a ball held up at the shoulder, a ball hidden inside the chest). `tests/sportMotionGrip.test.js`
+measures every grip again: a tucked ball on the chest under the shoulder, along the forearm, its back point closed
+in the elbow, the palm on the front third of it, nothing of it inside him standing or at a run.
+
+## Writing a reaction
+
+A reaction is a chain (`react.js`): `travel` (how far the blow drives him, by time), `steps` (catch-steps: real
+steps, planted where they land), `air` and `heights` (a dive: a thrown body), `down` (from when he lies), `slide`,
+and `keys` for the whole body from the blow on (`height`, trunk, head, `pelvis: { pitch, yaw, roll }`, limbs).
+Written for a blow from straight ahead, or to his left for the sideways ones; `mirror` sees it the other way.
+
+- While a foot carries him the lean is the spine's and the knees'; he tips as a whole only once he is down.
+- **The turf is under his trunk, head and legs** (`body.js`): lying, the lowest of those rests on it. His arms are
+  not what he lies on; an arm the pose leaves under the turf is turned up onto it where he is drawn
+  (`../stage/ground.js`, run by the performer for anyone who is hit, in the air or down). Write lying poses with
+  the under arm along the ground anyway: the stage's turn is the least one, not the best looking one.
+- `reactNumbers(perf, who)` (`checkReact.js`) reads a reaction back: when trunk, head and hips go, the catch-steps,
+  what reaches the turf first and when, tip, bounce, slide, hover. `tests/sportMotionReact.test.js` holds each to
+  the references, and lists in a `todo` test what they ask that is not done yet.
+
+## Checking
+
+```sh
+npm run sport:qa                         # every registered scene, 240 moments a second; 1 on any problem
+npm run sport:qa -- --scene 'core.touch' # a regular expression over the ids;  --list names them
+npm run sport:qa -- --glb                # also on the models' own skin as the stage draws them, 30 a second
+npm run sport:sheet -- --scene core.gait.sprint            # a run: eight moments of a stride, side and front
+npm run sport:sheet -- --scene core.touch.passInside       # touches: a sheet per touch, around its contact
+npm run sport:sheet -- --scene core.react.stiffArm --focus tackler --times 1.3,1.5,1.8,2.1,3 --cams side,quarter
+npm run sport:video -- --scene core.react.stiffArm --slow 4
+```
+
+`analyse(perf, { hz, rig })` returns `{ numbers, problems }`; a problem is `{ code, who, t, value, limit, text }`.
+
+| Code | Held to |
+|---|---|
+| `contact.gap`, `contact.face` | the named surface within 4 cm of the ball at its contact (the tests: 2), facing it within 25° (a sole 20°) |
+| `contact.on` | a surface that stays on the ball stays within 2 cm, a sole on its top |
+| `contact.transfer` | a kick's boot moves along the push as fast as the ball needs, within 25 % |
+| `contact.ik` | a touch in stride moves the boot at most 6 cm off the stride |
+| `contact.clear`, `grip.inside` | nothing of anybody more than 1 cm inside the ball, loose or held |
+| `ball.inside`, `ball.jump`, `ball.dv` | the ball never in the turf, never jumping, changing its way only when touched |
+| `foot.skate` | a planted foot travels under 2 cm (`numbers.creep` is how fast it creeps) |
+| `ground.pen` | nothing under the turf by 1 cm (a fallen man: his trunk, head and legs; with `--glb`, all his skin) |
+| `ground.settle`, `skin.stretch` | with `--glb`: the stage moves a fallen man under 1 cm; skin stretched no further than `SKIN_P99_LIMIT` |
+| `limits.*` | a limb turns no faster than limbs do; a leg is not asked for more than its length |
+| `root.*`, `gait.flight` | speed, speeding up, a step under 2.5 m, a plain stride's beat 2.4 to 4.8 a second |
+| `rule.*` | the scene's own rules: `soleWindow`, `turnTotal`, `backTo`, `overHead`, `roundSide`, `noBounceBetween`, `headBack`, `palmOn`, `elbowLocked`, `order`, or a function `perf => problems` |
+
+`strideNumbers(perf, who, { from, to })` reads a stride back (rate, step, contact, flight, bob, knee and shin at
+touchdown, heel fold, knee drive, lean, counter-turn, head, hands); `tests/sportMotionGait.test.js` holds every way
+of moving to the locomotion reference with it.
+
+`tests/sportMotionScenes.test.js` runs every registered scene at 120 Hz in `npm test`. A trick (`reel.*`) must carry
+rules of its own. The scenes that do not hold `contact.clear` yet are listed there with how deep
+(`KNOWN_INSIDE`): a listed scene may not get worse, and the test fails when one is mended and still listed.
+
+Numbers are necessary and not enough. A scene is not done until its sheet has been looked at: the named surface
+visibly on the ball in the contact column from `low` and `side`, a run that reads as athletic, nothing floating or
+sunk. Twice in building this the numbers held and the picture was wrong (a tuck measured clean with the ball hidden
+inside the chest; a keeper "resting" on one hand a hand's length over the grass); both measures were then fixed.

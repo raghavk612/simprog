@@ -1,0 +1,182 @@
+# Football and soccer motion: the system, the decisions, the numbers
+
+The football and soccer versions show athletes on a stage: the title reels, the match preview, Gear, the drills.
+Their motion used to be drawn poses switched by the play's data, with the ball laid on a path of its own. This is
+the system that replaces it, built because of what was seen on the screen: a roulette whose foot never touched the
+ball, a football hovering in front of a hand, a run that read as goofy, bodies sinking through the turf, a
+stiff-armed defender tipping over backwards in the air like a board.
+
+`src/sports/motion/README.md` says how a scene, a touch, a grip and a reaction are written and checked. This file
+says what the system is, what was decided and why, what it costs, and what is known not to be right yet.
+
+## What it is
+
+A scene is **data** (a script: who is where when, which touches happen, who is hit). It is **compiled once**
+(`compileScene`): each athlete's path becomes a track and his footsteps a plan; where each touch happens and what
+the ball does between touches is worked out; each touch's body clip is posed backwards from its contact. It is then
+**sampled** at any moment (`sampleScene`) into a frame made once: every athlete's place, facing and pose, and the
+ball. Sampling keeps nothing and reads no clock, so a moment is the same picture every time, a still (Reduce
+motion) is simply one sample, and node's tests sample the very scene the stage draws. On the stage a **performer**
+(`src/sports/stage/perform.js`) puts the frame on the rigs and the ball; it holds no motion logic.
+
+Order of work for one athlete at one moment (`actor.js`): his root from his track; his body from his gait while he
+moves and from his act while he stands; each layer's say over his hips (a kick's hips, a reaction); his legs put on
+their footsteps for those hips, so a planted foot stays on its spot whatever a kick does to the pelvis; each
+layer's say over his limbs (the kicking leg on the ball, a hand on a pad, the arm of a grip); a fallen body rested
+on the turf.
+
+### The parts, and the idea in each
+
+- **A run is footsteps** (`steps.js`, `gait.js`, `cycles.js`). The stride's phase goes on with the ground covered,
+  a foot lands where the stride has it (moved by how he is speeding up or turning: a body that changes speed leans,
+  and its feet land away from where it wants to go) and is pinned there until it leaves. Skating is not corrected
+  after the fact: a planted foot is a number in the plan. A stride for a speed is made from how people run (the
+  reference's step, contact and flight by speed, the knee at touchdown, mid-stance and toe-off, heel recovery, knee
+  drive), not drawn.
+- **A touch is posed from its contact** (`touch.js`, `hands.js`). The named surface of the boot (inside, laces,
+  sole, outside...) or the palm is put on the ball's surface at the moment the scene says, facing its middle; the
+  wind-up and follow-through are joint angles from that pose; the joint speeds at the contact are set so the surface
+  moves as fast as the ball then leaves. A sole that drags a ball is on its top for the whole drag.
+- **The ball is closed form** (`ball.js`): rest, roll, flight with its bounces found at compile time, pushed, dragged
+  under a sole, riding a surface, held in a grip. Its turn is carried: it rolls as far as it goes.
+- **A held football is in a grip** (`grip.js`, `football/motion/grips.js`): a place and a turn on the forearm (whose
+  hand is one piece with it) or the chest, the holding arm's own angles, the second hand on the ball. The numbers
+  are searched for on the model's own skin, not set by eye (`scripts/sport-grips.mjs`).
+- **A blow goes through a body in order** (`react.js`): the struck part, the head a moment later, the hips driven
+  off their own way, catch-steps that are real steps, the seat and a hand down, a rock, a slide, a settle; never a
+  rigid turn about the feet.
+- **The turf is solid** (`body.js`, `src/sports/stage/ground.js`): a fallen man's trunk, head and legs rest on it in
+  the scene itself; an arm the pose leaves under it is turned up onto it on his real skin where he is drawn.
+- **The checker measures the scene that will be seen** (`check*.js`): gaps, facings, boot speeds, pins, the turf,
+  limb speeds, the ball's own physics, nothing of anybody inside the ball, each move's own rules.
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| Scenes are data compiled to a frozen performance and sampled statelessly | A still is a sample; node tests the real thing; the same picture at any size and after any resize |
+| The pure skeleton (`rig.js`, `rig.data.js`) is measured from the models and held to three.js within a micrometre | Contacts, the ground and grips are computed where the picture has them, without drawing |
+| Football grips are fitted to the football **model**; the box figure (drawn only when a model fails to load) is held only to "nothing inside the ball" | The padded chest and the box chest differ by centimetres either way; one table cannot sit on both |
+| A tucked ball's middle is 26 cm up the forearm, not half a ball (the first design's 17) | The rig's forearm and hand are one rigid piece 38 cm from elbow to palm and the ball is 29 cm: this is what puts the palm on the nose. A tighter elbow closes the back point against the upper arm |
+| A fallen man lies on his trunk, head and legs; his arms are laid on the turf by the stage | Counting a reaching hand held a keeper a hand's length over the grass and lifted a sitting man as his hand arrived. An IK that bent the arm instead gave twists of 3 rad |
+| A track's `across` is to his LEFT positive | It was documented so and computed to his right; the lean that read it tipped every trunk out of its turn |
+| The stride's beat (2.4 to 4.8 steps a second) is held on plain strides only | The steps into and out of a touch are stretched and shortened to put a foot beside the ball, as a player's are; they are judged on the touch's sheet |
+| `analyse(perf, { hz, rig })`: the models come in as a probe the tools make | `check.js` stays pure; `--glb` is the tool's flag |
+| `SKIN_P99_LIMIT` is per model (football 1.37, soccer 3.51) | Each is the worst of the motion that model shipped with; one number for both would hold football to nothing |
+| The cut scenes lean about 0.5 rad at 5.5 m/s² | A body on a curve leans as a whole by atan(a/g); the reference's 10 to 20 degrees is a quick cut's tilt |
+| A hand's facing on a ball is held to 45°, a boot's to 25° | A palm can only face ways square to its forearm |
+
+Merged into `fix14/ball-motion` for this work: `fix16/mocap` v2 (`ab2a3e0e`: the CMU clips at the speed they were
+done; its files are untouched) and `origin/main` `ec6a2713` (fix15: the hip seam and `ground.js`).
+
+## The references
+
+Every figure in the code comes from one of three written references, kept in `references/`:
+
+- `references/locomotion.md`: running by speed (step, rate, contact, flight; joint angles at touchdown, mid-stance,
+  toe-off and in swing), accelerating, jogging, backpedal and shuffle, the carry, cuts, falls, getting up, contact
+  reactions, ground contact, with its sources.
+- `references/football-moves.md`: the carry and ball security, the reel's moves (juke, spin, hurdle, stiff arm,
+  hesitation, one-handed and toe-tap catches, the Hail Mary), snap, drop, throw, handoff, catching and tucking,
+  tackles and misses, the kicking game.
+- `references/soccer-tricks.md`: each trick (around the world, rainbow, roulette, sombrero, elastico, step-over,
+  croqueta, panenka, rabona, scorpion) as which foot and which surface does what in what order, dribbling touches,
+  first touches, passes and shots, the goalkeeper, the beaten defender.
+
+## What it costs
+
+Measured on the machine this was built on (an Apple-silicon Mac, node 24, Chrome).
+
+| | Before (`bf99e1b3`) | After TASK 1's build |
+|---|---|---|
+| `football` chunk | 236.71 kB (90.50 gzip) | 316.93 kB (116.94 gzip) |
+| `soccer` chunk | 298.78 kB (114.10 gzip) | 379.00 kB (140.60 gzip) |
+| `drillscenes` chunk | 102.10 kB (40.68 gzip) | 102.10 kB (40.68 gzip) |
+| `index` (basketball and the shell) | 2,087.34 kB (687.06 gzip) | 2,087.34 kB (687.06 gzip) |
+
+The shared core is copied into each sport's chunk: about 80 kB (26 kB gzip) each, most of it the measured skeleton
+and skin. Nothing of basketball changed (`tests/golden.test.js`; no protected file is in the diff).
+
+- **Compile**: a pitch of 22 (`core.play.crowd`) in about 5 ms (budget 15).
+- **Sample**: that pitch in about 0.06 ms a frame (budget 1.0). A thousand frames leave nothing on the heap; a frame
+  throws away about 15 kB (numbers boxed on their way through), which `tests/sportMotionPerf.test.js` holds under 40.
+- **Browser frame times before any change** (1366x768, three runs, the middle one; work per frame, median / 95th
+  percentile): title football 1.0 / 1.4 ms, title soccer 0.8 / 1.2, Overview football 1.3 / 1.9, Overview soccer
+  1.1 / 1.5; frames 16.7 ms apart. The shipped pages still run the old motion after TASK 1 (no play carries a
+  compiled scene yet), so these are also today's.
+- **Skin**: `SKIN_P99_LIMIT` is the worst 99th-percentile edge growth of each model's skin over the motion shipped
+  before this (every role of every trick of both reels, every actor of both previews, 30 times a second): football
+  1.363 (the one-handed catch's defender), soccer 3.509 (the goal celebration, both arms straight up: the play's
+  median is 0.63).
+
+Baselines are recorded in the build's scratch file `t1-baseline.json` and repeated here so they outlive it.
+
+## How the run measures today
+
+`strideNumbers` on the steady proof scenes (`tests/sportMotionGait.test.js` holds the ranges):
+
+| | Jog 3.0 m/s | Run 4.5 | Sprint 7.5 | Reference |
+|---|---|---|---|---|
+| Steps a second | 2.72 | 2.98 | 3.89 | 2.78 / 3.06 / 4.03 |
+| Step (m) | 1.10 | 1.51 | 1.93 | 1.08 / 1.48 / 1.89 |
+| Foot down (s) | 0.267 | 0.201 | 0.124 | about 0.27 / 0.21 / 0.12 to 0.135 |
+| Both feet off (s) | 0.100 | 0.134 | 0.133 | about 0.08 / 0.12 / 0.115 to 0.14 |
+| Hips rise and fall (cm) | 6.0 | 5.0 | 3.5 | 7.2 to 7.8 at a jog; 3 to 6 at a sprint |
+| Knee as the foot lands (rad) | 0.61 | 0.56 | 0.60 | 0.25 to 0.28 jogging; 0.58 to 0.61 sprinting |
+| Heel fold in swing (rad) | 1.98 | 2.06 | 2.31 | 1.90 to 2.08; 2.18 to 2.44 |
+| Lean (rad) | 0.11 | 0.13 | 0.19 | 0.05 to 0.14; 0.10 to 0.24 |
+| Shoulders each way (rad) | 0.30 | 0.33 | 0.36 | 0.30 to 0.39 |
+
+A carrier's shoulders turn 0.21 rad (the reference: 10 to 15 degrees) with the ball arm still; a planted foot
+travels under half a millimetre in every way of moving except out of a hard cut (3 mm).
+
+## Known, and not right yet
+
+Written down so the next stage starts from facts. Each has a test that says so, or a line of `npm run sport:qa`.
+
+**The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js`; `sport:qa` exits 1 on them)
+
+- Going from grip to grip the ball is carried on a line between the two places, and for 0.1 to 0.15 s no palm is
+  within 8 cm of it: the arm switch, chest to throwing hand (where it also passes 3 cm into the trunk), chest to
+  tuck (`todo` in `tests/sportMotionGrip.test.js`). The plan: keep the ball in the first grip until the receiving
+  hand is on it, then carry it in that hand's own frame to the second.
+- `core.touch.throwCatch`: a ball thrown from behind is caught with a diamond in front of the chest, so it passes
+  through the catcher's helmet; his hands are 5 cm in it as he brings it in.
+- A catch's `bring` is in his own frame, so a crouched keeper brings the ball to his throat and 7 cm in; soccer has
+  no grips, so after a catch the ball stays on the catching forearm and rides out to his side when the arm goes back
+  to `set`.
+- A boot or a shin is 1.5 to 6 cm inside the ball in the frames after a contact (pass, shot, lift, dribble, stab,
+  sole drag); the keeper's parrying hand follows through the ball; the juggle's last touch.
+
+**Falls** (the `todo` test in `tests/sportMotionReact.test.js`, with today's numbers)
+
+- Shoved over backwards: a hand is down 190 ms before the seat (the reference: 0 to 50); the hips come back up
+  14 cm for two frames as the last catch-step leaves the turf; the hips tip 0.37 rad while a foot still carries
+  him; at the end the seat is 11 cm up, on the feet alone.
+- A keeper lands arm, chest, thigh, hip (the reference: thigh, hip, forearm). A driven-down man's knees and hands
+  do not reach the turf.
+- With `--glb`: the stage lifts a fallen man 1.5 to 2.7 cm more than the scene rested him; a dive's and a
+  driven-down man's arms stretch the football model's skin 139 % (137 allowed).
+
+**The run**
+
+- Every landing's knee is at least 0.53 rad (`steps.js` `LANDING_REACH`), so a jog lands at 0.61 where joggers land
+  at 0.25 to 0.28, and the hips ride flatter than a jogger's (6.0 and 5.0 cm against 7.2 to 7.8). The sprint's hips
+  are lowest a fifth of the way through the stance (the reference: about half).
+- Out of a hard cut the outer leg is at 101 % of its length for the stance's last 30 ms and gives 3 mm.
+- A man in a stepped gait (shuffle, backpedal, drop) who is still moving as the scene ends is stood up over its
+  last 0.15 s. A dribble's touch is 0.49 m ahead of the hips (the first design: 0.30 to 0.45).
+
+## Tools
+
+```sh
+npm run sport:qa [-- --scene <regex>] [--glb] [--json file] [--list]   # the checker, a line a scene
+npm run sport:sheet -- --scene <id> [--times a,b,c] [--cams side,front,low,top,quarter,back] [--focus <actor>]
+npm run sport:video -- --scene <id> [--slow 4]          # stepped: the same film every run
+npm run sport:video -- --page title|overview|gear|lockers --sport soccer|football [--size 390x844] [--perf]
+node scripts/sport-grips.mjs [--fit tuck|cover|chest|handoff|punt]     # grips on the model's skin
+node scripts/sport-rig-measure.mjs [--check]            # the skeleton and skin, measured again from the models
+```
+
+Sheets and films land in `ui-shots/sport-motion/<scene id>/` (not committed). The motion page is
+`scripts/motion/stage.html` on the dev server: any registered scene, time set by hand.
