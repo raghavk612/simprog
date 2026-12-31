@@ -77,6 +77,7 @@ function palmOnInto(fa, side, C, d, r, weight) {
 /** A hand kind's clip for one touch, as a layer (or layers) of its actor; null where the grip's own layer does it. */
 export function armClip(perf, actor, kind, c, fa, catalogue) {
   if (c.mode === 'catch') return catchClip(perf, kind, c, fa);
+  if (c.mode === 'strike') return parryClip(perf, kind, c, fa);
   if (c.mode === 'release') return releaseClip(perf, kind, c, fa, catalogue);
   if (c.mode === 'none' && kind.target) return handsOnClip(perf, kind, c);
   if (c.mode === 'regrip' && kind.keys?.length) return keyedClip(kind, c);
@@ -124,6 +125,47 @@ function behindBall(way, spread, lift) {
     out[1] /= len;
     out[2] /= len;
   }
+}
+
+// A parry, a punch, a swat: the palm meets the ball where it will be, on the side away from where it is sent, and
+// goes on through it that way.
+function parryClip(perf, kind, c, fa) {
+  const r = perf.ball.r,
+    hands = kind.hands ?? 2,
+    rise = kind.rise ?? 0.24,
+    fall = kind.fall ?? 0.22,
+    follow = kind.follow ?? 0.16, // metres the hands go on after it
+    track = kind.keys?.length ? makeTrack(kind.keys) : null,
+    C = [0, 0, 0],
+    push = [0, 0, 0],
+    sides = hands === 2 ? ['l', 'r'] : [c.side],
+    t0 = c.t - rise,
+    now = [0, 0, 0];
+  ownDirInto(fa, c.n, push);
+  ownInto(fa, c.C, C);
+  // the palms are behind the ball as it is pushed: on its side away from where it goes
+  behindBall([-push[0], -push[1], -push[2]], kind.spread ?? 0.5, 0);
+  c.gap = Math.max(...sides.map(side => palmOnInto(fa, side, C, side === 'l' ? dL : dR, r, 1)));
+  return {
+    t0: Math.min(t0, c.t + (track?.t0 ?? 0) - 0.12),
+    t1: c.t + fall + (track?.t1 ?? 0),
+    order: 10,
+    touch: c,
+    hips(frame, t) {
+      if (track)
+        trackInto(track, t - c.t, frame.pose, inForce(t, this.t0, this.t1, 0.12, 0.2), {
+          pelvis: frame.pelvis,
+        });
+    },
+    limbs(frame, t) {
+      const w = t <= c.t ? smooth((t - t0) / (rise * 0.85)) : 1 - smooth((t - c.t) / fall);
+      if (w <= 0) return;
+      const on = smooth(Math.max(0, t - c.t) / 0.12) * follow;
+      for (let i = 0; i < 3; i++) now[i] = C[i] + push[i] * on;
+      behindBall([-push[0], -push[1], -push[2]], kind.spread ?? 0.5, 0);
+      for (const side of sides) palmOnInto(frame, side, now, side === 'l' ? dL : dR, r, w);
+    },
+  };
 }
 
 function catchClip(perf, kind, c, fa) {

@@ -348,7 +348,7 @@ function contacts(perf, frame, c, numbers, add) {
       }
     }
   // the surface's own speed along the push explains what the ball does (a boot that is too slow cannot have sent it)
-  if (c.mode === 'strike' && c.need > 1.5) {
+  if (c.mode === 'strike' && c.need > 1.5 && !c.def.passive) {
     const h = 0.004,
       a = [0, 0, 0],
       b = [0, 0, 0];

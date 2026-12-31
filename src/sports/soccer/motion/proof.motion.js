@@ -2,9 +2,16 @@
 // them (tests/sportMotionScenes.test.js, npm run sport:qa) and the sheets and films are taken of them
 // (npm run sport:sheet, sport:video). No page of the game shows them.
 import { GRASS, GRAVITY, compileScene, flightApex, flightOver, flightTo } from '../../motion/index.js';
+import { REACTIONS } from '../../motion/react.js';
+import { DEFEND } from './defend.js';
+import { KEEPER } from './keeper.js';
 import { SOCCER_KINDS } from './kinds.js';
 
-const CATALOGUE = { kinds: SOCCER_KINDS };
+const CATALOGUE = {
+  kinds: { ...SOCCER_KINDS, ...KEEPER.kinds, ...DEFEND.kinds },
+  reactions: { ...REACTIONS, ...KEEPER.reactions, ...DEFEND.reactions },
+  acts: { ...KEEPER.acts, ...DEFEND.acts },
+};
 const scene = (script, more = {}) => ({
   sport: 'soccer',
   perf: compileScene({ sport: 'soccer', ...script }, CATALOGUE),
@@ -181,10 +188,91 @@ export const scenes = {
       ball: { at: [6, 0.11, 8] },
       touches: [],
     }),
+  // a shot along the grass to the keeper's left: he dives and gets a palm to it
+  'core.keeper.diveSave': () =>
+    scene({
+      duration: 3.2,
+      actors: [
+        still('runner', [0, 0], 0, {
+          keeper: true,
+          acts: [{ t: 0, do: 'set' }],
+          reacts: [{ t: 1.2, kind: 'dive.low' }],
+        }),
+      ],
+      ball: { at: [2.4, 0.11, 12], v: [-0.53, 0, -9.58] },
+      touches: [{ t: 1.5, who: 'runner', kind: 'save.parry', side: 'l', to: [4.6, 0.11, -1.5], speed: 4 }],
+    }),
+  // a shot straight at him, chest high: caught in the W and hugged
+  'core.keeper.catch': () =>
+    scene({
+      duration: 3,
+      actors: [still('runner', [0, 0], 0, { keeper: true, acts: [{ t: 0, do: 'set' }] })],
+      ball: { at: [0, 1, 14], v: [0, 5.245, -13.6] },
+      touches: [{ t: 1.0, who: 'runner', kind: 'save.catch', side: 'r' }],
+    }),
+  // for the top corner, beaten; and a ball close to him, smothered
+  'core.keeper.diveHigh': () =>
+    scene({
+      duration: 3.2,
+      actors: [
+        still('runner', [0, 0], 0, {
+          keeper: true,
+          acts: [{ t: 0, do: 'set' }],
+          reacts: [{ t: 1, kind: 'dive.high', mirror: true }],
+        }),
+      ],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
+  'core.keeper.collapse': () =>
+    scene({
+      duration: 2.6,
+      actors: [
+        still('runner', [0, 0], 0, {
+          keeper: true,
+          acts: [{ t: 0, do: 'set' }],
+          reacts: [{ t: 0.8, kind: 'collapse' }],
+        }),
+      ],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
+  // a defender jockeying, poking the ball away with his front foot; beaten, he turns late
+  'core.defend.stab': () =>
+    scene({
+      duration: 3.4,
+      actors: [
+        still('runner', [0, 0], 0, {
+          acts: [{ t: 0, do: 'jockey' }],
+          reacts: [{ t: 2.1, kind: 'turn.late' }],
+        }),
+      ],
+      ball: { at: [-0.12, 0.11, 0.62] },
+      touches: [{ t: 1.2, who: 'runner', kind: 'stab', side: 'r', to: [1.5, 0.11, 4.5], speed: 6 }],
+    }),
+  // he goes to ground to block: onto his hip, the far leg out, a slide
+  'core.defend.slide': () =>
+    scene({
+      duration: 3,
+      actors: [
+        {
+          id: 'runner',
+          team: 'opponent',
+          number: 5,
+          path: [
+            { t: 0, at: [0, 0], v: 5 },
+            { t: 1, at: [0, 5], v: 5 },
+          ],
+          reacts: [{ t: 1, kind: 'block.slide' }],
+        },
+      ],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
   'core.react.fallSide': () =>
     scene({
       duration: 2.4,
-      actors: [still('runner', [0, 0], 0, { reacts: [{ t: 0.5, kind: 'fallSide', dir: Math.PI / 2 }] })],
+      actors: [still('runner', [0, 0], 0, { reacts: [{ t: 0.5, kind: 'fallSide' }] })],
       ball: { at: [6, 0.11, 8] },
       touches: [],
     }),

@@ -37,6 +37,28 @@ const SWAP = { lArm: 'rArm', rArm: 'lArm', lLeg: 'rLeg', rLeg: 'lLeg' };
 const SIDEWAYS = ['twist', 'tilt', 'headTurn', 'headTilt'];
 const flipX = v => (v ? [-v[0], v[1], v[2]] : v);
 
+/** The kinds neither sport owns: hands laid on another body. */
+export const BASE_KINDS = Object.freeze({
+  // both hands on his chest (a shove, a jostle for the ball)
+  'hands.on': Object.freeze({
+    surface: 'palm',
+    mode: 'none',
+    hands: 2,
+    target: 'chestPlate',
+    rise: 0.14,
+    fall: 0.18,
+  }),
+  // one hand on his shoulder (holding him off)
+  'hand.on': Object.freeze({
+    surface: 'palm',
+    mode: 'none',
+    hands: 1,
+    target: 'shoulderPad',
+    rise: 0.14,
+    fall: 0.18,
+  }),
+});
+
 /** A kind as it is for a side: itself for 'r', its mirror image for 'l'. */
 export function sided(kind, side) {
   if (side !== 'l') return kind;
