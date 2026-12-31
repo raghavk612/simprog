@@ -1,7 +1,8 @@
 // A compiled scene on the stage: each frame it reads the scene at a moment (../motion: sampleScene) and puts every
 // athlete and the ball where the scene has them. There is no motion logic here: an athlete's root carries his place
 // and the way he faces, his pose carries everything else (the hips' own lean and height included), and a man who is
-// in the air or on the turf is then laid on it by ./ground.js, on his real skin.
+// hit, in the air or on the turf is then laid on it by ./ground.js, on his real skin: the scene has his trunk and legs
+// on the turf already, and what is left under it (an arm reaching past his body) is turned up onto it.
 import { applyPose, newFrame, sampleScene } from '../motion/index.js';
 import { putBall } from './ballView.js';
 import { grounding } from './ground.js';
@@ -31,7 +32,9 @@ export function buildPerformer({ perf, rigs, ball = null, blobs = null }) {
         rig.root.position.set(fa.x, 0, fa.z);
         rig.root.rotation.y = fa.yaw;
         applyPose(rig.joints, fa.pose);
-        if (settleAll || fa.mode !== 'up') rig.settle();
+        // (anyone who is hit, in the air or down: the scene rests his trunk and legs on the turf, and his arms are
+        // laid on it here, on his real skin: ../motion/body.js)
+        if (settleAll || fa.mode !== 'up' || fa.reacting > 0) rig.settle();
         if (blobs?.[i]) blobs[i].position.y = 0.012 - rig.root.position.y;
       }
       if (ball) putBall(ball, frame.ball.p, frame.ball.q);

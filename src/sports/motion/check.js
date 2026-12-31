@@ -7,6 +7,7 @@
 // A problem is { code, who, t, value, limit, text }. The numbers are the worst of each kind, for the line.
 import { newFrame, sampleScene } from './compile.js';
 import { GRASS, GRAVITY, isAttached, segmentAt } from './ball.js';
+import { lowsOf } from './body.js';
 import { deepestInBall } from './checkBall.js';
 import { stepProblems } from './checkGait.js';
 import { plantedAt } from './gait.js';
@@ -132,6 +133,7 @@ export function analyse(perf, { hz = 240 } = {}) {
       inside: 0,
       heldInside: 0,
       lowest: Infinity,
+      armsUnder: 0,
       reach: 0,
       boot: 0,
     },
@@ -168,16 +170,21 @@ export function analyse(perf, { hz = 240 } = {}) {
           INSIDE,
           `his ${deep.part} is ${(deep.depth * 100).toFixed(1)} cm inside the ball${loose ? '' : ' he holds'}`,
         );
-      // the turf
-      numbers.lowest = Math.min(numbers.lowest, fk.low);
-      if (fk.low < UNDER)
+      // the turf. A man who is hit, in the air or down has his arms laid on it where he is drawn (./body.js says
+      // why they are not what he lies on): here it is the rest of him that is held to it, and `sport:qa --glb`
+      // holds all of him on the model's own skin once the stage's ground.js has had its say
+      const fallen = fa.mode !== 'up' || fa.reacting > 0,
+        low = fallen ? lowsOf(fk).body : fk.low;
+      numbers.lowest = Math.min(numbers.lowest, low);
+      if (fallen) numbers.armsUnder = Math.max(numbers.armsUnder, -lowsOf(fk).arms);
+      if (low < UNDER)
         add(
           'ground.pen',
           actor.id,
           t,
-          fk.low,
+          low,
           UNDER,
-          `${CAPSULES[fk.lowPart]} is ${(-fk.low * 100).toFixed(1)} cm under the turf`,
+          `${fallen ? 'his body' : CAPSULES[fk.lowPart]} is ${(-low * 100).toFixed(1)} cm under the turf`,
         );
       // planted feet stay put
       for (const side of ['l', 'r']) {

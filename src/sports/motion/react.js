@@ -26,6 +26,7 @@ import { newStance } from './steps.js';
 import { smooth } from './vec.js';
 
 const ONSET_S = 0.07; // a blow takes him over within this long
+const LAND_EASE_S = 0.1; // the last of his way down onto the turf, from the moment the chain has him down
 const CARRY_S = 0.18; // and the way he was going dies away about this fast
 const PATH_STEP_S = 0.025;
 
@@ -387,6 +388,8 @@ export function reactionLayer(def, react, actor, heightAt) {
         fa,
         actor.dims,
         fa.mode === 'down' || (t >= off && t < to && def.upAt !== undefined) ? 'down' : fa.mode,
+        // (he comes down onto it over a moment: the chain's own heights are not to the centimetre)
+        def.upAt === undefined ? smooth((t - down) / LAND_EASE_S) : 1,
       );
     },
   };

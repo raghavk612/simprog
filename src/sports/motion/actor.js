@@ -9,6 +9,7 @@
 // Between the two the legs are put on their footsteps for the hips as they then are, so a planted foot stays on its
 // spot whatever a kick does to the pelvis. Sampling makes nothing: every pose and skeleton is the frame's own.
 import { ACTS } from './acts.js';
+import { feetOffTurf } from './body.js';
 import { newPelvis } from './clips.js';
 import { gaitBodyInto, gaitLegsInto, heightAt, MOVING_FROM } from './gait.js';
 import { makeTrack, newRoot, rootInto } from './path.js';
@@ -16,8 +17,7 @@ import { heightOf, mixPartInto, mixPoseInto, newPose } from './pose.js';
 import { BONE, fkInto, figureOf, newFk } from './rig.js';
 import { GET_UPS, REACTIONS, compileReaction, reactionLayer } from './react.js';
 import { planSteps } from './steps.js';
-import { legToInto } from './ik.js';
-import { axis, hash01, mulQ, place, set, setQ, smooth } from './vec.js';
+import { hash01, mulQ, setQ, smooth } from './vec.js';
 
 const ACT_BLEND_S = 0.22; // one act eases into the next over this long
 const FULLY_MOVING = 1.15; // m/s: from here his pose is all his gait's
@@ -276,44 +276,4 @@ export function sampleActorInto(actor, t, fa, scene) {
   // (a made pose stands by its `height`: its `rise` is what a mix last left there, and is nobody's)
   pose.rise = 0;
   return fa;
-}
-
-const FOOT_UNDER_FULL = 0.012, // metres under the turf from which a foot is lifted all the way out
-  lifted = newPose();
-const toeWay = [0, 0, 0],
-  upWay = [0, 0, 0],
-  edge = [0, 0, 0],
-  kneeWay = [0, 0, 0],
-  ankleTo = [0, 0, 0];
-// A foot that a clip has posed is lifted out of the turf if its toe or its heel went under: the leg is put on the
-// same foot a little higher, by as much as it was under.
-function feetOffTurf(fa) {
-  const dims = fa.actor.dims,
-    boot = dims.boot;
-  for (const side of ['l', 'r']) {
-    const fk = fkInto(fa.pose, dims, fa.fk),
-      bone = BONE[`${side}Foot`],
-      O = fk.O[bone],
-      R = fk.R[bone];
-    // the sole's four corners (a foot rolled onto its edge is lowest there, not along its middle)
-    let low = 0;
-    const s = side === 'l' ? 1 : -1;
-    for (const z of [boot.toe, boot.heel])
-      for (const x of [boot.inner * s, boot.outer * s]) {
-        place(edge, O, R, set(edge, x, boot.sole, z));
-        low = Math.min(low, edge[1]);
-      }
-    if (low > -1e-4) continue;
-    // eased in over the first centimetres, so a foot that grazes the turf is not snatched off it
-    const limb = `${side}Leg`;
-    set(ankleTo, O[0], O[1] - low, O[2]);
-    axis(toeWay, R, 2);
-    axis(upWay, R, 1);
-    // (the knee stays hinged as it is: only the foot comes up)
-    axis(kneeWay, fk.R[BONE[`${side}Thigh`]], 0);
-    Object.assign(lifted[limb], fa.pose[limb]);
-    legToInto(fk, side, ankleTo, toeWay, upWay, lifted[limb], false, kneeWay);
-    mixPartInto(fa.pose, lifted, limb, smooth(-low / FOOT_UNDER_FULL));
-    fa.fkAt = NaN;
-  }
 }
