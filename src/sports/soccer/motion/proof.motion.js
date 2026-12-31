@@ -46,7 +46,8 @@ export const scenes = {
       actors: [still('runner', [0, 0], 0), still('mate', [0.3, 12], BACK)],
       touches: [
         { t: 1.0, who: 'runner', kind: 'pass.inside', side: 'r' },
-        { t: 2.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.75, 11.45], speed: 1.3 },
+        // (each first touch is taken across his body, so the other foot has it for the pass)
+        { t: 2.2, who: 'mate', kind: 'trap.inside', side: 'r', to: [0.14, 11.5], speed: 1.3 },
         { t: 3.0, who: 'mate', kind: 'pass.inside', side: 'l' },
         { t: 4.2, who: 'runner', kind: 'trap.inside', side: 'l', to: [-0.3, 0.5], speed: 1.2 },
         { t: 5.0, who: 'runner', kind: 'pass.inside', side: 'r', to: [0, 12], speed: 11 },

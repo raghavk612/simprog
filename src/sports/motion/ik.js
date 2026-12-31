@@ -51,6 +51,7 @@ const a = [0, 0, 0],
   toeIn = [0, 0, 0],
   upIn = [0, 0, 0],
   ankleIn = [0, 0, 0],
+  hingeIn = [0, 0, 0],
   frame = m3(),
   about = m3(),
   lower = m3(),
@@ -78,9 +79,10 @@ function firstBone(l1, l2, d, bend) {
  * cannot reach, and the foot is put as far that way as the leg goes). With `kneeAhead` (true, or a share from 0 to
  * 1) the knee is placed by the foot's sideways axis, whatever the toes point at: a leg swinging through with its toes
  * hanging down its own line has no other say in where the knee goes. A foot on the ground wants the default; a
- * share eases from the one to the other as a foot leaves and lands.
+ * share eases from the one to the other as a foot leaves and lands. `kneeHinge` (a direction in the pelvis' frame)
+ * gives the knee's own axis outright: the leg as it is, with its foot somewhere a little different.
  */
-export function legIKInto(dims, side, ankle, toe, up, leg, kneeAhead = false) {
+export function legIKInto(dims, side, ankle, toe, up, leg, kneeAhead = false, kneeHinge = null) {
   const s = signOf(side),
     l1 = dims.thigh,
     l2 = dims.shin;
@@ -97,7 +99,11 @@ export function legIKInto(dims, side, ankle, toe, up, leg, kneeAhead = false) {
   addScaled(side3, side3, along, -dot(side3, along));
   unit(side3, side3, X);
   const byFoot = kneeAhead === true ? 1 : +kneeAhead || 0;
-  if (byFoot >= 1) copy(hinge, side3);
+  if (kneeHinge) {
+    // the knee kept the way it is hinged now (a foot that is only moved a little does not swing the knee about)
+    addScaled(hinge, kneeHinge, along, -dot(kneeHinge, along));
+    unit(hinge, hinge, side3);
+  } else if (byFoot >= 1) copy(hinge, side3);
   else {
     cross(hinge, toe, along);
     const sure = clamp(length(hinge) / TOES_OFF_LINE, 0, 1) * (1 - byFoot);
@@ -122,12 +128,21 @@ export function legIKInto(dims, side, ankle, toe, up, leg, kneeAhead = false) {
  * The same for an ankle and a foot given in the athlete's frame, on a skeleton whose pelvis has been filled (fkInto
  * of the pose so far): `ankleAt` where the ankle joint is to be, `toe` and `up` the foot's two directions.
  */
-export function legToInto(fk, side, ankleAt, toe, up, leg, kneeAhead = false) {
+export function legToInto(fk, side, ankleAt, toe, up, leg, kneeAhead = false, kneeHinge = null) {
   const pelvis = fk.R[BONE.pelvis];
   turnBack(ankleIn, pelvis, sub(ankleIn, ankleAt, fk.O[BONE.pelvis]));
   turnBack(toeIn, pelvis, toe);
   turnBack(upIn, pelvis, up);
-  return legIKInto(fk.dims, side, ankleIn, toeIn, upIn, leg, kneeAhead);
+  return legIKInto(
+    fk.dims,
+    side,
+    ankleIn,
+    toeIn,
+    upIn,
+    leg,
+    kneeAhead,
+    kneeHinge && turnBack(hingeIn, pelvis, kneeHinge),
+  );
 }
 
 const shoulderAt = [0, 0, 0],

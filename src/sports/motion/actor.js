@@ -278,6 +278,7 @@ const FOOT_UNDER_FULL = 0.012, // metres under the turf from which a foot is lif
 const toeWay = [0, 0, 0],
   upWay = [0, 0, 0],
   edge = [0, 0, 0],
+  kneeWay = [0, 0, 0],
   ankleTo = [0, 0, 0];
 // A foot that a clip has posed is lifted out of the turf if its toe or its heel went under: the leg is put on the
 // same foot a little higher, by as much as it was under.
@@ -303,8 +304,10 @@ function feetOffTurf(fa) {
     set(ankleTo, O[0], O[1] - low, O[2]);
     axis(toeWay, R, 2);
     axis(upWay, R, 1);
+    // (the knee stays hinged as it is: only the foot comes up)
+    axis(kneeWay, fk.R[BONE[`${side}Thigh`]], 0);
     Object.assign(lifted[limb], fa.pose[limb]);
-    legToInto(fk, side, ankleTo, toeWay, upWay, lifted[limb]);
+    legToInto(fk, side, ankleTo, toeWay, upWay, lifted[limb], false, kneeWay);
     mixPartInto(fa.pose, lifted, limb, smooth(-low / FOOT_UNDER_FULL));
     fa.fkAt = NaN;
   }

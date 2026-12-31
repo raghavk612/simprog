@@ -15,8 +15,21 @@
 //   plan = planSteps(track, options) -> { phase, feet: { l, r }, swings: { l, r }, spans, problems }
 import { GRAVITY } from './ball.js';
 import { runCycleAt } from './cycles.js';
-import { MOVING_FROM, REST_HEIGHT, SLOWEST_CYCLE, GAITS, phaseAt, stepAt, styleOf } from './gait.js';
+import {
+  GAITS,
+  MOST_REACH,
+  MOVING_FROM,
+  REST_HEIGHT,
+  SLOWEST_CYCLE,
+  newPlanted,
+  pastOf,
+  phaseAt,
+  plantedMostReach,
+  stepAt,
+  styleOf,
+} from './gait.js';
 import { gaitOf, newRoot, rootInto, toFieldInto, toOwnInto } from './path.js';
+import { figureOf } from './rig.js';
 import { clamp, hash11, hermite, smooth } from './vec.js';
 
 const SHIFT_PER_ACCEL = 0.045; // metres a foot lands away from where he is speeding up towards, per m/s²
@@ -34,7 +47,18 @@ const WARP_S = 1.0; // the steps of this long before a marked step are stretched
 const MARK_NEAR_S = 0.09; // a landing this close to a mark's moment is that mark's step
 const MARK_AHEAD = 0.42; // metres ahead of his hips a marked step may be as it lands
 const STALLED = 2.5; // a foot down this many times its stride's own contact (and a tenth) is a foot he stands on
+const BETWEEN_KICKS_S = 0.3; // a leg with this long between two kicks stands in between
+const MOST_FLIGHT_S = 0.32; // both feet are never off the ground longer in a stride (a jump is a reaction's)
+const FAR_FOOT = 0.4; // metres from his hips from which a planted foot is tested against the leg's whole reach
+const REACH_MARGIN = 0.006; // of a leg's length: the pelvis' own turn and tip are not in that test
+const RESTEP_S = [0.16, 0.36]; // a foot he stands on is in the air this long to be set down somewhere else
+const RESTEP_PER_M = 0.4; // seconds more per metre it has to go
 
+const DIMS = figureOf('soccer'),
+  LEG = DIMS.thigh + DIMS.shin,
+  HIP_X = DIMS.hipX,
+  ANKLE_UP = -DIMS.boot.sole, // an ankle's height over a flat sole
+  LANDING_REACH = 0.965; // of a leg's length: no landing asks for more
 const root = newRoot(),
   landing = newRoot(),
   spot = [0, 0];
@@ -116,7 +140,7 @@ export function planSteps(track, o = {}) {
     for (const side of ['l', 'r']) rests(track, plan, side, restFoot, frees);
   }
   if (o.after) takeOver(track, plan, o.after, restFoot);
-  heights(plan);
+  heights(plan, o.after?.t);
   for (const side of ['l', 'r']) swingsOf(track, plan, side);
   return plan;
 }
@@ -137,10 +161,15 @@ function phases(track, plan, seed, marks) {
       wanted = mark.side === 'l' ? 0 : 0.5 + plan.late,
       off = phase[at] - wanted,
       shift = Math.round(off) - off, // to the nearest landing of that foot
-      from = Math.max(0, at - Math.round(WARP_S / dt));
-    for (let i = from; i < n; i++) phase[i] += shift * (i >= at ? 1 : smooth((i - from) / (at - from || 1)));
+      from = at - Math.round(WARP_S / dt);
+    // a mark so soon after the scene begins that the steps to bend are not in it: the whole beat is moved instead
+    // (which foot he was on as the scene began was never the scene's to say)
+    if (from <= 0) for (let i = 0; i < n; i++) phase[i] += shift;
+    else
+      for (let i = from; i < n; i++)
+        phase[i] += shift * (i >= at ? 1 : smooth((i - from) / (at - from || 1)));
     // a phase bent backwards would un-step a step: hold it level
-    for (let i = from + 1; i < n; i++) if (phase[i] < phase[i - 1]) phase[i] = phase[i - 1];
+    for (let i = Math.max(1, from + 1); i < n; i++) if (phase[i] < phase[i - 1]) phase[i] = phase[i - 1];
   }
 }
 
@@ -201,17 +230,63 @@ function landingAt(track, plan, side, t0, p0) {
   );
   stance.way = [root.vx, root.vz, Math.max(root.speed, 1e-6)];
   placeInto(stance, s, half, ahead);
+  travelOf(track, stance);
   return stance;
 }
-// A stance leaves no later than his hips have passed it by as far as the stride's own leg reaches behind.
-function leaveInReach(track, stance) {
-  const [vx, vz, v] = stance.way;
-  for (let i = Math.ceil(stance.t0 / track.dt); i < track.n && i * track.dt < stance.t1; i++) {
-    const past = ((track.x[i] - stance.x) * vx + (track.z[i] - stance.z) * vz) / v;
+// How far his hips are past a stance as it lands (behind it: negative), and how far they travel over it before it
+// leaves: what ./gait.js rolls the foot through. A foot set down far from him (outside a cut, beside a ball) brings
+// his hips down to it: a leg is only so long.
+function travelOf(track, stance) {
+  rootInto(track, stance.t0, root);
+  stance.past0 = pastOf(stance, root);
+  stance.span = stance.reach - stance.past0;
+  toOwnInto(root, stance.x, stance.z, spot);
+  const s = stance.side === 'l' ? 1 : -1,
+    flat = (spot[0] - s * HIP_X) ** 2 + spot[1] ** 2,
+    most = ANKLE_UP + Math.sqrt(Math.max(0.09, (LEG * LANDING_REACH) ** 2 - flat));
+  if (stance.yTD > most) {
+    const down = stance.yTD - most;
+    stance.yTD -= down;
+    stance.yMS = Math.min(stance.yMS, stance.yTD - 0.01);
+    stance.yTO -= down * 0.5;
+  }
+}
+const held = newPlanted();
+// A stance leaves no later than his hips have passed it by as far as the stride's own leg reaches behind, nor than
+// a leg can hold it at all (his hips going away from it sideways, out of a cut). The moment is found between the
+// track's own samples: at a sprint his hips go six centimetres from one to the next.
+function leaveInReach(track, plan, stance) {
+  const [vx, vz, v] = stance.way,
+    { dt } = track,
+    first = Math.ceil(stance.t0 / dt),
+    pastAt = i => ((track.x[i] - stance.x) * vx + (track.z[i] - stance.z) * vz) / v,
+    // the moment between sample `i - 1` and `i` at which a measure that was `a` and is `b` passes `limit`
+    crossing = (i, a, b, limit) =>
+      Math.max(stance.t0 + 0.02, (i - 1 + (b > a ? clamp((limit - a) / (b - a), 0, 1) : 1)) * dt);
+  let pastBefore = stance.past0 ?? pastAt(Math.max(0, first - 1)),
+    reachBefore = 0;
+  for (let i = first; i < track.n && (i - 1) * dt < stance.t1; i++) {
+    const past = pastAt(i);
     if (past > stance.reach) {
-      stance.t1 = i * track.dt;
+      stance.t1 = Math.min(stance.t1, crossing(i, pastBefore, past, stance.reach));
       return;
     }
+    pastBefore = past;
+    // (a foot planted for a touch stays for it: the touch has its hips)
+    if (!stance.cycle || stance.marked || i * dt < stance.t0 + SHORTEST_STANCE_S) continue;
+    // (only a foot that is some way off is worth the sum)
+    if (Math.hypot(track.x[i] - stance.x, track.z[i] - stance.z) < FAR_FOOT) {
+      reachBefore = 0;
+      continue;
+    }
+    rootInto(track, i * dt, root);
+    const reach = plantedMostReach(stance, i * dt, root, plan.phase[i], stance.yTO, held),
+      limit = MOST_REACH - REACH_MARGIN;
+    if (reach > limit) {
+      stance.t1 = Math.min(stance.t1, reachBefore ? crossing(i, reachBefore, reach, limit) : (i - 1) * dt);
+      return;
+    }
+    reachBefore = reach;
   }
 }
 
@@ -235,6 +310,8 @@ function landings(track, plan, side, marks, frees) {
         if (ahead <= MARK_AHEAD) break;
       }
       stance.t1 = Math.max(stance.t1, stance.t0 + 0.05, mark.until ?? 0);
+      stance.until = mark.until ?? stance.t0;
+      travelOf(track, stance);
       mark.met = true;
     };
   for (let k = Math.ceil(phase[0] - own + 1e-9); k + own <= phase[n - 1]; k++) {
@@ -253,7 +330,7 @@ function landings(track, plan, side, marks, frees) {
   }
   list.sort((a, b) => a.t0 - b.t0);
   for (const stance of list) {
-    leaveInReach(track, stance);
+    leaveInReach(track, plan, stance);
     // he stopped on this foot: it landed as a step does and then stands
     if (stance.t1 - stance.t0 > stance.natural * STALLED + 0.1) {
       stance.rest = true;
@@ -269,7 +346,14 @@ function landings(track, plan, side, marks, frees) {
   for (let i = 1; i < list.length; i++) {
     const before = list[i - 1],
       now = list[i];
-    if (before.t1 > now.t0 - 0.06) before.t1 = Math.max(before.t0 + 0.04, now.t0 - 0.06); // it must leave to land
+    if (before.t1 <= now.t0 - 0.06) continue;
+    // it must leave to land: in good time for how far it has to go, but not before what it was planted for is done
+    const far = Math.hypot(now.x - before.x, now.z - before.z),
+      swing = clamp(RESTEP_S[0] + RESTEP_PER_M * far, RESTEP_S[0], RESTEP_S[1]);
+    before.t1 = Math.max(
+      before.t0 + 0.04,
+      Math.min(now.t0 - 0.06, Math.max(now.t0 - swing, before.until ?? -Infinity)),
+    );
   }
 }
 
@@ -339,29 +423,46 @@ function rests(track, plan, side, restFoot, frees = []) {
     Object.assign(back, { marked: false, rest: false });
     out.push(back);
   } else if (list[0].t0 > 0.02) out.push(standAt(0, Math.max(0, leaves(list[0]))));
+  // Sets a foot down that is in the air between `after` (a stance's end, or a kick's) and `until`: as a step of
+  // the run if he is still running, else where he stands.
+  const setDown = (down, until, next) => {
+    rootInto(track, down, root);
+    if (root.speed > MOVING_FROM * 2.5) {
+      // still running: it lands as a step of the run that goes on (a kick's follow-through comes down ahead)
+      const step = landingAt(track, plan, side, down, phaseAt(track, plan, down));
+      step.duty = 0; // off the stride's own beat: its stance is read by how far his hips have passed it
+      step.t1 = Math.min(step.t1, down + step.natural, until - 0.12);
+      leaveInReach(track, plan, step);
+      if (step.t1 > down + 0.04) out.push(step);
+      return;
+    }
+    // he has stopped (or waits) with this foot in the air: it is set down, and stands until it is wanted again
+    out.push(standAt(down, next ? Math.max(down + 0.05, leaves(next)) : until));
+  };
   list.forEach((stance, i) => {
     out.push(stance);
     const next = list[i + 1],
       until = next ? next.t0 : duration,
       gap = until - stance.t1;
-    // a leg that is something else's (it is kicking) comes down once that has let it go
-    const busy = frees.filter(f => f.side === side && f.t1 > stance.t1 && f.t0 < until),
-      from = Math.max(stance.t1, ...busy.map(f => f.t1));
-    if (gap <= MOST_SWING_S && !(busy.length && until - from > AFTER_KICK_S * 3)) return;
-    const down = busy.length ? from + AFTER_KICK_S : stance.t1 + CLOSE_S;
-    if (down >= until - 0.16 || down <= stance.t1 + 0.05) return;
-    rootInto(track, down, root);
-    if (root.speed > MOVING_FROM * 2.5) {
-      // still running: it lands as a step of the run that goes on (a kick's follow-through comes down ahead)
-      const step = landingAt(track, plan, side, down, phaseAt(track, plan, down));
-      step.duty = 0; // off the stride's own beat: its stance is read by the clock
-      step.t1 = Math.min(step.t1, down + step.natural, until - 0.12);
-      leaveInReach(track, step);
-      if (step.t1 > down + 0.04) out.push(step);
+    // a leg that is something else's (it is kicking) comes down once that has let it go: after each kick, if
+    // there is time to stand before the next one takes it again
+    const busy = frees
+      .filter(f => f.side === side && f.t1 > stance.t1 && f.t0 < until)
+      .sort((a, b) => a.t0 - b.t0);
+    if (!busy.length) {
+      if (gap <= MOST_SWING_S) return;
+      const down = stance.t1 + CLOSE_S;
+      if (down < until - 0.16) setDown(down, until, next);
       return;
     }
-    // he has stopped (or waits) with this foot in the air: it is set down, and stands until it is wanted again
-    out.push(standAt(down, next ? Math.max(down + 0.05, leaves(next)) : duration));
+    busy.forEach((kick, k) => {
+      const again = busy[k + 1],
+        free = again ? again.t0 : until,
+        down = Math.max(stance.t1 + 0.05, kick.t1) + AFTER_KICK_S;
+      if (free - down < (again ? BETWEEN_KICKS_S : AFTER_KICK_S * 2) || down >= free - 0.16) return;
+      if (again) out.push(standAt(down, again.t0));
+      else setDown(down, until, next);
+    });
   });
   const last = out.at(-1);
   rootInto(track, duration, root);
@@ -465,7 +566,7 @@ function swingsOf(track, plan, side) {
 
 // The hips' height over the plan: spans between every landing and every leaving, each a smooth curve between the
 // heights the strides give those moments. With no foot down it is a thrown body's arc; on one foot, a dip.
-function heights(plan) {
+function heights(plan, blown = Infinity) {
   const events = [];
   for (const side of ['l', 'r'])
     for (const stance of plan.feet[side]) {
@@ -492,13 +593,30 @@ function heights(plan) {
       stance: a.on > 0 ? a.stance : null,
     });
   }
-  for (const span of spans) {
-    if (span.down > 0) continue;
+  spans.forEach((span, i) => {
+    if (span.down > 0) return;
     // in the air: the arc that leaves the one height and meets the other under gravity
-    const T = span.t1 - span.t0;
+    const T = span.t1 - span.t0,
+      before = spans[i - 1]?.stance ?? events.findLast(e => e.t <= span.t0 + 1e-9)?.stance;
+    // (a man changing the foot he stands on is not thrown: his hips stay as they are)
+    if (before?.rest && T <= MOST_FLIGHT_S) return;
+    // (from a blow on his feet are not what carries him: ./react.js has his hips)
+    if (span.t0 >= blown - 0.06) return;
+    if (T > MOST_FLIGHT_S) {
+      // no stride is in the air this long: the footwork is wrong (a leg taken from him too soon). He is carried
+      // level rather than thrown a metre up, and the scene is told
+      plan.problems.push({
+        code: 'gait.flight',
+        t: span.t0,
+        value: T,
+        limit: MOST_FLIGHT_S,
+        text: `both feet are off the ground for ${T.toFixed(2)} s`,
+      });
+      return;
+    }
     span.v0 = (span.y1 - span.y0) / T + (GRAVITY * T) / 2;
     span.v1 = span.v0 - GRAVITY * T;
-  }
+  });
   spans.forEach((span, i) => {
     if (span.down === 0) return;
     const before = spans[i - 1],

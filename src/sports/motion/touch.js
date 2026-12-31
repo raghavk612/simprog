@@ -27,11 +27,14 @@ import { legToInto, newFootPlace, surfaceOnBallInto, withinLimits } from './ik.j
 import { sampleActorInto } from './actor.js';
 import { LIMITS, mixPartInto, newPose } from './pose.js';
 import { fkInto, newSurfacePoint, pelvisFkInto, surfacePointInto } from './rig.js';
-import { clamp, smooth } from './vec.js';
+import { clamp, smooth, wrapAngle } from './vec.js';
 
+const REACH_SURE = 1, // of a leg's length: a ball within this is reached
+  REACH_FADE = 0.04; // and one this much further is not tried for
+const SHORTEST_WINDUP_S = 0.06; // a leg is never taken into its backswing faster than this
 const IK_RISE_S = 0.12, // a boot is brought onto a ball it stays on over this long before it meets it
   IK_FALL_S = 0.08, // and let go over this long after
-  STRIDE_FALL_S = 0.055, // a foot in stride sooner: it is its own again by the time it lands
+  STRIDE_FALL_S = 0.075, // a foot in stride sooner: it is its own again as it lands
   EPS = 1e-4;
 const SWAP = { lArm: 'rArm', rArm: 'lArm', lLeg: 'rLeg', rLeg: 'lLeg' };
 const SIDEWAYS = ['twist', 'tilt', 'headTurn', 'headTilt'];
@@ -194,7 +197,9 @@ export function legClip(perf, actor, kind, c, fa) {
   let track = build(0);
   const t0 = c.t + track.t0 - rise,
     t1 = c.t + c.span + track.t1 + fall,
-    legFrom = c.t + span.from,
+    // (a kick on the run: the leg is his stride's until it has pushed off: ./touches.js sets when)
+    legFrom = c.legFrom ?? c.t + span.from,
+    windup = clamp(c.t + span.first - legFrom, SHORTEST_WINDUP_S, span.windup),
     layer = {
       t0: Math.min(t0, legFrom),
       t1,
@@ -208,7 +213,7 @@ export function legClip(perf, actor, kind, c, fa) {
       },
       limbs(frame, t, scene) {
         // the leg winds up into its backswing: it is the clip's by the time of its own first key
-        trackInto(track, t - c.t, frame.pose, inForce(t, legFrom, t1, span.windup, fall), { only: limbs });
+        trackInto(track, t - c.t, frame.pose, inForce(t, legFrom, t1, windup, fall), { only: limbs });
         const held = c.span; // a cushion's is worked out from the ball it takes
         if (!(held > 0)) return;
         // a surface that stays on the ball follows it: onto it before they meet, with it while they are together
@@ -218,17 +223,12 @@ export function legClip(perf, actor, kind, c, fa) {
         );
         if (on <= 0) return;
         Object.assign(solved[limb], frame.pose[limb]);
-        bootOnBallInto(
-          frame,
-          kind.surface,
-          side,
-          scene ? scene.ball.p : c.C,
-          r,
-          c.toward,
-          c.toe,
-          solved[limb],
-        );
-        mixPartInto(frame.pose, solved, limb, on);
+        // (before they meet the boot goes to where it will meet the ball, and after they part it leaves from where
+        // they parted: a ball on its way in or out is not within a leg's reach)
+        const ball = !scene || t <= c.t ? c.C : t >= c.t + held ? c.pOut : scene.ball.p,
+          reach = bootOnBallInto(frame, kind.surface, side, ball, r, c.toward, c.toe, solved[limb]);
+        // a leg that cannot get there is left as its keys have it
+        mixPartInto(frame.pose, solved, limb, on * (1 - smooth((reach - REACH_SURE) / REACH_FADE)));
       },
     };
   // a strike's joint speeds at the contact: the kind's own, scaled until the surface, measured on him as he then
@@ -274,7 +274,8 @@ function surfaceAt(actor, surface, side, t, fa) {
 }
 /**
  * The span about its contact that a leg kind has the playing leg for: from where the leg begins to wind up into
- * its first key to where the clip has let it go ({ from, to, windup }, seconds from the contact).
+ * its first key to where the clip has let it go ({ from, to, windup, first }, seconds from the contact; `first` is
+ * the leg's own first key).
  */
 export function legSpan(kind, side) {
   const limb = legOf(side),
@@ -283,21 +284,29 @@ export function legSpan(kind, side) {
     first = own.length ? Math.min(...own) : 0,
     last = keys.length ? Math.max(...keys.map(k => k.at)) : 0,
     windup = kind.windup ?? 0.22;
-  return { from: first - windup, to: last + (kind.fall ?? 0.2), windup };
+  return { from: first - windup, to: last + (kind.fall ?? 0.2), windup, first };
 }
 
+const LEG_KEYS = ['hip', 'out', 'twist', 'knee', 'ankle', 'footRoll'];
 /**
- * A touch by the foot that is swinging, in stride (a dribble's touch, a knock on): no keys of its own, only the boot
- * brought onto the ball for the moment they meet. `kind.trunk` may add a little to the body (the head down).
+ * A touch by the foot that is swinging, in stride (a dribble's touch, a knock on): no keys of its own. The swinging
+ * leg as it is at the contact is solved onto the ball once, and what that changed in it is laid over the swing as it
+ * comes to the contact and taken off again after: the boot arrives on the ball out of its own swing, and is its own
+ * again by the time it lands. `fa` is the actor's frame at the contact without this clip. `kind.keys` may add a
+ * little to the body (the head down).
  */
-export function strideClip(perf, actor, kind, c) {
+export function strideClip(perf, actor, kind, c, fa) {
   const side = c.side,
     limb = legOf(side),
     r = perf.ball.r,
-    span = kind.span ?? 0,
     t0 = c.t - IK_RISE_S,
-    t1 = c.t + span + STRIDE_FALL_S,
-    track = kind.keys?.length ? makeTrack(kind.keys) : null;
+    t1 = c.t + STRIDE_FALL_S,
+    track = kind.keys?.length ? makeTrack(kind.keys) : null,
+    own = fa.pose[limb],
+    change = {};
+  Object.assign(solved[limb], own);
+  c.reach = bootOnBallInto(fa, kind.surface, side, c.C, r, c.toward, c.toe, solved[limb], 1);
+  for (const key of LEG_KEYS) change[key] = wrapAngle((solved[limb][key] ?? 0) - (own[key] ?? 0));
   return {
     t0: Math.min(t0, c.t + (track?.t0 ?? 0) - 0.1),
     t1: Math.max(t1, c.t + (track?.t1 ?? 0) + 0.1),
@@ -308,14 +317,12 @@ export function strideClip(perf, actor, kind, c) {
       const w = inForce(t, c.t + track.t0 - 0.1, c.t + track.t1 + 0.1, 0.1, 0.1);
       trackInto(track, t - c.t, frame.pose, w, { pelvis: frame.pelvis, added: true });
     },
-    limbs(frame, t, scene) {
-      const on = Math.min(smooth((t - t0) / IK_RISE_S), 1 - smooth((t - c.t - span) / STRIDE_FALL_S));
+    limbs(frame, t) {
+      const on = t <= c.t ? smooth((t - t0) / IK_RISE_S) : 1 - smooth((t - c.t) / STRIDE_FALL_S);
       if (on <= 0) return;
-      Object.assign(solved[limb], frame.pose[limb]);
-      // before they meet the boot goes to where it will meet the ball; then it stays with the ball
-      const ball = t < c.t || !scene ? c.C : scene.ball.p;
-      bootOnBallInto(frame, kind.surface, side, ball, r, c.toward, c.toe, solved[limb], 1);
-      mixPartInto(frame.pose, solved, limb, on);
+      const leg = frame.pose[limb];
+      for (const key of LEG_KEYS) leg[key] = (leg[key] ?? 0) + change[key] * on;
+      frame.fkAt = NaN;
     },
   };
 }

@@ -3,10 +3,11 @@
 // Locker room panel.
 import { createStage } from '../../stage/controller.js';
 import { loadAthleteModel } from '../../stage/model.js';
+import { loadMotion } from '../../motion/index.js';
+import { gearScene } from './gear.js';
 import { buildMatchScene } from '../../stage/match.js';
-import { buildGearScene, buildHuddleScene } from '../../stage/showcase.js';
+import { buildHuddleScene } from '../../stage/showcase.js';
 import { soccerLook, teamPalettes } from '../../stage/kit.js';
-import { heroFootOnBall } from '../../stage/poses.js';
 import { orbit } from '../../stage/camera.js';
 import { buildPitch, buildSoccerBall, HALF, PITCH } from './pitch.js';
 import { soccerPlay, BEATS } from './play.js';
@@ -68,17 +69,6 @@ function matchScene(pitch = buildPitch()) {
 }
 
 const kangs = () => teamPalettes().kangs;
-function gearScene() {
-  return buildGearScene({
-    look: soccerLook(kangs(), { number: 10, skin: 3, hair: 2 }),
-    pose: heroFootOnBall,
-    prop(rig, table) {
-      const ball = buildSoccerBall();
-      ball.mesh.position.set(-0.17, ball.radius, 0.24);
-      table.add(ball.mesh);
-    },
-  });
-}
 const huddleScene = () =>
   buildHuddleScene({ lookOf: (i, number) => soccerLook(kangs(), { number, skin: i * 5 + 1, hair: i * 3 }) });
 
@@ -104,5 +94,5 @@ const SCENES = { field: reelScene, gear: gearScene, huddle: huddleScene };
 export const stage = createStage({
   sport: 'soccer',
   build: kind => SCENES[kind]?.() ?? null,
-  prepare: () => loadAthleteModel('soccer'),
+  prepare: () => Promise.all([loadAthleteModel('soccer'), loadMotion()]),
 });

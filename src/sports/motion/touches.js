@@ -35,6 +35,9 @@ import { fromAimInto, legClip, legSpan, otherSide, sided, strideClip } from './t
 import { copyQ } from './vec.js';
 
 const STRIDE_BEFORE_S = 0.07; // a dribble's touch is this long before that foot's own landing
+const RUN_UP_FROM = 1.2; // m/s: faster than this at the contact, a kick is a kick on the run
+const STAND_ON_IT_S = 0.05; // from a stand, the plant foot is down this long before the kicking leg lifts
+const PUSH_OFF_S = 0.13; // the kicking foot leaves the ground this long before the plant foot lands
 const ON_GRASS = 0.03; // a ball this near the grass at both ends of a pass rolls there
 const LEG_SURFACES = [
   'inside',
@@ -396,13 +399,18 @@ function steps(perf, touches, written) {
     const { def } = c;
     if (!c.legged || c.mode === 'run') continue;
     // the playing leg is the clip's from where it begins to wind up until the clip has let it go
-    const span = legSpan(def, c.side);
-    of(c.actor).frees.push({ side: c.side, t0: c.t + span.from, t1: c.t + c.span + span.to });
+    const span = legSpan(def, c.side),
+      // on the run the leg that kicks is his stride's until it has pushed him onto his plant foot: it is the
+      // clip's from a moment before that foot lands, not from a whole wind-up before
+      runUp = def.plant && Math.hypot(c.vRoot[0], c.vRoot[1]) > RUN_UP_FROM;
+    c.legFrom = c.t + (runUp ? Math.max(span.from, -((def.plant.lead ?? 0.13) + PUSH_OFF_S)) : span.from);
+    of(c.actor).frees.push({ side: c.side, t0: c.legFrom, t1: c.t + c.span + span.to });
     if (!def.plant) continue;
     fromAimInto(c.aim, [def.plant.x, 0, def.plant.z], v);
     of(c.actor).marks.push({
       side: otherSide(c.side),
-      t: c.t - (def.plant.lead ?? 0.13),
+      // (a man who kicks from a stand is on his plant foot before the other leg leaves the ground)
+      t: Math.min(c.t - (def.plant.lead ?? 0.13), runUp ? Infinity : c.legFrom - STAND_ON_IT_S),
       x: c.C[0] + v[0],
       z: c.C[2] + v[2],
       yaw: c.aim + (def.plant.yaw ?? 0),
@@ -429,7 +437,7 @@ function clips(perf, touches, catalogue) {
       const toe = [0, 0, 0];
       fromAimInto(c.aim, c.def.toe ?? [0, -0.5, 0.87], toe);
       c.toe = toe;
-      layer = strideClip(perf, c.actor, c.def, c);
+      layer = strideClip(perf, c.actor, c.def, c, fa);
     } else if (c.legged) layer = legClip(perf, c.actor, c.def, c, fa);
     else layer = armClip(perf, c.actor, c.def, c, fa, catalogue);
     if (layer) for (const one of [layer].flat()) c.actor.layers.push(one);

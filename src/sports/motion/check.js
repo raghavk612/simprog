@@ -25,6 +25,7 @@ const LIMB_BONES = [
   ['forearm', 'lFore', LIMITS_HZ.forearm],
   ['forearm', 'rFore', LIMITS_HZ.forearm],
 ];
+const ARM_BONE = /Upper$|Fore$/;
 const dir = [0, 0, 0];
 const GAP = 0.04, // metres: a surface this far from the ball at its contact is not on it
   ON = 0.02, // while it stays on the ball
@@ -107,7 +108,9 @@ function edgesInto(fa, fk, side) {
 }
 
 const WILLED = 1.25, // how far over a limb's own most a moment may be before it is a problem
-  BLOWN = 2; // and while he is hit, falling or landing
+  BLOWN = 2, // and while he is hit, falling or landing
+  THROWN = 2.2, // an arm that throws: the shoulder turns the forearm over faster than anything else a body does
+  THROW_S = 0.16; // (within this long of the ball leaving the hand)
 /**
  * Measures a compiled scene. `hz` moments a second (240: everything; 120: the tests). Returns { numbers, problems }.
  */
@@ -133,7 +136,8 @@ export function analyse(perf, { hz = 240 } = {}) {
     },
     pins = perf.actors.map(() => ({ l: null, r: null })),
     before = perf.actors.map(() => null),
-    ballBefore = { p: [0, 0, 0], v: [0, 0, 0], t: -1, seg: null };
+    ballBefore = { p: [0, 0, 0], v: [0, 0, 0], t: -1, seg: null },
+    releases = perf.touches.filter(c => c.mode === 'release');
   for (const pb of perf.problems)
     add(pb.code ?? 'scene', pb.who ?? '', pb.t ?? 0, pb.value, pb.limit, pb.text);
   for (let i = 0, t = 0; t <= perf.duration + 1e-9; i++, t = i * dt) {
@@ -200,7 +204,8 @@ export function analyse(perf, { hz = 240 } = {}) {
         now = (before[a] = was ?? { dirs: LIMB_BONES.map(() => [0, 0, 0]), lean: 0, twist: 0, has: false }),
         hips = fk.R[BONE.pelvis],
         // (a blow and the turf move a body faster than its own muscles do)
-        slack = fa.reacting > 0 ? BLOWN : WILLED;
+        slack = fa.reacting > 0 ? BLOWN : WILLED,
+        throwing = releases.some(c => c.actor === actor && Math.abs(c.t - t) < THROW_S);
       LIMB_BONES.forEach(([name, bone, most], k) => {
         // the bone's length runs down its own y: that axis, in the hips' frame
         const R = fk.R[BONE[bone]];
@@ -208,7 +213,7 @@ export function analyse(perf, { hz = 240 } = {}) {
         if (now.has && !frame.snapped) {
           const d = now.dirs[k],
             speed = Math.acos(Math.max(-1, Math.min(1, dir[0] * d[0] + dir[1] * d[1] + dir[2] * d[2]))) * hz;
-          if (speed > most * slack)
+          if (speed > most * (throwing && ARM_BONE.test(bone) ? THROWN : slack))
             add(`limits.${name}`, actor.id, t, speed, most, `his ${bone} turns at ${speed.toFixed(0)} rad/s`);
         }
         now.dirs[k][0] = dir[0];

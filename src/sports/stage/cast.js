@@ -1,7 +1,10 @@
 // A play's cast on the stage: an athlete per actor (./athlete.js), moved and posed each frame from the play's data
 // (./track.js), and the ball put where the play has it. Which pose an act is, is here; the poses are ./poses.js.
+// A play that carries a compiled scene (`play.perf`: ../motion compileScene) is run through a performer
+// (./perform.js) instead: every athlete and the ball are where the scene has them at that moment.
 import * as THREE from 'three';
 import { buildAthlete, blobShadow } from './athlete.js';
+import { buildPerformer } from './perform.js';
 import * as P from './poses.js';
 import { sampleActor, sampleBall, MOVING } from './track.js';
 
@@ -63,6 +66,7 @@ const shortest = (from, to) => {
  * @returns {{ group: THREE.Group, pose: (t: number, opts?: object) => object, focus: THREE.Vector3 }}
  */
 export function buildCast(play, lookOf, ball) {
+  if (play.perf) return compiledCast(play, lookOf, ball);
   const group = new THREE.Group();
   group.name = 'cast';
   const cast = play.actors.map((actor, i) => {
@@ -119,4 +123,38 @@ export function buildCast(play, lookOf, ball) {
     return { time, ball: b };
   }
   return { group, pose, focus, cast };
+}
+
+// A compiled play's cast: the same athletes, placed and posed by the scene itself. `play.duration` is the loop.
+function compiledCast(play, lookOf, ball) {
+  const { perf } = play,
+    group = new THREE.Group();
+  group.name = 'cast';
+  const cast = perf.actors.map((actor, i) => {
+    const rig = buildAthlete(lookOf(actor, i)),
+      blob = blobShadow();
+    rig.root.add(blob);
+    rig.root.name = `actor-${actor.id}`;
+    group.add(rig.root);
+    return { actor, rig, blob, seed: i * 0.37, heading: null };
+  });
+  group.add(ball.mesh);
+  const performer = buildPerformer({
+      perf,
+      rigs: cast.map(c => c.rig),
+      ball,
+      blobs: cast.map(c => c.blob),
+    }),
+    focus = new THREE.Vector3(),
+    span = play.duration ?? perf.duration;
+
+  /** Everyone, and the ball, at moment `t` of the play. `dt` 0 is a still: the same picture whenever it is asked. */
+  function pose(t, { dt = 0, blobs = false } = {}) {
+    const time = ((t % span) + span) % span,
+      frame = performer.frame(time, dt);
+    for (const c of cast) c.blob.visible = blobs;
+    focus.copy(ball.mesh.position);
+    return { time, ball: frame.ball, frame };
+  }
+  return { group, pose, focus, cast, performer };
 }
