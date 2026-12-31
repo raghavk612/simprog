@@ -38,6 +38,7 @@ function velocities(path) {
       ];
     };
   return path.map((p, i) => {
+    if (p.vel) return [p.vel[0], p.vel[1]]; // given outright (a body driven by a blow: ./react.js)
     const before = i > 0 ? leg(i - 1) : null,
       after = i < n - 1 ? leg(i) : null;
     if (!before || !after) {

@@ -162,7 +162,7 @@ export function plantedInto(stance, t, at, phase, out, set = NaN) {
  */
 export function plantedReachInto(stance, t, at, phase, hipY, out) {
   plantedInto(stance, t, at, phase, out);
-  if (stance.rest) return out;
+  if (stance.rest && !stance.gives) return out;
   const s = stance.side === 'l' ? 1 : -1,
     reachOf = () => Math.hypot(out.ankle[0] - s * DIMS.hipX, out.ankle[1] - hipY, out.ankle[2]) / LEG;
   if (reachOf() <= MOST_REACH) return out;
@@ -226,7 +226,14 @@ function legInto(plan, track, t, at, side, hipY, leg) {
     return legToInto(fk, side, planted.ankle, toe, up, leg);
   }
   const swing = swingAt(plan.swings[side], t);
-  if (!swing) return 0;
+  if (!swing) {
+    // no step to come (he is falling: ./react.js): the foot trails as it lay from his hips when it left the ground
+    const last = lastBefore(plan.feet[side], t);
+    if (!last) return 0;
+    endInto(plan, track, last, last.t1, hipY, from);
+    footAxes(from.pitch, from.yaw);
+    return legToInto(fk, side, from.ankle, toe, up, leg);
+  }
   const part = (t - swing.t0) / (swing.t1 - swing.t0);
   // the foot as it left the ground and as it will land, each as it lies from his hips at its own moment and for
   // his hips as high as they now are: what the swing begins from and ends on, whatever has moved his hips since
@@ -265,7 +272,7 @@ function legInto(plan, track, t, at, side, hipY, leg) {
   const k = smooth(part),
     arc = Math.sin(Math.PI * part),
     // the toes hang as it leaves and come up to land
-    tip = lerp(from.pitch, to.pitch, k) + 0.3 * arc * (part < 0.5 ? 1 : -0.35);
+    tip = lerp(from.pitch, to.pitch, k) + 0.3 * Math.sin(2 * Math.PI * part) * (part < 0.5 ? 1 : 0.35);
   ankle[0] = lerp(from.ankle[0], to.ankle[0], k);
   ankle[1] = lerp(from.ankle[1], to.ankle[1], k) + (swing.to.style?.lift ?? 0.08) * arc;
   ankle[2] = lerp(from.ankle[2], to.ankle[2], k);

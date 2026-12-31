@@ -88,6 +88,115 @@ export const scenes = {
         { t: 2.06, who: 'runner', kind: 'tuck', side: 'r' },
       ],
     }),
+  // the stiff arm: the runner's free hand on the tackler's chest plate, the ball in his far arm; the tackler is
+  // stood up, stumbles back, sits down with his hands, rocks, slides and props himself up to look after him
+  'core.react.stiffArm': () =>
+    scene(
+      {
+        duration: 3.6,
+        actors: [
+          {
+            id: 'runner',
+            team: 'kangs',
+            number: 37,
+            path: [
+              { t: 0, at: [0, 0], v: 6.2, gait: 'carry' },
+              { t: 3.6, at: [0.4, 21.6], v: 6 },
+            ],
+            holds: [{ t: 0, grip: 'tuck', side: 'r' }],
+          },
+          {
+            id: 'tackler',
+            team: 'opponent',
+            number: 52,
+            path: [
+              { t: 0, at: [-3.3, 12.6], v: 4.6 },
+              { t: 1.3, at: [-0.74, 8.46], v: 3.4 },
+            ],
+            reacts: [{ t: 1.3, kind: 'fallBack', by: 'runner' }],
+          },
+        ],
+        touches: [{ t: 1.3, who: 'runner', kind: 'stiffArm', side: 'l', on: 'tackler', hold: 0.28 }],
+      },
+      { focus: 'tackler' },
+    ),
+  // the same fall for a blow from three ways: straight on, and from either side of straight
+  ...Object.fromEntries(
+    [
+      ['Straight', 0],
+      ['Left', 0.6],
+      ['Right', -0.6],
+    ].map(([name, off]) => [
+      `core.react.fallBack${name}`,
+      () =>
+        scene({
+          duration: 2.6,
+          actors: [
+            {
+              id: 'runner',
+              team: 'opponent',
+              number: 50,
+              path: [{ t: 0, at: [0, 0], face: 0 }],
+              acts: [{ t: 0, do: 'ready' }],
+              reacts: [{ t: 0.5, kind: 'fallBack', dir: Math.PI + off }],
+            },
+          ],
+          touches: [],
+        }),
+    ]),
+  ),
+  // a diving tackle that meets nothing: off his feet, hands and forearms first, then chest and thighs, a slide
+  'core.react.dive': () =>
+    scene({
+      duration: 3,
+      actors: [
+        {
+          id: 'runner',
+          team: 'opponent',
+          number: 24,
+          path: [
+            { t: 0, at: [0, 0], v: 5.4 },
+            { t: 1, at: [0, 5.4], v: 5.4 },
+          ],
+          reacts: [{ t: 1, kind: 'diveForward' }],
+        },
+      ],
+      touches: [],
+    }),
+  // driven down by a hand on the helmet's top, and a bump that does not fell him
+  'core.react.drivenDown': () =>
+    scene({
+      duration: 2.2,
+      actors: [
+        {
+          id: 'runner',
+          team: 'opponent',
+          number: 55,
+          path: [{ t: 0, at: [0, 0], face: 0 }],
+          acts: [{ t: 0, do: 'ready' }],
+          reacts: [{ t: 0.5, kind: 'drivenDown' }],
+        },
+      ],
+      touches: [],
+    }),
+  'core.react.getUp': () =>
+    scene({
+      duration: 4.6,
+      actors: [
+        {
+          id: 'runner',
+          team: 'opponent',
+          number: 50,
+          path: [{ t: 0, at: [0, 0], face: 0 }],
+          acts: [{ t: 0, do: 'ready' }],
+          reacts: [
+            { t: 0.4, kind: 'fallBack' },
+            { t: 2.5, kind: 'getUp.back' },
+          ],
+        },
+      ],
+      touches: [],
+    }),
   // two linemen locked up: the blocker's hands on the rusher's chest plate
   'core.touch.block': () =>
     scene({

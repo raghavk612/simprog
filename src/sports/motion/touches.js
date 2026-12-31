@@ -116,11 +116,21 @@ export function compileTouches(perf, script, catalogue) {
     .sort((a, b) => a.t - b.t)
     .map((touch, i) => record(perf, touch, kinds, i));
   if (!touches.length) return perf;
-  place(perf, script, touches);
-  steps(perf, touches, written);
+  // hands laid on another man are a touch, but not of the ball: the ball's own story is the rest
+  const ours = touches.filter(c => c.mode !== 'none'),
+    bodies = touches.filter(c => c.mode === 'none');
+  for (const c of bodies) {
+    rootInto(c.actor.track, c.t, root);
+    c.vRoot = [root.vx, root.vz];
+    c.yaw = c.aim = root.yaw;
+  }
+  place(perf, script, ours);
+  steps(perf, ours, written);
   clips(perf, touches, catalogue);
-  perf.track = ballTrack(perf.ball, track(perf, script, touches));
-  turns(perf);
+  if (ours.length) {
+    perf.track = ballTrack(perf.ball, track(perf, script, ours));
+    turns(perf);
+  }
   perf.touches = touches.filter(c => c.mode !== 'hold' && !c.kind.endsWith('.draw'));
   return perf;
 }
@@ -434,8 +444,9 @@ function clips(perf, touches, catalogue) {
         text: `cannot reach the ball for ${c.kind}`,
       });
   }
+  const held = touches.filter(c => c.mode !== 'none');
   for (const actor of perf.actors)
-    for (const layer of holdLayers(perf, actor, touches, catalogue)) actor.layers.push(layer);
+    for (const layer of holdLayers(perf, actor, held, catalogue)) actor.layers.push(layer);
 }
 
 // The ball's whole track: what it does before the first touch, then for each touch its contact and what follows.

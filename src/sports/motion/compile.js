@@ -15,8 +15,9 @@
 // a script that is not one). sampleScene(perf, t, dt, frame) then fills a frame made once with newFrame: where every
 // actor is, his pose, and the ball. With `dt` more than nothing, a frame whose span holds a contact shows the
 // contact (a boot at 19 m/s moves a third of a metre in a frame). Sampling keeps no state and makes nothing.
-import { makeActor, newActorFrame, planActor, sampleActorInto, skeletonOf } from './actor.js';
+import { makeActor, newActorFrame, planActor, reactActor, sampleActorInto, skeletonOf } from './actor.js';
 import { BALLS, ballTrack, flyFrom, isAttached, newBallSample, restSeg, sampleBallInto } from './ball.js';
+import { lookLayers } from './look.js';
 import { compileTouches, putAttachedBall } from './touches.js';
 import { copyQ, set } from './vec.js';
 
@@ -79,15 +80,18 @@ export function compileScene(script, catalogue = {}) {
       problems: [],
       catalogue,
     };
-  for (const actor of actors)
-    for (const p of actor.track.problems) perf.problems.push({ ...p, who: actor.id });
   // the ball as the scene begins: lying where it is put, or let go
   const start = script.ball ?? { at: [0, ball.r, 0] },
     first = start.v
       ? flyFrom(0, script.duration, start.at, start.v, ball, { spin: start.spin ?? null })
       : [restSeg(0, script.duration, [start.at[0], Math.max(ball.r, start.at[1]), start.at[2]])];
   perf.track = ballTrack(ball, first);
+  for (const actor of actors) {
+    reactActor(actor, script.duration, catalogue, id => perf.byId.get(id));
+    for (const p of actor.track.problems) perf.problems.push({ ...p, who: actor.id });
+  }
   compileTouches(perf, script, catalogue);
+  for (const actor of actors) actor.layers.push(...lookLayers(perf, actor, perf.touches));
   for (const actor of actors) {
     if (!actor.plan) planActor(actor);
     actor.layers.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.t0 - b.t0);

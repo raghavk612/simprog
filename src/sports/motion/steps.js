@@ -16,7 +16,7 @@
 import { GRAVITY } from './ball.js';
 import { runCycleAt } from './cycles.js';
 import { MOVING_FROM, REST_HEIGHT, SLOWEST_CYCLE, GAITS, phaseAt, stepAt, styleOf } from './gait.js';
-import { gaitOf, newRoot, rootInto, toFieldInto } from './path.js';
+import { gaitOf, newRoot, rootInto, toFieldInto, toOwnInto } from './path.js';
 import { clamp, hash11, hermite, smooth } from './vec.js';
 
 const SHIFT_PER_ACCEL = 0.045; // metres a foot lands away from where he is speeding up towards, per m/s²
@@ -36,6 +36,7 @@ const MARK_AHEAD = 0.42; // metres ahead of his hips a marked step may be as it 
 const STALLED = 2.5; // a foot down this many times its stride's own contact (and a tenth) is a foot he stands on
 
 const root = newRoot(),
+  landing = newRoot(),
   spot = [0, 0];
 /** A stance: one foot on the ground from `t0` to `t1`, with its ankle (as it would be flat) at x, z, pointing `yaw`. */
 export const newStance = (side, t0, t1) => ({
@@ -82,6 +83,7 @@ function defaultRest(t, side, out) {
  * @param {Array} [o.marks] steps that must be somewhere at a moment: { side, t, x, z, yaw?, until? }
  * @param {Array} [o.frees] spans a leg is not his gait's: { side, t0, t1 }
  * @param {object} [o.written] footwork written out instead: { l: [{ t0, t1, x, z, yaw, y? }], r: [...] }
+ * @param {object} [o.after] a reaction's footwork from a blow on: { t, steps: [stance], off?, stands? }
  * @param {(t: number, side: string, out: number[]) => number[]} [o.restFoot] where a foot stands while he stands, in
  *   his own frame: [x, z, yaw]
  * @param {(t: number) => number} [o.restHeight] and how high his hips are then
@@ -113,6 +115,7 @@ export function planSteps(track, o = {}) {
     for (const side of ['l', 'r']) landings(track, plan, side, marks, frees);
     for (const side of ['l', 'r']) rests(track, plan, side, restFoot, frees);
   }
+  if (o.after) takeOver(track, plan, o.after, restFoot);
   heights(plan);
   for (const side of ['l', 'r']) swingsOf(track, plan, side);
   return plan;
@@ -295,10 +298,12 @@ function rests(track, plan, side, restFoot, frees = []) {
   rootInto(track, 0, root);
   if (!list.length) out.push(standAt(0, duration));
   else if (root.speed > MOVING_FROM * 3 && !list[0].rest) {
-    // already on his way as the scene begins: the stride before its first, one stride back along his way
+    // already on his way as the scene begins: the stride before its first, as the plan's own beat has it (the
+    // phase as the scene begins, going on backwards at the rate it then has), and as far from his hips as the first
+    // is from them when it lands
     const first = list[0],
-      stride = first.cycle ? first.cycle.stride : 2 * stepAt(root.speed, gaitOf(track, 0)),
-      strideS = stride / root.speed,
+      rate = (plan.phase[1] - plan.phase[0]) / track.dt || root.speed / first.cycle.stride,
+      strideS = 1 / rate,
       back = Object.assign(newStance(side, 0, 0), first);
     // (one stride back: he may be standing on it as the scene begins. Further back if that would have the foot down
     // while the leg is a kick's)
@@ -308,11 +313,19 @@ function rests(track, plan, side, restFoot, frees = []) {
       );
     let n = 1;
     while (n < 4 && busy(n)) n++;
-    back.t0 = first.t0 - n * strideS;
-    back.t1 = back.t0 + strideS * first.duty;
     back.p0 = first.p0 - n;
-    back.x = first.x - (root.vx / root.speed) * stride * n;
-    back.z = first.z - (root.vz / root.speed) * stride * n;
+    back.t0 = (back.p0 - plan.phase[0]) / rate;
+    back.t1 = back.t0 + first.duty / rate;
+    rootInto(track, first.t0, landing);
+    toOwnInto(landing, first.x, first.z, spot);
+    // (his root then: before the scene he was on his way as he is at its edge)
+    landing.x = root.x + root.vx * back.t0;
+    landing.z = root.z + root.vz * back.t0;
+    landing.yaw = root.yaw;
+    toFieldInto(landing, spot[0], spot[1], spot);
+    back.x = spot[0];
+    back.z = spot[1];
+    back.yaw = first.yaw - (rootInto(track, first.t0, landing).yaw - root.yaw);
     Object.assign(back, { marked: false, rest: false });
     out.push(back);
   } else if (list[0].t0 > 0.02) out.push(standAt(0, Math.max(0, leaves(list[0]))));
@@ -344,15 +357,24 @@ function rests(track, plan, side, restFoot, frees = []) {
   rootInto(track, duration, root);
   if (last.rest) last.t1 = Math.max(last.t1, duration);
   else if (root.speed > MOVING_FROM * 3 && last.cycle) {
-    // still running as the scene ends: the stride after its last, one stride on along his way
-    const c = last.cycle,
-      strideS = c.stride / root.speed,
+    // still running as the scene ends: the stride after its last, on the plan's own beat as it then is, and as far
+    // from his hips as the last was from them when it landed
+    const end = track.n - 1,
+      rate = (plan.phase[end] - plan.phase[end - 1]) / track.dt || root.speed / last.cycle.stride,
       on = Object.assign(newStance(side, 0, 0), last);
-    on.t0 = Math.max(last.t0 + strideS, last.t1 + 0.1);
-    on.t1 = on.t0 + c.contact;
     on.p0 = last.p0 + 1;
-    on.x = last.x + (root.vx / root.speed) * c.stride;
-    on.z = last.z + (root.vz / root.speed) * c.stride;
+    on.t0 = Math.max(duration + (on.p0 - plan.phase[end]) / rate, last.t1 + 0.1);
+    on.t1 = on.t0 + last.duty / rate;
+    rootInto(track, last.t0, landing);
+    toOwnInto(landing, last.x, last.z, spot);
+    const yawThen = landing.yaw;
+    landing.x = root.x + root.vx * (on.t0 - duration);
+    landing.z = root.z + root.vz * (on.t0 - duration);
+    landing.yaw = root.yaw;
+    toFieldInto(landing, spot[0], spot[1], spot);
+    on.x = spot[0];
+    on.z = spot[1];
+    on.yaw = last.yaw + (root.yaw - yawThen);
     out.push(on);
   } else if (last.t1 < duration - 0.3) out.push(standAt(Math.min(duration, last.t1 + CLOSE_S), duration));
   // a foot he stands on gives way to a kick: it stands until the leg is taken, and again once it is let go
@@ -385,6 +407,37 @@ function stillFrom(track, t) {
   for (let i = Math.max(0, Math.ceil(t / track.dt)); i < track.n; i++)
     if (track.speed[i] < MOVING_FROM * 0.5) return i * track.dt;
   return track.duration;
+}
+
+const CATCH_SWING_S = 0.1; // a catch-step's foot is in the air this long
+// From a blow on his feet are the reaction's: the steps he was going to take are not taken, a foot that was down
+// stays down until its catch-step (or until his feet stop carrying him: `off`), the catch-steps are planted, and
+// once he is up again (`stands`) he stands.
+function takeOver(track, plan, after, restFoot) {
+  const place = [0, 0, 0],
+    off = after.off ?? Infinity;
+  for (const side of ['l', 'r']) {
+    const mine = after.steps.filter(st => st.side === side && st.t0 < off).sort((a, b) => a.t0 - b.t0),
+      kept = plan.feet[side].filter(st => st.t0 < after.t),
+      last = kept.at(-1),
+      until = Math.min(off, mine.length ? mine[0].t0 - CATCH_SWING_S : Infinity);
+    if (last && last.t1 > after.t) last.t1 = Math.max(after.t, Math.min(last.t1, until));
+    else if (last && last.t1 > until) last.t1 = until;
+    const out = [...kept, ...mine];
+    if (out.length) out.at(-1).t1 = Math.min(out.at(-1).t1, off);
+    // under a falling man a foot comes up onto its toe or back onto its heel rather than hold him up
+    for (const st of out) if (st.t1 > after.t) st.gives = true;
+    if (after.stands !== undefined && after.stands < track.duration - 0.05) {
+      const stance = newStance(side, after.stands, track.duration);
+      rootInto(track, after.stands, root);
+      restFoot(after.stands, side, place);
+      toFieldInto(root, place[0], place[1], spot);
+      Object.assign(stance, { x: spot[0], z: spot[1], yaw: root.yaw + place[2], rest: true });
+      stance.yTD = stance.yMS = stance.yTO = plan.restHeight(after.stands);
+      out.push(stance);
+    }
+    plan.feet[side] = out.filter(st => st.t1 > st.t0 + 1e-6);
+  }
 }
 
 // A foot's swings: from each stance to the next. Between two strides' stances it is the stride's own swing; anything

@@ -14,6 +14,7 @@ import { gaitBodyInto, gaitLegsInto, heightAt, MOVING_FROM } from './gait.js';
 import { makeTrack, newRoot, rootInto } from './path.js';
 import { heightOf, mixPartInto, mixPoseInto, newPose } from './pose.js';
 import { BONE, fkInto, figureOf, newFk } from './rig.js';
+import { GET_UPS, REACTIONS, compileReaction, reactionLayer } from './react.js';
 import { planSteps } from './steps.js';
 import { legToInto } from './ik.js';
 import { axis, hash01, mulQ, place, set, setQ, smooth } from './vec.js';
@@ -21,6 +22,13 @@ import { axis, hash01, mulQ, place, set, setQ, smooth } from './vec.js';
 const ACT_BLEND_S = 0.22; // one act eases into the next over this long
 const FULLY_MOVING = 1.15; // m/s: from here his pose is all his gait's
 const SOON_S = 0.2; // how far ahead his body knows what his feet are about to do
+const BLOW_ACCEL = 60; // m/s²: what a blow or a landing may do to a body's way
+const REACT_HANDOVER_S = 0.14; // (longer than the legs take to become the next one's)
+const HELD_BEFORE_S = 2 / 120; // his body is held from a moment before a blow: the path's tables already know of it
+const STANDS_AFTER_S = 0.25; // a man who has got up has his feet planted again this long after
+const heldRoot = newRoot();
+// How much of him is his gait's at a speed (the rest his act's).
+const movingOf = speed => smooth((speed - MOVING_FROM * 0.5) / (FULLY_MOVING - MOVING_FROM * 0.5));
 
 /** An actor of a script made ready to plan: his track, his acts in order, his own seed. */
 export function makeActor(spec, index, duration, catalogue, figure) {
@@ -37,6 +45,8 @@ export function makeActor(spec, index, duration, catalogue, figure) {
     seed: spec.style?.seed ?? index * 7 + 3,
     dims: figureOf(figure),
     track: makeTrack(spec.path ?? [{ t: 0, at: [0, 0] }], duration),
+    path: spec.path ?? [{ t: 0, at: [0, 0] }],
+    after: null, // a reaction's footwork from its blow on (./react.js)
     plan: null,
     acts: acts.length ? acts : [{ t: 0, name: 'stand' }],
     known,
@@ -70,6 +80,54 @@ export function actInto(actor, t, out) {
   return act;
 }
 
+/**
+ * Gives an actor his reactions (a script's `reacts`): from each blow his path is the reaction's own (he is driven
+ * back, he slides), its catch-steps are his steps, and its layer poses him. `byOf(id)` gives another actor (the one
+ * who hit him: he goes away from him). Run before his footsteps are planned.
+ */
+export function reactActor(actor, duration, catalogue, byOf) {
+  const reacts = [...(actor.spec.reacts ?? [])].sort((a, b) => a.t - b.t),
+    known = { ...REACTIONS, ...GET_UPS, ...(catalogue.reactions ?? {}) },
+    at = newRoot(),
+    him = newRoot();
+  let before = null;
+  for (const react of reacts) {
+    const def = known[react.kind];
+    if (!def) {
+      actor.problems.push({ code: 'react', t: react.t, text: `no reaction named ${react.kind}` });
+      continue;
+    }
+    const layer = reactionLayer(def, react, actor, t => heightAt(actor.plan, t));
+    actor.layers.push(layer);
+    if (def.over) continue;
+    // one reaction at a time: the one before gives way as this one takes him
+    if (before) before.t1 = layer.t0 + REACT_HANDOVER_S;
+    before = layer;
+    rootInto(actor.track, layer.t0, at);
+    // driven straight away from whoever hit him, unless the script says which way
+    let dir = react.dir;
+    const by = react.by !== undefined ? byOf(react.by) : null;
+    if (dir === undefined && by && !def.sideways) {
+      rootInto(by.track, react.t, him);
+      dir = Math.atan2(at.x - him.x, at.z - him.z);
+    }
+    const made = compileReaction(def, { ...react, dir }, at, duration);
+    actor.path = [...actor.path.filter(p => p.t < made.from - 1e-6), ...made.path];
+    // a blow is a force no legs make: his path is not held to what a runner can do
+    actor.track = makeTrack(actor.path, duration, { maxCut: BLOW_ACCEL });
+    if (!actor.after) {
+      const i = Math.max(0, Math.floor(made.from / actor.track.dt) - 1);
+      actor.after = { t: made.from, steps: [], moving: movingOf(actor.track.speed[i]) };
+    }
+    const after = actor.after;
+    after.steps.push(...made.steps);
+    if (Number.isFinite(made.off)) after.off ??= made.off;
+    // a man who has got up is his own again, and stands on his own feet a moment later (undefined: he stays down)
+    after.resume = made.up;
+    after.stands = made.up === undefined ? undefined : made.up + STANDS_AFTER_S;
+  }
+}
+
 /** Plans an actor's footsteps, with the marks and the free spans his touches ask for. */
 export function planActor(actor, { marks = [], frees = [], written = null } = {}) {
   actor.plan = planSteps(actor.track, {
@@ -77,6 +135,7 @@ export function planActor(actor, { marks = [], frees = [], written = null } = {}
     marks,
     frees,
     written,
+    after: actor.after,
     // standing, his feet are where his act's own pose has them
     restFoot(t, side, out) {
       actInto(actor, t, actPose);
@@ -164,24 +223,32 @@ export function sampleActorInto(actor, t, fa, scene) {
     pose = fa.pose,
     // how much of him is his gait's: by his speed, and by the speed he will have a moment on (a man about to run
     // is already driving his arms; one who has stopped is not standing at ease before he is still)
-    soon = track.speed[Math.min(track.n - 1, Math.round((t + SOON_S) / track.dt))],
-    moving = smooth((Math.max(root.speed, soon) - MOVING_FROM * 0.5) / (FULLY_MOVING - MOVING_FROM * 0.5));
+    // (a blow is not seen coming: no looking ahead across one. From it on he is the reaction's: under it his body is
+    // what it was as the blow landed, until he is up again)
+    after = actor.after,
+    held = after ? after.t - HELD_BEFORE_S : NaN,
+    hit = after && t >= held && !(t >= after.resume),
+    ahead = after && t < after.t ? Math.min(t + SOON_S, after.t) : t + SOON_S,
+    soon = track.speed[Math.min(track.n - 1, Math.round(ahead / track.dt))],
+    moving = hit ? after.moving : movingOf(Math.max(root.speed, soon));
   fa.t = t;
   fa.x = root.x;
   fa.z = root.z;
   fa.yaw = root.yaw;
   fa.moving = moving;
   fa.mode = 'up';
+  fa.reacting = 0;
   fa.fkAt = NaN;
   const p = fa.pelvis;
   p.pitch = p.yaw = p.roll = p.drop = p.x = p.z = 0;
   // the body: his gait's while he moves, his act's while he stands, eased between the two by his speed
   const act = moving < 1 ? actInto(actor, t, actPose) : null;
   if (moving > 0) {
-    gaitBodyInto(plan, track, t, root, pose);
+    const then = hit ? held : t;
+    gaitBodyInto(plan, track, then, hit ? rootInto(track, held, heldRoot) : root, pose);
     if (act) mixPoseInto(actPose, pose, moving, pose);
     // while he stands his hips are his act's own (its breath, its bounce); the plan's as he gets going
-    if (act) pose.height = heightOf(actPose) + (heightAt(plan, t) - heightOf(actPose)) * moving;
+    if (act) pose.height = heightOf(actPose) + (heightAt(plan, then) - heightOf(actPose)) * moving;
   } else mixPoseInto(actPose, actPose, 1, pose);
   for (const layer of actor.layers)
     if (layer.hips && t >= layer.t0 && t <= layer.t1) layer.hips(fa, t, scene);
@@ -222,11 +289,14 @@ function feetOffTurf(fa) {
       bone = BONE[`${side}Foot`],
       O = fk.O[bone],
       R = fk.R[bone];
+    // the sole's four corners (a foot rolled onto its edge is lowest there, not along its middle)
     let low = 0;
-    for (const z of [boot.toe, boot.heel]) {
-      place(edge, O, R, set(edge, 0, boot.sole, z));
-      low = Math.min(low, edge[1]);
-    }
+    const s = side === 'l' ? 1 : -1;
+    for (const z of [boot.toe, boot.heel])
+      for (const x of [boot.inner * s, boot.outer * s]) {
+        place(edge, O, R, set(edge, x, boot.sole, z));
+        low = Math.min(low, edge[1]);
+      }
     if (low > -1e-4) continue;
     // eased in over the first centimetres, so a foot that grazes the turf is not snatched off it
     const limb = `${side}Leg`;

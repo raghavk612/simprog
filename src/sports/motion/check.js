@@ -105,6 +105,8 @@ function edgesInto(fa, fk, side) {
   return corners;
 }
 
+const WILLED = 1.25, // how far over a limb's own most a moment may be before it is a problem
+  BLOWN = 2; // and while he is hit, falling or landing
 /**
  * Measures a compiled scene. `hz` moments a second (240: everything; 120: the tests). Returns { numbers, problems }.
  */
@@ -195,7 +197,9 @@ export function analyse(perf, { hz = 240 } = {}) {
       // limbs turn no faster than limbs do: each bone's own direction against his hips, between two moments
       const was = before[a],
         now = (before[a] = was ?? { dirs: LIMB_BONES.map(() => [0, 0, 0]), lean: 0, twist: 0, has: false }),
-        hips = fk.R[BONE.pelvis];
+        hips = fk.R[BONE.pelvis],
+        // (a blow and the turf move a body faster than its own muscles do)
+        slack = fa.reacting > 0 ? BLOWN : WILLED;
       LIMB_BONES.forEach(([name, bone, most], k) => {
         // the bone's length runs down its own y: that axis, in the hips' frame
         const R = fk.R[BONE[bone]];
@@ -203,7 +207,7 @@ export function analyse(perf, { hz = 240 } = {}) {
         if (now.has && !frame.snapped) {
           const d = now.dirs[k],
             speed = Math.acos(Math.max(-1, Math.min(1, dir[0] * d[0] + dir[1] * d[1] + dir[2] * d[2]))) * hz;
-          if (speed > most * 1.25)
+          if (speed > most * slack)
             add(`limits.${name}`, actor.id, t, speed, most, `his ${bone} turns at ${speed.toFixed(0)} rad/s`);
         }
         now.dirs[k][0] = dir[0];
@@ -212,7 +216,7 @@ export function analyse(perf, { hz = 240 } = {}) {
       });
       for (const key of ['lean', 'twist']) {
         const speed = Math.abs(pose[key] - now[key]) * hz;
-        if (now.has && !frame.snapped && speed > LIMITS_HZ[key] * 1.25)
+        if (now.has && !frame.snapped && speed > LIMITS_HZ[key] * slack)
           add(
             `limits.${key}`,
             actor.id,

@@ -153,6 +153,41 @@ export const scenes = {
       marks: { beat: 'lift' },
     });
   },
+  // a keeper's dive, to his left and to his right: a power step, the push, the flight, and the landing on the thigh,
+  // the hip and the forearm
+  'core.react.keeperDiveLeft': () =>
+    scene({
+      duration: 3,
+      actors: [
+        still('runner', [0, 0], 0, {
+          keeper: true,
+          acts: [{ t: 0, do: 'keeper' }],
+          reacts: [{ t: 1, kind: 'keeperDive' }],
+        }),
+      ],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
+  'core.react.keeperDiveRight': () =>
+    scene({
+      duration: 3,
+      actors: [
+        still('runner', [0, 0], 0, {
+          keeper: true,
+          acts: [{ t: 0, do: 'keeper' }],
+          reacts: [{ t: 1, kind: 'keeperDive', mirror: true }],
+        }),
+      ],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
+  'core.react.fallSide': () =>
+    scene({
+      duration: 2.4,
+      actors: [still('runner', [0, 0], 0, { reacts: [{ t: 0.5, kind: 'fallSide', dir: Math.PI / 2 }] })],
+      ball: { at: [6, 0.11, 8] },
+      touches: [],
+    }),
   // a shot off the run: three steps in, the plant beside the ball, the laces through its middle
   'core.touch.shot': () =>
     scene({
