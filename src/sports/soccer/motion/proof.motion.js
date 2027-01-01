@@ -215,7 +215,7 @@ export const scenes = {
           number: 10,
           path: [
             { t: 0, at: [0.14, -2.3], v: 3.2 },
-            { t: tLift, at: [0.14, -0.5], v: 2.6 },
+            { t: tLift, at: [0.14, -0.535], v: 2.6 },
             { t: tLift + 0.66, at: [1.0, 1.25], v: 3.4 },
             { t: tVolley, at: [0.46, 3.47], v: 3.4, face: 0 },
             { t: tVolley + 0.8, at: [0.4, 5.9] },

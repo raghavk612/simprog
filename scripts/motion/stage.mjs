@@ -10,7 +10,11 @@ import { footballLook, soccerLook, teamPalettes } from '../../src/sports/stage/k
 import { athleteModel, loadAthleteModel, setAthleteModel } from '../../src/sports/stage/model.js';
 import { buildPerformer } from '../../src/sports/stage/perform.js';
 import { buildSoccerBall } from '../../src/sports/soccer/stage/pitch.js';
+import { contactOf } from '../../src/sports/motion/index.js';
 import { plantedAt } from '../../src/sports/motion/gait.js';
+import { CLIPS } from '../../src/sports/stage/mocap/clips.js';
+import { placeRig } from '../../src/sports/stage/mocap/rig.js';
+import { clipInfo, installClips, sampleCycle } from '../../src/sports/stage/mocap/sample.js';
 
 const query = new URLSearchParams(location.search),
   modules = import.meta.glob('/src/sports/**/*.motion.js'),
@@ -60,6 +64,49 @@ const hipsLine = new THREE.Mesh(
 );
 hipsLine.renderOrder = 5;
 world.add(hipsLine);
+// what of anybody is under the turf, in red: a dot on the grass over every point of his skin that is more than the
+// grass's own depth under it (nothing, when the motion is right)
+const UNDER_SHOWN = 0.005,
+  MOST_UNDER = 6000,
+  underAt = new Float32Array(MOST_UNDER * 3),
+  under = new THREE.Points(
+    new THREE.BufferGeometry(),
+    new THREE.PointsMaterial({ color: 0xff1a1a, size: 7, sizeAttenuation: false, depthTest: false }),
+  ),
+  skinPoint = new THREE.Vector3();
+under.geometry.setAttribute('position', new THREE.BufferAttribute(underAt, 3));
+under.geometry.setDrawRange(0, 0);
+under.frustumCulled = false;
+under.renderOrder = 6;
+world.add(under);
+// Marks it for the athletes as they are now posed; returns the lowest point of anybody's skin (metres).
+function markUnder(rigs) {
+  let n = 0,
+    lowest = Infinity;
+  for (const rig of rigs) {
+    rig.root.updateMatrixWorld(true);
+    rig.root.traverse(o => {
+      const position = o.geometry?.getAttribute('position');
+      if (!position || o.visible === false || o.name === 'blob' || o.name === 'number') return;
+      for (let i = 0; i < position.count; i++) {
+        if (o.isSkinnedMesh) o.getVertexPosition(i, skinPoint);
+        else skinPoint.fromBufferAttribute(position, i);
+        skinPoint.applyMatrix4(o.matrixWorld);
+        if (skinPoint.y < lowest) lowest = skinPoint.y;
+        if (skinPoint.y < -UNDER_SHOWN && n < MOST_UNDER) {
+          underAt[n * 3] = skinPoint.x;
+          underAt[n * 3 + 1] = 0.004;
+          underAt[n * 3 + 2] = skinPoint.z;
+          n++;
+        }
+      }
+    });
+  }
+  under.geometry.setDrawRange(0, n);
+  under.geometry.getAttribute('position').needsUpdate = true;
+  return lowest;
+}
+installClips(CLIPS);
 const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 400);
 
 const registry = new Map();
@@ -144,6 +191,18 @@ const info = () => {
       span: c.span ?? 0,
       id: c.id ?? null,
     })),
+    // (everybody who is hit, dives or goes down: what, when the blow lands, when its first key is, when he is down)
+    reacts: perf.actors.flatMap(actor =>
+      actor.layers
+        .filter(layer => layer.react && layer.def && !layer.def.over)
+        .map(layer => ({
+          who: actor.id,
+          kind: layer.react.kind,
+          t: layer.react.t,
+          from: layer.t0,
+          down: Number.isFinite(layer.down) ? layer.down : null,
+        })),
+    ),
     marks: perf.marks,
     problems: perf.problems.map(p => `${p.who ?? ''} ${p.code ?? ''} ${p.text ?? ''}`.trim()),
     notes: state.scene.notes ?? '',
@@ -153,11 +212,11 @@ const info = () => {
 
 const at = new THREE.Vector3(),
   eye = new THREE.Vector3();
-function aim(frame, name) {
+function aim(frame, name, basis = state.basis) {
   const view = CAMERAS[name] ?? CAMERAS.side,
     who = frame.actors[state.focus],
-    sin = Math.sin(state.basis),
-    cos = Math.cos(state.basis),
+    sin = Math.sin(basis),
+    cos = Math.cos(basis),
     [ex, ey, ez] = view.eye,
     width = renderer.domElement.width,
     height = renderer.domElement.height;
@@ -175,7 +234,7 @@ function aim(frame, name) {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   hipsLine.position.set(who.x, HIPS_LINE, who.z);
-  hipsLine.rotation.y = state.basis;
+  hipsLine.rotation.y = basis;
   hipsLine.visible = name === 'side';
 }
 function seek(t, dt = 0) {
@@ -183,6 +242,10 @@ function seek(t, dt = 0) {
   const { perf } = state.scene,
     frame = state.performer.frame(t, dt);
   state.t = t;
+  state.frame = frame;
+  if (state.ghost) state.ghost.root.visible = false;
+  state.group.visible = true;
+  const lowest = query.has('nounder') ? 0 : markUnder(state.rigs);
   // a mark under each foot that is planted: it stays where the foot landed
   state.rigs.forEach((rig, i) => {
     ['l', 'r'].forEach((side, k) => {
@@ -200,8 +263,38 @@ function seek(t, dt = 0) {
     heldBy: frame.ball.heldBy,
     hips: who.pose.height,
     at: [who.x, who.z],
+    mode: who.mode,
+    lowest,
     snapped: frame.snapped,
   };
+}
+// How a touch's surface stands to the ball in the frame last shown: { gap (metres), face (degrees) }.
+function contact(i) {
+  const c = state.scene?.perf.touches[i];
+  if (!c || !state.frame) return null;
+  const { gap, face } = contactOf(state.scene.perf, state.frame, c);
+  return { gap, face };
+}
+// A captured stride (../mocap/viewer.mjs shows them all; here one stands in the scene's place, on the same athlete
+// and from the same camera, to set a written stride against): the cycle `name` at `phase` (turns: 0 and 1 are the
+// left foot landing). Returns what the clip says of itself.
+function clip(name, phase) {
+  const about = clipInfo(name);
+  if (!about || !state.scene) return null;
+  const sport = state.scene.perf.sport;
+  if (state.ghostOf !== `${sport}/${state.figure}`) {
+    if (state.ghost) world.remove(state.ghost.root);
+    state.ghost = buildAthlete(lookOf(sport, { team: 'kangs', number: 9 }, 0));
+    state.ghostOf = `${sport}/${state.figure}`;
+    world.add(state.ghost.root);
+  }
+  state.group.visible = false;
+  state.ghost.root.visible = true;
+  placeRig(state.ghost, sampleCycle(name, phase), { x: 0, z: 0, facing: 0 });
+  const lowest = markUnder([state.ghost]);
+  aim({ actors: { [state.focus]: { x: 0, z: 0 } }, ball: { p: [99, 0, 99] } }, state.camera, 0);
+  renderer.render(world, camera);
+  return { name, speed: about.speed, stride: about.stride, duration: about.duration, lowest };
 }
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -281,6 +374,10 @@ window.__motion = {
   scenes: () => [...registry.keys()].sort(),
   load,
   info,
+  touches: () => info().touches,
+  reacts: () => info().reacts,
+  contact,
+  clip,
   seek,
   camera(name) {
     state.camera = name;

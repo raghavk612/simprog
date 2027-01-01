@@ -29,13 +29,15 @@ import { armToInto, legToInto, palmRollFor } from './ik.js';
 import { newRoot, rootInto, toFieldInto, toOwnInto } from './path.js';
 import { LIMITS } from './pose.js';
 import { BONE, CAPSULES, fkInto } from './rig.js';
-import { axis, clamp, cross, dot, lerp, set, smooth, unit } from './vec.js';
+import { axis, clamp, cross, dot, lerp, m3, mul, rotXZY, set, smooth, unit } from './vec.js';
 
 const REACH_S = 0.12,
   AWAY_S = 0.15,
   LIFT = 0.2,
   TOES = 0.25,
   TOE_OUT = 0.2,
+  LEG_EASY = 0.9, // of a leg's length: a planted foot this far from its hip begins to be dragged after him
+  LEG_MOST = 0.975, // and is never farther than this
   PROP_S = 0.16, // a propping elbow comes down onto the turf over this long
   FLOOR_IN = 0.25, // the share of its way in over which a hand comes up to the height it is then held over
   HAND_PASSES = 4, // times a planted arm is put again for what its skin then shows
@@ -54,7 +56,11 @@ const root = newRoot(),
   was = [0, 0, 0],
   target = [0, 0, 0],
   pole = [0, 0, 0],
-  mid = [0, 0, 0];
+  mid = [0, 0, 0],
+  kneeWay = [0, 0, 0],
+  turned = m3(),
+  local = m3(),
+  tried = { hip: 0, out: 0, knee: 0, twist: 0, ankle: 0, footRoll: 0 };
 
 /** A reaction's plants made ready: for a blow at `t0`, seen in a mirror if `mirror`. */
 export function makePlants(list, t0, mirror) {
@@ -162,14 +168,38 @@ function footInto(p, fa, t, u) {
     -boot.sole * up[1] - edge * toe[1],
     at[1] + cy * edge - boot.sole * up[2] - edge * toe[2],
   );
+  let hinge = null;
   if (k < 1) {
-    // on its way: from where the pose has the foot, in an arc over the turf
+    // on its way: its knee comes round from the way the pose has it bent to the way it is bent once planted (the
+    // planted leg is solved once to find that), so nothing of the leg jumps as the plant takes it or lets it go
+    const thigh = fk.R[BONE[`${p.side}Thigh`]],
+      pelvis = fk.R[BONE.pelvis],
+      s1 = p.side === 'l' ? 1 : -1;
+    axis(was, thigh, 0);
+    Object.assign(tried, pose[p.limb]);
+    legToInto(fk, p.side, ankle, toe, up, tried, true);
+    mul(turned, pelvis, rotXZY(local, -tried.hip, s1 * tried.out, s1 * (tried.twist || 0)));
+    axis(mid, turned, 0);
+    hinge = unit(kneeWay, mixInto(kneeWay, was, mid, k), was);
+    // and its foot from where the pose has it, in an arc over the turf
     mixInto(ankle, fk[p.side].ankle, ankle, k);
     if (t < p.t0) ankle[1] += p.lift * 0.5 * Math.sin(Math.PI * u);
     unit(toe, mixInto(toe, axis(was, R, 2), toe, k), toe);
     mixInto(up, axis(was, R, 1), up, k);
     const along = dot(up, toe);
     unit(up, set(up, up[0] - toe[0] * along, up[1] - toe[1] * along, up[2] - toe[2] * along), Y);
+  }
+  // a leg that is nearly straight lets the heel drag after him rather than snap straight and then go slack: the
+  // spot is reached towards, and no further than the leg goes easily
+  const hip = fk[p.side].hip,
+    dx = ankle[0] - hip[0],
+    dy = ankle[1] - hip[1],
+    dz = ankle[2] - hip[2],
+    x = Math.hypot(dx, dy, dz) / (dims.thigh + dims.shin);
+  if (x > LEG_EASY) {
+    const share = (LEG_MOST - (LEG_MOST - LEG_EASY) * Math.exp(-(x - LEG_EASY) / (LEG_MOST - LEG_EASY))) / x;
+    ankle[0] = hip[0] + dx * share;
+    ankle[2] = hip[2] + dz * share;
   }
   // nothing of the sole under the turf, on its way or down
   cross(across, up, toe);
@@ -182,7 +212,8 @@ function footInto(p, fa, t, u) {
   // (the knee by the foot's own sideways axis: under a man sitting down behind his feet his toes lie along the
   // leg's own line, where they have no say in which way the knee goes. A foot that was standing on this spot
   // comes to that from the knee its stride gave it)
-  legToInto(fk, p.side, ankle, toe, up, pose[p.limb], p.tips ? smooth((t - p.t0) / p.tips) : true);
+  if (hinge) legToInto(fk, p.side, ankle, toe, up, pose[p.limb], false, hinge);
+  else legToInto(fk, p.side, ankle, toe, up, pose[p.limb], p.tips ? smooth((t - p.t0) / p.tips) : true);
   fa.fkAt = NaN;
 }
 

@@ -20,7 +20,6 @@ const INSIDE = /^(contact\.clear|grip\.inside)$/;
 const KNOWN_INSIDE = {
   'core.touch.dribble': 0.03, // the boot, in the frames before it meets the ball in stride
   'core.touch.juggle': 0.15, // the thigh and the shin, on the last touch's way out
-  'core.touch.liftVolley': 0.015, // the shin against the ball that sits on his toes, as he gets under it
 };
 // Who may name a scene what: an id's first part is its owner's.
 const OWNERS = /^(core|soccer\.play|football\.play|gear|drill|reel|mocap)[.\w]*$/;
