@@ -51,6 +51,7 @@ const MARK_AHEAD = 0.42; // metres ahead of his hips a marked step may be as it 
 const STALLED = 2.5; // a foot down this many times its stride's own contact (and a tenth) is a foot he stands on
 const BETWEEN_KICKS_S = 0.3; // a leg with this long between two kicks stands in between
 const MOST_FLIGHT_S = 0.32; // both feet are never off the ground longer in a stride (a jump is a reaction's)
+const BRIEF_FLIGHT_S = 0.03; // and off it for less than this, he is not in the air at all: his feet change over
 const FAR_FOOT = 0.4; // metres from his hips from which a planted foot is tested against the leg's whole reach
 const REACH_MARGIN = 0.006; // of a leg's length: the pelvis' own turn and tip are not in that test
 const RESTEP_S = [0.16, 0.36]; // a foot he stands on is in the air this long to be set down somewhere else
@@ -107,7 +108,7 @@ function defaultRest(t, side, out) {
  * @param {object} track ./path.js makeTrack
  * @param {object} [o]
  * @param {number} [o.seed] his own small differences (which foot leads, a stride a little longer)
- * @param {Array} [o.marks] steps that must be somewhere at a moment: { side, t, x, z, yaw?, until? }
+ * @param {Array} [o.marks] steps that must be somewhere at a moment: { side, t, x, z, yaw?, until?, pivot? }
  * @param {Array} [o.frees] spans a leg is not his gait's: { side, t0, t1 }
  * @param {object} [o.written] footwork written out instead: { l: [{ t0, t1, x, z, yaw, y? }], r: [...] }
  * @param {object} [o.after] a reaction's footwork from a blow on: { t, steps: [stance], off?, stands? }
@@ -159,12 +160,13 @@ function phases(track, plan, seed, marks) {
       stride = 2 * stepAt(v, gaitOf(track, i * dt)) * plan.own;
     phase[i] = phase[i - 1] + (far[i] - far[i - 1]) / stride;
   }
+  let fixed = 0; // the marked step before this one: the beat up to it is that step's, and is not bent again
   for (const mark of [...marks].sort((a, b) => a.t - b.t)) {
     const at = clamp(Math.round(mark.t / dt), 0, n - 1),
       wanted = mark.side === 'l' ? 0 : 0.5 + plan.late,
       off = phase[at] - wanted,
       shift = Math.round(off) - off, // to the nearest landing of that foot
-      from = at - Math.round(WARP_S / dt);
+      from = Math.max(at - Math.round(WARP_S / dt), fixed);
     // a mark so soon after the scene begins that the steps to bend are not in it: the whole beat is moved instead
     // (which foot he was on as the scene began was never the scene's to say)
     if (from <= 0) for (let i = 0; i < n; i++) phase[i] += shift;
@@ -173,6 +175,7 @@ function phases(track, plan, seed, marks) {
         phase[i] += shift * (i >= at ? 1 : smooth((i - from) / (at - from || 1)));
     // a phase bent backwards would un-step a step: hold it level
     for (let i = Math.max(1, from + 1); i < n; i++) if (phase[i] < phase[i - 1]) phase[i] = phase[i - 1];
+    fixed = at;
   }
 }
 
@@ -319,6 +322,10 @@ function landings(track, plan, side, marks, frees) {
       stance.t1 = Math.max(stance.t1, stance.t0 + 0.05, mark.until ?? 0);
       stance.until = mark.until ?? stance.t0;
       travelOf(track, stance);
+      // a foot he turns on (a spin's standing foot): on its toes, its heel up by `mark.pivot` radians, and turning
+      // with him from the way he faces as it lands (./gait.js plantedInto)
+      if (mark.pivot !== undefined)
+        stance.pivot = { heel: mark.pivot, yaw: rootInto(track, stance.t0, root).yaw };
       mark.met = true;
     };
   for (let k = Math.ceil(phase[0] - own + 1e-9); k + own <= phase[n - 1]; k++) {
@@ -427,7 +434,7 @@ function rests(track, plan, side, restFoot, frees = []) {
     back.x = spot[0];
     back.z = spot[1];
     back.yaw = first.yaw - (rootInto(track, first.t0, landing).yaw - root.yaw);
-    Object.assign(back, { marked: false, rest: false });
+    Object.assign(back, { marked: false, rest: false, pivot: undefined });
     out.push(back);
   } else if (list[0].t0 > 0.02) out.push(standAt(0, Math.max(0, leaves(list[0]))));
   // Sets a foot down that is in the air between `after` (a stance's end, or a kick's) and `until`: as a step of
@@ -493,6 +500,7 @@ function rests(track, plan, side, restFoot, frees = []) {
     on.x = spot[0];
     on.z = spot[1];
     on.yaw = last.yaw + (root.yaw - yawThen);
+    on.pivot = undefined;
     out.push(on);
   } else if (last.t1 < duration - 0.3) out.push(standAt(Math.min(duration, last.t1 + CLOSE_S), duration));
   // a foot he stands on gives way to a kick: it stands until the leg is taken, and again once it is let go
@@ -600,8 +608,17 @@ function heights(plan, blown = Infinity, ends = Infinity) {
       stance: a.on > 0 ? a.stance : null,
     });
   }
+  // one foot leaving as the other lands (a stride whose foot is down for half of it, the second foot a hair late):
+  // no time in the air to speak of. Nothing is thrown, and his hips cannot change height in no time: the stance
+  // that begins takes them on from where the one that ended left them
   spans.forEach((span, i) => {
-    if (span.down > 0) return;
+    if (span.down !== 0 || span.t1 - span.t0 >= BRIEF_FLIGHT_S) return;
+    span.brief = true;
+    span.y1 = span.y0;
+    if (spans[i + 1]) spans[i + 1].y0 = span.y0;
+  });
+  spans.forEach((span, i) => {
+    if (span.down > 0 || span.brief) return;
     // in the air: the arc that leaves the one height and meets the other under gravity
     const T = span.t1 - span.t0,
       before = spans[i - 1]?.stance ?? events.findLast(e => e.t <= span.t0 + 1e-9)?.stance;

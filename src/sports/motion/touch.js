@@ -17,7 +17,10 @@
 //                                    // contact pose; everything else is what it says; `pelvis` moves the hips
 //     rates: { hip: 6, knee: -9 }, speedRef: 12,   // the leg's joint speeds at contact for a ball leaving at speedRef
 //     span: 0,                       // seconds the surface stays on the ball (a cushion, a drag, a ball on the laces)
-//     rise: 0.16, fall: 0.22 }       // how long the clip takes to take him over, and to give him back
+//     rise: 0.16, fall: 0.22,        // how long the clip takes to take him over, and to give him back
+//     stepOn, stepOff, turns }       // a sole that stays on the ball: seconds its foot takes to step onto the ball
+//                                    // and off it (SOLE_STEP_S each), and whether the foot on the ball turns with
+//                                    // him as he turns (a roulette's drags; else it keeps the way it pointed)
 //
 // Modes: 'strike' (a kick, a header), 'cushion' (the surface gives as the ball arrives), 'drag' (a sole on the
 // ball's top along a path), 'on' (the ball rides the surface), 'run' (the foot that is swinging meets it in stride).
@@ -94,7 +97,8 @@ export function sided(kind, side) {
   };
 }
 const stands = [0, 0, 0],
-  under = [0, 0, 0];
+  under = [0, 0, 0],
+  turned = [0, 0, 0];
 /**
  * A sole that stays on a ball (a drag back, a roll across): the foot steps onto the ball's top from where it stands
  * and off it again to where it stands then, over the ball and not through it. The leg is his own (what the layers
@@ -103,10 +107,12 @@ const stands = [0, 0, 0],
  */
 function soleStepInto(frame, t, scene, c, kind, limb, r) {
   const before = c.t - t,
-    after = t - c.t - c.span;
-  if (before >= SOLE_STEP_S || after >= SOLE_STEP_S) return;
+    after = t - c.t - c.span,
+    stepOn = kind.stepOn ?? SOLE_STEP_S,
+    stepOff = kind.stepOff ?? SOLE_STEP_S;
+  if (before >= stepOn || after >= stepOff) return;
   // how far onto the ball it is: nothing where it stands, one on the ball
-  const u = smooth(before > 0 ? 1 - before / SOLE_STEP_S : after > 0 ? 1 - after / SOLE_STEP_S : 1),
+  const u = smooth(before > 0 ? 1 - before / stepOn : after > 0 ? 1 - after / stepOff : 1),
     ball = !scene || t <= c.t ? c.C : after >= 0 ? c.pOut : scene.ball.p;
   // where his sole is as he stands, on the field: the top of a ball that lies under the turf there
   surfacePointInto(fkInto(frame.pose, frame.actor.dims, frame.fk), 'sole', c.side, at);
@@ -120,7 +126,9 @@ function soleStepInto(frame, t, scene, c, kind, limb, r) {
   under[1] = stands[1] + (ball[1] - stands[1]) * u + lift;
   under[2] = stands[2] + (ball[2] - stands[2]) * u;
   Object.assign(solved[limb], frame.pose[limb]);
-  const reach = bootOnBallInto(frame, kind.surface, c.side, under, r, c.toward, c.toe, solved[limb]);
+  // (a foot that turns with him points as it did at the contact, from the way he now faces)
+  const toe = kind.turns ? fromAimInto(frame.yaw - c.yaw, c.toe, turned) : c.toe,
+    reach = bootOnBallInto(frame, kind.surface, c.side, under, r, c.toward, toe, solved[limb]);
   // (a leg that cannot get there is left as it stands)
   mixPartInto(
     frame.pose,

@@ -31,6 +31,7 @@ import {
   toField,
   EDIT,
 } from '../src/sports/stage/reel.js';
+import { analyse, newFrame, sampleScene } from '../src/sports/motion/index.js';
 import { withReel, reelStar } from '../src/sports/stage/reelScene.js';
 import { reelWords } from '../src/sports/stage/reelOverlay.js';
 import { legReach } from '../src/sports/stage/poses.js';
@@ -470,10 +471,6 @@ const TOUCHES = {
     [0.42, 'l', 'heel'],
     [0.5, 'r', 'heel'],
   ],
-  roulette: [
-    [0.45, 'r', 'sole'],
-    [0.62, 'l', 'sole'],
-  ],
   sombrero: [[0.42, 'r', 'toe']],
   elastico: [
     [0.46, 'r', 'toe'],
@@ -494,10 +491,11 @@ const TOUCH_M = BALL_RADIUS + 0.07; // the ball's middle from the part of the bo
 
 test('soccer: at every touch the ball is on the foot that plays it, where the modelled athlete has that foot', async () => {
   const { rig, stand } = await modelled('soccer');
+  // (a move that is a compiled scene is held to far more than this, at every moment of every touch: below)
   assert.deepEqual(
     Object.keys(TOUCHES).sort(),
-    SOCCER.TRICK_KEYS.filter(key => key !== 'stepover').sort(),
-    'every move but the step-over, whose feet go round a ball they never touch',
+    SOCCER.TRICK_KEYS.filter(key => key !== 'stepover' && !SOCCER.trick(key).perf).sort(),
+    'every drawn move but the step-over, whose feet go round a ball they never touch',
   );
   for (const [key, touches] of Object.entries(TOUCHES)) {
     const trick = SOCCER.trick(key);
@@ -533,6 +531,65 @@ test('soccer: at every touch the ball is on the foot that plays it, where the mo
         ) > BALL_RADIUS,
         `stepover at ${u}: his ${side} foot is in the ball`,
       );
+  }
+});
+
+/* ---- The moves that are compiled scenes ---- */
+
+// The reel's moves are being rewritten as scenes of the motion core (src/sports/motion), each in its turn: these are.
+const COMPILED = { soccer: ['roulette'], football: [] };
+
+test('a move that is a compiled scene holds everything the checker measures, and the reel plays that same scene', () => {
+  for (const { id, T } of SPORTS) {
+    assert.deepEqual(
+      T.TRICK_KEYS.filter(key => T.trick(key).perf),
+      COMPILED[id],
+      `${id}: the moves that are compiled scenes`,
+    );
+    for (const key of COMPILED[id]) {
+      const trick = T.trick(key),
+        { perf } = trick,
+        { problems } = analyse(perf, { hz: 240 });
+      // every code, 240 times a second: touches on the ball, feet that stay put, nobody under the turf, limbs no
+      // faster than limbs are, a ball that only changes its way when touched, and the move's own rules
+      assert.deepEqual(
+        problems.map(p => `${p.code} ${p.who} @${p.t}: ${p.text}`),
+        [],
+        `${id} ${key}`,
+      );
+      assert.ok(perf.rules.length >= 4, `${key} says what makes it that move`);
+      assert.equal(
+        T.trick(key).perf,
+        perf,
+        `${key}: compiled once, the same scene every time it is asked for`,
+      );
+      // its players are the reel's own roles, its hero among them
+      assert.ok(perf.byId.has('hero'), `${key} has a hero`);
+      for (const actor of perf.actors)
+        assert.ok(['hero', 'mate', 'd1', 'd2', 'keeper'].includes(actor.id), `${key}: ${actor.id} is a role`);
+      // what the reel's camera and its tests read is the scene itself, at the same moment
+      const frame = newFrame(perf);
+      for (const u of [0, 0.21, 0.5, 0.83, 1]) {
+        const fa = sampleScene(perf, u * perf.duration, 0, frame).actors[perf.byId.get('hero').index],
+          place = trick.hero.place(u),
+          ball = trick.ball(u);
+        assert.ok(
+          Math.abs(place.f - fa.z) < 1e-9 && Math.abs(place.s - fa.x) < 1e-9,
+          `${key} at ${u}: his place`,
+        );
+        assert.ok(Math.abs(place.yaw - fa.yaw) < 1e-9 && !place.rise && !place.pitch && !place.roll);
+        assert.deepEqual(
+          ball,
+          [frame.ball.p[2], frame.ball.p[1], frame.ball.p[0]],
+          `${key} at ${u}: the ball`,
+        );
+      }
+      // the shot slows on a moment the scene names
+      assert.ok(
+        Math.abs(trick.beat - perf.marks.beat / perf.duration) < 1e-9,
+        `${key}: its beat is the scene's`,
+      );
+    }
   }
 });
 

@@ -2,15 +2,22 @@
 // signature moves on it in place of the play (./reel.js says what a reel is; the sport's stage/tricks.js has its
 // tricks). Only the title shows it: on Home and Overview the scene's own play runs as before.
 //
-// The players are stage athletes (./athlete.js buildAthlete) moved by their roots and posed with setPose, as a play's
-// cast is (./cast.js), and the ball is the sport's own ({ mesh, radius, fly }). Reduce motion and Low graphics get one
-// still frame: the reel's chosen moment, with no whip and no ramp.
+// One clock. A trick is read at one moment of its own time (`u` of the way through it: the reel's ramp only says how
+// fast that time is shown), and everything in the picture is of that moment: where each player is, his pose, and
+// the ball. Nothing reads the page's clock, so a stride covers the ground it is drawn over however slow the beat.
+//
+// A trick that is a compiled scene (it carries `perf`: ../motion) is played by a performer (./perform.js): the
+// scene has every foot on its footstep and the ball on the boot, a player's root carries only where he is and the
+// way he faces, and a man who is down is laid on the turf by ./ground.js on his own skin. Reduce motion and Low
+// graphics get one still frame: the reel's chosen moment, with no whip and no ramp.
 import * as THREE from 'three';
+import { applyPose } from '../motion/index.js';
 import { buildAthlete, blobShadow } from './athlete.js';
 import { aim } from './camera.js';
 import { grounding } from './ground.js';
 import { teamPalettes } from './kit.js';
 import { nextOpponent } from './match.js';
+import { buildPerformer } from './perform.js';
 import { reelOrder, reelAt, shotCamera, toField, facingOf, warp } from './reel.js';
 import { showReel, hideReel } from './reelOverlay.js';
 
@@ -18,8 +25,9 @@ const ROLES = ['hero', 'mate', 'd1', 'd2', 'keeper'];
 const OURS = ['hero', 'mate'];
 const NUMBERS = { hero: 10, mate: 12, d1: 4, d2: 5, keeper: 1 };
 const FOLLOW_PER_S = 7; // how fast the camera's aim catches up with him inside a shot
-const CATCH_S = 0.1; // a caught ball settles into the hand over this long
 const LONG_AGO = 60; // seconds into a shot at which nothing of its cut is left: a still frame
+const BLOB_Y = 0.012; // a soft shadow lies this far over the turf
+const CATCH_S = 0.1; // LEGACY (see place): a caught ball settles into the hand over this long
 
 /** The player the reel is about, from the save: the name and number on the lower third. `positions` are the ones who
  *  would do these moves, best first; null before a season. */
@@ -53,12 +61,13 @@ export function withReel(
   { sport, keys, trick, showcase, finishers, still: freeze, lookOf, makeBall, positions, dent },
 ) {
   const { scene, camera } = base,
-    group = new THREE.Group(),
+    group = new THREE.Group(), // the reel's players and its ball; for a compiled trick, that trick's own frame
     ball = makeBall(),
-    hand = new THREE.Vector3(),
     aimAt = new THREE.Vector3(),
     was = new THREE.Vector3(),
-    dir = new THREE.Vector3();
+    hand = new THREE.Vector3(),
+    dir = new THREE.Vector3(),
+    shows = new Map(); // a compiled trick's performer, made the first time the trick is shown
   group.name = 'reel';
   group.visible = false;
   group.add(ball.mesh);
@@ -71,14 +80,15 @@ export function withReel(
     clock = 0,
     lastCut = 0,
     roll = 0,
-    wasFree = false, // the ball was in the air (or at a foot) on the frame before
-    caught = CATCH_S, // seconds since it came to a hand
-    stepS = 0, // this frame's seconds
+    wasFree = false, // LEGACY: the ball was in the air (or at a foot) on the frame before
+    caught = CATCH_S, // LEGACY: seconds since it came to a hand
+    moment = 0, // the trick's own time at the frame before, in seconds
     sun = null;
 
   // The reel's players in the two teams' colours: built again when the opponent changes.
   function dress(name, number) {
     if (rigs) for (const r of Object.values(rigs)) group.remove(r.root);
+    shows.clear();
     const palettes = teamPalettes(name);
     rigs = Object.fromEntries(
       ROLES.map((role, i) => {
@@ -96,10 +106,9 @@ export function withReel(
             ),
           );
         rig.blob = blobShadow();
-        rig.settle = grounding(rig);
         rig.root.add(rig.blob);
         rig.root.name = `reel-${role}`;
-        rig.root.rotation.order = 'YXZ'; // the way he faces, then tipped forward, then onto his side
+        rig.root.rotation.order = 'YXZ'; // the way he faces first: all a compiled trick ever turns his root by
         group.add(rig.root);
         return [role, rig];
       }),
@@ -113,6 +122,7 @@ export function withReel(
     if (run.length && id === learned) return;
     learned = id;
     run = reelOrder({ all: keys, learned: tree, showcase, finishers }).map(trick);
+    shows.clear();
     clock = 0;
     lastCut = 0;
   }
@@ -129,10 +139,44 @@ export function withReel(
     sun ??= scene.getObjectsByProperty('isDirectionalLight', true).find(l => l.castShadow) ?? null;
   }
 
-  // Everyone of a trick at `u` of it, and the ball. Returns where the hero stands on the field.
-  function place(tr, u, t, low) {
+  // A compiled trick at `u` of it (the trick's own time, `dt` seconds on from the frame before: a frame whose span
+  // holds a contact shows the contact). The group is the trick's frame on the field; the performer puts everyone
+  // and the ball in it. Returns where the hero is on the field.
+  function perform(tr, u, dt, low) {
+    const { perf } = tr;
+    let show = shows.get(tr);
+    if (!show) {
+      const cast = perf.actors.map(actor => rigs[actor.id]);
+      show = { cast, hero: perf.byId.get('hero') ?? perf.actors[0], performer: null };
+      show.performer = buildPerformer({ perf, rigs: cast, ball, blobs: cast.map(rig => rig.blob) });
+      shows.set(tr, show);
+    }
+    group.position.set(tr.at[0], 0, tr.at[1]);
+    group.rotation.y = tr.facing;
+    for (const role of ROLES) {
+      const rig = rigs[role],
+        on = show.cast.includes(rig);
+      rig.root.visible = on;
+      if (!on) continue;
+      rig.root.rotation.set(0, 0, 0); // his root carries his heading only (the performer sets it)
+      rig.blob.visible = low;
+    }
+    const frame = show.performer.frame(u * perf.duration, dt),
+      hero = frame.actors[show.hero.index];
+    return toField(tr, [hero.z, 0, hero.x]);
+  }
+
+  // LEGACY, until the last trick is a compiled scene (then this function goes, with `roll`, `was`, `hand`, `wasFree`,
+  // `caught`, CATCH_S and `rig.lie`): a trick written as keyed places and drawn poses (./reel.js placeAt, poseAt).
+  // Each player's root is placed, lifted and tipped as the trick says, his pose is the trick's at the same moment
+  // `u` of it, and ./ground.js lays a man who is tipped onto the turf on it. `stepS` is this frame's seconds.
+  // Returns where the hero is on the field.
+  function place(tr, u, stepS, low) {
     const placed = {},
+      t = u * tr.seconds,
       everyone = [{ role: 'hero', ...tr.hero }, ...(tr.others ?? [])];
+    group.position.set(0, 0, 0);
+    group.rotation.y = 0;
     for (const role of ROLES) rigs[role].root.visible = everyone.some(who => who.role === role);
     for (const who of everyone) {
       const rig = rigs[who.role],
@@ -141,14 +185,15 @@ export function withReel(
       placed[who.role] = p;
       rig.root.position.set(x, p.rise, z);
       rig.root.rotation.set(p.pitch, facingOf(tr, p.yaw), p.roll);
-      rig.setPose(who.pose(u, t));
-      rig.settle(); // the turf is solid: a man tipped onto it lies on it (./ground.js)
+      applyPose(rig.joints, who.pose(u, t));
+      (rig.lie ??= grounding(rig))(); // the turf is solid: a man tipped onto it lies on it (./ground.js)
+      rig.blob.position.y = BLOB_Y;
       rig.blob.visible = low && !p.rise;
     }
     const b = tr.ball(u, placed);
     was.copy(ball.mesh.position);
     if (b.held) {
-      // in his hand, as a play's cast holds it (./cast.js)
+      // in his hand: the middle of his right palm, pointed the way he faces
       const rig = rigs[b.held];
       rig.root.updateMatrixWorld(true);
       const palm = rig.joints.rArm.elbow.getObjectByName('rHand');
@@ -212,11 +257,15 @@ export function withReel(
         clock += dt;
         at = reelAt(run, clock);
       }
-      stepS = still ? 0 : dt;
-      if (still || at.n !== lastCut) [wasFree, caught] = [false, CATCH_S]; // a cut never eases the ball across it
       const tr = at.trick,
-        hero = place(tr, at.u, still ? 0 : clock, low),
-        cut = at.n !== lastCut;
+        cut = at.n !== lastCut,
+        now = at.u * (tr.perf?.duration ?? tr.seconds);
+      // (a cut and a still frame are a moment each: nothing is carried into them from the frame before)
+      if (still || cut) [wasFree, caught] = [false, CATCH_S];
+      const hero = tr.perf
+        ? perform(tr, at.u, cut || still ? 0 : Math.abs(now - moment), low)
+        : place(tr, at.u, still ? 0 : dt, low);
+      moment = now;
       // a new shot starts on him; within one the aim follows him
       if (cut || still || dt === 0) aimAt.set(...hero);
       else aimAt.lerp(dir.set(...hero), Math.min(1, dt * FOLLOW_PER_S));

@@ -21,6 +21,7 @@ import { clamp, hermite, lerp, smooth, wrapAngle } from './vec.js';
 const DIMS = figureOf('soccer');
 const LEG = DIMS.thigh + DIMS.shin;
 const SOLE = -DIMS.boot.sole;
+const TOE = DIMS.boot.toe; // the toe's tip ahead of the ankle
 /** The hips of a man standing at ease (m). */
 export const REST_HEIGHT = 0.955;
 /** Slower than this (m/s) an athlete is standing: his act's pose, not his gait's. */
@@ -147,6 +148,10 @@ export const pastOf = (stance, at) =>
   stance.way ? ((at.x - stance.x) * stance.way[0] + (at.z - stance.z) * stance.way[1]) / stance.way[2] : 0;
 /** Somewhere to put a planted foot: its ankle in the athlete's own frame, and its pitch. */
 export const newPlanted = () => ({ ankle: [0, 0, 0], pitch: 0 });
+/** The way a planted foot points from the way he faces (`at`: his root): the way it landed on the field, unless he
+ *  turns on it (a stance with `pivot`), which keeps the angle to his body it landed with. */
+export const footYaw = (stance, at) =>
+  stance.pivot === undefined ? stance.yaw - at.yaw : stance.yaw - stance.pivot.yaw;
 /**
  * A planted foot at moment `t`, for the athlete's root `at`: its ankle in his own frame and its pitch (heel up
  * positive), into `out` (newPlanted). `phase` is the stride's phase then; `set` gives the foot's pitch outright.
@@ -161,6 +166,8 @@ export function plantedInto(stance, t, at, phase, out, set = NaN) {
       byPhase === -Infinity && byWay === -Infinity
         ? clamp((t - stance.t0) / (stance.t1 - stance.t0 || 1), 0, 1)
         : clamp(Math.max(byPhase, byWay), 0, 1);
+  // (a foot he turns on is on its toes from the moment it lands: ./steps.js)
+  if (stance.pivot !== undefined && !Number.isFinite(set)) set = stance.pivot.heel;
   if (stance.cycle && !stance.rest) stanceFootInto(stance.cycle, u, foot, -9, set);
   else if (Number.isFinite(set)) stanceFootInto(runCycleAt(SLOWEST_CYCLE), 1, foot, -9, set);
   else {
@@ -168,8 +175,20 @@ export function plantedInto(stance, t, at, phase, out, set = NaN) {
     foot.z = 0;
     foot.y = SOLE;
   }
+  if (stance.pivot !== undefined) {
+    // ...and turns with him about its toes' tip, which stays on the spot it landed on
+    const yaw = stance.yaw + at.yaw - stance.pivot.yaw,
+      back = foot.z - TOE;
+    toOwnInto(
+      at,
+      stance.x + Math.sin(stance.yaw) * TOE + Math.sin(yaw) * back,
+      stance.z + Math.cos(stance.yaw) * TOE + Math.cos(yaw) * back,
+      spot,
+    );
+  }
   // the ankle moves ahead along the foot's own line as the heel comes up
-  toOwnInto(at, stance.x + Math.sin(stance.yaw) * foot.z, stance.z + Math.cos(stance.yaw) * foot.z, spot);
+  else
+    toOwnInto(at, stance.x + Math.sin(stance.yaw) * foot.z, stance.z + Math.cos(stance.yaw) * foot.z, spot);
   out.ankle[0] = spot[0];
   out.ankle[1] = foot.y + (stance.y ?? 0);
   out.ankle[2] = spot[1];
@@ -252,7 +271,7 @@ function endInto(plan, track, stance, t, hipY, out) {
   endRoot.z += endRoot.vz * (t - at);
   out.phase = phaseAt(track, plan, at);
   plantedReachInto(stance, at, endRoot, out.phase, hipY, out);
-  out.yaw = wrapAngle(stance.yaw - endRoot.yaw);
+  out.yaw = wrapAngle(footYaw(stance, endRoot));
   return out;
 }
 
@@ -279,7 +298,7 @@ function legInto(plan, track, t, at, side, hipY, leg) {
     phase = phaseAt(track, plan, t);
   if (stance) {
     plantedReachInto(stance, t, at, phase, hipY, planted);
-    footAxes(planted.pitch, stance.yaw - at.yaw);
+    footAxes(planted.pitch, footYaw(stance, at));
     return legToInto(fk, side, planted.ankle, toe, up, leg);
   }
   const swing = swingAt(plan.swings[side], t);

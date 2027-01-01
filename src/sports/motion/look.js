@@ -6,13 +6,15 @@
 import { inForce } from './clips.js';
 import { isAttached, newBallSample, sampleBallInto } from './ball.js';
 import { newRoot, rootInto } from './path.js';
-import { clamp, wrapAngle } from './vec.js';
+import { clamp, smooth, wrapAngle } from './vec.js';
 
 const LAG_S = 0.08; // his head is where the target was this long ago
 const NECK_SHARE = 0.65, // of the turn: the neck's; the rest is the spine's
   NECK_PITCH_SHARE = 0.7,
   EYES = 1.62, // metres: his eyes above the turf, standing
-  HEAD_HIGH = 1.55;
+  HEAD_HIGH = 1.55,
+  BEHIND = [2.2, 3.0], // radians round from the way his chest faces: from here to here a look's turn dies away
+  NEAR = [0.15, 0.27]; // metres from the spot he stands on: nearer than the first there is no look, and it is whole by the second
 const ball = newBallSample(),
   other = newRoot(),
   target = [0, 0, 0];
@@ -64,14 +66,20 @@ export function lookLayer(perf, actor, look, t0, t1, rise = 0.18, fall = 0.25) {
       const dx = target[0] - fa.x,
         dz = target[2] - fa.z,
         flat = Math.hypot(dx, dz);
-      if (flat < 0.15) return;
+      if (flat < NEAR[0]) return;
       // the way to it from the way his chest already faces, and how far down or up
       const pose = fa.pose,
-        yaw = clamp(wrapAngle(Math.atan2(dx, dz) - fa.yaw - pose.twist), -1.5, 1.5),
-        pitch = clamp(Math.atan2(EYES - target[1], flat) - pose.lean, -0.6, 0.8);
-      pose.headTurn += (clamp(yaw * NECK_SHARE, -1.2, 1.2) - pose.headTurn) * w;
-      pose.twist += clamp(yaw * (1 - NECK_SHARE), -0.35, 0.35) * w;
-      pose.head += (clamp(pitch * NECK_PITCH_SHARE, -0.7, 0.7) - pose.head) * w;
+        around = wrapAngle(Math.atan2(dx, dz) - fa.yaw - pose.twist),
+        // (a man does not turn his head to what is behind him: the turn dies away as it goes round his back, so a
+        // man who spins past a ball at his feet looks round from one shoulder to the other, not in a frame)
+        yaw =
+          clamp(around, -1.5, 1.5) * (1 - smooth((Math.abs(around) - BEHIND[0]) / (BEHIND[1] - BEHIND[0]))),
+        pitch = clamp(Math.atan2(EYES - target[1], flat) - pose.lean, -0.6, 0.8),
+        // (and what is at his own feet, or straight over him, has no way to it: it comes in over a hand's width)
+        k = w * smooth((flat - NEAR[0]) / (NEAR[1] - NEAR[0]));
+      pose.headTurn += (clamp(yaw * NECK_SHARE, -1.2, 1.2) - pose.headTurn) * k;
+      pose.twist += clamp(yaw * (1 - NECK_SHARE), -0.35, 0.35) * k;
+      pose.head += (clamp(pitch * NECK_PITCH_SHARE, -0.7, 0.7) - pose.head) * k;
       fa.fkAt = NaN;
     },
   };

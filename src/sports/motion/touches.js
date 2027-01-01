@@ -438,6 +438,7 @@ function steps(perf, touches, written) {
       yaw: c.aim + (def.plant.yaw ?? 0),
       until: c.t + c.span + (def.plant.hold ?? 0.24),
       by: c.t - 0.04,
+      pivot: def.plant.pivot, // he turns on it (./steps.js): how far its heel is up, in radians
     });
   }
   for (const [actor, { marks, frees }] of asked) {

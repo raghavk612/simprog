@@ -1,13 +1,21 @@
 // Soccer's title reel: the signature moves of the skill tree (../skills.js, the `flair` skills) as tricks one of the
-// Kangs does on the pitch, written as data for the stage's reel (src/sports/stage/reel.js says what a trick is). The
-// dribbles are done on a defender out on the pitch; the finishes are taken from the penalty spot against the keeper.
-// Where a foot plays the ball, the ball is put where the rig has that foot (reel.js footOf: the box figure's and
-// the modelled athlete's feet are in the same places), and a finish that crosses the line is handed to the goal's net
-// (./net.js), which gives, drops it and lets it bounce. No Three.js: node's tests sample every trick.
+// Kangs does on the pitch, for the stage's reel (src/sports/stage/reel.js says what a trick is). The dribbles are
+// done on a defender out on the pitch; the finishes are taken from the penalty spot against the keeper.
+//
+// A trick is being rewritten as a compiled scene of the motion core (../../motion): its script is in
+// ./tricks/<key>.js, its touches are real touches (a sole on the ball for the whole of a drag), its feet stay on
+// their footsteps, and ./tricks.motion.js registers it for the checker and the sheets. The roulette is the first.
+// The others are still the keyed places and drawn poses below, until each is rewritten in its turn: where a foot
+// plays the ball, the ball is put where the rig has that foot (reel.js footOf), and a finish that crosses the line
+// is handed to the goal's net (./net.js), which gives, drops it and lets it bounce. No Three.js: node's tests sample
+// every trick.
+import { legacyTrick } from '../../motion/index.js';
 import { run, stand, ready, kick, celebrate } from '../../stage/poses.js';
 import { shape, poseAt, placeAt, arc, span, footOf, fromPlayer } from '../../stage/reel.js';
 import { PITCH, GOAL } from './pitch.js';
 import { nettedShot } from './net.js';
+import { compileTrick } from './tricks/compile.js';
+import { rouletteScript, ROULETTE_SHOT } from './tricks/roulette.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the goal the Kangs attack
 const R = 0.11; // the ball's radius
@@ -211,62 +219,22 @@ function rainbow() {
   };
 }
 
+/* ---- The tricks that are compiled scenes (../../motion): ./tricks/<key>.js has each one's script ---- */
+
+// A scene is the same scene every time it is compiled, and reading it keeps nothing: each is compiled once, the
+// first time its trick is asked for (a trick itself is built fresh every time: it holds the reel's own readers).
+const compiled = new Map();
+const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
+
 /* ---- Maradona roulette: a full turn over the ball, one sole after the other ---- */
-function roulette() {
-  const turn = shape({
-      lean: 0.16,
-      twist: 0.3,
-      lArm: { swing: 0.2, out: 1.0, elbow: 0.4 },
-      rArm: { swing: -0.2, out: 1.0, elbow: 0.4 },
-      lLeg: { hip: 0.12, knee: 0.35 },
-      rLeg: { hip: 0.55, out: 0.1, knee: 0.75 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -3.8 }],
-          [0.34, { f: 0 }],
-          [0.5, { f: 0.7, s: -0.8, yaw: Math.PI }],
-          [0.68, { f: 1.9, s: -1.35, yaw: Math.PI * 2 }],
-          [1, { f: 6.2, s: -0.8, yaw: Math.PI * 2 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, jog(t, 0.6)],
-          [0.3, jog(t, 0.6)],
-          [0.4, turn],
-          [0.64, turn],
-          [0.74, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+const roulette = () =>
+  legacyTrick(sceneOf('roulette', rouletteScript), {
     key: 'roulette',
-    seconds: 3.2,
-    beat: 0.5,
+    seconds: 3.8,
     at: OUT,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [defender('d1', { from: 3.9, to: 1.6, beat: 0.46, lunge: 0.8 })],
-    ball(u, { hero }) {
-      const t = u * 3.2;
-      if (u < 0.34 || u > 0.74) return atFeet(hero, t);
-      // dragged round with him: under the right sole into the turn, under the left out of it
-      const right = touching(hero, pose(u, t), 'r', 'sole', AHEAD_OF),
-        left = touching(hero, pose(u, t), 'l', 'sole', AHEAD_OF),
-        k = span(u, 0.5, 0.58),
-        under = [mix(right[0], left[0], k), R, mix(right[2], left[2], k)];
-      if (u < 0.4) return arc(atFeet(hero, t), under, span(u, 0.34, 0.4));
-      if (u > 0.66) return arc(under, atFeet(hero, t), span(u, 0.66, 0.74));
-      return under;
-    },
-    shot: { az: [-50, 48], dist: [6.8, 6.2], y: [3.4, 1.3], aim: 0.95, v: 25, h: 30 },
-  };
-}
+    shot: ROULETTE_SHOT,
+  });
 
 /* ---- Sombrero flick: a soft lift over the man who presses ---- */
 function sombrero() {
