@@ -5,6 +5,7 @@
 import { compileTrick } from './tricks/compile.js';
 import { hesitationScript } from './tricks/hesitation.js';
 import { jukeScript } from './tricks/juke.js';
+import { onehandScript } from './tricks/onehand.js';
 import { stiffarmScript } from './tricks/stiffarm.js';
 
 const scene =
@@ -14,5 +15,6 @@ const scene =
 export const scenes = {
   'reel.football.hesitation': scene(hesitationScript),
   'reel.football.juke': scene(jukeScript),
+  'reel.football.onehand': scene(onehandScript),
   'reel.football.stiffarm': scene(stiffarmScript, 'd1'),
 };

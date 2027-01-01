@@ -10,6 +10,7 @@ import { YD, FIELD } from './field.js';
 import { compileTrick } from './tricks/compile.js';
 import { hesitationScript, HESITATION_SHOT } from './tricks/hesitation.js';
 import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
+import { onehandScript, ONEHAND_SHOT } from './tricks/onehand.js';
 import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
@@ -246,76 +247,18 @@ const oneHand = shape({
 });
 
 /* One-handed catch: one arm up over the defender, and it sticks. */
-function oneHanded() {
-  const CATCH = 0.55,
-    LEAP = 0.6,
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -7.5 }],
-          [0.44, { f: -0.9 }],
-          [CATCH, { f: 0, rise: LEAP }],
-          [0.68, { f: 1.1 }],
-          [1, { f: 6.5 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, chase(t)],
-          [0.4, chase(t)],
-          [0.5, oneHand],
-          [0.62, oneHand],
-          [0.74, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      ),
-    thrown = [-24, 2, 7],
-    hand = inHand(place(CATCH), oneHand);
-  return {
+// (its beat is the catch: the reach before it and the ball brought down onto his chest after it are seen slowed)
+const oneHanded = () => ({
+  ...legacyTrick(sceneOf('onehand', onehandScript), {
     key: 'onehand',
-    seconds: 3.6,
-    beat: CATCH,
+    seconds: 4.2,
     at: DEEP,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        // the corner on his hip goes up with him, a hand short
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: -6.6, s: 1.3 }],
-              [0.44, { f: -0.6, s: 1.1 }],
-              [CATCH, { f: 0.2, s: 1.0, rise: 0.3 }],
-              [0.7, { f: 0.9, s: 1.2 }],
-              [1, { f: 3.4, s: 1.5 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.42, chase(t)],
-              [0.52, reach(t * 13, 1)],
-              [0.66, reach(t * 13, 1)],
-              [0.78, chase(t)],
-              [1, run(t * 9, 0.4)],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: u => (u < CATCH ? arc(thrown, hand, span(u, 0, CATCH), 7.5) : HELD),
-    shot: { az: [-30, 2], dist: [8.4, 7.2], y: [0.6, 0.9], aim: 1.6, v: 29, h: 34, reach: 3.1 },
-  };
-}
+    shot: ONEHAND_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
-/* Toe-tap catch: both feet inside the sideline of the end zone as he falls out. Touchdown. */
 function toeTap() {
   const CATCH = 0.52,
     // a step inside the near sideline, five yards into the end zone

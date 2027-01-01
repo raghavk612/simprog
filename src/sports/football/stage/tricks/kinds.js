@@ -107,6 +107,21 @@ const FEINTS = {
       { at: 0.36, lean: 0.56, twist: 0.42, head: -0.34, headTurn: 0.4, pelvis: { drop: 0.12 }, lArm: { swing: 1.35, out: 0.85, elbow: 0.12 }, rArm: { swing: 0.9, out: 0.2, elbow: 0.6 } },
     ],
   },
+  // a defender's late reach for a ball that is not his (§1.6; its time is the catch's; written for a ball that comes
+  // over on his right): his head turns late, his outside arm goes up after the ball and is a forearm short
+  'reach.ball': {
+    over: true,
+    rise: 0.14,
+    takes: ['rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.3, head: 0, headTurn: 0, twist: 0, rArm: { swing: 0.6, out: 0.2, elbow: 1.3 } },
+      { at: -0.08, head: -0.3, headTurn: -0.5, twist: -0.12, rArm: { swing: 2.2, out: 0.35, elbow: 0.5 } },
+      { at: 0.06, head: -0.36, headTurn: -0.55, twist: -0.16, rArm: { swing: 2.5, out: 0.3, elbow: 0.25 } },
+      { at: 0.3, head: -0.1, headTurn: -0.2, twist: 0, rArm: { swing: 1.2, out: 0.3, elbow: 0.9 } },
+      { at: 0.44, head: 0, headTurn: 0, twist: 0, rArm: { swing: 0.5, out: 0.2, elbow: 1.3 } },
+    ],
+  },
   // an arm tackle at the air (written for a runner gone by on his right; its time is the reach's): his weight is
   // going the other way, his trunk twists back after the runner and both arms go out to where the runner was
   'reach.across': {

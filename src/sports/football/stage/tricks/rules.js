@@ -35,6 +35,7 @@ function fieldInto(fa, own, out, across = 0) {
   return out;
 }
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const apart3 = apart;
 const touchOf = (perf, id) => perf.touches.find(touch => touch.id === id);
 
 // How far the palm of a hand laid on another man is from the place on him it is laid on (../../../motion/hands.js
@@ -246,5 +247,43 @@ export const isLate =
       problems.push(problem('isLate', who, stops, `he has stopped with the runner (${a.toFixed(1)} m/s)`));
     if (b > slow)
       problems.push(problem('isLate', who, restarts, `he has gone with the runner (${b.toFixed(1)} m/s)`));
+    return problems;
+  };
+
+/**
+ * A catch made with one hand and put away: as the ball is caught (the touch `id`) his other hand is at least
+ * `apart` metres from it; his catching hand has not been up over his head for longer than `early` seconds before
+ * that; and `by` seconds after it the ball is his, within `close` metres of the base of his chest.
+ */
+export const oneHanded =
+  ({ id, apart = 0.4, early = 0.5, by = 0.32, close = 0.5 }) =>
+  (perf, { at }) => {
+    const c = touchOf(perf, id);
+    if (!c) return [problem('oneHanded', '', 0, `no touch called ${id}`)];
+    const problems = [],
+      handAt = (t, side) => {
+        const frame = at(t),
+          fa = bodyOf(perf, frame, c.who);
+        surfacePointInto(fa.fk, 'palm', side, palm);
+        return { hand: fieldInto(fa, palm.p, a3), head: fa.fk.head[1], ball: frame.ball.p };
+      },
+      other = handAt(c.t, OTHER[c.side]),
+      off = apart3(other.hand, other.ball);
+    if (off < apart)
+      problems.push(
+        problem('oneHanded', c.who, c.t, `his other hand is ${cm(off)} cm from the ball as he catches it`),
+      );
+    const before = handAt(c.t - early, c.side);
+    if (before.hand[1] > before.head)
+      problems.push(
+        problem('oneHanded', c.who, c.t - early, `his hand is up ${ms(early)} before the ball is there`),
+      );
+    const after = at(c.t + by),
+      fa = bodyOf(perf, after, c.who);
+    fieldInto(fa, fa.fk.spine, b3);
+    if (after.ball.heldBy !== c.who || apart3(after.ball.p, b3) > close)
+      problems.push(
+        problem('oneHanded', c.who, c.t + by, `the ball is not at his chest ${ms(by)} after the catch`),
+      );
     return problems;
   };
