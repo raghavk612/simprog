@@ -208,3 +208,43 @@ export const bites =
       );
     return problems;
   };
+
+/**
+ * A change of pace: between `from` and `to` he comes down to between `low[0]` and `low[1]` m/s (a slowdown, never a
+ * stop), and is going at least `fast` m/s again by `by`.
+ */
+export const changesPace =
+  ({ who = 'hero', from, to, low = [3, 4.2], fast = 6, by }) =>
+  (perf, { at }) => {
+    let slowest = Infinity;
+    for (const t of moments(from, to, 1 / 60))
+      slowest = Math.min(slowest, bodyOf(perf, at(t), who).root.speed);
+    const then = bodyOf(perf, at(by), who).root.speed,
+      problems = [];
+    if (slowest < low[0] || slowest > low[1])
+      problems.push(
+        problem('changesPace', who, from, `he comes down to ${slowest.toFixed(1)} m/s (${low.join(' to ')})`),
+      );
+    if (then < fast)
+      problems.push(
+        problem('changesPace', who, by, `he is going ${then.toFixed(1)} m/s by ${by}s (${fast})`),
+      );
+    return problems;
+  };
+
+/**
+ * A man who is a beat behind: he is still going faster than `slow` m/s at `stops` (he has not stopped with the
+ * runner), and slower than `slow` at `restarts` (he has not gone with him).
+ */
+export const isLate =
+  ({ who = 'd1', stops, restarts, slow = 1 }) =>
+  (perf, { at }) => {
+    const problems = [],
+      a = bodyOf(perf, at(stops), who).root.speed,
+      b = bodyOf(perf, at(restarts), who).root.speed;
+    if (a < slow)
+      problems.push(problem('isLate', who, stops, `he has stopped with the runner (${a.toFixed(1)} m/s)`));
+    if (b > slow)
+      problems.push(problem('isLate', who, restarts, `he has gone with the runner (${b.toFixed(1)} m/s)`));
+    return problems;
+  };

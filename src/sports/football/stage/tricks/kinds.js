@@ -65,6 +65,48 @@ const FEINTS = {
       { at: 0.24, lean: 0.46, head: -0.36, pelvis: { drop: 0.13 }, lArm: { swing: 0.6, out: 0.4, elbow: 1.4 }, rArm: { swing: 0.6, out: 0.4, elbow: 1.4 } },
     ],
   },
+  // the hesitation (§1.5; its time is the reload, the hard step he bursts from): his trunk comes up and his head
+  // with it, as if he were reading the field, with a small shimmy of head and shoulders to the inside; then his
+  // hips drop and his trunk snaps forward over the step, and he drives out of it
+  hesitate: {
+    over: true,
+    rise: 0.12,
+    // prettier-ignore
+    keys: [
+      { at: -0.6, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 } },
+      { at: -0.38, lean: -0.13, head: -0.12, headTurn: 0.16, twist: 0.1, pelvis: { drop: -0.02 } },
+      { at: -0.14, lean: -0.12, head: -0.1, headTurn: 0.1, twist: 0.06, pelvis: { drop: -0.01 } },
+      { at: 0.04, lean: 0.2, head: 0.04, headTurn: 0, twist: 0, pelvis: { drop: 0.09 } },
+      { at: 0.4, lean: 0.16, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0.04 } },
+      { at: 0.9, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 } },
+    ],
+  },
+  // a tackler who has settled too early (§1.5): his chest and his hips have come up, his weight is back on his
+  // heels, his hands have come down
+  settles: {
+    over: true,
+    rise: 0.25,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.2, lean: 0.4, head: -0.32, pelvis: { drop: 0.11 }, lArm: { swing: 0.6, out: 0.4, elbow: 1.4 }, rArm: { swing: 0.6, out: 0.4, elbow: 1.4 } },
+      { at: 0.1, lean: 0.14, head: -0.12, pelvis: { drop: 0.04 }, lArm: { swing: 0.35, out: 0.35, elbow: 1.2 }, rArm: { swing: 0.35, out: 0.35, elbow: 1.2 } },
+      { at: 0.42, lean: 0.1, head: -0.1, pelvis: { drop: 0.03 }, lArm: { swing: 0.3, out: 0.32, elbow: 1.1 }, rArm: { swing: 0.3, out: 0.32, elbow: 1.1 } },
+    ],
+  },
+  // a lunge from flat feet at a man already going by on his left (its time is the lunge's): the near arm goes out
+  // for the hip, the far shoulder comes round after it, and his weight goes over his front foot
+  'lunge.late': {
+    over: true,
+    rise: 0.14,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.14, lean: 0.12, twist: 0, head: -0.1, headTurn: 0, pelvis: { drop: 0.03 }, lArm: { swing: 0.3, out: 0.32, elbow: 1.1 }, rArm: { swing: 0.3, out: 0.32, elbow: 1.1 } },
+      { at: 0.1, lean: 0.4, twist: 0.3, head: -0.3, headTurn: 0.35, pelvis: { drop: 0.1 }, lArm: { swing: 1.2, out: 0.7, elbow: 0.3 }, rArm: { swing: 0.5, out: 0.3, elbow: 1.0 } },
+      { at: 0.36, lean: 0.56, twist: 0.42, head: -0.34, headTurn: 0.4, pelvis: { drop: 0.12 }, lArm: { swing: 1.35, out: 0.85, elbow: 0.12 }, rArm: { swing: 0.9, out: 0.2, elbow: 0.6 } },
+    ],
+  },
   // an arm tackle at the air (written for a runner gone by on his right; its time is the reach's): his weight is
   // going the other way, his trunk twists back after the runner and both arms go out to where the runner was
   'reach.across': {

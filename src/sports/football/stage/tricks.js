@@ -8,6 +8,7 @@ import { run, carry, stand, ready, reach, throwing, setToThrow, celebrate } from
 import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../stage/reel.js';
 import { YD, FIELD } from './field.js';
 import { compileTrick } from './tricks/compile.js';
+import { hesitationScript, HESITATION_SHOT } from './tricks/hesitation.js';
 import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
 import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
 
@@ -214,74 +215,17 @@ const stiffArm = () => ({
 });
 
 /* ---- Hesitation: a half stop that freezes him, then full speed ---- */
-function hesitation() {
-  const stall = shape({
-      lean: 0.12,
-      head: -0.1,
-      headTurn: 0.5,
-      lArm: { swing: 0.3, out: 0.6, elbow: 1.0 },
-      rArm: { swing: 0.35, out: 0.22, elbow: 1.95 },
-      lLeg: { hip: 0.3, out: 0.2, knee: 0.5 },
-      rLeg: { hip: 0.15, out: 0.2, knee: 0.45 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -5 }],
-          [0.34, { f: -0.8 }],
-          [0.54, { f: -0.2, yaw: 0.25 }],
-          [1, { f: 7.5, s: -2.4, yaw: -0.25 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, sprint(t)],
-          [0.3, sprint(t)],
-          [0.4, stall],
-          [0.52, stall],
-          [0.62, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+// (its beat is the reload, the hard step he bursts from: the slowdown before it and the burst after are seen)
+const hesitation = () => ({
+  ...legacyTrick(sceneOf('hesitation', hesitationScript), {
     key: 'hesitation',
-    seconds: 3.0,
-    beat: 0.46,
+    seconds: 3.8,
     at: OPEN,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: 6, yaw: TURNED }],
-              [0.4, { f: 2.2, yaw: TURNED }],
-              [0.7, { f: 2.0, s: 0.4, yaw: TURNED - 0.8 }],
-              [1, { f: 2.4, s: -0.4, yaw: TURNED - 2.2 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.36, ready(t, 0.9)],
-              [0.7, ready(t, 0.9)],
-              [1, stand(t, 0.9)],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: () => HELD,
-    shot: { az: [-22, -50], dist: [7.2, 6.4], y: [0.8, 1.0], aim: 1.0, v: 25, h: 30 },
-  };
-}
+    shot: HESITATION_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- The catches ---- */
 
