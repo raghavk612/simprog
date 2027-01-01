@@ -17,9 +17,7 @@ const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|grip\.|rule\.|react$|scene
 // part of somebody still gets, measured 240 times a second. A scene not listed holds the rule whole. One that is
 // listed may not get worse, and when it is mended its line goes (the test says so).
 const INSIDE = /^(contact\.clear|grip\.inside)$/;
-const KNOWN_INSIDE = {
-  'core.touch.juggle': 0.15, // the thigh and the shin, on the last touch's way out
-};
+const KNOWN_INSIDE = {}; // (nothing today: the juggle was the last, mended by meeting the ball further out)
 // Who may name a scene what: an id's first part is its owner's.
 const OWNERS = /^(core|soccer\.play|football\.play|gear|drill|reel|mocap)[.\w]*$/;
 const MOMENTS = [0, 0.13, 0.31, 0.5, 0.77, 1];

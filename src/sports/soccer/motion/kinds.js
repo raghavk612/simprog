@@ -186,14 +186,15 @@ export const SOCCER_KINDS = Object.freeze({
       eyes: 0.35,
     },
   }),
-  // keeping it up: the ball rides the laces for a moment and is sent up again
+  // keeping it up: the ball rides the boot's top by the toes for a moment and is sent up again. It is met well out
+  // ahead, on a leg that reaches for it: nearer him the shin and the knee stand in the way it falls and rises
   'juggle.laces': strike({
-    surface: 'laces',
+    surface: 'toeTop',
     mode: 'on',
     k: 1,
-    span: 0.07,
+    span: 0.04,
     lift: true,
-    meet: [-0.12, 0.28, 0.36],
+    meet: [-0.12, 0.4, 0.6],
     toe: [0, 0.12, 0.99],
     plant: null,
     feet: 'stand',

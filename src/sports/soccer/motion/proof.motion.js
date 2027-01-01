@@ -168,17 +168,17 @@ export const scenes = {
       ],
       touches: [{ t: [0.25, 4.0], who: 'runner', kind: 'dribble', every: 3, with: 'alt' }],
     }),
-  // keeping it up: laces, right and left, the ball riding the boot for a moment each time
+  // keeping it up: the boot's top, right and left, the ball riding it for a moment each time
   'core.touch.juggle': () => {
     // each touch sends the ball up to a height and it comes down on the other foot: the times are the flights' own
     const feet = [
-        ['r', [-0.12, 0.28, 0.36]],
-        ['l', [0.12, 0.28, 0.36]],
-        ['r', [-0.12, 0.28, 0.36]],
-        ['l', [0.12, 0.28, 0.36]],
+        ['r', [-0.12, 0.4, 0.6]],
+        ['l', [0.12, 0.4, 0.6]],
+        ['r', [-0.12, 0.4, 0.6]],
+        ['l', [0.12, 0.4, 0.6]],
       ],
       tops = [1.25, 1.4, 1.15],
-      first = flightTo([-0.12, 1.2, 0.36], feet[0][1], 0.44),
+      first = flightTo([-0.12, 1.2, 0.6], feet[0][1], 0.44),
       touches = [];
     let t = 0.44;
     feet.forEach(([side, at], i) => {
@@ -186,14 +186,14 @@ export const scenes = {
       touches.push(
         next
           ? { t, who: 'runner', kind: 'juggle.laces', side, at, apex: tops[i] }
-          : { t, who: 'runner', kind: 'juggle.laces', side, at, to: [0, 0.11, 1.3], apex: 0.8 },
+          : { t, who: 'runner', kind: 'juggle.laces', side, at, to: [0, 0.11, 1.5], apex: 0.8 },
       );
       if (next) t += SOCCER_KINDS['juggle.laces'].span + flightApex(at, next[1], tops[i]).T;
     });
     return scene({
       duration: t + 1.4,
       actors: [still('runner', [0, 0], 0)],
-      ball: { at: [-0.12, 1.2, 0.36], v: first.v0 },
+      ball: { at: [-0.12, 1.2, 0.6], v: first.v0 },
       touches,
     });
   },

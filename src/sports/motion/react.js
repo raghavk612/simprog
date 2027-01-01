@@ -174,8 +174,12 @@ export const REACTIONS = Object.freeze({
     lands: ['Hand|Fore', 'chest'],
     // prettier-ignore
     keys: [
-      { at: 0, lean: 0.55, head: -0.3, pelvis: { pitch: 0.45 }, lArm: { swing: 1.9, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.9, out: 0.3, elbow: 0.5 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.08 }, rLeg: { hip: -0.3, knee: 0.4, out: 0.08 } },
-      { at: 0.2, lean: 0.2, head: -0.6, pelvis: { pitch: 1.22 }, lArm: { swing: 2.4, out: 0.3, elbow: 0.25 }, rArm: { swing: 2.4, out: 0.3, elbow: 0.25 }, lLeg: { hip: -0.2, knee: 0.3, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.25, out: 0.1 } },
+      // (he leaves the turf upright, as he ran, and turns over in the air at the one rate his last push gave him,
+      // about 3.4 rad/s: his chest comes down ahead of his hips and his feet trail low behind. Written leaning
+      // from its first key, the chain snapped him level in a twelfth of a second and he fell flat from hip height)
+      { at: 0, lean: 0.14, head: -0.1, pelvis: { pitch: 0 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.8 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.8 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.08 }, rLeg: { hip: -0.3, knee: 0.4, out: 0.08 } },
+      { at: 0.14, lean: 0.22, head: -0.35, pelvis: { pitch: 0.42 }, lArm: { swing: 2.05, out: 0.3, elbow: 0.45 }, rArm: { swing: 2.05, out: 0.3, elbow: 0.45 }, lLeg: { hip: 0.05, knee: 0.5, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.3, out: 0.1 } },
+      { at: 0.28, lean: 0.18, head: -0.58, pelvis: { pitch: 0.92 }, lArm: { swing: 2.4, out: 0.3, elbow: 0.25 }, rArm: { swing: 2.4, out: 0.3, elbow: 0.25 }, lLeg: { hip: -0.2, knee: 0.3, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.25, out: 0.1 } },
       { at: 0.42, lean: 0.12, head: -0.72, pelvis: { pitch: 1.44 }, lArm: { swing: 2.35, out: 0.4, elbow: 0.55 }, rArm: { swing: 2.35, out: 0.4, elbow: 0.55 }, lLeg: { hip: -0.12, knee: 0.2, out: 0.12 }, rLeg: { hip: -0.16, knee: 0.16, out: 0.12 } },
       { at: 0.5, lean: 0.1, head: -0.7, pelvis: { pitch: 1.5 }, lArm: { swing: 2.35, out: 0.5, elbow: 0.95 }, rArm: { swing: 2.35, out: 0.5, elbow: 0.95 }, lLeg: { hip: -0.05, knee: 0.3, out: 0.14 }, rLeg: { hip: -0.08, knee: 0.22, out: 0.14 } },
       { at: 0.9, lean: -0.02, head: -0.6, headTurn: 0.4, pelvis: { pitch: 1.54 }, lArm: { swing: 2.3, out: 0.6, elbow: 1.05 }, rArm: { swing: 2.2, out: 0.65, elbow: 0.9 }, lLeg: { hip: -0.02, knee: 0.4, out: 0.16 }, rLeg: { hip: -0.05, knee: 0.18, out: 0.14 } },
@@ -209,8 +213,8 @@ export const REACTIONS = Object.freeze({
       { at: 0.44, height: [0.24, -2.6], lean: 0.12, twist: 0, tilt: 0.1, head: 0.1, headTurn: 0, headTilt: 0.35, pelvis: { pitch: -0.1, yaw: 0, roll: -0.65 }, lArm: { swing: 0.4, out: 0.8, elbow: 0.5 }, rArm: { swing: 0.9, out: 0.7, elbow: 0.8 }, lLeg: { hip: 1.4, knee: 1.0, out: -0.2, twist: 0.5 }, rLeg: { hip: 0.9, knee: 1.3, out: 0.1 } },
       { at: 0.52, height: 0 },
       // his side and his arm come down
-      { at: 0.7, lean: 0.1, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0, headTilt: 0.45, pelvis: { pitch: 0.05, yaw: 0, roll: -1.45 }, lArm: { swing: 0.6, out: 0.9, elbow: 0.7 }, rArm: { swing: 0.8, out: 0.4, elbow: 1.0 }, lLeg: { hip: 1.4, knee: 1.8, out: 0.05, twist: 0.1 }, rLeg: { hip: 0.8, knee: 1.1, out: 0.1 } },
-      { at: 1.3, lean: 0.12, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0.4, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.5 }, lArm: { swing: 0.4, out: 0.01, elbow: 1.18, roll: 1.2 }, rArm: { swing: 0.6, out: 0.3, elbow: 1.1 }, lLeg: { hip: 1.3, knee: 1.9, out: 0.1, twist: 0 }, rLeg: { hip: 0.7, knee: 1.0, out: 0.1 } },
+      { at: 0.7, lean: 0.1, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0, headTilt: 0.45, pelvis: { pitch: 0.05, yaw: 0, roll: -1.45 }, lArm: { swing: 0.6, out: 0.9, elbow: 0.7 }, rArm: { swing: 0.5, out: 0.25, elbow: 0.9 }, lLeg: { hip: 1.4, knee: 1.8, out: 0.05, twist: 0.1 }, rLeg: { hip: 0.8, knee: 1.1, out: 0.1 } },
+      { at: 1.3, lean: 0.12, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0.4, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.5 }, lArm: { swing: 0.4, out: 0.01, elbow: 1.18, roll: 1.2 }, rArm: { swing: 0.25, out: 0.14, elbow: 0.8 }, lLeg: { hip: 1.3, knee: 1.9, out: 0.1, twist: 0 }, rLeg: { hip: 0.7, knee: 1.0, out: 0.1 } },
     ],
   },
   // a keeper's dive to his left for a low ball: a power step, the push off the near foot, the top hand leading;
@@ -308,7 +312,7 @@ export const GET_UPS = Object.freeze({
     upAt: 1.0,
     // prettier-ignore
     keys: [
-      { at: 0, height: 0.2, lean: 0.12, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0.4, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.5 }, lArm: { swing: 0.4, out: 0.01, elbow: 1.18, roll: 1.2 }, rArm: { swing: 0.6, out: 0.3, elbow: 1.1 }, lLeg: { hip: 1.3, knee: 1.9, out: 0.1, twist: 0 }, rLeg: { hip: 0.7, knee: 1.0, out: 0.1 } },
+      { at: 0, height: 0.2, lean: 0.12, twist: 0, tilt: 0.05, head: 0.05, headTurn: 0.4, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.5 }, lArm: { swing: 0.4, out: 0.01, elbow: 1.18, roll: 1.2 }, rArm: { swing: 0.25, out: 0.14, elbow: 0.8 }, lLeg: { hip: 1.3, knee: 1.9, out: 0.1, twist: 0 }, rLeg: { hip: 0.7, knee: 1.0, out: 0.1 } },
       // props on the under arm, the top hand down in front of his chest
       { at: 0.32, height: 0.3, lean: 0.3, tilt: 0.25, head: 0, headTilt: 0.2, headTurn: 0.2, pelvis: { pitch: 0.2, roll: -0.9 }, lArm: { swing: 0.5, out: 0.9, elbow: 0.5 }, rArm: { swing: 1.0, out: 0.2, elbow: 0.9 }, lLeg: { hip: 1.1, knee: 1.8, out: 0.1 }, rLeg: { hip: 0.9, knee: 1.5, out: 0.15 } },
       // onto the under knee, the top foot planted

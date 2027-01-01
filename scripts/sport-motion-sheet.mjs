@@ -241,10 +241,15 @@ try {
           ),
           list(args.cams ?? 'low,side,front,top'),
           times,
-          // (each picture with how far the named surface is from the ball and how squarely it faces it)
+          // (each picture with how far the named surface is from the ball and how squarely it faces it; hands laid
+          // on another man with how far they are from the place they are put on)
           async t => {
-            const c = await page.evaluate(n => window.__motion.contact(n), i);
-            return `${t - touch.t >= 0 ? '+' : ''}${(t - touch.t).toFixed(2)} s${c ? ` · gap ${(c.gap * 100).toFixed(1)} cm · ${c.face.toFixed(0)}°` : ''}`;
+            const c = await page.evaluate(n => window.__motion.contact(n), i),
+              at = `${t - touch.t >= 0 ? '+' : ''}${(t - touch.t).toFixed(2)} s`;
+            if (!c) return at;
+            if (c.onto)
+              return c.gap === null ? at : `${at} · ${(c.gap * 100).toFixed(1)} cm from the ${c.onto}`;
+            return `${at} · gap ${(c.gap * 100).toFixed(1)} cm · ${c.face.toFixed(0)}°`;
           },
         ),
       );

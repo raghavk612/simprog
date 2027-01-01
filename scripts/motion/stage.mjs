@@ -240,8 +240,10 @@ function aim(frame, name, basis = state.basis) {
 }
 function seek(t, dt = 0) {
   if (!state.performer) return null;
-  const { perf } = state.scene,
-    frame = state.performer.frame(t, dt);
+  const { perf } = state.scene;
+  // (hands laid on another man say how far short they are as the frame is made: asked afresh each time)
+  for (const c of perf.touches) if (c.def?.target) c.reached = NaN;
+  const frame = state.performer.frame(t, dt);
   state.t = t;
   state.frame = frame;
   if (state.ghost) state.ghost.root.visible = false;
@@ -269,10 +271,13 @@ function seek(t, dt = 0) {
     snapped: frame.snapped,
   };
 }
-// How a touch's surface stands to the ball in the frame last shown: { gap (metres), face (degrees) }.
+// How a touch's surface stands to the ball in the frame last shown: { gap (metres), face (degrees) }. Hands laid on
+// another man are measured to the place they are put on: { gap (null while they are not on him), onto }.
 function contact(i) {
   const c = state.scene?.perf.touches[i];
   if (!c || !state.frame) return null;
+  if (c.mode === 'none' && c.def?.target)
+    return { gap: Number.isFinite(c.reached) ? c.reached : null, onto: c.def.target };
   const { gap, face } = contactOf(state.scene.perf, state.frame, c);
   return { gap, face };
 }

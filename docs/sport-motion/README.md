@@ -65,6 +65,8 @@ on the turf.
 | A man struck and driven back at a slant is turned to it (up to 0.9 rad in 0.45 s) | Driven 34 degrees off his own back with his feet left behind, his legs crossed under him |
 | `grounding(rig, { skinned: true })` (`stage/ground.js`, additive): a man whose own skin has nothing under the turf is left exactly as posed; the performer and the checker's probe use it | The stage's probes go rigidly with the one joint that holds most of them: at a folded hip they sit 1.5 to 2.7 cm lower than the skin, and a correctly seated man was lifted that far. Resting the scene higher to match would have floated him to make a check pass |
 | A man sitting down behind his feet has his hands beside his hips, his heels where they last stepped, and his hips tipped back under him | Hands under the shoulders of a trunk leaning back took the shoulder 100 degrees back, and a seat folded onto its heels folded the hip 107 degrees: together 172 to 198 % skin stretch where 137 is allowed |
+| A man who dives leaves the turf as he ran and turns over in the air at one rate (about 3.5 rad/s), his feet trailing low | A dive written leaning from its first key was snapped 39 degrees over in 0.06 s (the chain takes its first key's hips in a twentieth of a second), level at hip height by 0.16 s with his feet 60 cm up, and then fell flat: a rigid tilt in the air, which is what a thrown body cannot do |
+| The juggle meets the ball on the top of the toes 60 cm out, on a leg that reaches for it | 36 cm out the shin and the lifted knee stand in the ball's way down and up (6 and 14.6 cm inside it); out there the shin leans back from it |
 | The proof scenes' fallers are struck on the move | The references ask a set man's first catch-step at about 0.3 s, a moving one's at 0.08 to 0.15: a hard shove on a set man is another fall |
 | A track's `across` is to his LEFT positive | It was documented so and computed to his right; the lean that read it tipped every trunk out of its turn |
 | The stride's beat (2.4 to 4.8 steps a second) is held on plain strides only | The steps into and out of a touch are stretched and shortened to put a foot beside the ball, as a player's are; they are judged on the touch's sheet |
@@ -153,14 +155,14 @@ travels under half a millimetre in every way of moving except out of a hard cut 
 
 Written down so the next stage starts from facts. Each has a test that says so, or a line of `npm run sport:qa`.
 
-**The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js`; `sport:qa` exits 1 on them)
+**The ball and the body** (`KNOWN_INSIDE` in `tests/sportMotionScenes.test.js` is empty now: every scene holds the
+rule, and `npm run sport:qa` exits 0)
 
-- `core.touch.juggle`: the ball is kept up on the laces 36 cm in front of him, which is where his shin and then his
-  lifted knee are: the shin is 6 cm in it at each touch and the thigh up to 14.6 cm as it rises. It wants the top of
-  the toes (as the lift has), the touch further out and the knee kept back; tried, that left the toes off the ball
-  for part of the touch and a thigh turning too fast, so it is as it was. (Tried again in the acceptance round,
-  three ways: on the top of the toes 42, 45 and 50 cm out, the lift from the knee and from the hip. The ball rises
-  straight up past a shin that leans over it; it wants the `on` span's leg worked out with the ball's way up.)
+- Mended in the acceptance round: `core.touch.juggle` kept the ball up on the laces 36 cm in front of him, where his
+  shin and then his lifted knee stood in the ball's way down and up (the shin 6 cm in it, the thigh up to 14.6 cm).
+  The ball is now met on the top of the toes 60 cm out and 40 cm up, on a leg that reaches for it, and rides the boot
+  for 0.04 s: out there the shin leans back from the ball and the knee is behind its path. Nearer than 54 cm, or
+  riding longer than 0.05 s, the shin is in it again (searched: 25 of 320 set-ups hold).
 - Securing a ball caught with the diamond, the right palm cannot lie flat for about 25 ms half way to its place in
   the chest grip: the hand rests its edge on the ball then (the palm up to 2.8 cm off it), where it used to cut
   2.7 cm into it. A keeper's catch in `core.keeper.catch` is made 4 cm from his chest (the scene's own timing): on

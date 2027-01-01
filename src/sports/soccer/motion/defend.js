@@ -107,7 +107,7 @@ export const DEFEND = Object.freeze({
         { at: 0.26, height: [0.22, -2.2], lean: -0.2, twist: 0, tilt: 0.1, head: 0.35, headTurn: 0, headTilt: 0, pelvis: { pitch: -0.75, roll: -1.0, yaw: 0.3 }, lArm: { swing: -0.1, out: 0.9, elbow: 0.5 }, rArm: { swing: 0.5, out: 0.9, elbow: 0.5 }, lLeg: { hip: 1.1, knee: 1.6, out: 0.7, twist: 0.5 }, rLeg: { hip: 0.85, knee: 0.15, out: -0.2, twist: 0 } },
         { at: 0.34, height: 0 },
         { at: 0.6, lean: -0.1, twist: 0, tilt: 0.1, head: 0.4, headTurn: 0, headTilt: 0, pelvis: { pitch: -0.8, roll: -1.1, yaw: 0.3 }, lArm: { swing: -0.8, out: 0.7, elbow: 0.7 }, rArm: { swing: 0.3, out: 0.8, elbow: 0.6 }, lLeg: { hip: 1.1, knee: 1.6, out: 0.7, twist: 0.5 }, rLeg: { hip: 0.8, knee: 0.2, out: -0.25, twist: 0 } },
-        { at: 1.2, lean: 0.05, twist: 0, tilt: 0.05, head: 0.3, headTurn: 0.3, headTilt: 0, pelvis: { pitch: -0.8, roll: -1.1, yaw: 0.25 }, lArm: { swing: -0.6, out: 0.6, elbow: 1.0 }, rArm: { swing: 0.7, out: 0.15, elbow: 1.1 }, lLeg: { hip: 1.1, knee: 1.6, out: 0.7, twist: 0.5 }, rLeg: { hip: 0.7, knee: 0.5, out: -0.2, twist: 0 } },
+        { at: 1.2, lean: 0.05, twist: 0, tilt: 0.05, head: 0.3, headTurn: 0.3, headTilt: 0, pelvis: { pitch: -0.8, roll: -1.1, yaw: 0.25 }, lArm: { swing: -0.6, out: 0.6, elbow: 1.0 }, rArm: { swing: 0.1, out: 0.14, elbow: 0.7 }, lLeg: { hip: 1.1, knee: 1.6, out: 0.7, twist: 0.5 }, rLeg: { hip: 0.7, knee: 0.5, out: -0.2, twist: 0 } },
       ],
     }),
   }),
