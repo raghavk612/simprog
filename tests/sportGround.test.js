@@ -12,7 +12,8 @@ import { grounding } from '../src/sports/stage/ground.js';
 import { setAthleteModel } from '../src/sports/stage/model.js';
 import { footballLook, soccerLook, teamPalettes } from '../src/sports/stage/kit.js';
 import { withReel } from '../src/sports/stage/reelScene.js';
-import { rest } from '../src/sports/stage/poses.js';
+import { ready, rest, run } from '../src/sports/stage/poses.js';
+import { placeAt, poseAt, shape } from '../src/sports/stage/reel.js';
 import * as FOOTBALL from '../src/sports/football/stage/tricks.js';
 import * as SOCCER from '../src/sports/soccer/stage/tricks.js';
 
@@ -23,6 +24,49 @@ const SPORTS = [
 const UNDER_M = 0.012; // how far into the turf the skin may be: the grass is deeper than this
 const STEPS = 50; // moments of each trick that are looked at
 const v = new THREE.Vector3();
+
+// A tackler as a reel used to key one: a place tipped onto his face and a drawn lunge, with nothing in it about the
+// turf. It is what the turf's last say (ground.js) is for, and it is kept here as the thing to be mended: the
+// reels' own moves are compiled scenes now, one by one, and a man who falls in one of those is laid on the turf
+// by the scene itself.
+const TIPPED = (() => {
+  const TURNED = Math.PI,
+    [from, to, bite, beat] = [6.5, 1.9, 1.1, 0.5],
+    down = { rise: 0.2, pitch: 1.4 },
+    lunge = shape({
+      lean: 0.5,
+      head: -0.4,
+      lArm: { swing: 1.5, out: 0.5, elbow: 0.3 },
+      rArm: { swing: 1.5, out: 0.5, elbow: 0.3 },
+      lLeg: { hip: 0.6, out: 0.2, knee: 0.7 },
+      rLeg: { hip: -0.3, out: 0.2, knee: 0.5 },
+    }),
+    d1 = {
+      role: 'd1',
+      place: u =>
+        placeAt(
+          [
+            [0, { f: from, s: 0, yaw: TURNED }],
+            [beat - 0.08, { f: to, s: 0, yaw: TURNED }],
+            [beat + 0.06, { f: to - 0.7, s: bite, yaw: TURNED, rise: 0.15, pitch: 0.7 }],
+            [beat + 0.2, { f: to - 1.3, s: bite * 1.2, yaw: TURNED, ...down }],
+            [1, { f: to - 1.3, s: bite * 1.2, yaw: TURNED, ...down }],
+          ],
+          u,
+        ),
+      pose: (u, t) =>
+        poseAt(
+          [
+            [0, run(t * 13, 1)],
+            [beat - 0.14, ready(t, 0.9)],
+            [beat, lunge],
+            [1, lunge],
+          ],
+          u,
+        ),
+    };
+  return { key: 'tipped', seconds: 3.1, d1 };
+})();
 
 async function model(sport) {
   const bytes = fs.readFileSync(new URL(`../public/models/athletes/${sport}.glb`, import.meta.url));
@@ -103,8 +147,8 @@ test('a tackler who has gone to ground lies on it: his hands on the turf, his tr
   await model('football');
   const rig = athlete(SPORTS[0]),
     settle = grounding(rig),
-    trick = FOOTBALL.trick('juke'),
-    who = rolesOf(trick).find(w => w.role === 'd1'),
+    trick = TIPPED,
+    who = TIPPED.d1,
     hands = ['l', 'r'].map(side => rig.joints[`${side}Arm`].elbow.getObjectByName(`${side}Hand`)),
     heights = () => {
       rig.root.updateMatrixWorld(true);
@@ -182,8 +226,8 @@ test('the box figure is kept out of the turf as the model is', () => {
   setAthleteModel('football', null);
   const rig = athlete(SPORTS[0]),
     settle = grounding(rig),
-    trick = FOOTBALL.trick('juke'),
-    who = rolesOf(trick).find(w => w.role === 'd1');
+    trick = TIPPED,
+    who = TIPPED.d1;
   assert.ok(!rig.modelled, 'the box figure');
   put(rig, trick, who, 1);
   assert.ok(lowest(rig) < -0.2, 'as posed he is deep in the field');
