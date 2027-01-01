@@ -346,6 +346,7 @@ function arrive(perf, a, b) {
 }
 // A touch whose ball goes where the script says: to a place (in a time, at a speed, or over a height), or off at a
 // velocity. The ball then goes on its own until something else touches it.
+const RUN_ON = 1.28; // a touch in stride sends the ball on this much faster than he runs
 function leaveFree(perf, c, until) {
   const r = perf.ball.r;
   if (c.mode === 'drag') dragPath(perf, c);
@@ -378,7 +379,12 @@ function leaveFree(perf, c, until) {
       far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     c.vOut = [((b[0] - a[0]) / far) * c.speed, 0, ((b[1] - a[1]) / far) * c.speed];
   } else if (c.speed !== undefined) c.vOut = [Math.sin(c.yaw) * c.speed, 0, Math.cos(c.yaw) * c.speed];
-  else c.vOut = [c.vRoot[0], 0, c.vRoot[1]]; // nothing said: it is left where he is going
+  // nothing said: it is left where he is going; and a touch in stride knocks it on ahead of him, as each touch of
+  // a run with the ball does (left at his own speed, the boot that touched it ran on into it)
+  else {
+    const on = c.mode === 'run' ? RUN_ON : 1;
+    c.vOut = [c.vRoot[0] * on, 0, c.vRoot[1] * on];
+  }
   c.pOut = leavePoint(c);
   // its own course until the scene's end: a later touch takes it where it then is
   c.leave = ballTrack(

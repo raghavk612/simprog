@@ -58,7 +58,14 @@ on the turf.
 | The pure skeleton (`rig.js`, `rig.data.js`) is measured from the models and held to three.js within a micrometre | Contacts, the ground and grips are computed where the picture has them, without drawing |
 | Football grips are fitted to the football **model**; the box figure (drawn only when a model fails to load) is held only to "nothing inside the ball" | The padded chest and the box chest differ by centimetres either way; one table cannot sit on both |
 | A tucked ball's middle is 26 cm up the forearm, not half a ball (the first design's 17) | The rig's forearm and hand are one rigid piece 38 cm from elbow to palm and the ball is 29 cm: this is what puts the palm on the nose. A tighter elbow closes the back point against the upper arm |
-| A fallen man lies on his trunk, head and legs; his arms are laid on the turf by the stage | Counting a reaching hand held a keeper a hand's length over the grass and lifted a sitting man as his hand arrived. An IK that bent the arm instead gave twists of 3 rad |
+| What has to be on the ground is put there (`plant.js`): a reaction names its plants, and each hand and heel is solved onto the turf for the body as it is; any other arm the keys leave under the turf is laid on it | Keys cannot say "this hand is on the grass" for three figures. Keyed arms hung 17 cm under the turf and reached it 190 ms before the seat; a keyed foot under the turf lifted all of him 11 cm as he sat down |
+| A fallen man lies on his trunk, head, thighs and shins; a man going down is never held up on a foot (one the keys leave under the turf folds up onto it); on his feet nothing lifts him | Counting a foot left a man "lying" on it with his seat 11 to 16 cm up. Counting a foot only when its leg lay flat (for a keeper's ankle-first landing) made 10 to 16 cm pops as a foot went from not counted to counted |
+| A planted leg's knee is placed by the foot's own sideways axis, easing from the knee its stride had | The gait's leg places the knee by the toes, which lie along the leg's own line under a man sitting behind his feet: kept as long footsteps through the sit-down, the knee flipped at 290 rad/s |
+| A fall starts from where the blow finds him: its heights and its trunk are offsets from its first key's, and every channel it sets is set from the first key on | A key's height lifted a committed tackler's hips 14 cm as the blow landed; a turn of the head and a roll written into the last keys were in him 0.08 s after it (a curve holds its first value before its first point); a runner's turned shoulders stayed frozen in a man lying on his face |
+| A man struck and driven back at a slant is turned to it (up to 0.9 rad in 0.45 s) | Driven 34 degrees off his own back with his feet left behind, his legs crossed under him |
+| `grounding(rig, { skinned: true })` (`stage/ground.js`, additive): a man whose own skin has nothing under the turf is left exactly as posed; the performer and the checker's probe use it | The stage's probes go rigidly with the one joint that holds most of them: at a folded hip they sit 1.5 to 2.7 cm lower than the skin, and a correctly seated man was lifted that far. Resting the scene higher to match would have floated him to make a check pass |
+| A man sitting down behind his feet has his hands beside his hips, his heels where they last stepped, and his hips tipped back under him | Hands under the shoulders of a trunk leaning back took the shoulder 100 degrees back, and a seat folded onto its heels folded the hip 107 degrees: together 172 to 198 % skin stretch where 137 is allowed |
+| The proof scenes' fallers are struck on the move | The references ask a set man's first catch-step at about 0.3 s, a moving one's at 0.08 to 0.15: a hard shove on a set man is another fall |
 | A track's `across` is to his LEFT positive | It was documented so and computed to his right; the lean that read it tipped every trunk out of its turn |
 | The stride's beat (2.4 to 4.8 steps a second) is held on plain strides only | The steps into and out of a touch are stretched and shortened to put a foot beside the ball, as a player's are; they are judged on the touch's sheet |
 | `analyse(perf, { hz, rig })`: the models come in as a probe the tools make | `check.js` stays pure; `--glb` is the tool's flag |
@@ -75,6 +82,7 @@ on the turf.
 | A struck ball comes up to the speed it leaves at at once (`STRIKE_S` 0.0005 s, was 0.01) | A boot and a real ball are together for a hundredth of a second, the ball flattened 2 to 4 cm against the boot. This ball does not flatten: while it took that long to get going the boot, already at its full speed, went 5 cm into it for a frame after every pass and shot |
 | A sole that stays on the ball steps onto its top from where the foot stands and off it again, lifted 14 cm over the straight way (`touch.js` `soleStepInto`); the leg's wind-up keys are not used for it | Taken to the ball's top by its keys the foot went 3.7 cm through the ball's side on its way up, and 6.3 cm through it coming down from where the drag had begun |
 | A ball that a sole has dragged goes on the way it was dragged | With only a speed given it was let go the way he faces: dragged back, it rolled forward again |
+| A touch in stride with nothing said of where the ball goes knocks it on 1.28 times as fast as he runs, and the outside of the foot comes at the ball turned in 32 degrees | Left at his own speed, the boot that had just touched it ran on into it (10 cm, after the last touch of every run with the ball); turned in 27 degrees the toe cap met the ball 10 ms before the outside of the foot did |
 | The lift is a dab (the knee bending a little as the hip lifts), not a swing through | To give the ball its 6.7 m/s upward a leg swinging through went at 13 m/s, and the shin ran 3.9 cm into the ball it had just lifted |
 
 Merged into `fix14/ball-motion` for this work: `fix16/mocap` v2 (`ab2a3e0e`: the CMU clips at the speed they were
@@ -150,15 +158,9 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 - `core.touch.juggle`: the ball is kept up on the laces 36 cm in front of him, which is where his shin and then his
   lifted knee are: the shin is 6 cm in it at each touch and the thigh up to 14.6 cm as it rises. It wants the top of
   the toes (as the lift has), the touch further out and the knee kept back; tried, that left the toes off the ball
-  for part of the touch and a thigh turning too fast, so it is as it was.
-- `core.keeper.diveSave`: the shot is only half a metre from him, so he meets it 0.3 s into a dive that carries his
-  body on past it, and the scene sends the parried ball wide and back round the post: under where his chest and
-  head then land (4.7 and 4.3 cm in it), after his hand has gone 6.6 cm into it on its way. It wants a shot he meets
-  at full stretch at the end of the dive. A parry's palm is also still put exactly where it is asked, not laid flat
-  (2.2 cm of the hand is in the ball at the contact, the palm facing 29 degrees off).
-- `core.touch.dribble`: the toe of the swinging boot is 1.4 to 2.5 cm in the ball for the 10 ms before the outside of
-  the foot meets it (a touch in stride does not change the stride to come at the ball squarely).
-- `core.touch.liftVolley`: the ball sits on the top of his toes against the front of his shin: 1.3 cm for 5 ms.
+  for part of the touch and a thigh turning too fast, so it is as it was. (Tried again in the acceptance round,
+  three ways: on the top of the toes 42, 45 and 50 cm out, the lift from the knee and from the hip. The ball rises
+  straight up past a shin that leans over it; it wants the `on` span's leg worked out with the ball's way up.)
 - Securing a ball caught with the diamond, the right palm cannot lie flat for about 25 ms half way to its place in
   the chest grip: the hand rests its edge on the ball then (the palm up to 2.8 cm off it), where it used to cut
   2.7 cm into it. A keeper's catch in `core.keeper.catch` is made 4 cm from his chest (the scene's own timing): on
@@ -166,15 +168,14 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 - Soccer still has no grips: a keeper keeps a caught ball on his chest in the catch's own hands and cannot yet
   shift it to one arm, roll it out or throw it.
 
-**Falls** (the `todo` test in `tests/sportMotionReact.test.js`, with today's numbers)
+**Falls** (mended in the acceptance round: `tests/sportMotionReact.test.js` holds them; what is left)
 
-- Shoved over backwards: a hand is down 190 ms before the seat (the reference: 0 to 50); the hips come back up
-  14 cm for two frames as the last catch-step leaves the turf; the hips tip 0.37 rad while a foot still carries
-  him; at the end the seat is 11 cm up, on the feet alone.
-- A keeper lands arm, chest, thigh, hip (the reference: thigh, hip, forearm). A driven-down man's knees and hands
-  do not reach the turf.
-- With `--glb`: the stage lifts a fallen man 1.5 to 2.7 cm more than the scene rested him; a dive's and a
-  driven-down man's arms stretch the football model's skin 139 % (137 allowed).
+- The box figure (drawn only when no model loads) is lifted up to 2.6 cm by the stage at the back fall's propped end:
+  the scene is laid on the turf for the model's skin, and the box is squarer in the seat.
+- Getting up (`GET_UPS`) is keys only: it begins from the pose its fall ends in, but no hand pushes on the turf and
+  he comes through a low squat. It wants the same plants the falls have.
+- A hand is one piece with its forearm: a hand that lands on the turf with its forearm steep lands on its fingers.
+- In the diamond catch, seen from the front, the two gloves cross before the ball is in them.
 
 **The run**
 
@@ -190,6 +191,7 @@ Written down so the next stage starts from facts. Each has a test that says so, 
 ```sh
 npm run sport:qa [-- --scene <regex>] [--glb] [--json file] [--list]   # the checker, a line a scene
 npm run sport:sheet -- --scene <id> [--times a,b,c] [--cams side,front,low,top,quarter,back] [--focus <actor>]
+npm run sport:sheet -- --scene <id> --twists            # that sport's model, arms and thighs turned about themselves
 npm run sport:video -- --scene <id> [--slow 4]          # stepped: the same film every run
 npm run sport:video -- --page title|overview|gear|lockers --sport soccer|football [--size 390x844] [--perf]
 node scripts/sport-grips.mjs [--fit tuck|cover|chest|handoff|punt]     # grips on the model's skin
@@ -197,4 +199,6 @@ node scripts/sport-rig-measure.mjs [--check]            # the skeleton and skin,
 ```
 
 Sheets and films land in `ui-shots/sport-motion/<scene id>/` (not committed). The motion page is
-`scripts/motion/stage.html` on the dev server: any registered scene, time set by hand.
+`scripts/motion/stage.html` on the dev server: any registered scene, time set by hand; red dots on the grass mark
+any skin under the turf; `window.__motion` has `scenes()`, `load(id)`, `seek(t)`, `touches()`, `reacts()`,
+`contact(i)`, `clip(name, phase)` (a captured stride on the same athlete) and `pose(joints)`.

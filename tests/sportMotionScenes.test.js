@@ -18,7 +18,6 @@ const HELD = /^(foot\.skate|ground\.|ball\.|contact\.|grip\.|rule\.|react$|scene
 // listed may not get worse, and when it is mended its line goes (the test says so).
 const INSIDE = /^(contact\.clear|grip\.inside)$/;
 const KNOWN_INSIDE = {
-  'core.touch.dribble': 0.03, // the boot, in the frames before it meets the ball in stride
   'core.touch.juggle': 0.15, // the thigh and the shin, on the last touch's way out
 };
 // Who may name a scene what: an id's first part is its owner's.

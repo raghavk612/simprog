@@ -400,7 +400,7 @@ export const SOCCER_KINDS = Object.freeze({
     surface: 'outside',
     mode: 'run',
     k: 1,
-    toe: [0.42, -0.4, 0.81],
+    toe: [0.5, -0.3, 0.81],
     keys: [
       { at: -0.12, head: 0.28 },
       { at: 0, head: 0.3 },

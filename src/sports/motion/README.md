@@ -30,7 +30,7 @@ Scene code imports from `index.js` only (plus its own sport's catalogue files).
 | `ball.js` | The ball's life as segments read in one sum each, and the solvers (`rollTo`, `flightTo`, `flightOver`...) |
 | `touches.js`, `touch.js`, `hands.js` | Where each touch happens and the ball between them; a leg kind's clip; a hand kind's |
 | `grip.js` | A held ball on a forearm or the chest, the holding arm, the second hand, going from grip to grip |
-| `react.js`, `body.js` | Reactions as chains, getting up, misses; the turf under a body |
+| `react.js`, `plant.js`, `body.js` | Reactions as chains, getting up, misses; hands and feet put on the turf; the turf under a body |
 | `look.js` | Where he looks, with a lag |
 | `clips.js`, `pose.js`, `poser.js`, `rig.js`, `rig.data.js`, `ik.js`, `vec.js` | Keyed curves; the pose; the poser; the measured skeleton, surfaces and skin; IK; arithmetic |
 | `library.js`, `mocap/adopt.js` | Motions by name; which are played from recorded clips (none yet) |
@@ -169,19 +169,53 @@ in the elbow, the palm on the front third of it, nothing of it inside him standi
 
 ## Writing a reaction
 
-A reaction is a chain (`react.js`): `travel` (how far the blow drives him, by time), `steps` (catch-steps: real
-steps, planted where they land), `air` and `heights` (a dive: a thrown body), `down` (from when he lies), `slide`,
-and `keys` for the whole body from the blow on (`height`, trunk, head, `pelvis: { pitch, yaw, roll }`, limbs).
-Written for a blow from straight ahead, or to his left for the sideways ones; `mirror` sees it the other way.
+A reaction is a chain (`react.js`): the part that is struck goes first, the head a moment later, the hips keep their
+own way and are then driven off it, the feet take catch-steps that are real steps, the hands and the seat reach the
+turf together, the body rocks, slides and settles. It is data:
 
-- While a foot carries him the lean is the spine's and the knees'; he tips as a whole only once he is down.
-- **The turf is under his trunk, head and legs** (`body.js`): lying, the lowest of those rests on it. His arms are
-  not what he lies on; an arm the pose leaves under the turf is turned up onto it where he is drawn
-  (`../stage/ground.js`, run by the performer for anyone who is hit, in the air or down). Write lying poses with
-  the under arm along the ground anyway: the stage's turn is the least one, not the best looking one.
-- `reactNumbers(perf, who)` (`checkReact.js`) reads a reaction back: when trunk, head and hips go, the catch-steps,
-  what reaches the turf first and when, tip, bounce, slide, hover. `tests/sportMotionReact.test.js` holds each to
-  the references, and lists in a `todo` test what they ask that is not done yet.
+```js
+fallBack: {
+  struck: 'right',                       // a fall with a side to it: written for a blow from his front right
+  travel: [[0, 0, 0], [0.12, 0.03], ...],// metres the blow has driven his hips along its way, by seconds
+  slide: { from: 0.6, mu: TURF_MU },     // then he is let go on the grass at the speed he has
+  steps: [{ side: 'r', t: [0.1, 0.22], lead: 0.225, wide: -0.16 }, ...],   // catch-steps, planted where they land
+  off: 0.46,                             // his feet stop carrying him (`legs`: his legs are the keys' from here)
+  down: 0.58,                            // from here he lies on the turf
+  lands: ['Hand|Fore', 'pelvis', 'chest'],     // the order his parts reach it in (checked)
+  plants: [                              // what of him is put ON the turf, and where (plant.js)
+    { limb: 'rFoot', t: [0.46, 0.64], at: 'step', reach: 0, toes: 0.3, tips: 0.14 },
+    { limb: 'lHand', t: [0.55, 1.3], at: [0.5, -0.1], rides: 0.72, pole: [0.3, 0.1, -0.95] },
+  ],
+  keys: [{ at: 0, height: 0.9, lean: 0.5, twist: 0, ..., pelvis: { pitch, yaw, roll }, lArm, rArm }, ...],
+}
+```
+
+- **Keys say how the body turns; plants say what is on the ground.** A key cannot put a hand on the grass for three
+  figures of different builds. A plant is solved each frame for the body as it is: a foot is its heel on its spot
+  with the toes up (`toes` under none: on its toes), a hand is the lowest of the hand and the forearm on the turf
+  with the elbow out of it (`prop`: the elbow comes down onto it too). `at` is `[left, ahead]` in his own frame as
+  it lands, or `'step'` (where that foot last stepped); it stays on that spot of the field while he goes on, and
+  from `rides` goes with him. On its way in a limb comes from where the keys have it, over the turf, and does not
+  touch before it lands. An arm no plant has that the keys leave under the turf is laid on it.
+- **The turf** (`body.js`): on his feet nothing lifts him (they are on their footsteps to the millimetre); from
+  `off` it stops whatever of him reaches it; from `down` the lowest of his trunk, head, thighs and shins rests on
+  it. A man going down is never held up on a foot: one the keys leave under the turf folds up onto it.
+- **A blow finds him as he is.** A channel any key sets is set from the first key on (a curve holds its first
+  value before its first point: a turn of the head written only into the last key would be there from the blow),
+  and a fall owns all of his trunk and his arms' twist from its first key. The heights and the trunk's lean, twist
+  and tilt are written from the first key's and start from what he has (nothing lifts his hips to the first key);
+  in a `struck` fall his head holds its place for a twentieth of a second and then whips.
+- While a foot carries him the lean is the spine's and the knees'; his hips tip only once his feet carry nothing.
+- `struck` falls are seen in a mirror by themselves (the side the man who hit him goes by on, or the way he is
+  driven), a man driven back at a slant is turned to it, and a get-up takes the side of the fall before it.
+  Sideways ones (`sideways: true`) are written to his left: the script's `mirror` sees them the other way.
+- `commit` (and any `over: true` reaction) is laid over what he is doing; list it before the fall at the same time.
+- Mind the skin: a hand under the shoulders of a trunk that leans back, or a seat folded onto its heels, stretches
+  the model further than it goes (`npm run sport:qa -- --glb`, `skin.stretch`).
+- `reactNumbers(perf, who)` (`checkReact.js`) reads a reaction back (when trunk, head and hips go, the catch-steps,
+  what reaches the turf and when, tip, bounce, slide, hover) and `reactProblems` holds it to the references:
+  `analyse()` and `npm run sport:qa` report `react.*` and `ground.hover`. `tests/sportMotionReact.test.js` holds
+  every reaction scene.
 
 ## Checking
 
@@ -189,9 +223,11 @@ Written for a blow from straight ahead, or to his left for the sideways ones; `m
 npm run sport:qa                         # every registered scene, 240 moments a second; 1 on any problem
 npm run sport:qa -- --scene 'core.touch' # a regular expression over the ids;  --list names them
 npm run sport:qa -- --glb                # also on the models' own skin as the stage draws them, 30 a second
-npm run sport:sheet -- --scene core.gait.sprint            # a run: eight moments of a stride, side and front
-npm run sport:sheet -- --scene core.touch.passInside       # touches: a sheet per touch, around its contact
+npm run sport:sheet -- --scene core.gait.sprint            # a run: a stride, and it over the captured stride
+npm run sport:sheet -- --scene core.touch.passInside       # touches: a sheet per touch, each picture its gap and angle
+npm run sport:sheet -- --scene core.react.stiffArm         # reactions: twelve moments, the lowest point with each
 npm run sport:sheet -- --scene core.react.stiffArm --focus tackler --times 1.3,1.5,1.8,2.1,3 --cams side,quarter
+npm run sport:sheet -- --scene core.grip.tuck --twists     # that sport's model with its arms and thighs turned
 npm run sport:video -- --scene core.react.stiffArm --slow 4
 ```
 
@@ -207,7 +243,13 @@ npm run sport:video -- --scene core.react.stiffArm --slow 4
 | `ball.inside`, `ball.jump`, `ball.dv` | the ball never in the turf, never jumping, changing its way only when touched |
 | `foot.skate` | a planted foot travels under 2 cm (`numbers.creep` is how fast it creeps) |
 | `ground.pen` | nothing under the turf by 1 cm (a fallen man: his trunk, head and legs; with `--glb`, all his skin) |
+| `ground.hover` | lying, the lowest of him is within 2 cm of the turf and at least three parts of him are on it |
 | `ground.settle`, `skin.stretch` | with `--glb`: the stage moves a fallen man under 1 cm; skin stretched no further than `SKIN_P99_LIMIT` |
+| `react.order`, `react.hips` | a struck man's head goes 50 to 100 ms after his trunk, and his hips are driven off after both |
+| `react.pitch`, `react.trunk`, `react.rise` | his hips tip under 0.15 rad and his trunk is under 60° back while a foot carries him; nothing lifts his hips over 3 cm |
+| `react.steps`, `react.step` | his first catch-step 0.08 to 0.15 s after the blow (a set man: about 0.3), two or three of them, each 0.10 to 0.15 s |
+| `react.hands`, `react.lands` | his hands reach the turf 0 to 50 ms before his seat (fails outside -12 to +80); his parts reach it in the fall's own order (`lands`) |
+| `react.head`, `react.tip`, `react.rebound`, `react.slide`, `react.rest` | never head first; tipped at most 95°; a bounce under 2 cm; a slide; at rest by the scene's end |
 | `limits.*` | a limb turns no faster than limbs do; a leg is not asked for more than its length |
 | `root.*`, `gait.flight` | speed, speeding up, a step under 2.5 m, a plain stride's beat 2.4 to 4.8 a second |
 | `rule.*` | the scene's own rules: `soleWindow`, `turnTotal`, `backTo`, `overHead`, `roundSide`, `noBounceBetween`, `headBack`, `palmOn`, `elbowLocked`, `order`, or a function `perf => problems` |
