@@ -100,11 +100,13 @@ const CATCHES = {
     // prettier-ignore
     keys: [
       { at: -0.5, lean: 0, twist: 0, tilt: 0, head: -0.1, headTurn: 0, pelvis: { drop: 0 } },
-      { at: -0.28, lean: -0.03, twist: -0.22, tilt: 0.1, head: -0.22, headTurn: -0.15, pelvis: { drop: 0 } },
-      { at: -0.1, lean: -0.05, twist: -0.3, tilt: 0.18, head: -0.3, headTurn: -0.18, pelvis: { drop: 0 } },
-      { at: 0, lean: -0.06, twist: -0.3, tilt: 0.22, head: -0.32, headTurn: -0.18, pelvis: { drop: 0.02 } },
-      { at: 0.3, lean: 0.06, twist: -0.16, tilt: 0.26, head: -0.1, headTurn: -0.12, pelvis: { drop: 0.06 } },
-      { at: 0.6, lean: 0.12, twist: 0, tilt: 0.12, head: 0.05, headTurn: 0, pelvis: { drop: 0.04 } },
+      { at: -0.28, lean: -0.03, twist: -0.22, tilt: 0.14, head: -0.22, headTurn: -0.15, pelvis: { drop: 0 } },
+      { at: -0.1, lean: -0.04, twist: -0.3, tilt: 0.24, head: -0.3, headTurn: -0.18, pelvis: { drop: 0 } },
+      { at: 0, lean: -0.04, twist: -0.3, tilt: 0.31, head: -0.32, headTurn: -0.18, pelvis: { drop: 0.02 } },
+      // (the foot is down and the toe is dragged: he is falling out over them, the ball coming in to his chest)
+      { at: 0.16, lean: 0.02, twist: -0.24, tilt: 0.46, head: -0.2, headTurn: -0.15, pelvis: { drop: 0.05 } },
+      { at: 0.32, lean: 0.06, twist: -0.16, tilt: 0.46, head: -0.1, headTurn: -0.12, pelvis: { drop: 0.06 } },
+      { at: 0.6, lean: 0.12, twist: 0, tilt: 0.2, head: 0.05, headTurn: 0, pelvis: { drop: 0.04 } },
       { at: 0.95, lean: 0, twist: 0, tilt: 0, head: 0, headTurn: 0, pelvis: { drop: 0 } },
     ],
   },
