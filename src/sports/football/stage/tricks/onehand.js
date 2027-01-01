@@ -14,6 +14,7 @@
 //
 // The script is in the trick's own frame: z the way he runs from where the catch is made, x to his left.
 import { moments, runThrough } from '../../../stage/reelShape.js';
+import { stepsInto } from './passer.js';
 import { ballInArm, oneHanded } from './rules.js';
 
 /** The moments of the move, in seconds from the start of its scene. */
@@ -88,7 +89,7 @@ export function onehandScript() {
         id: 'mate',
         team: 'kangs',
         number: 12,
-        path: [{ t: 0, at: [-0.4, -14.6], face: 0 }],
+        ...stepsInto({ at: [-0.4, -14.6], thrown: AT.thrown, end: AT.end }),
         acts: [{ t: 0, do: 'set' }],
         holds: [{ t: 0, grip: 'chest', side: 'r' }],
       },

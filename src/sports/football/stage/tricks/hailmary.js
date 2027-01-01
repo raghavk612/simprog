@@ -17,11 +17,10 @@
 //                              of his leap, both hands, and brings it down to his chest
 //   4.1 on                     the quarterback's arms go up
 //
-// The script is in the trick's own frame: z down the field from where he sets, x to his left. His stride is a
-// short way of his own (`STEPS_IN`: a third of a metre in all) and two steps his script asks for (`steps`); a
-// stride much longer (0.68 m, his hips 0.6 m ahead of the back foot) pulled his hips down a quarter of a metre
-// and stretched the model's skin past what it goes to.
+// The script is in the trick's own frame: z down the field from where he sets, x to his left. His stride is
+// ./passer.js' (a short way of his own and two steps his script asks for).
 import { moments, runThrough } from '../../../stage/reelShape.js';
+import { stepsInto } from './passer.js';
 import { highPointed, thrownDeep } from './rules.js';
 
 /** The moments of the move, in seconds from the start of its scene. */
@@ -34,23 +33,8 @@ export const HAILMARY_AT = Object.freeze({
 });
 const AT = HAILMARY_AT;
 const TARGET = [-2.2, 31]; // where it comes down: metres to his left, and down the field
-// the quarterback: set; then he steps into it: his hips go forward over a front foot that is put down a stride
-// ahead of him as the ball comes up, and his back foot comes through after it has gone
-const STEPS_IN = runThrough({
-  speed: [
-    [0, 0],
-    [0.62, 0],
-    [0.85, 0.55],
-    [1.1, 0.6],
-    [1.3, 0.3],
-    [1.5, 0],
-    [AT.end, 0],
-  ],
-  end: AT.end,
-});
-const heroPath = () => moments(0, AT.end, 0.1).map(t => ({ t, ...STEPS_IN(t), face: 0 }));
-const FRONT_DOWN = AT.thrown - 0.2, // the front foot is down a fifth of a second before the ball goes
-  BACK_THROUGH = AT.thrown + 0.42; // and the back foot lands beside it well after
+// the quarterback: set; then he steps into it (./passer.js)
+const PASSER = stepsInto({ at: [0, 0], thrown: AT.thrown, end: AT.end });
 // the receiver: under it all the way, slowing a little as it comes down, up off his left foot, and on
 const RUN = runThrough({
   speed: [
@@ -120,12 +104,8 @@ export function hailmaryScript() {
         id: 'hero',
         team: 'kangs',
         number: 12,
-        path: heroPath(),
+        ...PASSER,
         acts: [{ t: 0, do: 'set' }],
-        steps: [
-          { side: 'l', t: FRONT_DOWN, at: [0.16, STEPS_IN(FRONT_DOWN).at[1] + 0.42], until: AT.thrown + 0.5 },
-          { side: 'r', t: BACK_THROUGH, at: [-0.14, STEPS_IN(BACK_THROUGH).at[1] + 0.05] },
-        ],
         holds: [{ t: 0, grip: 'chest', side: 'r' }],
         look: [{ t: AT.thrown + 0.45, at: 'ball' }],
         reacts: [{ t: AT.up, kind: 'arms.up' }],

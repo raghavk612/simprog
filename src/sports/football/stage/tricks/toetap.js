@@ -18,6 +18,7 @@
 // The planted foot and the foot that lands outside are steps his script asks for (`steps`); the dragged leg is
 // the move's own (`toe.drags`, ./kinds.js): a foot that is laid on the turf and travels is not a footstep.
 import { moments, runThrough } from '../../../stage/reelShape.js';
+import { stepsInto } from './passer.js';
 import { ballInArm, toeTaps } from './rules.js';
 
 /** The moments of the move, in seconds from the start of its scene. */
@@ -148,7 +149,12 @@ export function toetapScript() {
         id: 'mate',
         team: 'kangs',
         number: 12,
-        path: [{ t: 0, at: PASSER, face: Math.atan2(-PASSER[0], -PASSER[1]) }],
+        ...stepsInto({
+          at: PASSER,
+          face: Math.atan2(-PASSER[0], -PASSER[1]),
+          thrown: AT.thrown,
+          end: AT.end,
+        }),
         acts: [{ t: 0, do: 'set' }],
         holds: [{ t: 0, grip: 'chest', side: 'r' }],
       },
