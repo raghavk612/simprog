@@ -116,9 +116,14 @@ test('nobody a reel tips onto the turf is in it: every role of every trick, on t
       settle = grounding(rig);
     assert.equal(rig.modelled, true, `${sport.id}: the modelled athlete`);
     let deepest = 0;
-    for (const key of sport.T.TRICK_KEYS) {
-      const trick = sport.T.trick(key);
-      for (const who of rolesOf(trick))
+    // (every move of the reel; and the tackler a reel used to key, which is what the turf's last say is still for:
+    // a move that is a compiled scene lays its own fallen men on the turf)
+    const shown = [
+      ...sport.T.TRICK_KEYS.map(key => ({ key, trick: sport.T.trick(key) })),
+      { key: TIPPED.key, trick: TIPPED, roles: [TIPPED.d1] },
+    ];
+    for (const { key, trick, roles = rolesOf(trick) } of shown) {
+      for (const who of roles)
         for (let i = 0; i <= STEPS; i++) {
           const u = i / STEPS,
             p = put(rig, trick, who, u);
@@ -135,10 +140,10 @@ test('nobody a reel tips onto the turf is in it: every role of every trick, on t
           );
         }
     }
-    // what it is for: without it a diving man's arm, or a keeper's leg, is a long way under
+    // what it is for: without it a keyed man's arm, or a keeper's leg, is a long way under
     assert.ok(
       deepest < -0.2,
-      `${sport.id}: the tricks do tip someone into the turf (${deepest.toFixed(2)} m)`,
+      `${sport.id}: a keyed fall does tip someone into the turf (${deepest.toFixed(2)} m)`,
     );
   }
 });

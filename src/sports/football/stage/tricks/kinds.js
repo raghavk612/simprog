@@ -131,6 +131,43 @@ const FEINTS = {
       { at: 0.42, lean: 0.7, twist: 0.12, head: -0.25, headTurn: 0.3, pelvis: { drop: 0.08 }, lArm: { swing: 1.05, out: 0.35, elbow: 0.8 }, rArm: { swing: 1.15, out: 0.3, elbow: 0.8 } },
     ],
   },
+  // the hurdle (§1.3; its time is the moment the take-off foot leaves the turf; written for a leap off the left
+  // foot): his hips dip a little on the last step and he drives up off it; in the air the right knee comes up and
+  // the leg goes out ahead of him, a little bent, the left leg folds with its knee out to the side and is then
+  // driven forward at the knee; his trunk stays forward over the lead leg and his free arm reaches forward across
+  // him; he lands under his hips, the knee giving. `legs`: his legs are these keys' while he is in the air
+  'hurdle.over': {
+    over: true,
+    rise: 0.12,
+    legs: [0, 0.57],
+    // prettier-ignore
+    keys: [
+      { at: -0.36, lean: 0, head: 0, pelvis: { drop: 0 }, lArm: { swing: 0, out: 0, elbow: 0 } },
+      { at: -0.12, lean: 0.05, head: 0, pelvis: { drop: 0.05 }, lArm: { swing: 0, out: 0, elbow: 0 } },
+      { at: 0, lean: 0.18, head: -0.1, pelvis: { drop: 0 }, lArm: { swing: 0.2, out: -0.1, elbow: -0.2 }, rLeg: { hip: 1.2, knee: 1.25 }, lLeg: { hip: -0.5, knee: 0.25 } },
+      { at: 0.14, lean: 0.32, head: -0.22, pelvis: { drop: 0 }, lArm: { swing: 0.45, out: -0.2, elbow: -0.5 }, rLeg: { hip: 1.5, knee: 0.6 }, lLeg: { hip: -0.3, out: 0.45, knee: 1.35 } },
+      { at: 0.3, lean: 0.4, head: -0.3, pelvis: { drop: 0 }, lArm: { swing: 0.55, out: -0.25, elbow: -0.6 }, rLeg: { hip: 1.45, knee: 0.3 }, lLeg: { hip: 0.35, out: 0.9, knee: 1.9 } },
+      { at: 0.45, lean: 0.32, head: -0.2, pelvis: { drop: 0 }, lArm: { swing: 0.3, out: -0.1, elbow: -0.3 }, rLeg: { hip: 0.95, knee: 0.22 }, lLeg: { hip: 0.95, out: 0.5, knee: 1.8 } },
+      { at: 0.57, lean: 0.24, head: -0.1, pelvis: { drop: 0 }, lArm: { swing: 0.1, out: 0, elbow: -0.1 }, rLeg: { hip: 0.5, knee: 0.2 }, lLeg: { hip: 1.2, out: 0.15, knee: 1.5 } },
+      { at: 0.74, lean: 0.24, head: 0, pelvis: { drop: 0.07 }, lArm: { swing: 0, out: 0, elbow: 0 } },
+      { at: 1.05, lean: 0, head: 0, pelvis: { drop: 0 }, lArm: { swing: 0, out: 0, elbow: 0 } },
+    ],
+  },
+  // a tackler who goes low (§1.3; its time is the moment he leaves his feet): his hips and his shoulder come
+  // down to the height of the runner's thighs, his arms go out low in front of him for the knees, and his head
+  // goes down, which is the fault that beats him
+  'cut.low': {
+    over: true,
+    rise: 0.2,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.4, lean: 0.2, head: -0.2, pelvis: { drop: 0.03 }, lArm: { swing: 0.5, out: 0.3, elbow: 1.4 }, rArm: { swing: 0.5, out: 0.3, elbow: 1.4 } },
+      { at: -0.14, lean: 0.58, head: -0.12, pelvis: { drop: 0.15 }, lArm: { swing: 0.9, out: 0.35, elbow: 0.9 }, rArm: { swing: 0.9, out: 0.35, elbow: 0.9 } },
+      { at: 0, lean: 0.8, head: 0.1, pelvis: { drop: 0.22 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.5 } },
+      { at: 0.1, lean: 0.8, head: 0.15, pelvis: { drop: 0.22 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.5 } },
+    ],
+  },
   // a tackler who has settled too early (§1.5): his chest and his hips have come up, his weight is back on his
   // heels, his hands have come down
   settles: {
@@ -190,6 +227,36 @@ const FEINTS = {
 
 /** Falls only the reel has. */
 const FALLS = {
+  // a cut tackle that finds nothing (§1.3, §4.3): from low he leaves his feet forward and down, his arms reaching
+  // and his head down; his hands are on the turf at once, then his forearms, his chest and his thighs; he slides
+  // on under the man who has gone over him, and lies; then his head comes up and round after him
+  diveLow: {
+    travel: null, // he goes on as he was going
+    slide: { from: 0.27, mu: 0.8 },
+    steps: [],
+    air: [0.03, 0.27],
+    heights: [0.66, 0.24], // his hips as he leaves the turf (he has gone low) and as he lands
+    down: 0.27,
+    lands: ['Hand|Fore', 'chest'],
+    // prettier-ignore
+    plants: [
+      // (once he lies still: his hands are drawn back under his shoulders, and he comes up onto his forearms)
+      { limb: 'lHand', t: [1.2, 99], at: [0.3, 0.6], rides: 1.2, prop: true, pole: [0.85, 0.1, -0.5], reach: 0.3, lift: 0.06 },
+      { limb: 'rHand', t: [1.26, 99], at: [-0.3, 0.58], rides: 1.26, prop: true, pole: [0.85, 0.1, -0.5], reach: 0.3, lift: 0.06 },
+    ],
+    // prettier-ignore
+    keys: [
+      { at: 0, lean: 0.6, head: 0.1, pelvis: { pitch: 0.1 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.08 }, rLeg: { hip: -0.3, knee: 0.4, out: 0.08 } },
+      { at: 0.1, lean: 0.42, head: 0.05, pelvis: { pitch: 0.7 }, lArm: { swing: 1.9, out: 0.3, elbow: 0.35 }, rArm: { swing: 1.9, out: 0.3, elbow: 0.35 }, lLeg: { hip: 0.05, knee: 0.5, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.3, out: 0.1 } },
+      { at: 0.2, lean: 0.24, head: -0.25, pelvis: { pitch: 1.2 }, lArm: { swing: 2.3, out: 0.35, elbow: 0.3 }, rArm: { swing: 2.3, out: 0.35, elbow: 0.3 }, lLeg: { hip: -0.15, knee: 0.28, out: 0.1 }, rLeg: { hip: -0.25, knee: 0.25, out: 0.1 } },
+      { at: 0.3, lean: 0.12, head: -0.55, pelvis: { pitch: 1.47 }, lArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, rArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, lLeg: { hip: -0.1, knee: 0.2, out: 0.12 }, rLeg: { hip: -0.14, knee: 0.16, out: 0.12 } },
+      { at: 0.6, lean: 0.04, head: -0.6, headTurn: 0.15, pelvis: { pitch: 1.54 }, lArm: { swing: 2.2, out: 0.62, elbow: 0.95 }, rArm: { swing: 2.2, out: 0.65, elbow: 0.9 }, lLeg: { hip: -0.03, knee: 0.34, out: 0.15 }, rLeg: { hip: -0.05, knee: 0.18, out: 0.14 } },
+      { at: 1.0, lean: -0.05, twist: 0, head: -0.5, headTurn: 0.4, pelvis: { pitch: 1.55 }, lArm: { swing: 2.2, out: 0.72, elbow: 1.2 }, rArm: { swing: 2.2, out: 0.7, elbow: 1.2 }, lLeg: { hip: 0.1, knee: 0.3, out: 0.16 }, rLeg: { hip: 0.1, knee: 0.16, out: 0.14 } },
+      // he comes up onto his forearms, and his head comes round after the man who has gone over him
+      { at: 1.5, lean: -0.32, twist: 0.22, head: -0.55, headTurn: 0.95, pelvis: { pitch: 1.55 }, lArm: { swing: 1.8, out: 0.55, elbow: 1.5 }, rArm: { swing: 1.75, out: 0.5, elbow: 1.45 }, lLeg: { hip: 0.14, knee: 0.3, out: 0.16 }, rLeg: { hip: 0.14, knee: 0.16, out: 0.14 } },
+      { at: 2.1, lean: -0.34, twist: 0.26, head: -0.5, headTurn: 1.0, pelvis: { pitch: 1.55 }, lArm: { swing: 1.8, out: 0.55, elbow: 1.5 }, rArm: { swing: 1.75, out: 0.5, elbow: 1.45 }, lLeg: { hip: 0.14, knee: 0.34, out: 0.16 }, rLeg: { hip: 0.14, knee: 0.16, out: 0.14 } },
+    ],
+  },
   // a man carried on over his feet, his chest ahead of them, goes down on his front (§4.2: knees, then hands and
   // forearms, then chest; he slides a little, and his head is turned aside): he goes on as he was going, his
   // knees fold and come down ahead of his hips, his hands go out for the turf and ride it with him, his chest

@@ -12,6 +12,8 @@
 //                                         // push as the step is half over, and to his left; `bears`: it carries him
 //                                         // only until then, and stays on its spot after (never, if before it lands)
 //     air: [from, to], heights: [y0, y1], // seconds he is off the ground (a dive): his hips fall as a thrown body's
+//     over: true, legs: [from, to],       // laid over what he is doing; and between these seconds his legs are its
+//                                         // keys' (a man in the air over a hurdle: no foot of his is on the turf then)
 //     off: seconds,                       // his feet stop carrying him (else: as he leaves the ground, or a moment
 //                                         // before he is down); `legs`: his legs are the keys' from here (else: off)
 //     down: seconds,                      // from here he is on the turf, laid on it
@@ -581,6 +583,14 @@ export function reactionLayer(def, react, actor, heightAt) {
       p.drop *= 1 - w;
     },
   };
+  // A reaction laid over him may have his legs for a while (`legs: [from, to]`, seconds from its moment: a leap's
+  // lead leg and trail leg): they are its keys' between the two, eased in and out, over whatever his stride has
+  // them do in the air. It is for legs that are off the turf: a planted foot it took would leave its spot.
+  if (def.over && def.legs)
+    layer.limbs = (fa, t) => {
+      const w = inForce(t, t0 + def.legs[0], t0 + def.legs[1], LEGS_EASE_S, LEGS_EASE_S);
+      if (w > 0) trackInto(track, t - t0, fa.pose, w, { only: LEGS });
+    };
   // His limbs and the turf, as a layer of its own that comes before every touch's (./touch.js, ./hands.js): a hand
   // that saves a shot or wraps a runner is put on its mark for his body as it lies, once this has laid it, and not
   // left behind when it does.

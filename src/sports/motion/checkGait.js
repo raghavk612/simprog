@@ -192,7 +192,8 @@ export function stepProblems(perf, add) {
         far = Math.hypot(b.x - a.x, b.z - a.z),
         took = b.t0 - a.t0;
       if (a.side === b.side || took <= 0) continue; // (a leg that was something else's for a step)
-      if (far > MOST_STEP_M)
+      // (a step he leaps from, ./steps.js `leap`, is as long as the leap)
+      if (far > MOST_STEP_M && !a.leap)
         add(
           'root.step',
           actor.id,

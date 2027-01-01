@@ -9,6 +9,7 @@ import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../sta
 import { YD, FIELD } from './field.js';
 import { compileTrick } from './tricks/compile.js';
 import { hesitationScript, HESITATION_SHOT } from './tricks/hesitation.js';
+import { hurdleScript, HURDLE_SHOT } from './tricks/hurdle.js';
 import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
 import { onehandScript, ONEHAND_SHOT } from './tricks/onehand.js';
 import { spinScript, SPIN_SHOT } from './tricks/spin.js';
@@ -100,75 +101,17 @@ const spin = () => ({
 });
 
 /* ---- Hurdle: over the tackler who dives at his legs ---- */
-function hurdle() {
-  const over = shape({
-      lean: 0.4,
-      head: -0.25,
-      lArm: { swing: 0.6, out: 0.9, elbow: 0.5 },
-      rArm: { swing: 0.35, out: 0.22, elbow: 1.95 },
-      lLeg: { hip: 1.4, out: 0.1, knee: 0.35 },
-      rLeg: { hip: -0.75, out: 0.1, knee: 1.25 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -6 }],
-          [0.4, { f: -1.3 }],
-          [0.5, { f: 0.2, rise: 1.05 }],
-          [0.6, { f: 1.7 }],
-          [1, { f: 7.4 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, sprint(t)],
-          [0.38, sprint(t)],
-          [0.47, over],
-          [0.54, over],
-          [0.64, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+// (its beat is the top of the leap, over the man: the take-off before it and the landing after it are seen slowed)
+const hurdle = () => ({
+  ...legacyTrick(sceneOf('hurdle', hurdleScript), {
     key: 'hurdle',
-    seconds: 3.3,
-    beat: 0.5,
+    seconds: 4.0,
     at: OPEN,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: 6.5, yaw: TURNED }],
-              [0.38, { f: 2.4, yaw: TURNED }],
-              [0.48, { f: 1.4, yaw: TURNED, rise: 0.25, pitch: 1.35 }],
-              [0.62, { f: 0.4, yaw: TURNED, ...DOWN }],
-              [1, { f: 0.2, yaw: TURNED, ...DOWN }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.34, chase(t)],
-              [0.46, lunge],
-              [1, lunge],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: () => HELD,
-    shot: { az: [-98, -72], dist: [7.8, 6.8], y: [0.5, 0.75], aim: 1.3, v: 27, h: 32 },
-  };
-}
+    shot: HURDLE_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- Stiff arm: a straight arm to the tackler's chest ---- */
 // (its beat is the hand landing: the punch before it and the press after it are both seen slowed)

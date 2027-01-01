@@ -4,6 +4,7 @@
 // (./tricks.js); no page of the game loads this file.
 import { compileTrick } from './tricks/compile.js';
 import { hesitationScript } from './tricks/hesitation.js';
+import { hurdleScript } from './tricks/hurdle.js';
 import { jukeScript } from './tricks/juke.js';
 import { onehandScript } from './tricks/onehand.js';
 import { spinScript } from './tricks/spin.js';
@@ -15,6 +16,7 @@ const scene =
 
 export const scenes = {
   'reel.football.hesitation': scene(hesitationScript),
+  'reel.football.hurdle': scene(hurdleScript),
   'reel.football.juke': scene(jukeScript),
   'reel.football.onehand': scene(onehandScript),
   'reel.football.spin': scene(spinScript),

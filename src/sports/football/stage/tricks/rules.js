@@ -1,7 +1,14 @@
 // What makes a football move that move, said as things measured on the compiled scene (a script's `rules`:
 // ../../../motion/rules.js runs them; each here is made with its numbers and returns perf => problems). The figures
 // are the football reference's (docs/sport-motion/references/football-moves.md) and the design's.
-import { fkInto, newSurfacePoint, surfacePointInto, targetPointInto } from '../../../motion/index.js';
+import {
+  CAPSULES,
+  fkInto,
+  lowestOfPart,
+  newSurfacePoint,
+  surfacePointInto,
+  targetPointInto,
+} from '../../../motion/index.js';
 
 const STEP_S = 1 / 120;
 const OTHER = { l: 'r', r: 'l' };
@@ -346,5 +353,136 @@ export const overruns =
       );
     if (end.mode !== 'down')
       problems.push(problem('overruns', who, perf.duration, 'he is not down as the scene ends'));
+    return problems;
+  };
+
+/**
+ * A leap off one foot onto the other: from `from` to `to` no foot of his is on the turf, for `air` seconds
+ * ([least, most]); his hips go `rise` metres ([least, most]) higher than they were as he left it; and he covers
+ * `far` metres ([least, most]) of ground. A hurdle is not a hop on the spot, and not a flight.
+ */
+export const leaps =
+  ({ who = 'hero', from, to, air = [0.5, 0.7], rise = [0.35, 0.6], far = [3, 5] }) =>
+  (perf, { at }) => {
+    const feet = perf.byId.get(who).plan.feet,
+      down = t => ['l', 'r'].some(side => feet[side].some(step => step.t0 < t && step.t1 > t)),
+      problems = [];
+    let off = 0,
+      top = -Infinity;
+    const a = bodyOf(perf, at(from), who),
+      [x0, z0, y0] = [a.x, a.z, a.pose.height];
+    for (const t of moments(from - 0.1, to + 0.1, STEP_S)) {
+      if (!down(t)) off += STEP_S;
+      else if (t > from + 0.02 && t < to - 0.02)
+        problems.push(problem('leaps', who, t, `a foot of his is on the turf at ${t.toFixed(2)}s`));
+      top = Math.max(top, bodyOf(perf, at(t), who).pose.height - y0);
+      if (problems.length) break;
+    }
+    const b = bodyOf(perf, at(to), who),
+      went = Math.hypot(b.x - x0, b.z - z0);
+    if (off < air[0] || off > air[1])
+      problems.push(
+        problem('leaps', who, from, `he is in the air for ${off.toFixed(2)} s (${air.join(' to ')})`),
+      );
+    if (top < rise[0] || top > rise[1])
+      problems.push(
+        problem('leaps', who, from, `his hips rise ${cm(top)} cm (${rise.map(cm).join(' to ')})`),
+      );
+    if (went < far[0] || went > far[1])
+      problems.push(
+        problem('leaps', who, to, `he covers ${went.toFixed(2)} m in the air (${far.join(' to ')})`),
+      );
+    return problems;
+  };
+
+// An athlete's skin at a moment, on the field: [x, y, z, part] a point (part: an index into CAPSULES).
+function skinOf(perf, frame, who) {
+  const actor = perf.byId.get(who),
+    fa = frame.actors[actor.index],
+    fk = fkInto(fa.pose, actor.dims, fa.fk, true),
+    s = Math.sin(fa.yaw),
+    c = Math.cos(fa.yaw),
+    out = [];
+  for (let n = 0; n < fk.skinPart.length; n++) {
+    const x = fk.skin[n * 3],
+      z = fk.skin[n * 3 + 2];
+    out.push([fa.x + c * x + s * z, fk.skin[n * 3 + 1], fa.z - s * x + c * z, fk.skinPart[n]]);
+  }
+  return out;
+}
+const LEGS_AND_SEAT = ['pelvis', 'lThigh', 'lShin', 'lFoot', 'rThigh', 'rShin', 'rFoot'].map(part =>
+  CAPSULES.indexOf(part),
+);
+/**
+ * He goes over a man, not through him: from `from` to `to` no point of his legs or his seat is within `clear`
+ * metres over any point of `over` that is within `near` metres of it on the ground; as he leaves the turf the
+ * nearest of the man is at least `before` metres ahead of his hips, and as he lands the last of him is at least
+ * `past` metres behind them.
+ */
+export const clearsHim =
+  ({ who = 'hero', over = 'd1', from, to, clear = 0.1, near = 0.2, before = 1, past = 0.5 }) =>
+  (perf, { at }) => {
+    const problems = [];
+    let least = Infinity,
+      when = from;
+    for (const t of moments(from, to, 1 / 60)) {
+      const frame = at(t),
+        mine = skinOf(perf, frame, who).filter(p => LEGS_AND_SEAT.includes(p[3])),
+        his = skinOf(perf, frame, over);
+      for (const p of mine)
+        for (const q of his) {
+          if (Math.hypot(p[0] - q[0], p[2] - q[2]) > near) continue;
+          if (p[1] - q[1] < least) [least, when] = [p[1] - q[1], t];
+        }
+    }
+    if (least < clear)
+      problems.push(
+        problem(
+          'clearsHim',
+          who,
+          when,
+          `he is ${cm(least)} cm over ${over} at ${when.toFixed(2)}s (${cm(clear)})`,
+        ),
+      );
+    // (along the way he runs: how far ahead of his hips the nearest of the man is, and how far behind the last)
+    const along = t => {
+      const frame = at(t),
+        fa = bodyOf(perf, frame, who),
+        [x, z, vx, vz, v] = [fa.x, fa.z, fa.root.vx, fa.root.vz, fa.root.speed || 1],
+        ahead = skinOf(perf, frame, over).map(q => ((q[0] - x) * vx + (q[2] - z) * vz) / v);
+      return [Math.min(...ahead), Math.max(...ahead)];
+    };
+    const short = along(from)[0],
+      beyond = -along(to)[1];
+    if (short < before)
+      problems.push(
+        problem('clearsHim', who, from, `he takes off ${short.toFixed(2)} m short of ${over} (${before})`),
+      );
+    if (beyond < past)
+      problems.push(problem('clearsHim', who, to, `he lands ${beyond.toFixed(2)} m past ${over} (${past})`));
+    return problems;
+  };
+
+/**
+ * At `t` he has left his feet and is on the turf by something that is not a foot: a hand or a forearm is within
+ * `on` metres of it (a man who is hurdled is one who has already gone to ground: the rule book's own line).
+ */
+export const handsDown =
+  ({ who = 'd1', t, on = 0.03 }) =>
+  (perf, { at }) => {
+    const actor = perf.byId.get(who),
+      fa = at(t).actors[actor.index],
+      fk = fkInto(fa.pose, actor.dims, fa.fk, true),
+      low = Math.min(...['lHand', 'rHand', 'lFore', 'rFore'].map(part => lowestOfPart(fk, part))),
+      feet = actor.plan.feet,
+      standing = ['l', 'r'].some(side =>
+        feet[side].some(step => step.t0 <= t && step.t1 >= t && !step.gives),
+      );
+    const problems = [];
+    if (low > on)
+      problems.push(
+        problem('handsDown', who, t, `his hands are ${cm(low)} cm off the turf at ${t.toFixed(2)}s`),
+      );
+    if (standing) problems.push(problem('handsDown', who, t, `he is still on his feet at ${t.toFixed(2)}s`));
     return problems;
   };

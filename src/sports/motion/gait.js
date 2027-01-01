@@ -313,21 +313,27 @@ function legInto(plan, track, t, at, side, hipY, leg) {
   const part = (t - swing.t0) / (swing.t1 - swing.t0);
   // the foot as it left the ground and as it will land, each as it lies from his hips at its own moment and for
   // his hips as high as they now are: what the swing begins from and ends on, whatever has moved his hips since
-  endInto(plan, track, swing.from, swing.from.t1, hipY, from);
-  endInto(plan, track, swing.to, swing.to.t0, hipY, to);
+  // (through a leap his hips are thrown far higher than they were as the foot left and than they will be as it
+  // lands: each end is read for his hips as high as they are at its own moment, or the foot would be held down
+  // at the turf under a man who is half a metre up)
+  const now = swing.leap ? heightAt(plan, t) : 0,
+    hip0 = swing.leap ? hipY - now + heightAt(plan, swing.from.t1) : hipY,
+    hip1 = swing.leap ? hipY - now + heightAt(plan, swing.to.t0) : hipY;
+  endInto(plan, track, swing.from, swing.from.t1, hip0, from);
+  endInto(plan, track, swing.to, swing.to.t0, hip1, to);
   if (swing.cycle) {
     // the stride's own swing, eased from exactly where the foot left to exactly where it lands
     const out = 1 - smooth(part / 0.4),
       into = smooth((part - 0.5) / 0.5),
       own = side === 'l' ? 0 : 0.5;
     // (a stride that left before the scene began, or lands after it ends, is the stride's own swing there)
-    swingFootInto(swing.cycle, 0, from.phase - own, hipY, air);
+    swingFootInto(swing.cycle, 0, from.phase - own, hip0, air);
     const real0 = from.inScene ? 1 : 0,
       l0 = (from.ankle[0] - s * air.x) * real0,
       l1 = (from.ankle[1] - air.y) * real0,
       l2 = (from.ankle[2] - air.z) * real0,
       l3 = (from.pitch - air.pitch) * real0;
-    swingFootInto(swing.cycle, 1, to.phase - own, hipY, air);
+    swingFootInto(swing.cycle, 1, to.phase - own, hip1, air);
     const real1 = to.inScene ? 1 : 0,
       d0 = (to.ankle[0] - s * air.x) * real1,
       d1 = (to.ankle[1] - air.y) * real1,

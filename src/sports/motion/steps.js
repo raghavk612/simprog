@@ -10,7 +10,9 @@
 //
 // A step the scene needs at an exact place and moment (a kick's plant foot) is a `mark`: the steps of the second
 // before it are stretched or shortened to arrive on it, as a player's are. A leg that is something else's for a
-// while (the leg that kicks) is `free` for that span: it takes no step then.
+// while (the leg that kicks) is `free` for that span: it takes no step then. A marked step may be the one he leaps
+// from (`leap: [leaves, lands]`, a hurdle): the foot leaves the turf at the first moment, the stride's beat waits
+// while he is in the air, and his other foot comes down at the second; his hips are thrown between the two.
 //
 //   plan = planSteps(track, options) -> { phase, feet: { l, r }, swings: { l, r }, spans, problems }
 import { GRAVITY } from './ball.js';
@@ -108,7 +110,7 @@ function defaultRest(t, side, out) {
  * @param {object} track ./path.js makeTrack
  * @param {object} [o]
  * @param {number} [o.seed] his own small differences (which foot leads, a stride a little longer)
- * @param {Array} [o.marks] steps that must be somewhere at a moment: { side, t, x, z, yaw?, until?, pivot? }
+ * @param {Array} [o.marks] steps that must be somewhere at a moment: { side, t, x, z, yaw?, until?, pivot?, leap? }
  * @param {Array} [o.frees] spans a leg is not his gait's: { side, t0, t1 }
  * @param {object} [o.written] footwork written out instead: { l: [{ t0, t1, x, z, yaw, y? }], r: [...] }
  * @param {object} [o.after] a reaction's footwork from a blow on: { t, steps: [stance], off?, stands? }
@@ -123,6 +125,7 @@ export function planSteps(track, o = {}) {
       feet: { l: [], r: [] },
       swings: { l: [], r: [] },
       spans: [],
+      leaps: [], // [leaves, lands] of each leap a marked step asks for
       problems: [],
       own: 1 + hash11(seed, 3) * 0.03, // a stride a little longer or shorter than the next man's
       late: hash11(seed, 5) * 0.012, // and one foot a little late on the other
@@ -176,6 +179,18 @@ function phases(track, plan, seed, marks) {
     // a phase bent backwards would un-step a step: hold it level
     for (let i = Math.max(1, from + 1); i < n; i++) if (phase[i] < phase[i - 1]) phase[i] = phase[i - 1];
     fixed = at;
+    // a leap from this step: from the moment its foot leaves the turf the beat waits for him to come down, so that
+    // however long he is in the air it is one change of feet, and his other foot lands as he does
+    if (mark.leap) {
+      const a = clamp(Math.round(mark.leap[0] / dt), at + 1, n - 2),
+        b = clamp(Math.round(mark.leap[1] / dt), a + 1, n - 1),
+        lands = Math.max(phase[a], phase[at] + 0.5 + (mark.side === 'l' ? plan.late : -plan.late)),
+        was = phase[b];
+      for (let i = a + 1; i <= b; i++) phase[i] = phase[a] + ((lands - phase[a]) * (i - a)) / (b - a);
+      for (let i = b + 1; i < n; i++) phase[i] += lands - was;
+      fixed = b;
+      plan.leaps.push([a * dt, b * dt]);
+    }
   }
 }
 
@@ -321,6 +336,11 @@ function landings(track, plan, side, marks, frees) {
       }
       stance.t1 = Math.max(stance.t1, stance.t0 + 0.05, mark.until ?? 0);
       stance.until = mark.until ?? stance.t0;
+      // the step he leaps from leaves the turf when the leap does
+      if (mark.leap) {
+        stance.t1 = stance.until = Math.max(stance.t0 + 0.05, mark.leap[0]);
+        stance.leap = true;
+      }
       travelOf(track, stance);
       // a foot he turns on (a spin's standing foot): on its toes, its heel up by `mark.pivot` radians, and turning
       // with him from the way he faces as it lands (./gait.js plantedInto)
@@ -464,7 +484,12 @@ function rests(track, plan, side, restFoot, frees = []) {
       .filter(f => f.side === side && f.t1 > stance.t1 && f.t0 < until)
       .sort((a, b) => a.t0 - b.t0);
     if (!busy.length) {
-      if (gap <= MOST_SWING_S) return;
+      // (a leap is as long as it is: a foot that is in the air through one is not set down for it)
+      const leapt = plan.leaps.reduce(
+        (sum, [a, b]) => sum + Math.max(0, Math.min(until, b) - Math.max(stance.t1, a)),
+        0,
+      );
+      if (gap - leapt <= MOST_SWING_S) return;
       const down = stance.t1 + CLOSE_S;
       if (down < until - 0.16) setDown(down, until, next);
       return;
@@ -575,7 +600,15 @@ function swingsOf(track, plan, side) {
     const from = list[i],
       to = list[i + 1],
       strides = to.cycle && from.cycle && !to.rest && !from.rest && to.duty && from.duty;
-    plan.swings[side].push({ t0: from.t1, t1: to.t0, from, to, cycle: strides ? to.cycle : null });
+    plan.swings[side].push({
+      t0: from.t1,
+      t1: to.t0,
+      from,
+      to,
+      cycle: strides ? to.cycle : null,
+      // (a swing that is in the air through a leap: ./gait.js reads its ends for his hips as they are at each)
+      leap: plan.leaps.some(([a, b]) => from.t1 < b && to.t0 > a),
+    });
   }
 }
 
@@ -626,7 +659,7 @@ function heights(plan, blown = Infinity, ends = Infinity) {
     if (before?.rest && T <= MOST_FLIGHT_S) return;
     // (from a blow on his feet are not what carries him: ./react.js has his hips)
     if (span.t0 >= blown - 0.06) return;
-    if (T > MOST_FLIGHT_S) {
+    if (T > MOST_FLIGHT_S && !before?.leap) {
       // no stride is in the air this long: the footwork is wrong (a leg taken from him too soon). He is carried
       // level rather than thrown a metre up, and the scene is told (not for the stride he is in as the scene ends:
       // its landing is after the scene, and its length is only that of what was cut off)
