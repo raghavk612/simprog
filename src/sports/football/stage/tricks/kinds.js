@@ -208,7 +208,8 @@ const FEINTS = {
       { at: -0.09, lean: 0.48, twist: 0.1, head: -0.3, headTurn: 0.15, pelvis: { drop: 0.1 }, lArm: { swing: -0.15, out: 0.7, elbow: 1.8 }, rArm: { swing: 1.1, out: 0.4, elbow: 0.9 } },
       { at: 0.02, lean: 0.52, twist: 0.2, head: -0.32, headTurn: 0.3, pelvis: { drop: 0.1 }, lArm: { swing: 0.3, out: 0.45, elbow: 1.8 }, rArm: { swing: 1.2, out: 0.1, elbow: 0.8 } },
       { at: 0.18, lean: 0.62, twist: 0.3, head: -0.3, headTurn: 0.6, pelvis: { drop: 0.1 }, lArm: { swing: 1.1, out: -0.15, elbow: 1.5 }, rArm: { swing: 1.25, out: -0.3, elbow: 1.2 } },
-      { at: 0.42, lean: 0.7, twist: 0.12, head: -0.25, headTurn: 0.3, pelvis: { drop: 0.08 }, lArm: { swing: 1.05, out: 0.35, elbow: 0.8 }, rArm: { swing: 1.15, out: 0.3, elbow: 0.8 } },
+      // (they have closed on nothing and he is going over his feet: they fly out from his sides)
+      { at: 0.3, lean: 0.7, twist: 0.12, head: -0.25, headTurn: 0.3, pelvis: { drop: 0.08 }, lArm: { swing: 0.95, out: 0.95, elbow: 0.5 }, rArm: { swing: 0.95, out: 0.95, elbow: 0.5 } },
     ],
   },
   // the hurdle (§1.3; its time is the moment the take-off foot leaves the turf; written for a leap off the left
@@ -446,8 +447,9 @@ const FALLS = {
     ],
     // prettier-ignore
     keys: [
-      { at: 0, height: 0.86, lean: 0.6, twist: 0, tilt: 0, head: -0.25, headTurn: 0, headTilt: 0, pelvis: { pitch: 0, yaw: 0, roll: 0 }, lArm: { swing: 1.1, out: 0.35, elbow: 0.8 }, rArm: { swing: 1.15, out: 0.3, elbow: 0.8 } },
-      { at: 0.12, height: 0.68, lean: 0.7, twist: 0, tilt: 0, head: -0.1, headTurn: 0, headTilt: 0, pelvis: { pitch: 0.1, yaw: 0, roll: 0 }, lArm: { swing: 1.35, out: 0.4, elbow: 0.7 }, rArm: { swing: 1.35, out: 0.4, elbow: 0.7 } },
+      // (his arms are out from his sides for a balance he has lost; then they go out in front of him for the turf)
+      { at: 0, height: 0.86, lean: 0.6, twist: 0, tilt: 0, head: -0.25, headTurn: 0, headTilt: 0, pelvis: { pitch: 0, yaw: 0, roll: 0 }, lArm: { swing: 0.95, out: 0.95, elbow: 0.5 }, rArm: { swing: 0.95, out: 0.95, elbow: 0.5 } },
+      { at: 0.12, height: 0.68, lean: 0.7, twist: 0, tilt: 0, head: -0.1, headTurn: 0, headTilt: 0, pelvis: { pitch: 0.1, yaw: 0, roll: 0 }, lArm: { swing: 1.25, out: 0.75, elbow: 0.6 }, rArm: { swing: 1.25, out: 0.75, elbow: 0.6 } },
       // his knees are down: he is falling on over them, his hands going out for the turf
       { at: 0.26, height: 0.44, lean: 0.62, twist: 0, tilt: 0, head: 0.1, headTurn: 0, headTilt: 0, pelvis: { pitch: 0.45, yaw: 0, roll: 0 }, lArm: { swing: 1.8, out: 0.4, elbow: 0.5 }, rArm: { swing: 1.8, out: 0.4, elbow: 0.5 }, lLeg: { hip: 0.75, knee: 1.9, out: 0.15, ankle: -0.7 }, rLeg: { hip: 0.7, knee: 1.85, out: 0.15, ankle: -0.7 } },
       // his hands take it, then his chest reaches the turf: his head turns aside

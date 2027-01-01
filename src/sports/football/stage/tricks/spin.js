@@ -10,8 +10,9 @@
 //   1.48  his back to him     the tackler's near hand is on his back and is left behind; the right foot has come
 //                             round behind him and is the foot he turns on
 //   1.74  off him             the left foot comes round and lands; the tackler's arms close on where he was
+//   1.88  the tackler         carried on through the place he left, his arms closed on nothing and flung out
+//                             from his sides, goes down on his knees, his hands and his chest
 //   1.93  round               he faces up the field again, a stride to the right of his line, still going
-//   2.05  the tackler         carried on through the place he left, goes down on his knees, his hands and his chest
 //   2.25  one arm again       the left hand comes off the ball, and he sprints
 //
 // The script is in the trick's own frame: z the way he runs from where the left foot is planted, x to his left.
@@ -31,7 +32,7 @@ export const SPIN_AT = Object.freeze({
   half: 1.565,
   off: 1.74,
   round: 1.93,
-  falls: 2.05,
+  falls: 1.88,
   tucks: 2.25,
   end: 3.1,
 });
