@@ -133,6 +133,15 @@ const BEATEN = {
   },
 };
 
+/** The sombrero's lift: the sport's own dab under a ball off the grass, with the standing foot under him (the ball
+ *  is met well out in front, where the shin leans back from it: a standing foot beside the ball would sit him down). */
+const SOMBRERO_KINDS = {
+  'sombrero.dab': {
+    ...SOCCER_KINDS['lift.laces'],
+    plant: { x: 0.08, z: -0.5, yaw: 0, lead: 0.07, hold: 0.2 },
+  },
+};
+
 /** The sombrero's people: the man it goes over, and the man who did it. */
 const SOMBRERO = {
   // the ball goes up over him: his chin follows it until he is looking almost straight up, his trunk leaning back
@@ -193,7 +202,7 @@ const SOMBRERO = {
 
 /** The catalogue soccer's tricks are compiled with. */
 export const REEL = Object.freeze({
-  kinds: Object.freeze({ ...SOCCER_KINDS, ...KEEPER.kinds, ...DEFEND.kinds, ...ROULETTE }),
+  kinds: Object.freeze({ ...SOCCER_KINDS, ...KEEPER.kinds, ...DEFEND.kinds, ...ROULETTE, ...SOMBRERO_KINDS }),
   reactions: Object.freeze({
     ...REACTIONS,
     ...KEEPER.reactions,

@@ -140,7 +140,7 @@ Script: `tricks/sombrero.js`; scene `reel.soccer.sombrero`, 3.2 s. It is the soc
 | t (s) | What happens |
 |---|---|
 | 0 to 0.5 | He runs in at 3.4 m/s; a pass drops into his path and comes up off one bounce; the defender closes |
-| 0.49 | The right foot plants beside and just behind the ball |
+| 0.49 | The right foot plants under him, half a metre behind the ball |
 | 0.56 | **The lift**: the top of the left foot by the toes, under a ball 0.35 m up and rising: a short dab upwards. It leaves at 6.65 m/s up, 2.45 m/s on |
 | 1.00 to 1.18 | The ball is within 0.25 m of the defender across the grass, 2.3 to 2.6 m up; his chin is up |
 | 1.09 | **The beat**: the ball directly over his head; the attacker still short of him, going round his right side |
@@ -179,4 +179,6 @@ its length and the trunk doubles over, and what the move needs (before it lands)
 pitch (`OUT`): the volley goes low and hard up the pitch and the shot cuts; putting it in the net needs the goal's
 net and a keeper, and the shot's camera does not see the goal. The shot is from the side he runs round and a little
 in front of square, so that on the beat the attacker is beside the defender in the picture and not in front of him.
-The defender's feet are written out (`writtenSteps`): he turns where he stands.
+The defender's feet are written out (`writtenSteps`): he turns where he stands. The lift is the sport's own dab with
+the standing foot under him (`sombrero.dab`): the ball is met half a metre out in front, where the shin leans back
+from it, and a standing foot beside a ball that far out sat him down (his hips at 0.73 m; now 0.82).

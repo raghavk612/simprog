@@ -4,7 +4,7 @@
 // It is not a flick up to himself, not a lob beside the man, and nothing of the rainbow.
 //
 //   he runs in                the ball drops into his path off one bounce, and the defender comes to meet him
-//   0.49  the right foot      plants beside and just behind the ball
+//   0.49  the right foot      plants under him, behind the ball
 //   0.56  the lift            the top of the LEFT foot by the toes, under a ball rising off its bounce: a short dab
 //                             upwards, almost no follow-through. It leaves at 6.7 m/s up and 2.5 m/s forward
 //   1.09  over his head       the ball is 2.5 m up directly over the defender, whose chin goes up after it; the
@@ -178,7 +178,7 @@ export function sombreroScript() {
     ],
     ball: { at: pass.at, v: pass.v },
     touches: [
-      { id: 'lift', t: AT.lift, who: 'hero', kind: 'lift.laces', side: 'l', to: DOWN, over: OVER },
+      { id: 'lift', t: AT.lift, who: 'hero', kind: 'sombrero.dab', side: 'l', to: DOWN, over: OVER },
       {
         id: 'volley',
         t: AT.volley,
