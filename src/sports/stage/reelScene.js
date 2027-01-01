@@ -252,7 +252,7 @@ export function withReel(
       if (still) {
         const tr = run.find(x => x.key === freeze.key) ?? run[0],
           r = tr.key === freeze.key ? freeze.r : 0.5;
-        at = { trick: tr, n: 1, since: LONG_AGO, r, u: warp(r, tr.beat) };
+        at = { trick: tr, n: 1, since: LONG_AGO, r, u: warp(r, tr.beat, tr.ramp) };
       } else {
         clock += dt;
         at = reelAt(run, clock);

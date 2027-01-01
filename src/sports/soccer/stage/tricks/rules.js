@@ -149,3 +149,119 @@ export const dragged =
           ),
         ];
   };
+
+/**
+ * A ball lifted over a man: between `from` and `to` its track across the grass passes within `near` metres of
+ * `over`, its middle is at least `least` metres up wherever it is that near him, and never over `apex`.
+ */
+export const lobbedOver =
+  ({ over, from, to, near = 0.25, least = 2.1, apex = 3 }) =>
+  (perf, { at }) => {
+    const him = perf.byId.get(over),
+      out = [];
+    let passed = false,
+      top = 0;
+    for (const t of span(from, to)) {
+      const frame = at(t),
+        fa = frame.actors[him.index],
+        [x, y, z] = frame.ball.p;
+      top = Math.max(top, y);
+      if (Math.hypot(x - fa.x, z - fa.z) > near) continue;
+      passed = true;
+      if (y < least && !out.length)
+        out.push(
+          problem('lobbedOver', over, t, `the ball is ${y.toFixed(2)} m up as it passes him, not ${least}`),
+        );
+    }
+    if (!passed) out.push(problem('lobbedOver', over, to, `the ball never passes within ${near} m of him`));
+    if (top > apex)
+      out.push(problem('lobbedOver', '', to, `the ball goes ${top.toFixed(2)} m up (${apex} at most)`));
+    return out;
+  };
+
+/**
+ * He goes round a man while the ball is in the air: between `from` and `to` his nearest to `of` is between
+ * `side[0]` and `side[1]` metres, and he is past him (further along the heading `way`) by the moment the ball is back
+ * under `under` metres.
+ */
+export const roundHim =
+  ({ who, of, from, to, side = [0.6, 1.1], under = 1, way = 0 }) =>
+  (perf, { at }) => {
+    const a = perf.byId.get(who).index,
+      b = perf.byId.get(of).index,
+      out = [];
+    let nearest = Infinity,
+      high = false;
+    for (const t of span(from, to)) {
+      const frame = at(t),
+        dx = frame.actors[a].x - frame.actors[b].x,
+        dz = frame.actors[a].z - frame.actors[b].z,
+        up = frame.ball.p[1];
+      nearest = Math.min(nearest, Math.hypot(dx, dz));
+      if (up > under) high = true;
+      else if (high) {
+        // the ball has come back down to `under`: he is beyond the man by now
+        const beyond = dx * Math.sin(way) + dz * Math.cos(way);
+        if (beyond <= 0)
+          out.push(
+            problem(
+              'roundHim',
+              who,
+              t,
+              `he is ${(-beyond).toFixed(2)} m short of ${of} as the ball comes down`,
+            ),
+          );
+        break;
+      }
+    }
+    if (nearest < side[0] || nearest > side[1])
+      out.push(
+        problem(
+          'roundHim',
+          who,
+          to,
+          `he passes ${nearest.toFixed(2)} m from ${of} (${side[0]} to ${side[1]})`,
+        ),
+      );
+    return out;
+  };
+
+/** The lift is one touch of a ball off the grass (its middle `up` metres over it at least), by the other foot than
+ *  touch `other`'s, and nothing of his plays the ball between the two. */
+export const lifted =
+  ({ id, other, up = 0.2 }) =>
+  perf => {
+    const c = touchOf(perf, id),
+      o = touchOf(perf, other);
+    if (!c || !o) return [problem('lifted', '', 0, `no touch called ${c ? other : id}`)];
+    const out = [],
+      between = perf.touches.filter(x => x.t > c.t && x.t < o.t);
+    if (c.C[1] - perf.ball.r < up)
+      out.push(
+        problem(
+          'lifted',
+          c.who,
+          c.t,
+          `the ball is ${(c.C[1] - perf.ball.r).toFixed(2)} m off the grass as he lifts it`,
+        ),
+      );
+    if (c.side === o.side) out.push(problem('lifted', c.who, c.t, `${id} and ${other} are by the same foot`));
+    if (between.length)
+      out.push(problem('lifted', c.who, between[0].t, `the ball is played again before ${other}`));
+    return out;
+  };
+
+/** By `to` he has turned at least `least` radians from the way he faced at `from` (either way round). */
+export const turnedBy =
+  ({ who, from, to, least }) =>
+  (perf, { at }) => {
+    const i = perf.byId.get(who).index,
+      facing = t => {
+        const fa = at(t).actors[i];
+        return fa.yaw + fa.pose.turn;
+      },
+      turned = Math.abs(facing(to) - facing(from));
+    return turned >= least
+      ? []
+      : [problem('turnedBy', who, to, `he has turned ${turned.toFixed(2)} rad, not ${least}`)];
+  };

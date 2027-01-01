@@ -4,7 +4,8 @@
 //
 // A trick is being rewritten as a compiled scene of the motion core (../../motion): its script is in
 // ./tricks/<key>.js, its touches are real touches (a sole on the ball for the whole of a drag), its feet stay on
-// their footsteps, and ./tricks.motion.js registers it for the checker and the sheets. The roulette is the first.
+// their footsteps, and ./tricks.motion.js registers it for the checker and the sheets. The roulette and the
+// sombrero are.
 // The others are still the keyed places and drawn poses below, until each is rewritten in its turn: where a foot
 // plays the ball, the ball is put where the rig has that foot (reel.js footOf), and a finish that crosses the line
 // is handed to the goal's net (./net.js), which gives, drops it and lets it bounce. No Three.js: node's tests sample
@@ -16,6 +17,7 @@ import { PITCH, GOAL } from './pitch.js';
 import { nettedShot } from './net.js';
 import { compileTrick } from './tricks/compile.js';
 import { rouletteScript, ROULETTE_SHOT } from './tricks/roulette.js';
+import { sombreroScript, SOMBRERO_AT, SOMBRERO_SHOT } from './tricks/sombrero.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the goal the Kangs attack
 const R = 0.11; // the ball's radius
@@ -223,74 +225,35 @@ function rainbow() {
 
 // A scene is the same scene every time it is compiled, and reading it keeps nothing: each is compiled once, the
 // first time its trick is asked for (a trick itself is built fresh every time: it holds the reel's own readers).
+const TOUCH_RAMP = 1.6; // how hard the clock ramps round the beat of a move whose touches lie either side of it
 const compiled = new Map();
 const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
 
 /* ---- Maradona roulette: a full turn over the ball, one sole after the other ---- */
-const roulette = () =>
-  legacyTrick(sceneOf('roulette', rouletteScript), {
+// (its beat is the half turn, between the two drags: a gentler ramp has both drags slowed and neither hurried)
+const roulette = () => ({
+  ...legacyTrick(sceneOf('roulette', rouletteScript), {
     key: 'roulette',
     seconds: 3.8,
     at: OUT,
     facing: AHEAD,
     shot: ROULETTE_SHOT,
-  });
+  }),
+  ramp: TOUCH_RAMP,
+});
 
-/* ---- Sombrero flick: a soft lift over the man who presses ---- */
-function sombrero() {
-  const scoop = shape({
-      lean: -0.08,
-      lArm: { swing: -0.3, out: 0.6, elbow: 0.5 },
-      rArm: { swing: 0.4, out: 0.6, elbow: 0.5 },
-      lLeg: { hip: 0, knee: 0.25 },
-      rLeg: { hip: 1.0, knee: 0.45 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -2.6 }],
-          [0.34, { f: 0 }],
-          [0.46, { f: 0.15 }],
-          [0.62, { f: 1.7, s: -1.3 }],
-          [0.8, { f: 3.5, s: -0.5 }],
-          [1, { f: 6 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, jog(t)],
-          [0.3, jog(t)],
-          [0.38, shape({ lean: 0.1, rLeg: { hip: -0.35, knee: 0.9 } })],
-          [0.46, scoop],
-          [0.58, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      ),
-    land = [4.1, R, -0.2],
-    // the ball waits a toe's length ahead of where the scooping foot comes through
-    LIFT = 0.42,
-    set = touching(place(LIFT), pose(LIFT, 0), 'r', 'toe', AHEAD_OF);
-  return {
+/* ---- Sombrero: lifted over the defender's head, run round him, volleyed before it lands ---- */
+// (its beat is the ball over the defender's head, between the lift and the volley)
+const sombrero = () => ({
+  ...legacyTrick(sceneOf('sombrero', sombreroScript), {
     key: 'sombrero',
-    seconds: 3.2,
-    beat: 0.56,
+    seconds: 3.9,
     at: OUT,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [defender('d1', { from: 5.2, to: 1.9, beat: 0.5, lunge: 0.7, up: 0.7 })],
-    ball(u, { hero }) {
-      const t = u * 3.2;
-      if (u < 0.34) return atFeet(hero, t);
-      if (u < LIFT) return arc(atFeet(hero, t), set, span(u, 0.34, LIFT - 0.03));
-      if (u < 0.8) return arc(set, land, span(u, LIFT, 0.8), 2.25);
-      return arc(land, atFeet(hero, t), span(u, 0.8, 0.9));
-    },
-    shot: { az: [-30, 4], dist: [7.8, 7.0], y: [0.6, 0.9], aim: 1.2, v: 29, h: 34 },
-  };
-}
+    shot: SOMBRERO_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- Elastico: pushed out and snapped back with the same foot ---- */
 function elastico() {
@@ -748,8 +711,9 @@ export const SHOWCASE = Object.freeze([
   'panenka',
 ]);
 export const FINISHERS = Object.freeze(['panenka', 'rabona', 'scorpion']);
-/** The moment of the showcase's second trick a still frame shows: the ball over the defender's head. */
-export const STILL = Object.freeze({ key: 'rainbow', r: 0.58 });
+/** The moment a still frame shows (Reduce motion, Low graphics): the sombrero with the ball over the defender's head
+ *  and his chin up (the move's own beat: the share of its shot at which the clock is on it is that same share). */
+export const STILL = Object.freeze({ key: 'sombrero', r: SOMBRERO_AT.over / SOMBRERO_AT.end });
 /** A trick by its key (built fresh: a trick holds no state). */
 export const trick = key => BUILD[key]?.() ?? null;
 /** The pitch's half sizes, in metres: a trick's bounds. A ball in the goal pushes the back net out a little. */

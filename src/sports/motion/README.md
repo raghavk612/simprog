@@ -130,6 +130,23 @@ meets it in stride: no keys, only what the contact changes in the stride, laid o
 the release, its speed there the ball's), `regrip` and `hold` (grips), and hands laid on another man
 (`target: 'chestPlate' | 'shoulderPad' | 'helmetTop'`).
 
+What a leg kind may also say (each is off unless it says so; the title reel's roulette uses all three,
+`../soccer/stage/tricks/kinds.js`):
+
+- `plant.pivot` (radians): he turns on the standing foot. It lands on its toes with its heel that far up, keeps the
+  angle to his body it landed with, and turns with him about its toe's tip, which stays on its spot (`steps.js`,
+  `gait.js` `footYaw`). Without it a planted foot keeps the way it pointed and a man who turns over it is wrung
+  round at the knee. The heel sweeps 28 cm round the tip: keep the ball's way clear of it.
+- `stepOn`, `stepOff` (seconds): how long a sole that stays on the ball takes to step onto it and off it (0.28 each
+  when it says nothing). A roulette's second sole is on the ball a sixth of a second after the first has left it.
+- `turns: true`: the foot on the ball turns with him as he turns (else it keeps the way it pointed at the contact).
+
+Two things the step planner does with more than one plant (`steps.js`): a marked step bends the beat only back as
+far as the marked step before it (two plants within a second used to undo each other), and both feet off the turf
+for under 0.03 s is a change of feet, not a flight. A look's turn (`look.js`) dies away as its target goes round
+his back and comes in over a hand's width near his feet, so a man who spins past a ball looks round from one
+shoulder to the other, not in a frame.
+
 What a hand kind's fields mean beyond a leg kind's:
 
 - `catch`: `bring` is where the ball is brought, written from the feet of a man standing upright; it is a place on

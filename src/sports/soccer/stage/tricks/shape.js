@@ -1,5 +1,25 @@
 // What the tricks' scripts are drawn with: a smooth way through a few places, a turn given as angles at moments,
-// and a path's waypoints read off the two. Numbers only (a script is data: ../../../motion/compile.js).
+// a path's waypoints read off the two, and a ball that comes to a place off its bounce. Numbers only (a script is
+// data: ../../../motion/compile.js).
+import { GRASS, GRAVITY } from '../../../motion/index.js';
+
+/**
+ * A ball let go as the scene begins so that it bounces once and is rising through `at` ([x, y, z]) at moment `t`,
+ * `rise` seconds after its bounce, coming up the pitch (+z) at `speed` after it: a pass dropped into his path.
+ * Returns { at, v } for a script's `ball`, and `bounce`, the moment it meets the grass. `r` is the ball's radius.
+ */
+export function bouncingTo(at, t, rise, speed, r = 0.11) {
+  const up = (at[1] - r) / rise + (GRAVITY * rise) / 2, // how fast it comes off the grass
+    fall = t - rise, // seconds from the scene's start to the bounce
+    down = -up / GRASS.bounce, // and how fast it met it
+    along = speed / GRASS.grip,
+    v = [0, down + GRAVITY * fall, along];
+  return {
+    at: [at[0], r - v[1] * fall + (GRAVITY * fall * fall) / 2, at[2] - speed * rise - along * fall],
+    v,
+    bounce: fall,
+  };
+}
 
 // A curve through `ys` at the moments `ts` whose speed and whose speeding up are both unbroken (a cubic spline):
 // the speeding up at each moment, for `ends` (its speed at the first and the last) or at rest in neither.
@@ -77,4 +97,38 @@ export function turnThrough(keys) {
 export function moments(from, to, step) {
   const n = Math.max(1, Math.round((to - from) / step));
   return Array.from({ length: n + 1 }, (_, i) => Math.round((from + ((to - from) * i) / n) * 1000) / 1000);
+}
+
+/**
+ * Where a foot stands under a man: [x, z, yaw] for his hips at `at` ([x, z]) facing `yaw`, `ahead` metres in front
+ * of them and `wide` out to that foot's own side, its toes turned out a little.
+ */
+export function footUnder(at, yaw, side, ahead = 0, wide = 0.11) {
+  const out = side === 'l' ? wide : -wide,
+    sin = Math.sin(yaw),
+    cos = Math.cos(yaw);
+  return [
+    at[0] + cos * out + sin * ahead,
+    at[1] - sin * out + cos * ahead,
+    yaw + (side === 'l' ? 0.1 : -0.1),
+  ];
+}
+
+/**
+ * Footwork written out, as a script's `feet` (../../../motion/touches.js): both feet stand where `first` has them
+ * ({ l: [x, z, yaw], r: [...] }) as the scene begins, and each of `steps` ({ side, t, at: [x, z, yaw] }, in time
+ * order) is that foot landing at `at` at moment `t`, having left the ground `swing` seconds before. For a man who
+ * turns where he stands: the step planner only steps a man who travels, and would leave him wrung round on two
+ * planted feet.
+ */
+export function writtenSteps(first, steps, end, swing = 0.14) {
+  const now = { ...first },
+    keys = [{ t: 0, l: first.l, r: first.r }];
+  for (const step of steps) {
+    keys.push({ t: Math.round((step.t - (step.swing ?? swing)) * 1000) / 1000, [step.side]: now[step.side] });
+    now[step.side] = step.at;
+    keys.push({ t: step.t, [step.side]: step.at });
+  }
+  keys.push({ t: end, l: now.l, r: now.r });
+  return keys;
 }

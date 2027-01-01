@@ -27,11 +27,12 @@ export const ROULETTE_AT = Object.freeze({
   lands: 1.64,
   round: 1.66, // he faces up the pitch again
   away: 1.78,
-  end: 3.0,
+  end: 2.8,
 });
 const AT = ROULETTE_AT;
 const R = 0.11; // the ball's radius
 const BALL = [-0.1, 0.42]; // where the first drag takes the ball: a boot's length ahead of his right hip
+const AWAY = [-1.35, 3.6]; // and where the last touch sends it: up the pitch, past the defender's left
 // how it gets there: let go this far back, at this speed, it is there as the sole comes down, still rolling
 const IN = { d: 1.217, v0: rollTo([0, R, 0], [0, R, 1.217], AT.back).v0 };
 // where his hips go: in to the ball, over the standing foot while the ball is pulled back, round the ball with his
@@ -45,22 +46,22 @@ const WAY = wayThrough(
     [AT.back, 0.0, 0.14],
     [0.9, 0.0, 0.226],
     [1.04, 0.0, 0.3135],
-    [1.2, -0.01, 0.35],
-    [1.32, -0.06, 0.34],
-    [1.46, -0.2, 0.3],
-    [1.58, -0.4, 0.262],
-    [1.7, -0.56, 0.25],
-    [AT.away, -0.655, 0.288],
-    [1.9, -0.79, 0.4],
-    [2.05, -0.93, 0.631],
-    [2.25, -1.07, 1.096],
-    [2.45, -1.17, 1.741],
-    [2.75, -1.3, 3.013],
-    [AT.end, -1.4, 4.275],
+    [1.2, -0.06, 0.35],
+    [1.32, -0.14, 0.345],
+    [1.46, -0.28, 0.31],
+    [1.58, -0.45, 0.275],
+    [1.7, -0.62, 0.27],
+    [AT.away, -0.73, 0.3],
+    [1.9, -0.87, 0.386],
+    [2.05, -0.99, 0.582],
+    [2.25, -1.08, 0.997],
+    [2.45, -1.14, 1.589],
+    [2.65, -1.18, 2.357],
+    [AT.end, -1.2, 3.048],
   ],
   [
     [0, 2.8],
-    [-0.4, 5.3],
+    [-0.12, 4.94],
   ],
 );
 // the turn: one whole turn to his left at one pace, begun as the standing foot comes down
@@ -92,17 +93,16 @@ const HIS_WAY = wayThrough(
     [0.45, 0.07, 2.45],
     [0.8, 0.06, 1.78],
     [1.02, 0.05, 1.36],
-    [1.2, 0.06, 1.16],
-    [1.5, 0.2, 0.98],
-    [1.8, 0.42, 0.8],
-    [2.1, 0.68, 0.88],
-    [2.4, 0.8, 1.22],
-    [2.7, 0.66, 1.7],
-    [AT.end, 0.35, 2.25],
+    [1.2, 0.06, 1.2],
+    [1.55, 0.34, 1.0],
+    [1.9, 0.78, 0.72],
+    [2.25, 1.25, 0.88],
+    [2.55, 1.45, 1.45],
+    [AT.end, 1.36, 2.0],
   ],
   [
     [0, -2.4],
-    [-1.3, 2.0],
+    [-0.6, 2.2],
   ],
 );
 // (he faces the man until he is beaten, then the way his own weight takes him: on past where the ball was, round
@@ -158,8 +158,8 @@ export function rouletteScript() {
     touches: [
       { id: 'back', t: AT.back, who: 'hero', kind: 'roulette.back', side: 'r', facing: 0, speed: 0.5 },
       { id: 'on', t: AT.on, who: 'hero', kind: 'roulette.on', side: 'l', facing: Math.PI, speed: 1.5 },
-      { id: 'away', t: AT.away, who: 'hero', kind: 'roulette.away', side: 'r' },
-      { t: [2.0, 2.85], who: 'hero', kind: 'dribble', every: 3, from: 1, with: 'laces', speed: 6.2 },
+      // (pushed on up the pitch at a pace he catches as the shot ends: his next touch is after the cut)
+      { id: 'away', t: AT.away, who: 'hero', kind: 'roulette.away', side: 'r', to: AWAY, speed: 4.4 },
     ],
     marks: { beat: AT.half, back: 'back', on: 'on', away: 'away' },
     rules: [

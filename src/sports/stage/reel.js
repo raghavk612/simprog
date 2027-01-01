@@ -7,6 +7,8 @@
 //     key        the move's key on the skill tree (its name on the page is <sport>.skills.name.<key>)
 //     seconds    how long its shot lasts
 //     beat       the moment of the move the clock slows on, 0 to 1 of the move
+//     ramp       optional: how hard the clock ramps round that beat (RAMP when it says nothing). A move whose beat
+//                lies between two touches asks for less, so both touches are seen slowed and neither is hurried
 //     at, facing where it happens on the field ([x, z] metres) and the way its "forward" points (radians from +z
 //                towards +x, as track.js faces are)
 //     hero       { place(u), pose(u, t) } the player doing it
@@ -213,7 +215,15 @@ export function reelAt(tricks, clock) {
   while (index < tricks.length - 1 && since >= tricks[index].seconds) since -= tricks[index++].seconds;
   const trick = tricks[index],
     r = clamp01(since / trick.seconds);
-  return { index, n: lap * tricks.length + index + 1, trick, since, r, u: warp(r, trick.beat), total };
+  return {
+    index,
+    n: lap * tricks.length + index + 1,
+    trick,
+    since,
+    r,
+    u: warp(r, trick.beat, trick.ramp),
+    total,
+  };
 }
 
 /* ---- The camera ---- */

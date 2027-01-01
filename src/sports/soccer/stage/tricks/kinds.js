@@ -55,7 +55,7 @@ const ROULETTE = {
       [-0.28, -0.08],
       [-0.5, -0.3],
     ],
-    plant: { x: 0.14, z: -0.32, yaw: 1.0, lead: 0.14, hold: -0.08, pivot: ON_TOES },
+    plant: { x: 0.05, z: -0.3, yaw: 1.0, lead: 0.14, hold: -0.08, pivot: ON_TOES },
     stepOn: 0.14,
     stepOff: 0.18,
     turns: true,
@@ -132,9 +132,74 @@ const BEATEN = {
   },
 };
 
+/** The sombrero's people: the man it goes over, and the man who did it. */
+const SOMBRERO = {
+  // the ball goes up over him: his chin follows it until he is looking almost straight up, his trunk leaning back
+  // under it and his arms coming out and back as he stops; then his head comes round after it, over the shoulder
+  // the attacker goes by, and down again as he turns
+  'sombrero.up': {
+    over: true,
+    rise: 0.12,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: 0, head: 0, headTurn: 0, lean: 0, tilt: 0, lArm: { swing: 0.25, out: 0.3, elbow: 0.8 }, rArm: { swing: 0.25, out: 0.3, elbow: 0.8 } },
+      { at: 0.2, head: -0.35, headTurn: 0, lean: -0.08, tilt: 0, lArm: { swing: 0.1, out: 0.36, elbow: 0.8 }, rArm: { swing: 0.1, out: 0.36, elbow: 0.8 } },
+      { at: 0.5, head: -0.85, headTurn: 0, lean: -0.24, tilt: 0, lArm: { swing: -0.25, out: 0.42, elbow: 0.75 }, rArm: { swing: -0.25, out: 0.42, elbow: 0.75 } },
+      { at: 0.72, head: -0.6, headTurn: -0.55, lean: -0.16, tilt: 0.1, lArm: { swing: 0.15, out: 0.45, elbow: 0.7 }, rArm: { swing: -0.35, out: 0.4, elbow: 0.8 } },
+      { at: 1.0, head: -0.2, headTurn: -0.5, lean: 0.02, tilt: 0.14, lArm: { swing: 0.35, out: 0.4, elbow: 0.7 }, rArm: { swing: -0.2, out: 0.36, elbow: 0.8 } },
+      { at: 1.35, head: 0, headTurn: -0.1, lean: 0.06, tilt: 0, lArm: { swing: 0.1, out: 0.28, elbow: 0.6 }, rArm: { swing: 0.05, out: 0.28, elbow: 0.6 } },
+    ],
+  },
+  // the man who lifts it: his arms out to his sides as he leans back under the ball, his eyes going up after it
+  'sombrero.lift': {
+    over: true,
+    rise: 0.2,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.12, lArm: { swing: -0.35, out: 0.45, elbow: 0.8 }, rArm: { swing: 0.35, out: 0.5, elbow: 0.8 } },
+      { at: 0, lArm: { swing: -0.3, out: 0.6, elbow: 0.6 }, rArm: { swing: 0.25, out: 0.65, elbow: 0.6 } },
+      { at: 0.16, lArm: { swing: 0.1, out: 0.6, elbow: 0.6 }, rArm: { swing: -0.1, out: 0.6, elbow: 0.6 } },
+      { at: 0.36, lArm: { swing: 0.35, out: 0.35, elbow: 1.0 }, rArm: { swing: -0.35, out: 0.32, elbow: 1.0 } },
+    ],
+  },
+  // beaten: his hands go to his hips and his head drops
+  rue: {
+    over: true,
+    rise: 0.4,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: 0, head: 0, lean: 0, lArm: { swing: 0.1, out: 0.3, elbow: 0.6 }, rArm: { swing: 0.05, out: 0.3, elbow: 0.6 } },
+      { at: 0.5, head: 0.12, lean: 0.03, lArm: { swing: -0.12, out: 0.5, elbow: 1.5, twist: 0.5 }, rArm: { swing: -0.12, out: 0.5, elbow: 1.5, twist: 0.5 } },
+      { at: 1.2, head: 0.2, lean: 0.04, lArm: { swing: -0.12, out: 0.52, elbow: 1.55, twist: 0.5 }, rArm: { swing: -0.12, out: 0.52, elbow: 1.55, twist: 0.5 } },
+    ],
+  },
+  // he wheels away: the arm on the side he turns to comes up and out, the other out low
+  'wheel.away': {
+    over: true,
+    rise: 0.3,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: 0, lean: 0, lArm: { swing: 0.2, out: 0.3, elbow: 0.9 }, rArm: { swing: -0.2, out: 0.3, elbow: 0.9 } },
+      { at: 0.45, lean: -0.06, lArm: { swing: 1.3, out: 0.75, elbow: 0.5 }, rArm: { swing: 0.1, out: 0.6, elbow: 0.6 } },
+      { at: 1.1, lean: -0.08, lArm: { swing: 2.1, out: 0.6, elbow: 0.45 }, rArm: { swing: 0.2, out: 0.7, elbow: 0.5 } },
+    ],
+  },
+};
+
 /** The catalogue soccer's tricks are compiled with. */
 export const REEL = Object.freeze({
   kinds: Object.freeze({ ...SOCCER_KINDS, ...KEEPER.kinds, ...DEFEND.kinds, ...ROULETTE }),
-  reactions: Object.freeze({ ...REACTIONS, ...KEEPER.reactions, ...DEFEND.reactions, ...FLAIR, ...BEATEN }),
+  reactions: Object.freeze({
+    ...REACTIONS,
+    ...KEEPER.reactions,
+    ...DEFEND.reactions,
+    ...FLAIR,
+    ...BEATEN,
+    ...SOMBRERO,
+  }),
   acts: Object.freeze({ ...KEEPER.acts, ...DEFEND.acts }),
 });
