@@ -386,11 +386,12 @@ const FALLS = {
   // on under the man who has gone over him, and lies; then his head comes up and round after him
   diveLow: {
     travel: null, // he goes on as he was going
-    slide: { from: 0.27, mu: 0.8 },
+    slide: { from: 0.36, mu: 0.8 },
     steps: [],
-    air: [0.03, 0.27],
-    heights: [0.66, 0.24], // his hips as he leaves the turf (he has gone low) and as he lands
-    down: 0.27,
+    // (he is a third of a second in the air, head down: his hands are on the turf well before his chest is)
+    air: [0.03, 0.36],
+    heights: [0.72, 0.24], // his hips as he leaves the turf (he has gone low) and as he lands
+    down: 0.36,
     lands: ['Hand|Fore', 'chest'],
     // prettier-ignore
     plants: [
@@ -401,14 +402,16 @@ const FALLS = {
     // prettier-ignore
     keys: [
       { at: 0, lean: 0.6, head: 0.1, pelvis: { pitch: 0.1 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.08 }, rLeg: { hip: -0.3, knee: 0.4, out: 0.08 } },
-      { at: 0.1, lean: 0.42, head: 0.05, pelvis: { pitch: 0.7 }, lArm: { swing: 1.9, out: 0.3, elbow: 0.35 }, rArm: { swing: 1.9, out: 0.3, elbow: 0.35 }, lLeg: { hip: 0.05, knee: 0.5, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.3, out: 0.1 } },
-      { at: 0.2, lean: 0.24, head: -0.25, pelvis: { pitch: 1.2 }, lArm: { swing: 2.3, out: 0.35, elbow: 0.3 }, rArm: { swing: 2.3, out: 0.35, elbow: 0.3 }, lLeg: { hip: -0.15, knee: 0.28, out: 0.1 }, rLeg: { hip: -0.25, knee: 0.25, out: 0.1 } },
-      { at: 0.3, lean: 0.12, head: -0.55, pelvis: { pitch: 1.47 }, lArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, rArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, lLeg: { hip: -0.1, knee: 0.2, out: 0.12 }, rLeg: { hip: -0.14, knee: 0.16, out: 0.12 } },
-      { at: 0.6, lean: 0.04, head: -0.6, headTurn: 0.15, pelvis: { pitch: 1.54 }, lArm: { swing: 2.2, out: 0.62, elbow: 0.95 }, rArm: { swing: 2.2, out: 0.65, elbow: 0.9 }, lLeg: { hip: -0.03, knee: 0.34, out: 0.15 }, rLeg: { hip: -0.05, knee: 0.18, out: 0.14 } },
-      { at: 1.0, lean: -0.05, twist: 0, head: -0.5, headTurn: 0.4, pelvis: { pitch: 1.55 }, lArm: { swing: 2.2, out: 0.72, elbow: 1.2 }, rArm: { swing: 2.2, out: 0.7, elbow: 1.2 }, lLeg: { hip: 0.1, knee: 0.3, out: 0.16 }, rLeg: { hip: 0.1, knee: 0.16, out: 0.14 } },
+      { at: 0.1, lean: 0.5, head: 0.05, pelvis: { pitch: 0.8 }, lArm: { swing: 1.75, out: 0.3, elbow: 0.35 }, rArm: { swing: 1.75, out: 0.3, elbow: 0.35 }, lLeg: { hip: 0.05, knee: 0.5, out: 0.1 }, rLeg: { hip: -0.3, knee: 0.3, out: 0.1 } },
+      { at: 0.2, lean: 0.36, head: -0.15, pelvis: { pitch: 1.4 }, lArm: { swing: 2.1, out: 0.35, elbow: 0.3 }, rArm: { swing: 2.1, out: 0.35, elbow: 0.3 }, lLeg: { hip: -0.15, knee: 0.28, out: 0.1 }, rLeg: { hip: -0.25, knee: 0.25, out: 0.1 } },
+      // (head down, his feet up behind him: his hands and then his forearms have the turf, his chest is coming to it)
+      { at: 0.3, lean: 0.24, head: -0.35, pelvis: { pitch: 1.62 }, lArm: { swing: 2.3, out: 0.4, elbow: 0.5 }, rArm: { swing: 2.3, out: 0.4, elbow: 0.5 }, lLeg: { hip: -0.2, knee: 0.3, out: 0.1 }, rLeg: { hip: -0.28, knee: 0.22, out: 0.1 } },
+      { at: 0.4, lean: 0.12, head: -0.55, pelvis: { pitch: 1.5 }, lArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, rArm: { swing: 2.35, out: 0.45, elbow: 0.7 }, lLeg: { hip: -0.1, knee: 0.2, out: 0.12 }, rLeg: { hip: -0.14, knee: 0.16, out: 0.12 } },
+      { at: 0.69, lean: 0.04, head: -0.6, headTurn: 0.15, pelvis: { pitch: 1.54 }, lArm: { swing: 2.2, out: 0.62, elbow: 0.95 }, rArm: { swing: 2.2, out: 0.65, elbow: 0.9 }, lLeg: { hip: -0.03, knee: 0.34, out: 0.15 }, rLeg: { hip: -0.05, knee: 0.18, out: 0.14 } },
+      { at: 1.05, lean: -0.05, twist: 0, head: -0.5, headTurn: 0.4, pelvis: { pitch: 1.55 }, lArm: { swing: 2.2, out: 0.72, elbow: 1.2 }, rArm: { swing: 2.2, out: 0.7, elbow: 1.2 }, lLeg: { hip: 0.1, knee: 0.3, out: 0.16 }, rLeg: { hip: 0.1, knee: 0.16, out: 0.14 } },
       // he comes up onto his forearms, and his head comes round after the man who has gone over him
       { at: 1.5, lean: -0.32, twist: 0.22, head: -0.55, headTurn: 0.95, pelvis: { pitch: 1.55 }, lArm: { swing: 1.8, out: 0.55, elbow: 1.5 }, rArm: { swing: 1.75, out: 0.5, elbow: 1.45 }, lLeg: { hip: 0.14, knee: 0.3, out: 0.16 }, rLeg: { hip: 0.14, knee: 0.16, out: 0.14 } },
-      { at: 2.1, lean: -0.34, twist: 0.26, head: -0.5, headTurn: 1.0, pelvis: { pitch: 1.55 }, lArm: { swing: 1.8, out: 0.55, elbow: 1.5 }, rArm: { swing: 1.75, out: 0.5, elbow: 1.45 }, lLeg: { hip: 0.14, knee: 0.34, out: 0.16 }, rLeg: { hip: 0.14, knee: 0.16, out: 0.14 } },
+      { at: 2.05, lean: -0.34, twist: 0.26, head: -0.5, headTurn: 1.0, pelvis: { pitch: 1.55 }, lArm: { swing: 1.8, out: 0.55, elbow: 1.5 }, rArm: { swing: 1.75, out: 0.5, elbow: 1.45 }, lLeg: { hip: 0.14, knee: 0.34, out: 0.16 }, rLeg: { hip: 0.14, knee: 0.16, out: 0.14 } },
     ],
   },
   // a man carried on over his feet, his chest ahead of them, goes down on his front (§4.2: knees, then hands and
