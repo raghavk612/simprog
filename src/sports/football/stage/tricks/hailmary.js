@@ -92,6 +92,8 @@ export const HAILMARY_SHOT = Object.freeze({
   v: 17,
   h: 24,
   whip: 14,
+  // (on a phone that lens leaves him a tenth of the screen high: it comes in to less than half as far)
+  tall: Object.freeze({ dist: [6.4, 7], y: [1.9, 2.2], lead: 3 }),
 });
 
 /** The Hail Mary's script. */

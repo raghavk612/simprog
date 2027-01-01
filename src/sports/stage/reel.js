@@ -277,6 +277,14 @@ export function inPicture({ eye, look, v, h, focus = [0.5, 0.5] }, point, aspect
     depth,
   ];
 }
+// A shot as an upright window takes it: what it says under `tall` in place of what it says for a laptop's (made
+// once for each shot: the camera is asked for sixty times a second).
+const TALL_SHOTS = new WeakMap();
+function tallShot(shot) {
+  let made = TALL_SHOTS.get(shot);
+  if (!made) TALL_SHOTS.set(shot, (made = Object.freeze({ ...shot, ...shot.tall })));
+  return made;
+}
 /**
  * The camera of a trick's shot: { eye, look, v, h, focus } for stage/camera.js aim. `hero` is where he is on the
  * field ([x, y, z]), `since` and `r` the shot's time (reelAt), `tall` an upright window, `aspect` its width over its
@@ -286,9 +294,11 @@ export function inPicture({ eye, look, v, h, focus = [0.5, 0.5] }, point, aspect
  * his left); it swings from its first value to its second over the shot, and so do `dist` and `y`. `aim` is the
  * height on him it looks at, and `lead` how far ahead of him (a finish: the goal is the picture). Whatever the shot,
  * the spot he stands on falls where FRAME says for the window, and he fills no more of it than FRAME allows.
+ * A shot may say some of this again under `tall` for an upright window (a long lens that suits a laptop leaves him
+ * a speck on a phone).
  */
 export function shotCamera(trick, { hero, since, r, tall = false, n = 1, aspect }) {
-  const s = trick.shot,
+  const s = tall && trick.shot.tall ? tallShot(trick.shot) : trick.shot,
     frame = tall ? FRAME.tall : FRAME.wide,
     shape = aspect ?? frame.aspect,
     k = ease(r),
