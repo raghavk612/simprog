@@ -15,6 +15,9 @@
 //   ... --figure box (the box figure; the sport's model by default) --cell 420x420 --out dir
 //   ... --across (the cameras across and the moments down: a pose from every side in one row)
 //   ... --focus <actor id> (the athlete the cameras stay with; the scene's own by default)
+//   npm run sport:sheet -- --scene core.grip.tuck --twists     # not the scene: its sport's model with its arms and
+//                                                               # thighs turned about themselves as far as the motion
+//                                                               # turns them, from four sides (does the skin tear?)
 //
 // Everything lands in ui-shots/sport-motion/<scene id>/ (or --out). It drives the motion page (scripts/motion/
 // stage.html) on a Vite server of its own, with time set by hand: the same sheet on every run.
@@ -97,6 +100,61 @@ try {
     made = [];
   fs.mkdirSync(out, { recursive: true });
   const title = what => `${info.id} · ${what}${tag ? ` · ${figure} figure` : ''}`;
+  if (args.twists !== undefined) {
+    // the joints' own turns, at and past what the motion asks of them, on this sport's model from four sides: the
+    // upper arm about itself (with the forearm bent, to show it), the forearm's roll either way, the thrown arm at
+    // its most twisted moment of the captured throw, and the thigh about itself. Nothing should tear
+    const arm = twist => ({
+        lArm: { swing: 1.1, out: 0.5, elbow: 1.4, twist },
+        rArm: { swing: 1.1, out: 0.5, elbow: 1.4, twist },
+      }),
+      roll = by => ({
+        lArm: { swing: 1.0, out: 0.3, elbow: 1.3, roll: by },
+        rArm: { swing: 1.0, out: 0.3, elbow: 1.3, roll: by },
+      }),
+      thigh = twist => ({
+        lLeg: { hip: 0.7, knee: 1.0, out: 0.3, twist },
+        rLeg: { hip: 0.1, knee: 0.1, out: 0.1, twist },
+      }),
+      sets = {
+        arms: [
+          ...[0, 0.3, 0.6, 0.9].map(v => [`arm twist ${v}`, arm(v)]),
+          ...[-1.2, 1.2].map(v => [`forearm roll ${v}`, roll(v)]),
+          ['the captured throw, most twisted', null, 'throw'],
+        ],
+        thighs: [0, 0.3, 0.6, 0.9].map(v => [`thigh twist ${v}`, thigh(v)]),
+      };
+    for (const [name, poses] of Object.entries(sets)) {
+      const dir = path.join(out, 'cells', `twists-${name}`),
+        rows = [];
+      fs.mkdirSync(dir, { recursive: true });
+      for (const cam of list(args.cams ?? 'front,side,back,quarter')) {
+        const cells = [];
+        for (let i = 0; i < poses.length; i++) {
+          const [caption, joints, clip] = poses[i],
+            file = path.join(dir, `${cam}-${i}.jpg`);
+          await page.evaluate(
+            ([c, j, k]) => {
+              window.__motion.camera(c);
+              return window.__motion.pose(j, k);
+            },
+            [cam, joints, clip ?? null],
+          );
+          await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
+          cells.push({ file, caption });
+        }
+        rows.push({ label: cam, cells });
+      }
+      made.push(
+        await layOutSheet(browser, {
+          title: `${info.sport} model · the joints' own turns: ${name}`,
+          rows,
+          cellPx: Math.min(cell[0], 340),
+          to: path.join(out, `twists-${name}${tag}.png`),
+        }),
+      );
+    }
+  }
   if (args.times) {
     const times = list(args.times).map(Number);
     made.push(
@@ -130,14 +188,13 @@ try {
     return s;
   };
   // reactions: twelve moments from the blow (from its first key, where that is earlier) to the settle, six a sheet
-  if (!args.times && !args.strip && args.touch === undefined)
+  if (!args.times && !args.strip && args.touch === undefined && args.twists === undefined)
     for (const react of info.reacts.filter(r => r.down !== null && (!args.focus || r.who === args.focus))) {
       const after = [0, 0.08, 0.16, 0.26, 0.36, 0.46, 0.56, 0.68, 0.82, 1.1, 1.4, 1.9],
         lead = react.from < react.t - 0.05 ? [react.from - react.t, (react.from - react.t) / 2] : [-0.08],
-        times = [...lead, ...after]
-          .map(d => react.t + d)
-          .filter(t => t >= 0 && t <= info.duration)
-          .slice(0, 12);
+        times = [...lead, ...after].map(d => react.t + d).filter(t => t >= 0 && t <= info.duration);
+      // (twelve of them: the blow's first moments and the settle are kept, the wait before the settle thinned)
+      while (times.length > 12) times.splice(times.length - 2, 1);
       await page.evaluate(
         ([id, fig, who]) => window.__motion.load(id, { figure: fig, focus: who }),
         [args.scene, figure, react.who],
@@ -162,12 +219,17 @@ try {
           );
     }
   const touches = args.touch !== undefined ? [Number(args.touch)] : info.touches.map((_, i) => i);
-  if (!args.times && !args.strip && info.touches.length)
+  if (!args.times && !args.strip && args.twists === undefined && info.touches.length)
     for (const i of touches) {
       const touch = info.touches[i],
         times = [...AROUND.map(d => touch.t + d), ...(touch.span > 0.03 ? [touch.t + touch.span] : [])]
           .filter(t => t >= 0 && t <= info.duration)
           .sort((a, b) => a - b);
+      // (the cameras stay with whoever makes the touch)
+      await page.evaluate(
+        ([id, fig, who]) => window.__motion.load(id, { figure: fig, focus: who }),
+        [args.scene, figure, args.focus ?? touch.who],
+      );
       made.push(
         await sheet(
           page,
@@ -187,7 +249,13 @@ try {
         ),
       );
     }
-  if (!args.times && !args.strip && !info.touches.length && !info.reacts.length) {
+  if (
+    !args.times &&
+    !args.strip &&
+    args.twists === undefined &&
+    !info.touches.length &&
+    !info.reacts.length
+  ) {
     // a run: eight moments of one stride, side on (and from the front), the hips' line drawn across; and under it
     // the captured stride nearest its speed, on the same athlete from the same camera, at the same eight moments
     const stride = await page.evaluate(() => window.__motion.stride());

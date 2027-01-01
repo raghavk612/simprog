@@ -10,11 +10,12 @@ import { footballLook, soccerLook, teamPalettes } from '../../src/sports/stage/k
 import { athleteModel, loadAthleteModel, setAthleteModel } from '../../src/sports/stage/model.js';
 import { buildPerformer } from '../../src/sports/stage/perform.js';
 import { buildSoccerBall } from '../../src/sports/soccer/stage/pitch.js';
-import { contactOf } from '../../src/sports/motion/index.js';
+import { applyPose, contactOf } from '../../src/sports/motion/index.js';
+import { newPose } from '../../src/sports/motion/pose.js';
 import { plantedAt } from '../../src/sports/motion/gait.js';
 import { CLIPS } from '../../src/sports/stage/mocap/clips.js';
 import { placeRig } from '../../src/sports/stage/mocap/rig.js';
-import { clipInfo, installClips, sampleCycle } from '../../src/sports/stage/mocap/sample.js';
+import { clipInfo, installClips, sampleClip, sampleCycle } from '../../src/sports/stage/mocap/sample.js';
 
 const query = new URLSearchParams(location.search),
   modules = import.meta.glob('/src/sports/**/*.motion.js'),
@@ -281,20 +282,8 @@ function contact(i) {
 function clip(name, phase) {
   const about = clipInfo(name);
   if (!about || !state.scene) return null;
-  const sport = state.scene.perf.sport;
-  if (state.ghostOf !== `${sport}/${state.figure}`) {
-    if (state.ghost) world.remove(state.ghost.root);
-    state.ghost = buildAthlete(lookOf(sport, { team: 'kangs', number: 9 }, 0));
-    state.ghostOf = `${sport}/${state.figure}`;
-    world.add(state.ghost.root);
-  }
-  state.group.visible = false;
-  state.ghost.root.visible = true;
-  placeRig(state.ghost, sampleCycle(name, phase), { x: 0, z: 0, facing: 0 });
-  const lowest = markUnder([state.ghost]);
-  aim({ actors: { [state.focus]: { x: 0, z: 0 } }, ball: { p: [99, 0, 99] } }, state.camera, 0);
-  renderer.render(world, camera);
-  return { name, speed: about.speed, stride: about.stride, duration: about.duration, lowest };
+  placeRig(standIn(), sampleCycle(name, phase), { x: 0, z: 0, facing: 0 });
+  return { name, speed: about.speed, stride: about.stride, duration: about.duration, lowest: showStandIn() };
 }
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -368,8 +357,57 @@ function stride() {
       : null;
 }
 
+// The athlete who stands in the scene's place (a captured stride, a pose of its own), made once a sport and figure.
+function standIn() {
+  const sport = state.scene.perf.sport;
+  if (state.ghostOf !== `${sport}/${state.figure}`) {
+    if (state.ghost) world.remove(state.ghost.root);
+    state.ghost = buildAthlete(lookOf(sport, { team: 'kangs', number: 9 }, 0));
+    state.ghostOf = `${sport}/${state.figure}`;
+    world.add(state.ghost.root);
+  }
+  state.group.visible = false;
+  state.ghost.root.visible = true;
+  return state.ghost;
+}
+function showStandIn() {
+  const lowest = markUnder([state.ghost]);
+  aim({ actors: { [state.focus]: { x: 0, z: 0 } }, ball: { p: [99, 0, 99] } }, state.camera, 0);
+  renderer.render(world, camera);
+  return lowest;
+}
+// A pose of its own on the scene's athlete, to look at what the model's skin does where a joint is turned as far
+// as the motion turns it: `joints` is laid over a standing pose ({ lArm: { twist: 0.9, ... }, lean, ... }); or
+// `clip`, a captured one-shot, at its most twisted moment (the arm's own turn).
+function pose(joints, clip = null) {
+  if (!state.scene) return null;
+  const rig = standIn();
+  let shown = newPose(),
+    at = null;
+  if (clip) {
+    const about = clipInfo(clip);
+    let most = -1;
+    for (let t = 0; t <= about.duration; t += 1 / 60) {
+      const one = sampleClip(clip, t),
+        twist = Math.max(Math.abs(one.lArm.twist ?? 0), Math.abs(one.rArm.twist ?? 0));
+      if (twist > most) [most, at, shown] = [twist, t, one];
+    }
+    placeRig(rig, shown, { x: 0, z: 0, facing: 0 });
+    rig.root.position.set(0, rig.root.position.y, 0);
+  } else {
+    for (const [key, value] of Object.entries(joints ?? {}))
+      if (typeof value === 'object') Object.assign(shown[key], value);
+      else shown[key] = value;
+    rig.root.position.set(0, 0, 0);
+    rig.root.rotation.set(0, 0, 0);
+    applyPose(rig.joints, shown);
+  }
+  return { lowest: showStandIn(), at };
+}
+
 window.__motion = {
   ready: true,
+  pose,
   stride,
   scenes: () => [...registry.keys()].sort(),
   load,

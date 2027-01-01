@@ -214,8 +214,9 @@ export const REACTIONS = Object.freeze({
     ],
   },
   // a keeper's dive to his left for a low ball: a power step, the push off the near foot, the top hand leading;
-  // he comes down short of flat, feet end low, so the side of his shin and his thigh take the turf first, then his
-  // hip, then the side of his trunk and his under forearm, never with a leg under him
+  // (both hands go out to a low ball); he comes down short of flat, feet end low, so the side of his shin and his
+  // thigh take the turf first, then his hip, then the side of his trunk and his under forearm, never with a leg
+  // under him
   keeperDive: {
     sideways: true,
     // prettier-ignore
@@ -236,15 +237,15 @@ export const REACTIONS = Object.freeze({
     keys: [
       { at: -0.3, height: 0.86, lean: 0.4, twist: 0, tilt: 0, head: -0.3, headTurn: 0, headTilt: 0, pelvis: { pitch: 0, yaw: 0, roll: 0 }, lArm: { swing: 0.55, out: 0.6, elbow: 0.9 }, rArm: { swing: 0.55, out: 0.6, elbow: 0.9 } },
       { at: -0.1, height: 0.76, lean: 0.4, twist: 0, tilt: -0.25, head: -0.25, headTurn: 0, headTilt: 0, pelvis: { pitch: 0, yaw: 0, roll: -0.18 }, lArm: { swing: 0.5, out: 1.0, elbow: 0.7 }, rArm: { swing: 0.9, out: 0.5, elbow: 0.9 } },
-      { at: 0.04, height: 0.7, lean: 0.3, twist: 0, tilt: -0.3, head: -0.2, headTurn: 0, headTilt: 0.1, pelvis: { pitch: 0.05, yaw: 0, roll: -0.6 }, lArm: { swing: 0.6, out: 1.7, elbow: 0.4 }, rArm: { swing: 1.9, out: 0.8, elbow: 0.6 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.4 }, rLeg: { hip: 0.1, knee: 0.3, out: 0.1 } },
+      { at: 0.04, height: 0.7, lean: 0.3, twist: 0, tilt: -0.3, head: -0.2, headTurn: 0, headTilt: 0.1, pelvis: { pitch: 0.05, yaw: 0, roll: -0.6 }, lArm: { swing: 0.6, out: 1.7, elbow: 0.4 }, rArm: { swing: 1.7, out: 0.4, elbow: 0.6 }, lLeg: { hip: 0.5, knee: 0.9, out: 0.4 }, rLeg: { hip: 0.1, knee: 0.3, out: 0.1 } },
       // laid out in the air, his legs trailing low
-      { at: 0.24, lean: 0.15, twist: 0, tilt: -0.08, head: -0.15, headTurn: 0, headTilt: 0.3, pelvis: { pitch: 0.08, yaw: 0, roll: -1.05 }, lArm: { swing: 0.5, out: 2.5, elbow: 0.15 }, rArm: { swing: 2.8, out: 0.35, elbow: 0.25 }, lLeg: { hip: 0.25, knee: 0.4, out: 0.1 }, rLeg: { hip: 0.35, knee: 0.6, out: 0.25 } },
+      { at: 0.24, lean: 0.15, twist: 0, tilt: -0.08, head: -0.15, headTurn: 0, headTilt: 0.3, pelvis: { pitch: 0.08, yaw: 0, roll: -1.05 }, lArm: { swing: 0.5, out: 2.5, elbow: 0.15 }, rArm: { swing: 2.3, out: 0, elbow: 0.25 }, lLeg: { hip: 0.25, knee: 0.4, out: 0.1 }, rLeg: { hip: 0.35, knee: 0.6, out: 0.25 } },
       // the side of his under foot and shin meet the turf: his trunk is still off it, bent up away from it
-      { at: 0.4, lean: 0.12, twist: 0, tilt: 0.12, head: -0.1, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.25 }, lArm: { swing: 0.6, out: 2.85, elbow: 0.2 }, rArm: { swing: 2.7, out: 0.4, elbow: 0.4 }, lLeg: { hip: 0.25, knee: 0.35, out: 0 }, rLeg: { hip: 0.6, knee: 0.9, out: 0.25 } },
+      { at: 0.4, lean: 0.12, twist: 0, tilt: 0.12, head: -0.1, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.25 }, lArm: { swing: 0.6, out: 2.85, elbow: 0.2 }, rArm: { swing: 2.3, out: 0.05, elbow: 0.4 }, lLeg: { hip: 0.25, knee: 0.35, out: 0 }, rLeg: { hip: 0.6, knee: 0.9, out: 0.25 } },
       // his thigh, then his hip
-      { at: 0.48, lean: 0.12, twist: 0, tilt: 0.1, head: -0.05, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.48 }, lArm: { swing: 0.65, out: 2.85, elbow: 0.25 }, rArm: { swing: 2.5, out: 0.45, elbow: 0.5 }, lLeg: { hip: 0.3, knee: 0.45, out: 0 }, rLeg: { hip: 0.5, knee: 0.85, out: 0.22 } },
+      { at: 0.48, lean: 0.12, twist: 0, tilt: 0.1, head: -0.05, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.1, yaw: 0, roll: -1.48 }, lArm: { swing: 0.65, out: 2.85, elbow: 0.25 }, rArm: { swing: 2.2, out: 0.1, elbow: 0.5 }, lLeg: { hip: 0.3, knee: 0.45, out: 0 }, rLeg: { hip: 0.5, knee: 0.85, out: 0.22 } },
       // then his side, and his under arm along the turf
-      { at: 0.6, lean: 0.12, twist: 0, tilt: 0.03, head: 0, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.12, yaw: 0, roll: -1.52 }, lArm: { swing: 0.65, out: 2.8, elbow: 0.35 }, rArm: { swing: 2.2, out: 0.5, elbow: 0.8 }, lLeg: { hip: 0.45, knee: 0.7, out: 0.05 }, rLeg: { hip: 0.4, knee: 0.75, out: 0.2 } },
+      { at: 0.6, lean: 0.12, twist: 0, tilt: 0.03, head: 0, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.12, yaw: 0, roll: -1.52 }, lArm: { swing: 0.65, out: 2.8, elbow: 0.35 }, rArm: { swing: 2.0, out: 0.2, elbow: 0.8 }, lLeg: { hip: 0.45, knee: 0.7, out: 0.05 }, rLeg: { hip: 0.4, knee: 0.75, out: 0.2 } },
       { at: 0.72, lean: 0.12, twist: 0, tilt: 0, head: 0, headTurn: 0, headTilt: 0.4, pelvis: { pitch: 0.12, yaw: 0, roll: -1.52 }, lArm: { swing: 0.65, out: 2.7, elbow: 0.5 }, rArm: { swing: 2.0, out: 0.5, elbow: 0.9 }, lLeg: { hip: 0.5, knee: 0.8, out: 0.05 }, rLeg: { hip: 0.38, knee: 0.72, out: 0.2 } },
       { at: 1.2, lean: 0.14, twist: 0, tilt: 0, head: 0, headTurn: 0.3, headTilt: 0.35, pelvis: { pitch: 0.12, yaw: 0, roll: -1.5 }, lArm: { swing: 0.7, out: 2.0, elbow: 0.8 }, rArm: { swing: 1.4, out: 0.5, elbow: 1.1 }, lLeg: { hip: 0.6, knee: 1.0, out: 0.05 }, rLeg: { hip: 0.35, knee: 0.7, out: 0.2 } },
     ],
