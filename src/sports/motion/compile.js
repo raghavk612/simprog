@@ -3,7 +3,7 @@
 //   script = {
 //     sport: 'soccer' | 'football', duration, figure?,          // figure: whose measurements (the sport's model)
 //     anchor?: { at: [x, z], facing },                           // a trick's or a drill's own place on the field
-//     actors: [{ id, team, number, keeper?, path, acts?, feet?, body?, look?, holds?, reacts?, style? }],
+//     actors: [{ id, team, number, keeper?, path, acts?, feet?, steps?, body?, look?, holds?, reacts?, style? }],
 //     ball?: { at: [x, y, z], v?: [x, y, z], spin? },            // where the ball is as the scene begins
 //     touches: [{ t, who, kind, side?, id?, at?, to?, T?, speed?, apex?, hold?, path?, grip?, power? }],
 //     marks?: { name: seconds | touch id }, rules?: [...]

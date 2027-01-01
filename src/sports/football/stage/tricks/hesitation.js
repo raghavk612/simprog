@@ -3,10 +3,11 @@
 // before he can start again. A slowdown, never a stop.
 //
 //   he sprints                the ball high and tight in his right arm
-//   0.85 to 1.40  hesitates   his pace comes down from 6.4 to 3.6 m/s; his trunk comes up, his head up as if he
+//   0.85 to 1.40  hesitates   his pace comes down from 6.4 to 3.6 m/s on short, choppy steps, a sixth of a second
+//                             apart and a little wider than a stride's; his trunk comes up, his head up as if he
 //                             were reading; the tackler, who has broken down in front of him, settles a beat
 //                             later: his chest and hips rise, his feet stop
-//   1.45  the reload          one hard step under him: his hips drop, his trunk snaps forward
+//   1.45  the reload          one hard step under him, the last of them: his hips drop, his trunk snaps forward
 //   1.50 to 2.25  the burst   driving steps that lengthen, bending a stride to his right, away from the man
 //   1.78  the late restart    the tackler has to start from flat feet: a lunge at the hip with his near arm, a
 //                             quarter of a second late and a forearm short
@@ -14,7 +15,7 @@
 //
 // The script is in the trick's own frame: z the way he runs from the reload, x to his left.
 import { moments, pushedAcross, runThrough } from '../../../stage/reelShape.js';
-import { ballInArm, changesPace, isLate } from './rules.js';
+import { ballInArm, changesPace, isLate, shortSteps } from './rules.js';
 
 /** The moments of the move, in seconds from the start of its scene. */
 export const HESITATION_AT = Object.freeze({
@@ -43,6 +44,18 @@ const WAY = runThrough({
   from: -7.93,
   end: AT.end,
 });
+// The hesitation's feet: short, choppy steps under him as he comes down to a jog, each a little wider than a
+// stride's, and the last of them the hard step he bursts from. A step `ahead` metres in front of his hips.
+function chop(side, t, ahead) {
+  const { at, vel } = WAY(t),
+    pace = Math.hypot(vel[0], vel[1]);
+  return {
+    side,
+    t,
+    at: [at[0] + (vel[0] / pace) * ahead + (side === 'l' ? 0.13 : -0.13), at[1] + (vel[1] / pace) * ahead],
+  };
+}
+const CHOPS = [chop('r', 1.15, 0.2), chop('l', 1.31, 0.17), chop('r', AT.reload + 0.02, 0.1)];
 const heroPath = () => [
   { t: 0, ...WAY(0), gait: 'carry' },
   ...moments(0.1, AT.end, 0.1).map(t => ({ t, ...WAY(t) })),
@@ -104,6 +117,7 @@ export function hesitationScript() {
         team: 'kangs',
         number: 37,
         path: heroPath(),
+        steps: CHOPS,
         holds: [{ t: 0, grip: 'tuck', side: 'r' }],
         reacts: [{ t: AT.reload, kind: 'hesitate' }],
         look: [{ t: 0.3, at: 'd1', until: AT.reload }],
@@ -130,6 +144,9 @@ export function hesitationScript() {
       { rule: 'order', marks: ['slows', 'reload', 'burst'] },
       // down to a jog and never a stop, and flat out again within a second of the reload
       changesPace({ who: 'hero', from: AT.slows, to: AT.burst, low: [3, 4.2], fast: 6, by: 2.3 }),
+      // short, choppy steps as he slows: three or four of them, a sixth of a second apart, each well under a
+      // stride long
+      shortSteps({ who: 'hero', from: AT.slows + 0.1, to: AT.burst }),
       ballInArm({ who: 'hero', side: 'r' }),
       // the tackler is a beat behind both times: still coming when the runner has slowed, still flat-footed
       // when the runner has gone

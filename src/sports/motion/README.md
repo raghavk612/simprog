@@ -80,12 +80,14 @@ export const scenes = {
 };
 ```
 
-- **An actor**: `{ id, team, number, keeper?, path, acts?, holds?, reacts?, look?, feet?, style? }`.
+- **An actor**: `{ id, team, number, keeper?, path, acts?, holds?, reacts?, look?, feet?, steps?, style? }`.
   `path` is waypoints `{ t, at: [x, z], v?, gait?, face? }`: the track is a smooth curve through them, and what it
   asks that legs cannot do (over 10.5 m/s, over 7 m/s² or 9 in a cut) is a problem, not an error. `gait` holds from
   its waypoint on: `run` (by speed: jog, run, sprint), `carry`, `dribble`, `backpedal`, `shuffle`, `drop`.
   `acts: [{ t, do }]` is what he does while he stands. `holds: [{ t, grip, side }]` gives him the ball in a grip
   from a moment (from 0: in the grip from the first frame). `reacts: [{ t, kind, by? | dir?, mirror? }]`.
+  `steps: [{ side, t, at: [x, z], yaw?, until?, pivot?, leap? }]` are steps his script asks for itself: marks for
+  the step planner, as a kick's plant foot is (a spin's pivot feet, a hurdle's take-off, a foot held down).
 - **A touch**: `{ t, who, kind, side?, to?, speed?, apex?, over?, at?, hold?, on?, id? }`, in time order. The ball
   between touches is worked out: a pass leaves at the speed that gets it there on time. `{ t: [from, to], kind:
   'dribble', every: 3, with: 'alt' }` is a run with the ball, a touch by the swinging foot every third step.
@@ -141,6 +143,14 @@ What a leg kind may also say (each is off unless it says so; the title reel's ro
   when it says nothing). A roulette's second sole is on the ball a sixth of a second after the first has left it.
 - `turns: true`: the foot on the ball turns with him as he turns (else it keeps the way it pointed at the contact).
 
+A marked step may be the one he leaps from (`leap: [leaves, lands]`, on a script's `steps` entry): the foot leaves
+the turf at the first moment, the stride's beat waits while he is in the air so that it is one change of feet
+however long he is up, no foot is set down in between, his other foot comes down at the second moment, and his
+hips are thrown between the two as a body is (a 0.6 s leap lifts them 44 cm). Without it both feet off the turf
+for over 0.32 s is `gait.flight`. A swing that is in the air through a leap reads each of its ends for his hips as
+high as they are at that end's own moment (`gait.js`), and `root.step` is not asked of the step he leaps from.
+The title reel's hurdle and the receiver under its Hail Mary leap this way (`../football/stage/tricks/`).
+
 Two things the step planner does with more than one plant (`steps.js`): a marked step bends the beat only back as
 far as the marked step before it (two plants within a second used to undo each other), and both feet off the turf
 for under 0.03 s is a change of feet, not a flight. A look's turn (`look.js`) dies away as its target goes round
@@ -158,7 +168,9 @@ What a hand kind's fields mean beyond a leg kind's:
   goes into the throwing hand before the release and how long that takes. Put the release where the arm is nearly
   square to the throw: the checker measures the hand there (`contact.transfer`: within 20° and 30 % of the ball).
 - `regrip`: `ease` is how long the ball takes to come into the grip; `clear` opens the carrying elbow by that many
-  radians half way (a ball carried across the front of him clears his chest).
+  radians half way (a ball carried across the front of him clears his chest). A second hand that a grip lays over
+  the ball (`cover`'s `other`) comes off it over a moment when the next grip takes the ball, as the palms of a
+  two-handed grip do.
 - A palm on a ball is laid flat (`grip.js` `flatPlaceInto`): on the place asked for where the forearm lets it lie
   flat there, else the nearest it can, no further than `FLAT_MOST` round the ball. Do not expect a palm exactly
   where a kind or a grip says: expect it on the ball, flat, near there. A parry's palm alone is put exactly where it
@@ -227,6 +239,10 @@ fallBack: {
   driven), a man driven back at a slant is turned to it, and a get-up takes the side of the fall before it.
   Sideways ones (`sideways: true`) are written to his left: the script's `mirror` sees them the other way.
 - `commit` (and any `over: true` reaction) is laid over what he is doing; list it before the fall at the same time.
+  One laid over him may have his legs for a while (`legs: [from, to]`, seconds from its moment): they are its
+  keys' between the two, eased in and out, over what his stride has them do. It is for legs that are off the
+  turf or laid on it (a leap's lead and trail leg, a dragged toe): a planted foot it took would leave its spot.
+  The boots it has are kept out of the turf on their own skin; a foot his stride has planted is left alone.
 - Mind the skin: a hand under the shoulders of a trunk that leans back, or a seat folded onto its heels, stretches
   the model further than it goes (`npm run sport:qa -- --glb`, `skin.stretch`).
 - `reactNumbers(perf, who)` (`checkReact.js`) reads a reaction back (when trunk, head and hips go, the catch-steps,

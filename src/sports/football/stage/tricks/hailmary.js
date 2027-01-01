@@ -74,13 +74,13 @@ const leapOf = (way, side, t, air, push = 0.12) => {
 const AIR = 0.48; // seconds the receiver is off the turf: he takes it at the top, 28 cm up
 
 /**
- * The Hail Mary's shot (../../../stage/reel.js shotCamera): a long lens from well behind him and a little to his
- * right, over his throwing shoulder, looking down the field (`lead`): he throws up and away from the lens, the
+ * The Hail Mary's shot (../../../stage/reel.js shotCamera): a long lens from well behind him, just over his
+ * throwing shoulder, looking down the field (`lead`): he throws up and away from the lens, the
  * ball goes out of the top of the picture, and the three men under it are beside his shoulder, a long way off,
  * where it comes down.
  */
 export const HAILMARY_SHOT = Object.freeze({
-  az: [-168, -172],
+  az: [-174, -177],
   dist: [15.5, 16.5],
   y: [2.0, 2.4],
   aim: 1.7,

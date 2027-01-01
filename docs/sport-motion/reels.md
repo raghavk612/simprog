@@ -9,9 +9,10 @@ that trick is measured. This file says how a trick is written now, and records e
 its numbers as measured, and its reference's "what it must NOT look like" list, item by item, with the picture that
 shows it.
 
-Rewritten so far: **roulette**, **sombrero** (soccer); **stiff arm**, **juke**, **hesitation**, **one-handed catch**
-(football). The other eight soccer tricks and football's spin, hurdle, toe-tap and Hail Mary are still the old
-kind, on the path marked LEGACY in `src/sports/stage/reelScene.js`, until each is rewritten in its turn.
+Rewritten so far: **roulette**, **sombrero** (soccer); and all eight of football's: **stiff arm**, **juke**,
+**hesitation**, **one-handed catch**, **spin**, **hurdle**, **toe-tap**, **Hail Mary**. The other eight soccer
+tricks are still the old kind, on the path marked LEGACY in `src/sports/stage/reelScene.js`, until each is
+rewritten in its turn.
 
 ## One clock
 
@@ -188,33 +189,55 @@ from it, and a standing foot beside a ball that far out sat him down (his hips a
 
 ```
 src/sports/football/stage/tricks/<key>.js   the script, its moments, its shot
-src/sports/football/stage/tricks/kinds.js   the reel's own hands-on kind and feints, and REEL, the catalogue
+src/sports/football/stage/tricks/kinds.js   the reel's own throws, catches, hands-on kinds, feints and falls, and
+                                            REEL, the catalogue
 src/sports/football/stage/tricks/rules.js   handOnPad, ballInArm, onFoot, endsBack, cuts, bites, changesPace,
-                                            isLate, oneHanded
+                                            isLate, oneHanded, spinsThrough, overruns, leaps, clearsHim,
+                                            handsDown, toeTaps, thrownDeep, highPointed
 src/sports/football/stage/tricks/compile.js compileTrick(script): a script may carry reactions of its own (`own`)
 src/sports/football/stage/tricks.motion.js  registers reel.football.<key>
+src/sports/football/stage/tricks.js         the list: trickOf(key, script, { seconds, at, shot, ramp })
 src/sports/stage/reelShape.js               both sports' shapes: wayThrough, turnThrough, moments, writtenSteps,
                                             bouncingTo, and runThrough / pushedAcross (a run said by its pace and
                                             the pushes across his way)
 ```
 
+All eight of football's tricks are compiled scenes. Nothing of football's is on the LEGACY path of `reelScene.js`
+any more (soccer's other eight still are).
+
 - **The ball is in a grip.** A carrier has `holds: [{ t: 0, grip: 'tuck', side: 'r' }]`: the ball is on his forearm
-  against his ribs from the first frame to the last, and `ballInArm` holds it there. A catch is the core's catch,
-  `secure`, then `tuck`. Nothing is pinned in front of a palm any more in a rewritten trick.
+  against his ribs from the first frame to the last, and `ballInArm` holds it there. Into contact the other hand
+  comes over it (`cover`) and comes off again (`tuck`). A catch is a catch kind, `secure`, then `tuck`. Nothing is
+  pinned in front of a palm.
 - **A run** is `runThrough({ speed: [[t, m/s], ...], across, from, end })`; a cut is `pushedAcross([[from, to,
   m/s²], ...])`: a push across his way for as long as a foot is down, under 9 m/s² (`root.accel`). Begin it about
   0.06 s before the plant foot lands and the planner puts that foot down outside him. Which foot that is follows
   the stride's phase: `style: { seed }` on the actor chooses the leading foot.
-- **A man laid over** (`over: true` in kinds.js) adds to what he is doing: the sell, a breakdown, a reach. A fall
-  takes him over: list it last. A tackler's scripted path must go on one waypoint PAST the moment his fall takes
-  him, or he is stopping into it.
+- **A step the script asks for** (`steps: [{ side, t, at: [x, z], yaw?, until?, pivot?, leap? }]` on an actor) is a
+  mark for the step planner, as a kick's plant foot is: the strides before it are stretched or shortened to arrive
+  on it. `pivot` (radians of heel) makes it a foot he turns on, on its toes (the spin). `leap: [leaves, lands]`
+  makes it the foot he leaps from: it leaves the turf at the first moment, the stride's beat waits while he is in
+  the air, his other foot comes down at the second, and his hips are thrown between the two as a body is (the
+  hurdle, the receiver under the Hail Mary). `until` holds a planted foot down (the toe-tap's first foot).
+- **A man laid over** (`over: true` in kinds.js) adds to what he is doing: the sell, a breakdown, a reach. With
+  `legs: [from, to]` his legs are its keys' for that long: the hurdle's lead and trail leg, the toe-tap's dragged
+  foot (the turf itself keeps a keyed boot on it and not in it). It is for a leg that is not a footstep: a planted
+  foot it took would leave its spot. A fall takes him over: list it last. A tackler's scripted path must go on one
+  waypoint PAST the moment his fall takes him, or he is stopping into it.
+- **A fall of the reel's own** (kinds.js `FALLS`) is written when the core's does not fit how the man is moving:
+  `stumbleDown` (carried on over his feet: knees, hands, chest) and `diveLow` (a cut tackle from a crouch, then up
+  onto his forearms). A man who moves an arm after he lies has that hand planted (`plants`): an arm that is only
+  laid on the turf can flip as its keys move.
 - **The shot.** The title covers the left of the picture, so two players must come apart to the RIGHT of the hero
   or stay in front of him. From in front of the runner, a man ahead of him is on the side of the picture the
-  camera is off to, and a man left behind him drifts to the other side. Every football shot so far is in front and
-  a little to his right (`az` negative) with `lead: 0.01` (he stands at 0.60 across).
-
-Still the old kind (keyed places, a pinned ball), on the LEGACY path of `reelScene.js`: **spin**, **hurdle**,
-**toetap**, **hailmary**.
+  camera is off to, and a man left behind him drifts to the other side. Two men who pass each other are one
+  behind the other from somewhere: choose where (the spin: from a little to his left, the tackler is on the right
+  all the way; the hurdle: in front, the man under him hides nothing). `shotCamera` and `inPicture` (reel.js) say
+  where anyone is in the picture at a moment of a shot, at either size: tests/sportReel.test.js does that sum on
+  the beat, and it is worth doing for the whole shot before looking at a strip.
+- **The skin.** `npm run sport:qa -- --scene 'reel\.football' --glb` holds every scene on the model's own skin.
+  Arms straight up over a head that is tipped back are past what the football model's shoulders and neck stretch
+  to (137 %): take a high ball a little out in front, and open raised arms into a V.
 
 ## Stiff arm (football)
 
@@ -330,8 +353,8 @@ Reference: §1.5. Script: `tricks/hesitation.js`; scene `reel.football.hesitatio
 | t (s) | What happens |
 |---|---|
 | 0 to 0.85 | He sprints at 6.4 m/s |
-| 0.85 to 1.40 | He comes down to 3.6 m/s; his trunk and head come up, a small shimmy inside; the tackler, broken down five yards off, settles a beat later: chest and hips up, feet stopping |
-| 1.45 | **The reload**: one hard step, hips down, trunk snapped forward |
+| 0.85 to 1.40 | He comes down to 3.6 m/s on short, choppy steps (right 1.15, left 1.32, each 0.17 s after the one before and 0.5 to 0.6 m long, a little wider than a stride's); his trunk and head come up, a small shimmy inside; the tackler, broken down five yards off, settles a beat later: chest and hips up, feet stopping |
+| 1.48 | **The reload**: one hard step under him, the last of the short ones; hips down, trunk snapped forward |
 | 1.5 to 2.25 | The burst back to 6.6 m/s, bending 0.88 m away from the man |
 | 1.78 | The tackler starts again from flat feet, 0.28 s after the burst |
 | 1.78 to 2.1 | He lunges with his near arm; the runner goes by 0.83 m off |
@@ -340,6 +363,7 @@ Reference: §1.5. Script: `tricks/hesitation.js`; scene `reel.football.hesitatio
 | What | Asked | Measured |
 |---|---|---|
 | The slowdown | to 3 to 4.2 m/s, never a stop | 3.6 m/s |
+| His steps as he slows | 2 or 3 short choppy ones, 0.15 to 0.18 s each, 0.5 to 0.7 m | three, 0.17 and 0.16 s apart, 0.63 and 0.51 m (`shortSteps`) |
 | The burst | 6 m/s again within a second | 6.6 m/s by 2.3 s |
 | The tackler | a beat behind both times | still coming at 1.6 m/s 0.2 s after the runner slows; at 0.34 m/s 0.2 s after he goes |
 | Clear of him | 0.7 m | 0.83 m |
@@ -348,8 +372,8 @@ Reference: §1.5. Script: `tricks/hesitation.js`; scene `reel.football.hesitatio
 - [x] **Not a full stop; not a freeze.** 3.6 m/s at the slowest, his feet turning over.
 - [x] **The defender does not slow with him.** `isLate`.
 - [x] **Not full speed in one step.** 0.75 s from 3.6 to 6.6 m/s.
-- [ ] **Short choppy steps.** Not yet: his steps lengthen in time as he slows (the planner's cadence follows his
-  pace); the hesitation reads by his pace, his trunk and the tackler. Needs written feet.
+- [x] **Short choppy steps.** Three steps his script asks for (`steps`: the planner's own cadence follows his pace
+  and would lengthen them in time as he slows), the last of them the reload; `shortSteps` holds them.
 
 ## One-handed catch (football)
 
@@ -377,3 +401,215 @@ Reference: §1.6. Script: `tricks/onehand.js`; scene `reel.football.onehand`, 3.
 - [x] **Not left at arm's length.** On his chest 0.32 s after the catch.
 - [x] **Not an arm raised long before.** `oneHanded`.
 - [x] **The defender's arm does not pass through him.** 0.97 m off at the nearest.
+
+## Spin (football)
+
+Reference: §1.2 and §4.2, on the reference's own side: the tackler comes from his front left, he turns to his right
+with his back into the man and comes out on his right. Script: `tricks/spin.js`; scene `reel.football.spin`, 3.1 s.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 0.62 | He sprints at 6.4 m/s, the ball tucked in his right arm, eyes on the tackler |
+| 0.62 to 1.2 | The gather: down to 3.5 m/s, his hips coming down 12 cm, his trunk forward over them |
+| 1.10 | **Both hands**: the left hand comes over the ball (`cover`) |
+| 1.20 | **The plant**: the left foot, the one nearer the man, comes down on its toes, turned into the spin; his head goes round ahead of his shoulders |
+| 1.47 | The tackler's near hand is on his back (`tackle.slides`, 2.4 cm) |
+| 1.48 | **His back is to the tackler** (0.06 rad off him, 0.84 m away); the right foot has come round behind him and is the foot he turns on |
+| 1.56 | They are level, 0.72 m apart at the nearest; the tackler's near arm has been knocked up and back, folded |
+| 1.62 | The tackler's arms close on where he was |
+| 1.74 | He is off the man; the left foot comes round and lands (the shot's beat) |
+| 1.93 | Round: he faces up the field again, 0.74 m to the right of his line, 2.6 m on from the plant |
+| 2.05 to 2.9 | The tackler, carried on over his feet, goes down: shins at 0.21 s, hands at 0.35 s, chest at 0.63 s, a slide of 0.26 m |
+| 2.25 | **One arm again**: the left hand comes off the ball (`tuck`), and he drives back up to 6.3 m/s |
+
+| What | Asked | Measured |
+|---|---|---|
+| The turn | about 360°, one way, never more than about 450° | 6.24 rad, only ever to his right |
+| Through the turn | 1.5 to 2.5 m on; never a stop | 2.6 m; never under 3.3 m/s |
+| Out | 0.5 to 1 m to the side of his line | 0.74 m to his right |
+| His back to the man | as the contact is made | 0.06 rad off him at 1.48 s, 0.84 m away |
+| Feet | one pivot, then the other: never both planted turning | left 1.20 to 1.38, right 1.48 to 1.63, left 1.74 to 1.98, each on its toes, one at a time |
+| The ball | covered by both arms through the turn | `cover` from 1.10 to 2.25; right arm every moment |
+| The tackler's hand | on his back, not through him | palm 2.4 cm from it at 1.47 s; forearm never in the ball |
+| The tackler after | carried 1 to 2 m on, then a forward fall | 1.8 m on his feet and 0.9 m going down; knees, hands, chest; lies at rest |
+| A planted foot | travels under 2 cm | 0.0 cm |
+| Skin | 1.2 cm, 137 % | 0.0 cm, 132 % |
+
+- [x] **Not a top spinning in place.** `spinsThrough`: 2.6 m covered in the turn, 3.3 m/s at the slowest.
+- [x] **Not both feet planted, turning like a skater.** Three stances, one foot at a time, each a pivot on its
+  toes (`steps` with `pivot`).
+- [x] **Not upright.** His hips are 12 cm down and his trunk 0.24 to 0.28 rad forward through the turn.
+- [x] **No arms flung out; the ball not held away.** `cover`: the left hand is on the ball from 1.10 to 2.25.
+- [x] **Not more than about 450°.** `turnTotal`: 6.24 rad.
+- [x] **The head does not lag the shoulders.** `spin.turn`: the head is 0.6 rad ahead at the plant and has found
+  the field again while his body is still coming round.
+- [x] **It starts within a yard of the defender.** 0.84 m at 1.48 s (`overruns`, `near`).
+- [x] **The defender's arms do not pass through him.** `tackle.slides` puts the near palm on his back; `wraps.air`
+  then folds that arm out of the way of his ball side as it comes round (`grip.inside` is held at 240 Hz).
+
+Decisions. The path turns a body at 9 rad/s at the most, so the whole turn takes 0.73 s by the script and is eased
+in and out beyond that (the reference's 0.35 to 0.5 s is its own unverified figure). Not mirrored: two men who pass
+each other are one behind the other from somewhere, and from in front of him and a little to his LEFT (`az` 2 to
+12, 3.0 to 2.2 m up) the tackler is on the right of the picture from the moment he enters it until he lies on the
+turf, at both sizes. The beat is the moment he is off the man (1.74), not the half turn: before they are level the
+two are in line from any camera in front of him. The tackler's fall is the reel's own `stumbleDown` (he is carried
+on; the core's `drivenDown` plants his hands where a standing man's go, and a man who is moving ends with them
+under his chest).
+
+## Hurdle (football)
+
+Reference: §1.3 and §4.3, and D14: the man he goes over has already left his feet. Script: `tricks/hurdle.js`;
+scene `reel.football.hurdle`, 3.3 s.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 1.35 | He sprints at 6.8 m/s, the ball tucked in his right arm, no stutter in his stride |
+| 0.95 | The tackler goes low (`cut.low`): his hips and his shoulder come down, his arms go out low, his head goes down |
+| 1.20 | The tackler leaves his feet, low (`diveLow`) |
+| 1.35 to 1.47 | **The take-off foot**, the left; as it leaves the turf the nearest of the tackler is 1.7 m ahead of his hips |
+| 1.43 | The tackler's hands are on the turf |
+| 1.47 | **He leaves the turf**: the right knee drives up and the leg goes out ahead of him, a little bent; the left leg folds, its knee out to the side; his free arm reaches forward across him |
+| 1.77 | **Over the man**: his hips are 43 cm higher than he runs; the tackler slides under him on his chest (the shot's beat) |
+| 2.07 | **He lands** on the right foot, 4.1 m from where he left the turf, his hips 1.1 m past the tackler's feet; the knee gives and the trail knee comes through |
+| 2.34 | The next stride, and he runs on at 6.2 rising to 6.8 m/s |
+| 2.4 on | The tackler, at rest after a slide of 0.82 m, comes up onto his forearms with his head round after him |
+
+| What | Asked | Measured |
+|---|---|---|
+| In the air | about 0.6 s | 0.60 s, no foot on the turf |
+| His hips | 0.4 to 0.5 m up | 43 cm |
+| Ground covered | 3.6 to 4.2 m; under 5 | 4.1 m |
+| Take-off | about 2 m before the man, never under 1 | 1.7 m short of the nearest of him |
+| Landing | 1.5 to 2 m past him | 2.0 m past his hips, 1.1 m past the last of him |
+| Clear of him | nothing of his legs or seat on the man | 20 cm at the least, on both men's skin (`clearsHim` asks 10) |
+| The tackler at take-off | a hand on the turf, off his feet (D14) | hands down at 1.43 s, 0.04 s before the runner leaves it |
+| The tackler's fall | hands and forearms, then chest; a slide of 0.5 to 1 m | hands 0.23 s, chest 0.32 s, 0.82 m |
+| The ball | locked in the same arm | right arm, every moment |
+| A planted foot | travels under 2 cm | 0.0 cm |
+| Skin | 1.2 cm, 137 % | 0.5 cm, 117 % |
+
+- [x] **Not a vertical jump with no forward travel.** `leaps`: 4.1 m covered.
+- [x] **Not a body floating in a frozen pose.** His hips are a thrown body's arc (`steps.js` heights) and both
+  legs move through the air: lead leg out and down, trail leg folded and driven through.
+- [x] **Not taking off under 1 m from him or sailing over 5 m.** 1.7 m; 4.1 m.
+- [x] **Not a stiff-legged landing.** The landing is a footstep of his stride: the knee gives 7 cm (`hurdle.over`).
+- [x] **The ball not lifted overhead or held out.** `ballInArm`.
+- [x] **No feet or knees through the defender's back.** `clearsHim`, on the skin, 60 times a second.
+- [x] **The defender not standing upright as he is jumped.** `handsDown`: he has left his feet and has his hands
+  on the turf before the runner leaves it.
+
+Decisions. A leap is a STEP of his stride, not a reaction: a reaction ends a man's own path, and he has to land
+and run on. The take-off foot is a step his script asks for with `leap: [leaves, lands]`; the stride's beat waits
+while he is in the air, and his other foot comes down as he does. His legs in the air are the move's own
+(`hurdle.over`, `legs`). The shot is low and in front of him, from his right round to his left (`az` -42 to 24): a
+side profile, the reference's camera, puts the tackler under the title on a laptop either before the hurdle or
+after it. The tackler does not get up: the core's `getUp.front` pops his left arm as it takes him from a prone
+fall (148 rad/s, whenever it starts); he comes up onto planted forearms instead.
+
+## Toe-tap (football)
+
+Reference: §1.7. Script: `tricks/toetap.js`; scene `reel.football.toetap`, 4.0 s. It is the finisher: it ends every
+run of the reel. It is at the sideline on his LEFT in the corner of the end zone
+(`at: [GOAL_X + 5 yd, TOETAP_LINE - SIDELINE_Z]`): the line and the white beyond it are on the side of the picture
+the title leaves clear.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 1.55 | He runs his fade at 7 m/s, angling out to the line at 1.28 m/s, the man covering him on his inside hip, a stride behind |
+| 0.75 | **The throw**, by the reel's quarterback, 15 m back and inside: it leaves his hand at 12.2 m/s |
+| 1.55 to 2.3 | His last strides shorten: down to 4.4 m/s |
+| 2.30 | **The catch**: both hands, 1.84 m up and 0.3 m out towards the line, his shoulders turned out to it and his trunk leaning out after it; his hips are 0.38 m inside the line |
+| 2.38 to 2.61 | **The first foot**, the left: the boot's edge 9 cm inside the white, and it stays there |
+| 2.44 to 2.64 | **The drag**: the right foot's toe, pointed straight down, is laid on the turf behind him and scrapes along it inside the line while his hips go out over it (the shot's beat is 2.50) |
+| 2.59 | His hips cross the line |
+| 2.60 | The ball is at his chest in both hands (`secure`) |
+| 2.90 | **Out**: the right foot comes through and lands beyond the line |
+| 3.30 | The ball is put away in his left arm (`tuck`); he has slowed on the white and turns back to the field |
+| 3.72 | His free arm goes up: it is a touchdown |
+
+| What | Asked | Measured |
+|---|---|---|
+| The order | catch, foot, drag, out | 2.30, 2.38, 2.44 to 2.64, 2.90 (`order`) |
+| The first foot | inside the line, never on the white | the boot's left edge 0.45 to 0.46 m against a line at 0.55 m, for all of its 0.23 s |
+| The dragged toe | on the turf, pointed, 20 to 40 cm | on the turf for 0.21 s, toes straight down, about 0.7 m, inside the line (its left edge 0.16 to 0.28 m) |
+| No boot on the white | before both have been down | none (`toeTaps`, on the boots' skin) |
+| His weight | outside his feet at the catch; he does not stop at the line | hips over the line at 2.59 s, 0.38 m beyond it at 2.90 s, 0.8 m by the end |
+| The hands | on the ball as it is caught | 0.2 cm |
+| The ball | his from the catch to the end | caught, at his chest by 2.60, in his arm from 3.30 |
+| The man covering him | a forearm short | never within 1.3 m of him |
+| A planted foot | travels under 2 cm | 0.9 cm |
+| Skin | 1.2 cm, 137 % | 0.0 cm |
+
+- [x] **Neither foot on the white line.** `toeTaps`: the planted boot and the dragged boot are both held inside
+  it on their own skin.
+- [x] **No feet hovering above the turf, no toe sinking into it.** The dragged boot's lowest point is within
+  half a centimetre of the turf from 2.44 to 2.64 (the turf itself keeps it there: `feetOffTurf` on the skin).
+- [x] **He does not look at his feet before he has the ball.** `catch.sideline`: his head is back and turned
+  out to the ball until it is in his hands.
+- [x] **No feet down before the catch.** The plant is 0.08 s after it.
+- [x] **Not two flat-footed steps.** The second foot is not a footstep at all: its leg is the move's own
+  (`toe.drags`), toes straight down.
+- [x] **Not a vertical body that stops at the line.** His hips are over it as the drag ends and he goes on
+  0.8 m on to the white.
+
+Decisions. He steps out and does not fall: a man who falls with the ball in his arm lands on it (the fall's
+planted hand is the arm that holds it). The shot is low and in front of him but a little to the FIELD's side of
+the line (`az` -24 to -14): from on the line itself, the replay's angle, the corner's pylon stands in front of his
+feet. The drag is about 0.7 m, not the reference's 20 to 40 cm (its own estimate): at the pace he has (4 m/s) a
+toe laid on the turf goes with his hips for as long as it is down. The throw is 12.2 m/s from 15 m: the passer stands near the way the
+receiver is running as he catches it, because a ball that came from wide of that line turned the receiver's trunk
+faster than a trunk turns (`limits.twist`). The catch's palms are close together under the ball's nose (`spread`
+0.45): a ball that drops in from behind him goes through the fingers of hands laid further round it.
+
+## Hail Mary (football)
+
+Reference: §1.8 and §2.4, in ONE shot (D18). It is the quarterback's move, so he is the hero: the shot stays with
+him, and the catch is seen thirty metres away. Script: `tricks/hailmary.js`; scene `reel.football.hailmary`, 4.4 s.
+He sets 26 m short of the goal line (`at: [GOAL_X - 26, 2]`), so it comes down 5 m into the end zone.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 0.43 | He is set: feet under him, the ball in both hands at his chest, eyes downfield |
+| 0.43 to 1.0 | **The draw**, longer than a throw's: the ball goes back behind and below his ear; his back shoulder comes down and his front arm points high |
+| 1.0 to 1.15 | **The launch**: hips, then trunk, then arm, over the top |
+| 1.15 | **It leaves his hand** 2.0 m up, going up at 47° at 17.4 m/s (the shot's beat) |
+| 1.15 to 1.55 | He follows through to the other hip, and watches it |
+| 1.15 to 3.70 | The flight: 2.55 s, 10.0 m up at its highest, 30.3 m down the field |
+| 3.18 to 3.72 | One defender goes up for it too early, off his right foot, and is coming down as it arrives |
+| 3.34 to 3.94 | The receiver goes up off his left foot: 0.48 s in the air |
+| 3.70 | **The catch**, at the top of his leap, 2.24 m up and out in front of him, in both hands, a man 1.1 m to one side of him and a man 1.3 m to the other |
+| 3.76 | The other defender reaches, late |
+| 3.92 | The ball is at the receiver's chest (`secure`); he lands and slows |
+| 4.12 | The quarterback's arms go up |
+
+| What | Asked | Measured |
+|---|---|---|
+| The release | 40 to 50° above the level, at about 2.0 to 2.3 m | 47°, 2.02 m |
+| The hand as it lets go | going the ball's way within 20°, at its speed within 30 % | 10° off, within 1 % |
+| The flight | a moonshot, not a line drive | 10.0 m up at its highest, 2.55 s |
+| How far | as far as he can throw it | 30.3 m (33 yd) at 17.4 m/s |
+| Where | under 5 yd deep in the end zone | 5 m into it |
+| The catch | high-pointed, both hands, out of a crowd | 2.24 m up, no foot on the turf, both palms on it, two defenders within 1.3 m |
+| The crowd | nobody through anybody; not in time with each other | 1.1 m and 1.3 m apart; leaps 0.16 s apart and one man who does not leave the turf |
+| The ball | never snaps into a hand | thrown from a grip, caught by hands that give, secured 0.22 s later |
+| A planted foot | travels under 2 cm | 0.1 cm |
+
+- [x] **Not a flat line drive, not a ball dropping straight down.** `thrownDeep`: 47° up, 10.0 m at its highest.
+- [x] **Not a lone receiver.** `highPointed`: two defenders within 1.3 m of him as he takes it.
+- [x] **Not everyone jumping in time, or standing still.** All three run under it; one leap is 0.16 s before the
+  other, and the third man reaches late from the turf.
+- [x] **No bodies through each other.** `roundSide`, both defenders, the whole scene: never nearer than 0.6 m.
+- [x] **The ball does not snap into the catcher's hands.** The core's catch: late hands, a give, brought in.
+- [ ] **The ball does not pass through a hand without deflecting.** There is no tip: the reference's deflected
+  ball and trailing catcher are not written. The early defender's hand is never within 0.9 m of it.
+
+Decisions. One shot, so the choice is what it stays with: the quarterback's throw is the thing of his that can be
+seen whole, and it is his skill on the tree. The lens is long and well behind him (`dist` 15.5 to 16.5 m, 17°),
+over his throwing shoulder, so the three men under the ball are in the picture beside his shoulder; the ball goes
+out of the top of it and comes back. 30 m at 17.4 m/s is what the rig's arm gives a throw that the checker holds
+(the upper arm under 66 rad/s, the hand at the ball's own speed as it lets go): the reference's 45 m wants 21 m/s.
+The release is with the arm not quite straight: a hand at the end of its reach has nowhere left to go and was
+doing half the ball's speed. His feet do not step: he is set (an act), and a set man's feet are his act's. The
+clock ramps less round this beat (`ramp` 1.3) so the catch, late in the shot, is not hurried past. The receiver
+takes it out in front of him, not straight over his head, and the quarterback's arms go up in a V: arms straight
+up stretch the model's shoulders further than its skin goes (`skin.stretch`).

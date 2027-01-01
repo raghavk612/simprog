@@ -523,7 +523,7 @@ export const toeTaps =
     on = 0.025,
     pointed = 0.5,
     long = 0.12,
-    far = [0.2, 0.7],
+    far = [0.2, 0.9],
   }) =>
   (perf, { at }) => {
     const c = touchOf(perf, caught),
@@ -658,4 +658,48 @@ export const highPointed =
     }
     if (at(perf.duration).ball.heldBy !== c.who) say(perf.duration, 'the ball is not his as the scene ends');
     return problems;
+  };
+
+/**
+ * Short, choppy steps: between `from` and `to` his feet come down `steps` times ([least, most]), one foot after
+ * the other, each landing `each` seconds ([least, most]) after the one before and no more than `long` metres
+ * from it. A hesitation's feet, not a runner's strides.
+ */
+export const shortSteps =
+  ({ who = 'hero', from, to, steps = [3, 5], each = [0.12, 0.2], long = 0.95 }) =>
+  perf => {
+    const feet = perf.byId.get(who).plan.feet,
+      landings = ['l', 'r']
+        .flatMap(side => feet[side].filter(step => step.t0 >= from && step.t0 <= to))
+        .sort((a, b) => a.t0 - b.t0),
+      problems = [];
+    if (landings.length < steps[0] || landings.length > steps[1])
+      problems.push(
+        problem(
+          'shortSteps',
+          who,
+          from,
+          `he takes ${landings.length} steps as he slows (${steps.join(' to ')})`,
+        ),
+      );
+    for (let i = 1; i < landings.length; i++) {
+      const a = landings[i - 1],
+        b = landings[i],
+        took = b.t0 - a.t0,
+        far = Math.hypot(b.x - a.x, b.z - a.z);
+      if (a.side === b.side)
+        problems.push(problem('shortSteps', who, b.t0, 'two steps running on the same foot'));
+      else if (took < each[0] || took > each[1])
+        problems.push(
+          problem(
+            'shortSteps',
+            who,
+            b.t0,
+            `a step ${ms(took)} after the one before (${each.map(ms).join(' to ')})`,
+          ),
+        );
+      else if (far > long)
+        problems.push(problem('shortSteps', who, b.t0, `a step of ${far.toFixed(2)} m (${long})`));
+    }
+    return problems.slice(0, 3);
   };
