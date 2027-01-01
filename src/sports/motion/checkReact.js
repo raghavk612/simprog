@@ -20,6 +20,8 @@ const ON_TURF = 0.02, // metres over the turf a part still counts as on it
 const FEET = new Set(['lFoot', 'rFoot']),
   HANDS = ['lHand', 'rHand', 'lFore', 'rFore'];
 const up = [0, 0, 0];
+// Whether a foot that is down is carrying him at moment `t`.
+const carries = (stance, t) => !!stance && !(t >= stance.bears);
 // A bone's own upright on the field (the root turns it about the upright only, which leaves its height alone).
 const uprightInto = (fa, bone, out) => {
   const R = fa.fk.R[bone],
@@ -68,7 +70,8 @@ export function reactNumbers(perf, who, { hz = 240 } = {}) {
     fa = frame.actors[actor.index],
     hit = actor.after.t,
     dt = 1 / hz,
-    steps = actor.after.steps ?? [],
+    // (the catch-steps that carry him: one that only stays on its spot under a man sitting down is not one)
+    steps = (actor.after.steps ?? []).filter(step => !(step.bears <= step.t0)),
     // (the moment the chain has him down, if it does: ./react.js reactionLayer)
     landed =
       (actor.layers.find(layer => layer.react && Number.isFinite(layer.down))?.down ?? Infinity) + LANDED_S,
@@ -79,7 +82,7 @@ export function reactNumbers(perf, who, { hz = 240 } = {}) {
       headGoes: NaN,
       hipsGo: NaN,
       firstStep: steps.length ? steps[0].t0 - hit : NaN,
-      steps: steps.map(step => step.t1 - step.t0),
+      steps: steps.map(step => Math.min(step.t1, step.bears ?? Infinity) - step.t0),
       pitchOnFeet: 0,
       trunkBack: 0,
       rise: 0,
@@ -128,7 +131,7 @@ export function reactNumbers(perf, who, { hz = 240 } = {}) {
   for (let i = 1, t = hit + dt; t <= perf.duration + 1e-9; i++, t = hit + i * dt) {
     const fk = read(t),
       since = t - hit,
-      planted = !!(plantedAt(actor.plan, 'l', t) || plantedAt(actor.plan, 'r', t));
+      planted = carries(plantedAt(actor.plan, 'l', t), t) || carries(plantedAt(actor.plan, 'r', t), t);
     // when each part starts to go
     if (Number.isNaN(out.trunkGoes) && Math.abs(tippedAlong(fa, BONE.chest, d) - trunk0) > GONE)
       out.trunkGoes = since;
@@ -199,5 +202,133 @@ function fallOf(heights, dt, out) {
     const fall = (heights[i] - 2 * heights[i - 1] + heights[i - 2]) / (dt * dt),
       off = Math.abs(fall + GRAVITY) / GRAVITY;
     out.fall = Number.isNaN(out.fall) ? off : Math.max(out.fall, off);
+  }
+}
+
+const cm = metres => `${(metres * 100).toFixed(1)} cm`,
+  ms = seconds => `${Math.round(seconds * 1000)} ms`;
+// What the references ask of a fall (docs/sport-motion/references: the locomotion reference's falls and contact
+// reactions, the football reference's "being stiff-armed"), as limits.
+const ASKED = Object.freeze({
+  headLags: [0.045, 0.105], // seconds his head goes after his trunk (the reference's 0.05 to 0.10, as it is sampled)
+  pitchOnFeet: 0.15, // radians his hips may tip while a foot still carries him
+  trunkOnFeet: 1.05, // radians (60 degrees) his trunk may be off upright while only his feet are down
+  rise: 0.03, // metres his hips may come up after a blow
+  firstStep: { moving: [0.08, 0.15], set: [0.22, 0.38] }, // seconds to his first catch-step
+  step: [0.095, 0.155], // seconds a catch-step lasts
+  handsBeforeSeat: [-0.012, 0.08], // seconds his hands reach the turf before his seat
+  tip: 1.66, // radians (95 degrees) his hips may tip
+  rebound: 0.02, // metres his hips may bounce
+  slides: 0.15, // metres a man knocked down at a run slides at the least
+  still: 0.05, // m/s: at rest by the scene's end
+  hover: 0.02, // metres the lowest of a lying body may be over the turf
+  rests: 3, // parts of him on the turf, at the least, once he has landed
+  lands: 0.012, // seconds one part may be late on the one it should follow (a sample or three)
+});
+const MOVING = 0.5; // how much of him was his gait's when the blow landed, from which he counts as on the move
+/**
+ * What is wrong with how each athlete who is hit goes down: the design's `react` row and `ground.hover`, read off
+ * reactNumbers. `add(code, who, t, value, limit, text)` takes each problem (./check.js analyse). A fall is held to
+ * what it is: every one to coming to rest on the turf, not over it and not head first; a fall with a side to it
+ * (a man struck and driven back: `struck`) to the chain a blow travels through; and each to the order its own
+ * parts reach the turf in (its `lands`).
+ */
+export function reactProblems(perf, add, { hz = 240 } = {}) {
+  for (const actor of perf.actors) {
+    const layer = actor.layers.find(one => one.react && one.def && !one.def.over);
+    if (!layer || !actor.after) continue;
+    const def = layer.def;
+    // (a man who only gets up has not fallen here)
+    if (def.upAt !== undefined || !Number.isFinite(layer.down)) continue;
+    const n = reactNumbers(perf, actor.id, { hz }),
+      who = actor.id,
+      say = (code, value, limit, text) => add(code, who, n.hit, value, limit, text);
+    if (def.struck) {
+      const lag = n.headGoes - n.trunkGoes;
+      if (!(lag >= ASKED.headLags[0] && lag <= ASKED.headLags[1]))
+        say('react.order', lag, ASKED.headLags[0], `his head goes ${ms(lag)} after his trunk (50 to 100)`);
+      if (!(n.hipsGo > n.headGoes))
+        say(
+          'react.hips',
+          n.hipsGo,
+          n.headGoes,
+          `his hips are driven off (${ms(n.hipsGo)}) before his head has gone`,
+        );
+      if (n.pitchOnFeet > ASKED.pitchOnFeet)
+        say(
+          'react.pitch',
+          n.pitchOnFeet,
+          ASKED.pitchOnFeet,
+          `his hips tip ${n.pitchOnFeet.toFixed(2)} rad while a foot still carries him`,
+        );
+      if (n.trunkBack > ASKED.trunkOnFeet)
+        say(
+          'react.trunk',
+          n.trunkBack,
+          ASKED.trunkOnFeet,
+          `on his feet his trunk is ${((n.trunkBack * 180) / Math.PI).toFixed(0)}° off upright`,
+        );
+      const band = ASKED.firstStep[actor.after.moving > MOVING ? 'moving' : 'set'];
+      if (!(n.firstStep >= band[0] && n.firstStep <= band[1]))
+        say('react.steps', n.firstStep, band[0], `his first catch-step lands after ${ms(n.firstStep)}`);
+      const off = n.steps.find(step => step < ASKED.step[0] || step > ASKED.step[1]);
+      if (off !== undefined || n.steps.length < 2 || n.steps.length > 3)
+        say(
+          'react.step',
+          off ?? n.steps.length,
+          ASKED.step[0],
+          `his catch-steps: ${n.steps.map(ms).join(', ')}`,
+        );
+      const early = n.seat - n.hands;
+      if (!(early >= ASKED.handsBeforeSeat[0] && early <= ASKED.handsBeforeSeat[1]))
+        say(
+          'react.hands',
+          early,
+          ASKED.handsBeforeSeat[1],
+          `his hands reach the turf ${ms(early)} before his seat`,
+        );
+      if (actor.after.moving > MOVING && n.slide < ASKED.slides)
+        say('react.slide', n.slide, ASKED.slides, `he slides ${cm(n.slide)}`);
+    }
+    // (a man who gets up again in the scene comes up then: that is not the blow lifting him)
+    if (!def.air && n.rise > ASKED.rise && !actor.layers.some(one => one.def?.upAt !== undefined))
+      say('react.rise', n.rise, ASKED.rise, `his hips come up ${cm(n.rise)} after the blow`);
+    if (n.first === 'head') say('react.head', 0, 0, 'his head is the first of him on the turf');
+    if (n.tip > ASKED.tip)
+      say('react.tip', n.tip, ASKED.tip, `his hips tip ${n.tip.toFixed(2)} rad: past flat`);
+    if (n.rebound > ASKED.rebound)
+      say('react.rebound', n.rebound, ASKED.rebound, `his hips bounce ${cm(n.rebound)}`);
+    if (n.still >= ASKED.still)
+      say(
+        'react.rest',
+        n.still,
+        ASKED.still,
+        `he is still moving at ${n.still.toFixed(2)} m/s as the scene ends`,
+      );
+    // the order his parts reach the turf in
+    const lands = (def.lands ?? []).map(pattern => {
+      const test = new RegExp(pattern);
+      let at = Infinity;
+      for (const [part, t] of Object.entries(n.down)) if (test.test(part)) at = Math.min(at, t);
+      return { pattern, at };
+    });
+    for (let i = 1; i < lands.length; i++)
+      if (!(lands[i - 1].at <= lands[i].at + ASKED.lands))
+        say(
+          'react.lands',
+          lands[i - 1].at,
+          lands[i].at,
+          `his ${lands[i].pattern} reaches the turf before his ${lands[i - 1].pattern}`,
+        );
+    // lying: on the turf, on at least three parts of him
+    if (n.hover > ASKED.hover)
+      say('ground.hover', n.hover, ASKED.hover, `lying, the lowest of him is ${cm(n.hover)} over the turf`);
+    else if (n.resting < ASKED.rests)
+      say(
+        'ground.hover',
+        n.resting,
+        ASKED.rests,
+        `once he has landed only ${n.resting} parts of him are on the turf`,
+      );
   }
 }

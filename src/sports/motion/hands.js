@@ -71,8 +71,9 @@ function ownDirInto(fa, v, out) {
 }
 // Puts one palm on a ball exactly where it is asked (a parry's push is given through that point): the ball's middle
 // `C` (his own frame), the palm on the point that lies `r` along `d` from it (one long), `weight` of the way from
-// what the arm has. Returns how far it was left from its point.
-function palmOnInto(fa, side, C, d, r, weight) {
+// what the arm has, the elbow towards `pole` (which way the elbow points decides which way a nearly straight arm's
+// palm can face). Returns how far it was left from its point.
+function palmOnInto(fa, side, C, d, r, weight, pole = PALM_POLE[side]) {
   const arm = ARM_OF[side],
     fk = fkInto(fa.pose, fa.actor.dims, fa.fk);
   target[0] = C[0] + d[0] * r;
@@ -82,7 +83,7 @@ function palmOnInto(fa, side, C, d, r, weight) {
   facing[1] = -d[1];
   facing[2] = -d[2];
   Object.assign(solved[arm], fa.pose[arm]);
-  handOnInto(fk, side, target, facing, PALM_POLE[side], solved[arm], report);
+  handOnInto(fk, side, target, facing, pole, solved[arm], report);
   mixPartInto(fa.pose, solved, arm, weight);
   fa.fkAt = NaN;
   return report.gap;
@@ -154,12 +155,16 @@ function parryClip(perf, kind, c, fa) {
     push = [0, 0, 0],
     sides = hands === 2 ? ['l', 'r'] : [c.side],
     t0 = c.t - rise,
-    now = [0, 0, 0];
+    now = [0, 0, 0],
+    // (a kind may say which way the elbows point: his own frame, written for his left arm)
+    poles = kind.pole
+      ? { l: kind.pole, r: [-kind.pole[0], kind.pole[1], kind.pole[2]] }
+      : { l: undefined, r: undefined };
   ownDirInto(fa, c.n, push);
   ownInto(fa, c.C, C);
   // the palms are behind the ball as it is pushed: on its side away from where it goes
   behindBall([-push[0], -push[1], -push[2]], kind.spread ?? 0.5, 0);
-  c.gap = Math.max(...sides.map(side => palmOnInto(fa, side, C, side === 'l' ? dL : dR, r, 1)));
+  c.gap = Math.max(...sides.map(side => palmOnInto(fa, side, C, side === 'l' ? dL : dR, r, 1, poles[side])));
   return {
     t0: Math.min(t0, c.t + (track?.t0 ?? 0) - 0.12),
     t1: c.t + fall + (track?.t1 ?? 0),
@@ -177,7 +182,7 @@ function parryClip(perf, kind, c, fa) {
       const on = smooth(Math.max(0, t - c.t) / 0.12) * follow;
       for (let i = 0; i < 3; i++) now[i] = C[i] + push[i] * on;
       behindBall([-push[0], -push[1], -push[2]], kind.spread ?? 0.5, 0);
-      for (const side of sides) palmOnInto(frame, side, now, side === 'l' ? dL : dR, r, w);
+      for (const side of sides) palmOnInto(frame, side, now, side === 'l' ? dL : dR, r, w, poles[side]);
     },
   };
 }

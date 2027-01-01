@@ -400,7 +400,12 @@ export async function skinProbe() {
     const dims = figureOf(sport),
       skin = wholeSkin(figures[sport], dims),
       rig = figures[sport].rig;
-    made[sport] = { skin, rig, settle: grounding(rig), buffer: new Float64Array(skin.count * 3) };
+    made[sport] = {
+      skin,
+      rig,
+      settle: grounding(rig, { skinned: true }),
+      buffer: new Float64Array(skin.count * 3),
+    };
   }
   return {
     figures,

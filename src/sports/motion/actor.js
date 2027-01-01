@@ -12,18 +12,18 @@ import { ACTS } from './acts.js';
 import { feetOffTurf } from './body.js';
 import { newPelvis } from './clips.js';
 import { gaitBodyInto, gaitLegsInto, heightAt, MOVING_FROM } from './gait.js';
-import { makeTrack, newRoot, rootInto } from './path.js';
+import { makeTrack, newRoot, rootInto, toOwnInto } from './path.js';
 import { heightOf, mixPartInto, mixPoseInto, newPose } from './pose.js';
 import { BONE, fkInto, figureOf, newFk } from './rig.js';
-import { GET_UPS, REACTIONS, compileReaction, reactionLayer } from './react.js';
+import { GET_UPS, HANDOVER_S, REACTIONS, compileReaction, reactionLayer } from './react.js';
 import { planSteps } from './steps.js';
-import { hash01, mulQ, setQ, smooth } from './vec.js';
+import { hash01, mulQ, setQ, smooth, wrapAngle } from './vec.js';
 
 const ACT_BLEND_S = 0.22; // one act eases into the next over this long
 const FULLY_MOVING = 1.15; // m/s: from here his pose is all his gait's
 const SOON_S = 0.2; // how far ahead his body knows what his feet are about to do
 const BLOW_ACCEL = 60; // m/s²: what a blow or a landing may do to a body's way
-const REACT_HANDOVER_S = 0.14; // (longer than the legs take to become the next one's)
+const PASSES_S = 0.4; // which side of him the man who hit him goes by on is read this long after the blow
 const HELD_BEFORE_S = 2 / 120; // his body is held from a moment before a blow: the path's tables already know of it
 const STANDS_AFTER_S = 0.25; // a man who has got up has his feet planted again this long after
 const heldRoot = newRoot();
@@ -89,21 +89,25 @@ export function reactActor(actor, duration, catalogue, byOf) {
   const reacts = [...(actor.spec.reacts ?? [])].sort((a, b) => a.t - b.t),
     known = { ...REACTIONS, ...GET_UPS, ...(catalogue.reactions ?? {}) },
     at = newRoot(),
-    him = newRoot();
-  let before = null;
-  for (const react of reacts) {
+    him = newRoot(),
+    side = [0, 0],
+    overs = [];
+  let before = null,
+    fell = false;
+  for (const entry of reacts) {
+    let react = entry;
     const def = known[react.kind];
     if (!def) {
       actor.problems.push({ code: 'react', t: react.t, text: `no reaction named ${react.kind}` });
       continue;
     }
-    const layer = reactionLayer(def, react, actor, t => heightAt(actor.plan, t));
-    actor.layers.push(layer);
-    if (def.over) continue;
-    // one reaction at a time: the one before gives way as this one takes him
-    if (before) before.t1 = layer.t0 + REACT_HANDOVER_S;
-    before = layer;
-    rootInto(actor.track, layer.t0, at);
+    if (def.over) {
+      overs.push(reactionLayer(def, react, actor, t => heightAt(actor.plan, t)));
+      actor.layers.push(overs.at(-1));
+      continue;
+    }
+    const from = react.t + def.keys[0].at;
+    rootInto(actor.track, from, at);
     // driven straight away from whoever hit him, unless the script says which way
     let dir = react.dir;
     const by = react.by !== undefined ? byOf(react.by) : null;
@@ -111,7 +115,26 @@ export function reactActor(actor, duration, catalogue, byOf) {
       rootInto(by.track, react.t, him);
       dir = Math.atan2(at.x - him.x, at.z - him.z);
     }
-    const made = compileReaction(def, { ...react, dir }, at, duration);
+    // a fall with a side to it is written for a blow from his front right (the man who hit him goes by on his
+    // right): seen in a mirror when it is the other way; and a man gets up the way round he fell
+    let mirror = react.mirror;
+    if (mirror === undefined && def.struck) {
+      if (by) {
+        rootInto(by.track, Math.min(duration, react.t + PASSES_S), him);
+        mirror = toOwnInto(at, him.x, him.z, side)[0] > 0 === (def.struck === 'right');
+      } else if (dir !== undefined)
+        mirror = wrapAngle(dir - at.yaw - Math.PI) > 1e-6 === (def.struck === 'right');
+    }
+    if (mirror === undefined && def.upAt !== undefined) mirror = fell;
+    fell = !!mirror;
+    // (what was laid over him before it, a tackler's commit, had his hips down by this much as it takes him)
+    react = { ...react, dir, mirror: fell, sunk: overs.reduce((sum, layer) => sum + layer.sinksAt(from), 0) };
+    const layer = reactionLayer(def, react, actor, t => heightAt(actor.plan, t));
+    actor.layers.push(layer, layer.body);
+    // one reaction at a time: the one before gives way as this one takes him
+    if (before) before.t1 = layer.t0 + HANDOVER_S;
+    before = layer;
+    const made = compileReaction(def, react, at, duration);
     actor.path = [...actor.path.filter(p => p.t < made.from - 1e-6), ...made.path];
     // a blow is a force no legs make: his path is not held to what a runner can do
     actor.track = makeTrack(actor.path, duration, { maxCut: BLOW_ACCEL });
@@ -121,7 +144,8 @@ export function reactActor(actor, duration, catalogue, byOf) {
     }
     const after = actor.after;
     after.steps.push(...made.steps);
-    if (Number.isFinite(made.off)) after.off ??= made.off;
+    // (his feet are the reaction's until the last of its steps has left the turf, whether or not it carried him)
+    if (Number.isFinite(made.off)) after.off ??= Math.max(made.off, ...made.steps.map(step => step.t1));
     // a man who has got up is his own again, and stands on his own feet a moment later (undefined: he stays down)
     after.resume = made.up;
     after.stands = made.up === undefined ? undefined : made.up + STANDS_AFTER_S;

@@ -124,10 +124,11 @@ export const scenes = {
         { t: 2.06, who: 'runner', kind: 'tuck', side: 'r' },
       ],
     }),
-  // the stiff arm: the runner's free hand on the tackler's chest plate, the ball in his far arm. The tackler comes at
-  // him from ahead and to his left; the hand lands with the elbow bent and punches to a lock as the runner goes by
-  // (a tenth of a second: he covers an arm's length in that), and the tackler is stood up, stumbles back, sits
-  // down with his hands, rocks, slides and props himself up to look after him
+  // the stiff arm: the runner's free hand on the tackler's chest plate, the ball in his far arm. The tackler comes
+  // across at him from his left on a pursuit angle and has committed (hips down, chest in, arms forward to wrap), so
+  // he is facing the runner as the hand lands, elbow bent, and punches to a lock as the runner goes by (a tenth of
+  // a second: he covers an arm's length in that); the tackler is stood up, stumbles back, sits down with his
+  // hands, rocks, slides and props himself up to look after him
   'core.react.stiffArm': () =>
     scene(
       {
@@ -148,17 +149,22 @@ export const scenes = {
             team: 'opponent',
             number: 52,
             path: [
-              { t: 0, at: [1.75, 12.2], v: 4.4 },
-              { t: 1.3, at: [0.83, 8.33], v: 2.4 },
+              { t: 0, at: [4.5, 10.6], v: 4.4 },
+              { t: 1.3, at: [1, 8.43], v: 2.4 },
             ],
-            reacts: [{ t: 1.3, kind: 'fallBack', by: 'runner' }],
+            reacts: [
+              { t: 1.3, kind: 'commit' },
+              { t: 1.3, kind: 'fallBack', by: 'runner' },
+            ],
           },
         ],
         touches: [{ t: 1.3, who: 'runner', kind: 'stiffArm', side: 'l', on: 'tackler', hold: 0.1 }],
       },
       { focus: 'tackler' },
     ),
-  // the same fall for a blow from three ways: straight on, and from either side of straight
+  // the same fall for a blow from three ways: straight on, and from either side of straight (which shoulder goes
+  // back first, and which way he ends up looking, follow the blow). He is coming on at a jog when it lands: a man
+  // on the move has a step on the turf within a tenth of a second
   ...Object.fromEntries(
     [
       ['Straight', 0],
@@ -168,15 +174,20 @@ export const scenes = {
       `core.react.fallBack${name}`,
       () =>
         scene({
-          duration: 2.6,
+          duration: 3.2,
           actors: [
             {
               id: 'runner',
               team: 'opponent',
               number: 50,
-              path: [{ t: 0, at: [0, 0], face: 0 }],
-              acts: [{ t: 0, do: 'ready' }],
-              reacts: [{ t: 0.5, kind: 'fallBack', dir: Math.PI + off }],
+              path: [
+                { t: 0, at: [0, -2.4], v: 2.6 },
+                { t: 1, at: [0, 0], v: 2.4 },
+              ],
+              reacts: [
+                { t: 1, kind: 'commit' },
+                { t: 1, kind: 'fallBack', dir: Math.PI + off },
+              ],
             },
           ],
           touches: [],
@@ -219,17 +230,19 @@ export const scenes = {
     }),
   'core.react.getUp': () =>
     scene({
-      duration: 4.6,
+      duration: 4.8,
       actors: [
         {
           id: 'runner',
           team: 'opponent',
           number: 50,
-          path: [{ t: 0, at: [0, 0], face: 0 }],
-          acts: [{ t: 0, do: 'ready' }],
+          path: [
+            { t: 0, at: [0, -1.5], v: 2.6 },
+            { t: 0.6, at: [0, 0], v: 2.4 },
+          ],
           reacts: [
-            { t: 0.4, kind: 'fallBack' },
-            { t: 2.5, kind: 'getUp.back' },
+            { t: 0.6, kind: 'fallBack' },
+            { t: 2.7, kind: 'getUp.back' },
           ],
         },
       ],

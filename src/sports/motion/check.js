@@ -11,6 +11,7 @@ import { lowsOf } from './body.js';
 import { deepestInBall } from './checkBall.js';
 import { contactProblems, fieldInto } from './checkContact.js';
 import { stepProblems } from './checkGait.js';
+import { reactProblems } from './checkReact.js';
 import { plantedAt } from './gait.js';
 import { ballRadius } from './grip.js';
 import { BONE, CAPSULES, fkInto } from './rig.js';
@@ -314,6 +315,7 @@ export function analyse(perf, { hz = 240, rig = null } = {}) {
     ballBefore.seg = seg;
   }
   for (const c of perf.touches) contactProblems(perf, frame, c, numbers, add);
+  reactProblems(perf, add, { hz });
   stepProblems(perf, add);
   // (each of a scene's own rules is reported, however many there are of a kind)
   for (const pb of runRules(perf, frame))

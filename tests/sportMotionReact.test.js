@@ -4,14 +4,15 @@
 // a man who is hit takes real catch-steps, goes down seat or hands or thigh first and never head first, tips no
 // further than flat, slides on the grass and comes to rest; a dive is a thrown body until it lands; and nobody is
 // ever under the turf, on the skeleton here and on the model's own skin as the stage draws him
-// (src/sports/stage/perform.js with ground.js: the scene rests his trunk and legs, the stage lays his arms).
-//
-// The last test is `todo`: it says, with today's numbers, what the references ask that the reactions do not do yet.
+// (src/sports/stage/perform.js with ground.js: the scene has all of him on the turf, and the stage's own say, on his
+// own skin, finds nothing left to do).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { analyse } from '../src/sports/motion/index.js';
 import { reactNumbers } from '../src/sports/motion/checkReact.js';
+import { newFrame, sampleScene } from '../src/sports/motion/compile.js';
+import { BONE, fkInto } from '../src/sports/motion/rig.js';
 import { buildAthlete } from '../src/sports/stage/athlete.js';
 import { footballLook, soccerLook, teamPalettes } from '../src/sports/stage/kit.js';
 import { buildPerformer } from '../src/sports/stage/perform.js';
@@ -70,8 +71,9 @@ test('nobody who is hit is under the turf, floats once he has landed, or keeps m
   for (const id of Object.keys(HIT)) {
     const n = numbers(id),
       { problems } = analyse(perfOf(id), { hz: 240 });
+    // (what the references ask of how a man goes down, and that he lies on the turf: checkReact.js reactProblems)
     assert.deepEqual(
-      problems.filter(p => /^ground\./.test(p.code)).map(p => p.text),
+      problems.filter(p => /^(ground|react)\./.test(p.code)).map(p => `${p.code}: ${p.text}`),
       [],
       id,
     );
@@ -83,41 +85,86 @@ test('nobody who is hit is under the turf, floats once he has landed, or keeps m
   }
 });
 
-test('a man shoved over backwards (three ways, and a tackler stiff-armed at a run): catch-steps, the trunk never past 60 degrees on his feet, the seat down in about six tenths, the head never on the turf, a slide and a stop', () => {
+test('a man knocked over backwards (a blow from three ways, and a tackler stiff-armed at a run): the blow goes through him in order, he takes catch-steps, never tips on his feet, sits down with his hands, rocks, slides and stops', () => {
   for (const id of BACKWARD) {
     const n = numbers(id);
+    // the blow goes through him in order: his trunk is stood up first, his head follows, then his hips are driven
+    within(n.headGoes - n.trunkGoes, 0.045, 0.105, `${id}: his head goes after his trunk by`);
+    assert.ok(n.hipsGo > n.headGoes, `${id}: his hips are driven off after his head has gone`);
+    assert.ok(n.rise <= 0.03, `${id}: his hips rise ${(n.rise * 100).toFixed(1)} cm when the blow lands`);
     // real steps, planted where they land: the first a tenth of a second after the blow, each about as long
     within(n.firstStep, 0.08, 0.15, `${id}: his first catch-step lands after`);
     within(n.steps.length, 2, 3, `${id}: his catch-steps`);
-    for (const step of n.steps) within(step, 0.08, 0.16, `${id}: a catch-step lasts`);
+    for (const step of n.steps) within(step, 0.095, 0.155, `${id}: a catch-step lasts`);
+    // while a foot carries him his hips do not tip: the lean is his spine's and his knees'
+    assert.ok(n.pitchOnFeet <= 0.15, `${id}: his hips tip ${n.pitchOnFeet.toFixed(2)} rad on his feet`);
     assert.ok(
       n.trunkBack < 1.05,
       `${id}: on his feet his trunk is ${n.trunkBack.toFixed(2)} rad off upright`,
     );
-    within(n.seat, 0.5, 0.7, `${id}: his seat reaches the turf after`);
+    // going down his hips never come back up; his hands reach the turf with his seat, a moment before it
     assert.ok(
-      n.hands < n.seat,
-      `${id}: a hand is down before his seat (${n.hands.toFixed(2)} s, ${n.seat.toFixed(2)} s)`,
+      n.climb <= 0.03,
+      `${id}: his hips come back up ${(n.climb * 100).toFixed(1)} cm on the way down`,
     );
+    within(n.seat, 0.5, 0.7, `${id}: his seat reaches the turf after`);
+    within(n.seat - n.hands, 0, 0.08, `${id}: his hands reach the turf before his seat by`);
     assert.match(n.first, /Hand|Fore|pelvis/, `${id}: he lands on a hand or his seat (${n.first})`);
     assert.ok(n.headLow > 0.1, `${id}: his head comes within ${(n.headLow * 100).toFixed(0)} cm of the turf`);
     within(n.tip, 1.0, 1.66, `${id}: he ends up on his back (his hips tipped)`);
     within(n.slide, 0.15, 1.2, `${id}: he slides`);
+    // lying at the end his seat is on the turf, with his heels and a forearm
+    assert.ok(
+      n.seatAtEnd <= 0.03 && n.restingAtEnd >= 3,
+      `${id}: he ends on his seat (${(n.seatAtEnd * 100).toFixed(1)} cm up, ${n.restingAtEnd} parts down)`,
+    );
   }
-  // the blow goes through him in order: his trunk is stood up first, his head follows, then his hips are driven
-  const moving = numbers('core.react.stiffArm');
-  assert.ok(
-    moving.trunkGoes <= moving.headGoes && moving.headGoes < moving.hipsGo,
-    'trunk, then head, then hips',
-  );
-  assert.ok(moving.rise <= 0.03, `his hips rise ${(moving.rise * 100).toFixed(1)} cm when the blow lands`);
-  const set = numbers('core.react.fallBackStraight');
-  within(
-    set.headGoes - set.trunkGoes,
-    0.05,
-    0.1,
-    'pushed straight back from a stand, his head lags his trunk by',
-  );
+});
+
+test('a blow finds him as he is: nothing a fall writes late is there from the start, and what his stride had is not left in him', () => {
+  // (a curve holds its first value before its first point: the turn of his head towards the runner and the roll onto
+  // his side are written into the last keys, and were in him from a twelfth of a second after the blow)
+  const perf = perfOf('core.react.stiffArm'),
+    actor = perf.byId.get('tackler'),
+    frame = newFrame(perf),
+    fa = frame.actors[actor.index];
+  for (const after of [0.1, 0.25, 0.4]) {
+    sampleScene(perf, actor.after.t + after, 0, frame);
+    const fk = fkInto(fa.pose, actor.dims, fa.fk),
+      hips = fk.R[BONE.pelvis];
+    assert.ok(
+      Math.abs(fa.pose.headTurn) < 0.05,
+      `${after}s on his head is turned ${fa.pose.headTurn.toFixed(2)} rad`,
+    );
+    // (his hips' own sideways axis stays level: he is not rolled)
+    assert.ok(
+      Math.abs(hips[3]) < 0.03,
+      `${after}s on his hips are rolled ${Math.asin(hips[3]).toFixed(2)} rad`,
+    );
+  }
+  // a man who dives out of a run lies square: his stride's turn of the shoulders is not frozen into him
+  const dive = perfOf('core.react.dive'),
+    diver = dive.byId.get('runner'),
+    lying = newFrame(dive);
+  sampleScene(dive, dive.duration, 0, lying);
+  assert.ok(Math.abs(lying.actors[diver.index].pose.twist) < 1e-6, 'his shoulders are square to his hips');
+});
+
+test('the side the blow comes from is the side that goes back, and he ends looking after whoever hit him', () => {
+  const end = id => {
+    const perf = perfOf(id),
+      frame = newFrame(perf);
+    sampleScene(perf, perf.duration, 0, frame);
+    return frame.actors[perf.byId.get(HIT[id]).index].pose;
+  };
+  // driven back and to his left (the blow came from his front right): he rolls to his right and looks right; the
+  // other way round in a mirror
+  const left = end('core.react.fallBackLeft'),
+    right = end('core.react.fallBackRight');
+  assert.ok(right.headTurn < -0.5 && left.headTurn > 0.5, 'his head turns the way the blow came from');
+  within(left.headTurn + right.headTurn, -1e-9, 1e-9, 'and the two are mirrors');
+  // the stiff-armed tackler: the runner goes by on his left, so he ends looking left
+  assert.ok(end('core.react.stiffArm').headTurn > 0.5, 'the tackler looks after the runner');
 });
 
 test('a forward dive is a thrown body: hands and forearms first, then the chest, a long slide', () => {
@@ -154,7 +201,11 @@ test('a man who gets up is on his feet again, and a slide tackle goes along the 
   assert.equal(up.restingAtEnd, 2, 'on his two feet');
   const slide = numbers('core.defend.slide');
   within(slide.slide, 1.5, 3, 'a slide tackle slides');
-  assert.match(slide.first, /Shin|Thigh/, `he goes down on his leg (${slide.first})`);
+  assert.match(slide.first, /pelvis|Shin|Thigh/, `he goes down on his hip and his leg (${slide.first})`);
+  assert.ok(
+    slide.seatAtEnd <= 0.03,
+    `and slides on them (his hip ${(slide.seatAtEnd * 100).toFixed(1)} cm up)`,
+  );
 });
 
 /* ---- On the model's own skin, as the stage draws him ---- */
@@ -208,24 +259,41 @@ test('drawn on the stage, on the model’s own skin: nobody who is hit, diving o
   assert.ok(laid > 100, `men lying down were looked at (${laid} moments)`);
 });
 
-// What the references ask that the reactions do not do yet (today's number after each): next to be mended.
-test('the rest of what the references ask of a fall', { todo: true }, () => {
-  const back = numbers('core.react.stiffArm');
-  // his hands and his seat reach the turf together: the hands 0 to 50 ms before (today 190 ms)
-  within(back.seat - back.hands, 0, 0.08, 'his hands before his seat by');
-  // going down his hips never come back up (today 14 cm, for two frames, as his last catch-step leaves the turf)
-  assert.ok(back.climb <= 0.03, `his hips come back up ${(back.climb * 100).toFixed(1)} cm on the way down`);
-  // while a foot still carries him his hips do not tip: the lean is his spine's and his knees' (today 0.37 rad)
+test('each fall lands in its own order: a keeper thigh, hip, forearm; a man driven down knees, hands, chest; a diver hands, then chest', () => {
+  const first = (n, pattern) =>
+    Math.min(...Object.entries(n.down).map(([part, t]) => (pattern.test(part) ? t : Infinity)));
+  for (const id of [...KEEPER_DIVES, 'core.keeper.diveHigh', 'core.keeper.collapse']) {
+    const n = numbers(id),
+      thigh = first(n, /Thigh|Shin/),
+      hip = first(n, /pelvis/),
+      forearm = first(n, /Fore/);
+    assert.ok(
+      Number.isFinite(thigh) && Number.isFinite(forearm),
+      `${id}: his leg and his forearm reach the turf`,
+    );
+    assert.ok(
+      thigh <= forearm,
+      `${id}: his leg (${thigh.toFixed(2)}s) before his forearm (${forearm.toFixed(2)}s)`,
+    );
+    // (a dive comes down feet end low and lays itself out; dropping onto a folded leg, his hip and his side come
+    // down nearly together)
+    if (Number.isFinite(hip))
+      assert.ok(
+        thigh <= hip + 0.02 && hip <= forearm + (id === 'core.keeper.collapse' ? 0.06 : 0.02),
+        `${id}: thigh (${thigh.toFixed(2)}s), hip (${hip.toFixed(2)}s), forearm (${forearm.toFixed(2)}s)`,
+      );
+    assert.ok(first(n, /head/) === Infinity, `${id}: his head never reaches the turf`);
+  }
+  const driven = numbers('core.react.drivenDown'),
+    knees = first(driven, /Shin/),
+    hands = first(driven, /Hand/),
+    chest = first(driven, /chest/);
+  assert.match(driven.first, /Shin/, 'driven down, his knees reach the turf first');
+  assert.ok(knees < hands && hands < chest, 'then his hands, then his chest');
+  within(chest - knees, 0.2, 0.5, 'knees to chest takes');
+  const dive = numbers('core.react.dive');
   assert.ok(
-    back.pitchOnFeet <= 0.15,
-    `his hips tip ${back.pitchOnFeet.toFixed(2)} rad while a foot carries him`,
+    first(dive, /Hand|Fore/) < first(dive, /chest/),
+    'a diver lands on his hands and forearms before his chest',
   );
-  // lying at the end, his seat is on the turf with two more parts of him (today 11 cm up, on his feet alone)
-  assert.ok(back.seatAtEnd <= 0.03 && back.restingAtEnd >= 3, 'he ends on his seat');
-  // a keeper lands thigh, then hip, then forearm (today arm, chest, thigh, hip)
-  const dive = numbers('core.react.keeperDiveLeft');
-  assert.ok(dive.down.lThigh < dive.down.chest, 'a keeper’s thigh is down before his chest');
-  // driven down, he goes to his knees and his hands (today neither is within 2 cm of the turf)
-  const driven = numbers('core.react.drivenDown');
-  assert.match(driven.first, /Shin/, 'driven down, his knees reach the turf');
 });

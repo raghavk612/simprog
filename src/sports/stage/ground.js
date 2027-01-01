@@ -12,10 +12,19 @@
 //
 // The athlete's surface is known as a few hundred probes: for each joint, the outermost points of what moves with it,
 // found once from the model's skin (or the box figure's shapes). Nothing here needs a canvas.
+//
+// A probe goes rigidly with the one joint that holds most of it. Where two joints share the skin and one is bent far
+// (the seat of a man sitting with his knees up, a boot's heel under a shin that leans) the real skin is a centimetre
+// or two from where that puts it, and a body that lies exactly on the turf is lifted off it or has a limb turned.
+// So `grounding(rig, { skinned: true })` first asks the model's own skin where those probes are (each moved by every
+// joint that holds it): if none of them is under the turf he is left exactly as he was posed. That is for a body
+// whose pose was already laid on the turf to the centimetre (./perform.js, a compiled scene): the rest of this is
+// then only what catches a pose that was not.
 import * as THREE from 'three';
 
 const TURF = 0; // the field's height
 const SKIN = 0.002; // how far under the turf a probe may be before anything is done about it
+const UNDER = 0.006; // and how far on the model's own skin (`skinned`): a pose laid on the turf is within this of it
 const NEAR = 0.14; // a limb's surface this close to its joint goes where the part above it goes
 const STANDS = [0.57, 0.82]; // how straight down a thigh or a shin points (55 and 35 degrees off): from lying to stood on
 const DIRECTIONS = 72; // the ways out from a joint in which its outermost point is kept
@@ -53,7 +62,9 @@ const m = new THREE.Matrix4(),
   v = new THREE.Vector3();
 
 // Every point of the athlete's surface in the frame of the joint it moves with: joint -> [x, y, z, x, y, z, ...].
-function surfaceOf(root, joints) {
+// `from`, when given, is filled with where each came from: joint -> [mesh, vertex, mesh, vertex, ...] (a skinned
+// mesh and its vertex; null for a point of a shape that is one piece with its joint).
+function surfaceOf(root, joints, from = null) {
   const points = new Map([...joints].map(j => [j, []])),
     owner = o => {
       while (o && !joints.has(o)) o = o.parent;
@@ -91,6 +102,7 @@ function surfaceOf(root, joints) {
         if (!frame) continue;
         v.fromBufferAttribute(position, i).applyMatrix4(frame.matrix);
         points.get(frame.joint).push(v.x, v.y, v.z);
+        from?.get(frame.joint).push(o, i);
       }
       return;
     }
@@ -100,13 +112,14 @@ function surfaceOf(root, joints) {
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(m);
       points.get(joint).push(v.x, v.y, v.z);
+      from?.get(joint).push(null, 0);
     }
   });
   return points;
 }
 
-// The outermost of `points` in each of WAYS, each kept once.
-function hull(points) {
+// The outermost of `points` in each of WAYS, each kept once: where each begins in `points`.
+function outermost(points) {
   const kept = new Set();
   for (const [dx, dy, dz] of WAYS) {
     let best = -1,
@@ -117,18 +130,36 @@ function hull(points) {
     }
     if (best >= 0) kept.add(best);
   }
-  return [...kept].flatMap(i => [points[i], points[i + 1], points[i + 2]]);
+  return [...kept];
 }
+const hull = points => outermost(points).flatMap(i => [points[i], points[i + 1], points[i + 2]]);
 
 // The probes of each joint. A limb's surface close to its joint is given to the joint above, where it was at rest
 // (a rest pose has no turn in any joint: ./athlete.js sets every joint's whole rotation from the pose).
-function probesOf(rig) {
+function probesOf(rig, skinned = false) {
   const { trunk, arms, legs, head } = chainsOf(rig.joints),
     chains = [...arms, ...legs, ...head],
     joints = new Set([...trunk, ...chains.flat()]),
     feet = new Set(legs.map(leg => leg.at(-1))),
-    surface = surfaceOf(rig.root, joints),
-    probes = new Map([...joints].map(j => [j, hull(surface.get(j))]));
+    from = skinned ? new Map([...joints].map(j => [j, []])) : null,
+    surface = surfaceOf(rig.root, joints, from),
+    probes = new Map([...joints].map(j => [j, hull(surface.get(j))])),
+    // (skinned: the same probes as the model's own skin has them, [mesh, vertex] each, and for each joint those
+    // that are of shapes in one piece with it)
+    skin = [],
+    fixed = new Map();
+  if (from)
+    for (const joint of joints) {
+      const points = surface.get(joint),
+        source = from.get(joint),
+        rigid = [];
+      for (const i of outermost(points)) {
+        const n = (i / 3) * 2;
+        if (source[n]) skin.push(source[n], source[n + 1]);
+        else rigid.push(points[i], points[i + 1], points[i + 2]);
+      }
+      fixed.set(joint, Float32Array.from(rigid));
+    }
   for (const chain of chains)
     for (const joint of [...chain].reverse()) {
       const all = probes.get(joint),
@@ -148,7 +179,7 @@ function probesOf(rig) {
     for (const [dx, dy, dz] of WAYS) probes.get(knee).push(x + dx * ANKLE, y + dy * ANKLE, z + dz * ANKLE);
   }
   const typed = new Map([...probes].map(([joint, list]) => [joint, Float32Array.from(list)]));
-  return { trunk, arms, legs, head, at: joint => typed.get(joint) };
+  return { trunk, arms, legs, head, at: joint => typed.get(joint), skin: from && skin, fixed };
 }
 
 const low = new THREE.Vector3(),
@@ -170,6 +201,18 @@ function lowest(joint, points) {
   }
   if (best >= 0) low.set(points[best], points[best + 1], points[best + 2]).applyMatrix4(joint.matrixWorld);
   return min;
+}
+
+// Whether, on the model's own skin, none of the probes is under the turf (`skin`: [mesh, vertex] each; `fixed`: the
+// probes of shapes in one piece with a joint).
+function clear(skin, fixed) {
+  for (let n = 0; n < skin.length; n += 2) {
+    const mesh = skin[n];
+    if (mesh.getVertexPosition(skin[n + 1], v).applyMatrix4(mesh.matrixWorld).y < TURF - UNDER) return false;
+  }
+  for (const [joint, points] of fixed)
+    if (points.length && lowest(joint, points) < TURF - UNDER) return false;
+  return true;
 }
 
 // Turns a joint so the lowest of what moves with it comes up to the turf: about a level axis, by the least angle.
@@ -196,17 +239,20 @@ function lay(joint, points) {
 /**
  * The turf under an athlete.
  * @param {{ root: THREE.Object3D, joints: object }} rig buildAthlete's
+ * @param {{ skinned?: boolean }} [options] skinned: a man whose own skin has nothing under the turf is left as he
+ *   was posed (see the head of this file)
  * @returns {() => void} call it when he has been placed (his root) and posed (setPose): it lifts him and turns his
  *   limbs so nothing of him is under the turf. It changes his root's height and his joints' rotations; the next
  *   setPose and placing start from the pose again.
  */
-export function grounding(rig) {
+export function grounding(rig, { skinned = false } = {}) {
   let probes = null;
   return function settle() {
-    probes ??= probesOf(rig);
+    probes ??= probesOf(rig, skinned);
     const { root } = rig,
       { trunk, arms, legs, head, at: of } = probes;
     root.updateMatrixWorld(true);
+    if (probes.skin && clear(probes.skin, probes.fixed)) return;
     // 1. the trunk on the turf, and a leg he stands (or kneels) on: one that points down into it
     let under = 0;
     for (const joint of trunk) under = Math.max(under, TURF - lowest(joint, of(joint)));

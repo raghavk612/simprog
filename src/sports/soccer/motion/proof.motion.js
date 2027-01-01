@@ -276,7 +276,9 @@ export const scenes = {
       ball: { at: [6, 0.11, 8] },
       touches: [],
     }),
-  // a shot along the grass to the keeper's left: he dives and gets a palm to it
+  // a shot along the grass to the keeper's left: he dives and gets a palm to it at full stretch, as he comes down,
+  // and turns it back out into the field, away from him (the palm of an arm laid out along the turf faces up the
+  // field: that is the way it can send a ball)
   'core.keeper.diveSave': () =>
     scene({
       duration: 3.2,
@@ -287,8 +289,8 @@ export const scenes = {
           reacts: [{ t: 1.2, kind: 'dive.low' }],
         }),
       ],
-      ball: { at: [2.4, 0.11, 12], v: [-0.53, 0, -9.58] },
-      touches: [{ t: 1.5, who: 'runner', kind: 'save.parry', side: 'l', to: [4.6, 0.11, -1.5], speed: 4 }],
+      ball: { at: [3.03, 0.11, 12.21], v: [-0.53, 0, -9.58] },
+      touches: [{ t: 1.56, who: 'runner', kind: 'save.palm', side: 'l', to: [1.9, 0.11, 2.2], speed: 4 }],
     }),
   // a shot straight at him, chest high: caught in the W and hugged
   'core.keeper.catch': () =>

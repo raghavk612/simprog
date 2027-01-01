@@ -35,34 +35,53 @@ export function arcHeight(y0, y1, T, tau) {
 /** How fast they are falling as they land. */
 export const arcLanding = (y0, y1, T) => (y1 - y0) / T - (GRAVITY * T) / 2;
 
-// Which parts are an arm's (by their place in CAPSULES): the arm above the elbow, the forearm, the hand.
-const ARM = CAPSULES.map(name => /^[lr](Upper|Fore|Hand)$/.test(name));
-const lows = { body: 0, arms: 0 };
+// Which parts are an arm's (by their place in CAPSULES): the arm above the elbow, the forearm, the hand; and the feet.
+const ARM = CAPSULES.map(name => /^[lr](Upper|Fore|Hand)$/.test(name)),
+  L_FOOT = CAPSULES.indexOf('lFoot'),
+  R_FOOT = CAPSULES.indexOf('rFoot');
+const lows = { body: 0, arms: 0, core: 0, lFoot: 0, rFoot: 0 };
 /**
  * The lowest point of a filled body without its arms, and of its arms: { body, arms } (metres over the turf; the
  * same object every time). What a man lies on is the first; the second is what the turf's last say (the stage's
- * ground.js) lays on it where he is drawn.
+ * ground.js) lays on it where he is drawn. The body is also given in its pieces: `core` (his trunk, his head, his
+ * thighs and his shins) and each foot, for a man some of whose feet are put on the turf by something else
+ * (./plant.js).
  */
 export function lowsOf(fk) {
   const { skin, skinPart } = fk,
     size = fk.dims.skinR;
-  lows.body = lows.arms = Infinity;
+  lows.arms = lows.core = lows.lFoot = lows.rFoot = Infinity;
   for (let n = 0, o = 1; n < skinPart.length; n++, o += 3) {
-    const y = skin[o] - size;
-    if (ARM[skinPart[n]]) {
+    const y = skin[o] - size,
+      part = skinPart[n];
+    if (ARM[part]) {
       if (y < lows.arms) lows.arms = y;
-    } else if (y < lows.body) lows.body = y;
+    } else if (part === L_FOOT) {
+      if (y < lows.lFoot) lows.lFoot = y;
+    } else if (part === R_FOOT) {
+      if (y < lows.rFoot) lows.rFoot = y;
+    } else if (y < lows.core) lows.core = y;
   }
+  lows.body = Math.min(lows.core, lows.lFoot, lows.rFoot);
   return lows;
 }
+/** Which feet something else has on the turf (restOnTurf's `planted`): these bits, added. */
+export const FOOT_BIT = Object.freeze({ l: 1, r: 2 });
 /**
  * Puts a posed athlete on the turf, for the mode he is in. Lying (`down`), the lowest of him rests on it (`lower`,
- * 0 to 1, is how much of the way down to it he has been let: a landing eases onto it); otherwise he is lifted only
- * if something of him is under it. His arms are not counted: see the head of this file. Moves his hips' height;
- * returns how far (metres, up positive).
+ * 0 to 1, is how much of the way down to it he has been let: a landing eases onto it); in the air or falling
+ * (`air`, `falling`) he is stopped by it: lifted only if something of him is under it; on his feet (`up`) nothing
+ * lifts him: his feet are on their footsteps, to the millimetre, and are what holds him. His arms are not counted:
+ * see the head of this file; nor is a foot that is planted (`planted`: FOOT_BIT's bits), which is on the turf
+ * already and is put there again once his hips have moved. `going`: he is going down, not getting up: no foot
+ * counts, for a falling man is never held up on a foot (one the pose leaves under the turf is brought up onto it,
+ * its knee folding: feetOffTurf). Moves his hips' height; returns how far (metres, up positive).
  */
-export function restOnTurf(fa, dims, mode, lower = 1) {
-  const { body } = lowsOf(fkInto(fa.pose, dims, fa.fk, true)),
+export function restOnTurf(fa, dims, mode, lower = 1, planted = 0, going = false) {
+  if (mode === 'up') return 0;
+  const low = lowsOf(fkInto(fa.pose, dims, fa.fk, true)),
+    foot = (side, at) => (going || planted & FOOT_BIT[side] ? Infinity : at),
+    body = Math.min(low.core, foot('l', low.lFoot), foot('r', low.rFoot)),
     by = body < 0 ? -body : mode === 'down' ? -body * lower : 0;
   if (!by) return 0;
   fa.pose.height = heightOf(fa.pose) + by;
@@ -87,12 +106,15 @@ const toeWay = [0, 0, 0],
   kneeWay = [0, 0, 0],
   ankleTo = [0, 0, 0];
 /** A foot that a clip (or a fall) has posed is lifted out of the turf if its toe or its heel went under: the leg is
- *  put on the same foot a little higher, by as much as it was under, the knee folding. */
-export function feetOffTurf(fa) {
+ *  put on the same foot a little higher, by as much as it was under, the knee folding. `skin`: how far under is
+ *  read off the boot's own skin as well as the corners of its sole (a foot on its toes is lowest at the cap).
+ *  `held`: the feet something else has on the turf (FOOT_BIT's bits), which are left alone. */
+export function feetOffTurf(fa, skin = false, held = 0) {
   const dims = fa.actor.dims,
     boot = dims.boot;
   for (const side of ['l', 'r']) {
-    const fk = fkInto(fa.pose, dims, fa.fk),
+    if (held & FOOT_BIT[side]) continue;
+    const fk = fkInto(fa.pose, dims, fa.fk, skin),
       bone = BONE[`${side}Foot`],
       O = fk.O[bone],
       R = fk.R[bone];
@@ -104,6 +126,16 @@ export function feetOffTurf(fa) {
         place(edge, O, R, set(edge, x, boot.sole, z));
         low = Math.min(low, edge[1]);
       }
+    // (the skin's own points, less half the margin they are kept with: a flat sole on the turf is not under it.
+    // What the skin shows is made good outright; what the corners show is eased in)
+    let whole = false;
+    if (skin) {
+      const under = lowsOf(fk)[side === 'l' ? 'lFoot' : 'rFoot'] + dims.skinR / 2;
+      if (under < low) {
+        low = under;
+        whole = true;
+      }
+    }
     if (low > -1e-4) continue;
     // eased in over the first centimetres, so a foot that grazes the turf is not snatched off it
     const limb = `${side}Leg`;
@@ -114,7 +146,7 @@ export function feetOffTurf(fa) {
     axis(kneeWay, fk.R[BONE[`${side}Thigh`]], 0);
     Object.assign(lifted[limb], fa.pose[limb]);
     legToInto(fk, side, ankleTo, toeWay, upWay, lifted[limb], false, kneeWay);
-    mixPartInto(fa.pose, lifted, limb, smooth(-low / FOOT_UNDER_FULL));
+    mixPartInto(fa.pose, lifted, limb, whole ? 1 : smooth(-low / FOOT_UNDER_FULL));
     fa.fkAt = NaN;
   }
 }

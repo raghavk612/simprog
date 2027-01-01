@@ -20,7 +20,8 @@ export function buildPerformer({ perf, rigs, ball = null, blobs = null }) {
   if (rigs.length !== perf.actors.length)
     throw new Error(`a performer needs a rig for each of the scene's ${perf.actors.length} actors`);
   const frame = newFrame(perf);
-  for (const rig of rigs) rig.settle ??= grounding(rig);
+  // (on the model's own skin: the scene has him on the turf to the centimetre, and this must leave him there)
+  for (const rig of rigs) rig.settle ??= grounding(rig, { skinned: true });
   return {
     /** Everyone and the ball at moment `t`. `dt` more than nothing lets a frame that holds a contact show it;
      *  `settleAll` lays every athlete on the turf, not only those in the air or down (a check asks for it). */
