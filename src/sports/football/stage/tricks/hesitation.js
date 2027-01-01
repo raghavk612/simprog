@@ -92,12 +92,13 @@ const hisPath = () =>
 
 /**
  * The hesitation's shot (../../../stage/reel.js shotCamera): from in front, barely to his right (the tackler, five
- * yards off, is then in the picture from the moment he breaks down), looking back at him past the tackler's
+ * yards off, is then in the picture from the moment he breaks down, and all of him: from twice as far round he
+ * stood half out of its right edge while he waited), looking back at him past the tackler's
  * shoulder; the tackler is on the right of the picture and the runner goes by on its left.
  * He stands a little left of where a shot usually has him (`lead`), to give the tackler room.
  */
 export const HESITATION_SHOT = Object.freeze({
-  az: [-14, -6],
+  az: [-7, -5],
   dist: [8.8, 7.6],
   y: [1.3, 1.5],
   aim: 1.0,
