@@ -47,7 +47,7 @@ const RUN = runThrough({
   ],
   end: AT.end,
 });
-const HIPS_BEHIND = 0.22; // the ball is met this far ahead of his hips
+const HIPS_BEHIND = 0.34; // the ball is met this far ahead of his hips
 const FROM = TARGET[1] - HIPS_BEHIND - RUN(AT.caught).at[1];
 // a man of the three at a moment: the receiver's own way, `left` metres to his left and `on` metres ahead
 const wayOf =
@@ -71,7 +71,7 @@ const leapOf = (way, side, t, air, push = 0.12) => {
     leap: [t + push, t + push + air],
   };
 };
-const AIR = 0.48; // seconds the receiver is off the turf: he takes it at the top
+const AIR = 0.48; // seconds the receiver is off the turf: he takes it at the top, 28 cm up
 
 /**
  * The Hail Mary's shot (../../../stage/reel.js shotCamera): a long lens from well behind him and a little to his
@@ -140,7 +140,7 @@ export function hailmaryScript() {
       // a moonshot: up at about forty-five degrees, thirty metres down the field, well over everybody's head
       thrownDeep({ id: 'thrown', to: 'caught' }),
       // taken at the top of a leap, in both hands, with a man on either side of him and neither through him
-      highPointed({ id: 'caught', among: ['d1', 'd2'] }),
+      highPointed({ id: 'caught', among: ['d1', 'd2'], high: 2.2 }),
       // and it is his as the scene ends, at his chest
       { rule: 'roundSide', who: 'mate', of: 'd1', from: 0, to: AT.end, clear: 0.6 },
       { rule: 'roundSide', who: 'mate', of: 'd2', from: 0, to: AT.end, clear: 0.6 },

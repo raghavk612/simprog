@@ -73,16 +73,25 @@ const CATCHES = {
   // a ball taken at the top of a leap (§1.8): both hands, as high as he can reach off the turf
   'catch.leaping': {
     ...FOOTBALL_KINDS['catch.highPoint'],
-    meet: [0, 2.34, 0.2],
+    // (high and out in front of him: arms that go straight up over his head stretch the model's shoulders)
+    meet: [0, 2.24, 0.34],
+    rise: 0.24,
     // (the palms are close together under its nose: it drops into them steeply)
     spread: 0.3,
+    // (his head goes back less far than a standing man's who takes it over his head: his eyes are on a ball that
+    // is dropping steeply, and the model's neck goes only so far)
+    keys: [
+      { at: -0.2, lean: -0.06, head: -0.28 },
+      { at: 0, lean: -0.08, head: -0.32 },
+      { at: 0.34, lean: 0.08, head: 0 },
+    ],
   },
   // a ball caught going out of bounds (§1.7; written for a sideline on his right): both hands, high and out over
   // the line, his trunk leaning out after it so that his weight is outside his feet before either is down; his
   // eyes are on the ball into his hands, never on his feet
   'catch.sideline': {
     ...FOOTBALL_KINDS['catch.highPoint'],
-    meet: [-0.3, 1.95, 0.3],
+    meet: [-0.3, 1.84, 0.3],
     // (the palms are close together under its nose: a ball that drops in from behind him goes through the fingers
     // of hands laid further round it)
     spread: 0.45,
@@ -91,9 +100,9 @@ const CATCHES = {
     // prettier-ignore
     keys: [
       { at: -0.5, lean: 0, twist: 0, tilt: 0, head: -0.1, headTurn: 0, pelvis: { drop: 0 } },
-      { at: -0.28, lean: -0.03, twist: -0.22, tilt: 0.1, head: -0.35, headTurn: -0.25, pelvis: { drop: 0 } },
-      { at: -0.1, lean: -0.05, twist: -0.3, tilt: 0.18, head: -0.48, headTurn: -0.3, pelvis: { drop: 0 } },
-      { at: 0, lean: -0.06, twist: -0.3, tilt: 0.22, head: -0.5, headTurn: -0.3, pelvis: { drop: 0.02 } },
+      { at: -0.28, lean: -0.03, twist: -0.22, tilt: 0.1, head: -0.22, headTurn: -0.15, pelvis: { drop: 0 } },
+      { at: -0.1, lean: -0.05, twist: -0.3, tilt: 0.18, head: -0.3, headTurn: -0.18, pelvis: { drop: 0 } },
+      { at: 0, lean: -0.06, twist: -0.3, tilt: 0.22, head: -0.32, headTurn: -0.18, pelvis: { drop: 0.02 } },
       { at: 0.3, lean: 0.06, twist: -0.16, tilt: 0.26, head: -0.1, headTurn: -0.12, pelvis: { drop: 0.06 } },
       { at: 0.6, lean: 0.12, twist: 0, tilt: 0.12, head: 0.05, headTurn: 0, pelvis: { drop: 0.04 } },
       { at: 0.95, lean: 0, twist: 0, tilt: 0, head: 0, headTurn: 0, pelvis: { drop: 0 } },
@@ -284,7 +293,8 @@ const FEINTS = {
       { at: 0.3, head: -0.22, lArm: { swing: 2.9, out: 0.4, elbow: 0.2 } },
     ],
   },
-  // both arms straight up (its time is the moment they are up): a quarterback who has seen it caught
+  // both arms up and out, a V (its time is the moment they are up): a quarterback who has seen it caught. (Not
+  // straight up: the model's shoulders stretch further than its skin goes)
   'arms.up': {
     over: true,
     rise: 0.2,
@@ -293,8 +303,8 @@ const FEINTS = {
     keys: [
       { at: -0.36, head: 0, lean: 0, lArm: { swing: 0.2, out: 0.2, elbow: 0.9 }, rArm: { swing: 0.2, out: 0.2, elbow: 0.9 } },
       { at: -0.14, head: -0.1, lean: -0.04, lArm: { swing: 1.6, out: 0.4, elbow: 1.1 }, rArm: { swing: 1.6, out: 0.4, elbow: 1.1 } },
-      { at: 0, head: -0.25, lean: -0.08, lArm: { swing: 2.85, out: 0.4, elbow: 0.25 }, rArm: { swing: 2.85, out: 0.4, elbow: 0.25 } },
-      { at: 0.3, head: -0.25, lean: -0.08, lArm: { swing: 2.9, out: 0.45, elbow: 0.2 }, rArm: { swing: 2.9, out: 0.45, elbow: 0.2 } },
+      { at: 0, head: -0.2, lean: -0.06, lArm: { swing: 2.55, out: 0.6, elbow: 0.3 }, rArm: { swing: 2.55, out: 0.6, elbow: 0.3 } },
+      { at: 0.3, head: -0.2, lean: -0.06, lArm: { swing: 2.6, out: 0.64, elbow: 0.25 }, rArm: { swing: 2.6, out: 0.64, elbow: 0.25 } },
     ],
   },
   // a defender who has been beaten at the sideline (§1.7; its time is the moment he has pulled up): his arms
