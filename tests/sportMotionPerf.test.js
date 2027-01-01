@@ -8,12 +8,15 @@ import v8 from 'node:v8';
 import vm from 'node:vm';
 import { newFrame, sampleScene } from '../src/sports/motion/index.js';
 import { scenes } from '../src/sports/soccer/motion/proof.motion.js';
+import { cpuMs, raised, slowdown } from './slowdown.js';
 
 const COMPILE_MS = 15,
   FRAME_MS = 1.0,
   FRAMES = 1000,
   KEPT_KB = 128, // what 1,000 frames may leave behind them once the rubbish is collected: nothing, and some slack
   THROWN_KB_A_FRAME = 40; // what a frame of 22 athletes may throw away (today 15: numbers boxed on their way through)
+const REF_UNITS = 3, // the reference work timed beside the compiling (tests/slowdown.js)
+  CI_ALLOWANCE = 1.5; // GitHub's shared runners (CI=true), the same allowance tests/clothFit.test.js gives them
 const make = scenes['core.play.crowd'];
 const median = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 // the collector, asked for by hand (node's tests are not started with --expose-gc)
@@ -28,16 +31,26 @@ test('the crowd is the size of a match: twenty-two athletes, two of them playing
   assert.ok(perf.duration >= 6);
 });
 
+// Its own CPU time, not the wall clock, against the budget raised by as much as this machine runs slower right now
+// (tests/slowdown.js: the less of two measures, just before and just after) or by the runners' standing allowance,
+// whichever is larger: on GitHub's runner the wall clock read 20.8 ms (2027-01-01) with the suite's other files
+// running beside it. A slower compile on an idle dev machine still fails at 15.
 test(`a pitch of twenty-two compiles in under ${COMPILE_MS} ms`, () => {
   make(); // (the first is the engine reading the code)
   make();
-  const took = [];
+  const before = slowdown(REF_UNITS),
+    took = [];
   for (let i = 0; i < 9; i++) {
-    const before = performance.now();
+    const t0 = cpuMs();
     make();
-    took.push(performance.now() - before);
+    took.push(cpuMs() - t0);
   }
-  assert.ok(median(took) < COMPILE_MS, `compiling took ${median(took).toFixed(1)} ms (the middle of nine)`);
+  const busy = Math.min(before, slowdown(REF_UNITS)),
+    budget = raised(COMPILE_MS, busy, process.env.CI ? CI_ALLOWANCE : 1);
+  assert.ok(
+    median(took) < budget,
+    `compiling took ${median(took).toFixed(1)} ms of CPU, the middle of nine (budget ${budget.toFixed(1)}: ${COMPILE_MS} raised for this machine, measured x${busy.toFixed(2)})`,
+  );
 });
 
 test(`and is sampled in under ${FRAME_MS} ms a frame`, () => {
