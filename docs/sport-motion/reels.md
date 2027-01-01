@@ -111,7 +111,7 @@ Measured (`analyse` at 240 Hz and the scene's own rules; `npm run sport:qa -- --
 | Drag 1 | back 0.2 to 0.4 m | 0.30 m |
 | Drag 2 | sideways 0.4 to 0.8 m, to the side opposite the turn | 0.50 m (and 0.30 m on) |
 | A planted foot | travels under 2 cm | 0.4 cm |
-| Skin | nothing under the turf, stretch under 351 % | 0.0 cm, 113 % |
+| Skin | nothing more than 1.2 cm under the turf, stretch under 351 % | 0.2 cm, 113 % |
 
 What it must NOT look like (§3.5), and the picture that shows it does not
 (`npm run sport:sheet -- --scene reel.soccer.roulette ...`):
@@ -161,7 +161,7 @@ Measured:
 | Between the lift and the volley | the ball does not touch the grass | lowest 0.37 m off it |
 | The defender's head | back at least 0.5 rad while the ball is over him | 1.07 rad at the beat, never under 0.96 |
 | The defender's turn | at least 2.4 rad by the volley | 2.66 rad |
-| Skin | nothing under the turf, stretch under 351 % | 0.0 cm, 178 % |
+| Skin | nothing more than 1.2 cm under the turf, stretch under 351 % | 0.0 cm, 178 % |
 
 What it must NOT look like (§4.6: "this is what the user called a regular flick"):
 

@@ -97,18 +97,19 @@ const ROULETTE = {
 const FLAIR = {
   // a roulette's turn: the arm on the first foot's side comes across him to start it and then up and out, its
   // forearm to the defender, as he goes round; both arms out and low for balance with his back turned; and in again
-  // as he comes out of it
+  // as he comes out of it. His back stays up over the ball: the touches lean him to it, and this takes some of that
+  // off through the second half of the turn, where he is also leaning into his way out
   'roulette.turn': {
     over: true,
     rise: 0.16,
     takes: ['lArm', 'rArm'],
     // prettier-ignore
     keys: [
-      { at: 0, lArm: { swing: -0.25, out: 0.38, elbow: 0.8 }, rArm: { swing: 0.45, out: 0.38, elbow: 0.95 } },
-      { at: 0.24, lArm: { swing: -0.3, out: 0.5, elbow: 0.75 }, rArm: { swing: 0.3, out: 0.62, elbow: 1.2 } },
-      { at: 0.46, lArm: { swing: 0.05, out: 0.48, elbow: 0.8 }, rArm: { swing: -0.1, out: 0.5, elbow: 0.85 } },
-      { at: 0.68, lArm: { swing: 0.25, out: 0.45, elbow: 0.8 }, rArm: { swing: -0.3, out: 0.42, elbow: 0.8 } },
-      { at: 0.92, lArm: { swing: 0.3, out: 0.28, elbow: 1.0 }, rArm: { swing: -0.3, out: 0.26, elbow: 1.0 } },
+      { at: 0, lean: 0, lArm: { swing: -0.25, out: 0.38, elbow: 0.8 }, rArm: { swing: 0.45, out: 0.38, elbow: 0.95 } },
+      { at: 0.24, lean: -0.05, lArm: { swing: -0.3, out: 0.5, elbow: 0.75 }, rArm: { swing: 0.3, out: 0.62, elbow: 1.2 } },
+      { at: 0.46, lean: -0.12, lArm: { swing: 0.05, out: 0.48, elbow: 0.8 }, rArm: { swing: -0.1, out: 0.5, elbow: 0.85 } },
+      { at: 0.68, lean: -0.14, lArm: { swing: 0.25, out: 0.45, elbow: 0.8 }, rArm: { swing: -0.3, out: 0.42, elbow: 0.8 } },
+      { at: 0.92, lean: -0.04, lArm: { swing: 0.3, out: 0.28, elbow: 1.0 }, rArm: { swing: -0.3, out: 0.26, elbow: 1.0 } },
     ],
   },
 };
@@ -125,8 +126,8 @@ const BEATEN = {
     keys: [
       { at: 0, lean: 0, tilt: 0, head: 0, pelvis: { drop: 0 }, lArm: { swing: 0.2, out: 0.35, elbow: 0.8 }, rArm: { swing: 0.2, out: 0.35, elbow: 0.8 } },
       { at: 0.16, lean: 0.2, tilt: -0.08, head: 0.15, pelvis: { drop: 0.07 }, lArm: { swing: -0.35, out: 0.7, elbow: 0.5 }, rArm: { swing: 0.55, out: 0.4, elbow: 0.9 } },
-      { at: 0.42, lean: 0.1, tilt: 0.1, head: 0.1, pelvis: { drop: 0.05 }, lArm: { swing: 0.25, out: 0.65, elbow: 0.9 }, rArm: { swing: 0.8, out: 0.25, elbow: 1.25 } },
-      { at: 0.8, lean: 0.04, tilt: 0.1, head: 0, pelvis: { drop: 0.02 }, lArm: { swing: 0, out: 0.5, elbow: 0.7 }, rArm: { swing: 0.3, out: 0.45, elbow: 0.9 } },
+      { at: 0.42, lean: 0.1, tilt: 0.1, head: 0.1, pelvis: { drop: 0.05 }, lArm: { swing: -0.05, out: 0.8, elbow: 0.6 }, rArm: { swing: 0.75, out: 0.2, elbow: 1.2 } },
+      { at: 0.8, lean: 0.04, tilt: 0.1, head: 0, pelvis: { drop: 0.02 }, lArm: { swing: -0.1, out: 0.6, elbow: 0.7 }, rArm: { swing: 0.3, out: 0.4, elbow: 0.9 } },
       { at: 1.05, lean: 0, tilt: 0, head: 0, pelvis: { drop: 0 }, lArm: { swing: 0.05, out: 0.2, elbow: 0.6 }, rArm: { swing: 0.05, out: 0.2, elbow: 0.6 } },
     ],
   },
