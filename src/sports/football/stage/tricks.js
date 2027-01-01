@@ -3,9 +3,12 @@
 // runner's moves are done on a tackler in the open field; the catches are made downfield, the last one with both feet
 // inside the sideline of the end zone: a touchdown. A pass comes down on the hand that catches it and leaves the hand
 // that throws it, where the rig has that hand (reel.js handOf). No Three.js: node's tests sample every trick.
+import { legacyTrick } from '../../motion/index.js';
 import { run, carry, stand, ready, reach, throwing, setToThrow, celebrate } from '../../stage/poses.js';
 import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../stage/reel.js';
 import { YD, FIELD } from './field.js';
+import { compileTrick } from './tricks/compile.js';
+import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
 const GOAL_X = (FIELD.long / 2 - FIELD.endZone) * YD,
@@ -14,6 +17,7 @@ const OPEN = [16, 3], // the open field, past midfield
   DEEP = [30, -2];
 const TURNED = Math.PI;
 const HELD = Object.freeze({ held: 'hero' });
+const TOUCH_RAMP = 1.6; // how hard the clock ramps round the beat of a move whose contact is held (reel.js RAMP: 2.1)
 
 const ball = (phase, effort = 1) => carry(phase, effort);
 const sprint = t => ball(t * 13);
@@ -224,78 +228,21 @@ function hurdle() {
 }
 
 /* ---- Stiff arm: a straight arm to the tackler's chest ---- */
-function stiffArm() {
-  const arm = t => ({
-      ...sprint(t),
-      twist: 0.3,
-      lArm: { swing: 0.35, out: 1.45, elbow: 0.04 },
-    }),
-    shoved = shape({
-      lean: -0.45,
-      head: 0.3,
-      lArm: { swing: 0.9, out: 0.8, elbow: 0.6 },
-      rArm: { swing: 1.2, out: 0.5, elbow: 0.4 },
-      lLeg: { hip: 0.5, knee: 0.7 },
-      rLeg: { hip: -0.2, knee: 0.5 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -5 }],
-          [1, { f: 8 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, sprint(t)],
-          [0.3, sprint(t)],
-          [0.42, arm(t)],
-          [0.66, arm(t)],
-          [0.78, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+// (the scene is the same scene every time it is compiled, and reading it keeps nothing: compiled once, the first
+// time its trick is asked for; a trick itself is built fresh every time: it holds the reel's own readers)
+const compiled = new Map();
+const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
+// (its beat is the hand landing: the punch before it and the press after it are both seen slowed)
+const stiffArm = () => ({
+  ...legacyTrick(sceneOf('stiffarm', stiffarmScript), {
     key: 'stiffarm',
-    seconds: 3.1,
-    beat: 0.52,
+    seconds: 3.9,
     at: OPEN,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        // he closes from the runner's left, meets the arm, and is left behind on his back
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: -3.4, s: 3.4, yaw: -0.5 }],
-              [0.44, { f: 0.9, s: 0.85, yaw: -0.35 }],
-              [0.6, { f: 2.6, s: 0.95, yaw: -0.2 }],
-              [0.76, { f: 3.6, s: 1.5, yaw: -0.2, rise: 0.25, pitch: -1.3 }],
-              [1, { f: 3.9, s: 1.6, yaw: -0.2, rise: 0.25, pitch: -1.3 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.4, chase(t)],
-              [0.5, shoved],
-              [1, shoved],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: () => HELD,
-    shot: { az: [30, -4], dist: [6.8, 6.2], y: [1.0, 1.3], aim: 1.1, v: 25, h: 30 },
-  };
-}
+    shot: STIFFARM_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- Hesitation: a half stop that freezes him, then full speed ---- */
 function hesitation() {
@@ -635,8 +582,8 @@ export const TRICK_KEYS = Object.freeze(Object.keys(BUILD));
 /** What the reel shows a team that has learned none of them, and how a run ends: the toe-tap in the end zone. */
 export const SHOWCASE = Object.freeze(['juke', 'spin', 'hurdle', 'stiffarm', 'onehand', 'toetap']);
 export const FINISHERS = Object.freeze(['toetap']);
-/** The moment a still frame shows: over the tackler. */
-export const STILL = Object.freeze({ key: 'hurdle', r: 0.5 });
+/** The moment a still frame shows: the stiff arm as the heel of the hand lands on the pad. */
+export const STILL = Object.freeze({ key: 'stiffarm', r: STIFFARM_AT.hit / STIFFARM_AT.end });
 /** A trick by its key (built fresh: a trick holds no state). */
 export const trick = key => BUILD[key]?.() ?? null;
 /** The field's half sizes with its end zones, in metres: a trick's bounds (a step past the sideline is the apron). */

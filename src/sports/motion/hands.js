@@ -548,7 +548,8 @@ function handsOnClip(perf, kind, c) {
         way[1] = at.n[1];
         way[2] = -s * at.n[0] + co * at.n[2];
         ownInto(frame, point, target);
-        withinReach(skeletonOf(frame)[side].shoulder, target);
+        // (a kind may say how far its arm opens, `reach: [easy, most]` of the arm's length: a stiff arm locks)
+        withinReach(skeletonOf(frame)[side].shoulder, target, kind.reach?.[0], kind.reach?.[1]);
         ownDirInto(frame, way, facing);
         facing[0] = -facing[0];
         facing[1] = -facing[1];

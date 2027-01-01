@@ -1,0 +1,14 @@
+// Football's title-reel tricks as registered scenes (reel.football.<key>): what the checker holds 120 times a second
+// in `npm test` (tests/sportMotionScenes.test.js), what `npm run sport:qa` measures and what the sheets and films
+// are taken of (`npm run sport:sheet -- --scene reel.football.stiffarm`). The title's reel plays the same scripts
+// (./tricks.js); no page of the game loads this file.
+import { compileTrick } from './tricks/compile.js';
+import { stiffarmScript } from './tricks/stiffarm.js';
+
+const scene =
+  (script, focus = 'hero') =>
+  () => ({ sport: 'football', focus, perf: compileTrick(script()) });
+
+export const scenes = {
+  'reel.football.stiffarm': scene(stiffarmScript, 'd1'),
+};
