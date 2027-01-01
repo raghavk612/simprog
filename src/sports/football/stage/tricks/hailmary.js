@@ -6,16 +6,21 @@
 //   he is set                  his feet under him, the ball in both hands at his chest, his eyes downfield and up
 //   0.43 to 1.15  the draw     longer than a throw's: the ball goes back behind and below his ear, his back
 //                              shoulder comes down and his front arm points high
+//   0.56 to 0.96  the stride   his front foot comes off the turf and is put down half a metre ahead of him: his
+//                              hips go forward over it, a hand's breadth lower, and his back leg is left behind
 //   1.15  the launch           hips, then trunk, then arm, over the top: it leaves his hand going up at about
 //                              forty-five degrees, as hard as he can throw it
-//   1.15 to 3.70  the flight   a moonshot, eight metres over their heads; he follows through to the other hip and
-//                              watches it
+//   1.15 to 3.70  the flight   a moonshot, eight metres over their heads; he follows through to the other hip,
+//                              his back foot comes through beside the front one (1.57), and he watches it
 //   3.70  the catch            his receiver has run under it with a man on either side; one of them has gone up
 //                              too early and is coming down, the other is late; the receiver takes it at the top
 //                              of his leap, both hands, and brings it down to his chest
 //   4.1 on                     the quarterback's arms go up
 //
-// The script is in the trick's own frame: z down the field from where he sets, x to his left.
+// The script is in the trick's own frame: z down the field from where he sets, x to his left. His stride is a
+// short way of his own (`STEPS_IN`: a third of a metre in all) and two steps his script asks for (`steps`); a
+// stride much longer (0.68 m, his hips 0.6 m ahead of the back foot) pulled his hips down a quarter of a metre
+// and stretched the model's skin past what it goes to.
 import { moments, runThrough } from '../../../stage/reelShape.js';
 import { highPointed, thrownDeep } from './rules.js';
 
@@ -29,8 +34,23 @@ export const HAILMARY_AT = Object.freeze({
 });
 const AT = HAILMARY_AT;
 const TARGET = [-2.2, 31]; // where it comes down: metres to his left, and down the field
-// the quarterback: set, his feet under him, square to where he throws
-const heroPath = () => [{ t: 0, at: [0, 0], face: 0 }];
+// the quarterback: set; then he steps into it: his hips go forward over a front foot that is put down a stride
+// ahead of him as the ball comes up, and his back foot comes through after it has gone
+const STEPS_IN = runThrough({
+  speed: [
+    [0, 0],
+    [0.62, 0],
+    [0.85, 0.55],
+    [1.1, 0.6],
+    [1.3, 0.3],
+    [1.5, 0],
+    [AT.end, 0],
+  ],
+  end: AT.end,
+});
+const heroPath = () => moments(0, AT.end, 0.1).map(t => ({ t, ...STEPS_IN(t), face: 0 }));
+const FRONT_DOWN = AT.thrown - 0.2, // the front foot is down a fifth of a second before the ball goes
+  BACK_THROUGH = AT.thrown + 0.42; // and the back foot lands beside it well after
 // the receiver: under it all the way, slowing a little as it comes down, up off his left foot, and on
 const RUN = runThrough({
   speed: [
@@ -102,6 +122,10 @@ export function hailmaryScript() {
         number: 12,
         path: heroPath(),
         acts: [{ t: 0, do: 'set' }],
+        steps: [
+          { side: 'l', t: FRONT_DOWN, at: [0.16, STEPS_IN(FRONT_DOWN).at[1] + 0.42], until: AT.thrown + 0.5 },
+          { side: 'r', t: BACK_THROUGH, at: [-0.14, STEPS_IN(BACK_THROUGH).at[1] + 0.05] },
+        ],
         holds: [{ t: 0, grip: 'chest', side: 'r' }],
         look: [{ t: AT.thrown + 0.45, at: 'ball' }],
         reacts: [{ t: AT.up, kind: 'arms.up' }],
