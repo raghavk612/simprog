@@ -1,13 +1,13 @@
 // Football's title reel: the signature moves of the skill tree (../skills.js, the `flair` skills) as tricks one of the
-// Kangs does on the field, written as data for the stage's reel (src/sports/stage/reel.js says what a trick is). The
-// runner's moves are done on a tackler in the open field; the catches are made downfield, the last one with both feet
-// inside the sideline of the end zone: a touchdown. A pass comes down on the hand that catches it and leaves the hand
-// that throws it, where the rig has that hand (reel.js handOf). No Three.js: node's tests sample every trick.
+// Kangs does on the field (src/sports/stage/reel.js says what a trick is). Every one is a scene of the motion core
+// (src/sports/motion), written as a script in ./tricks/<key>.js: the runner's moves are done on a tackler in the
+// open field; the catches are made downfield, the last one with a foot down and a toe dragged inside the sideline
+// of the end zone: a touchdown. The ball is in a grip, in a hand or in the air the whole way through each, and a
+// man who goes down lies on the turf by the scene's own doing. No Three.js: node's tests sample every trick.
 import { legacyTrick } from '../../motion/index.js';
-import { run, carry, stand, ready, reach, throwing, setToThrow, celebrate } from '../../stage/poses.js';
-import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../stage/reel.js';
 import { YD, FIELD } from './field.js';
 import { compileTrick } from './tricks/compile.js';
+import { hailmaryScript, HAILMARY_SHOT } from './tricks/hailmary.js';
 import { hesitationScript, HESITATION_SHOT } from './tricks/hesitation.js';
 import { hurdleScript, HURDLE_SHOT } from './tricks/hurdle.js';
 import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
@@ -21,267 +21,57 @@ const GOAL_X = (FIELD.long / 2 - FIELD.endZone) * YD,
   SIDELINE_Z = (FIELD.wide / 2) * YD;
 const OPEN = [16, 3], // the open field, past midfield
   DEEP = [30, -2];
-const TURNED = Math.PI;
-const HELD = Object.freeze({ held: 'hero' });
 const TOUCH_RAMP = 1.6; // how hard the clock ramps round the beat of a move whose contact is held (reel.js RAMP: 2.1)
+const THROW_RAMP = 1.3; // and round a throw that is caught a long way off: the catch is not hurried past
 
-const ball = (phase, effort = 1) => carry(phase, effort);
-const sprint = t => ball(t * 13);
-const chase = t => run(t * 13, 1);
-// A tackler who has missed: down on the turf, face first.
-const DOWN = { rise: 0.2, pitch: 1.4 };
-const lunge = shape({
-  lean: 0.5,
-  head: -0.4,
-  lArm: { swing: 1.5, out: 0.5, elbow: 0.3 },
-  rArm: { swing: 1.5, out: 0.5, elbow: 0.3 },
-  lLeg: { hip: 0.6, out: 0.2, knee: 0.7 },
-  rLeg: { hip: -0.3, out: 0.2, knee: 0.5 },
-});
-
-// A tackler who comes up to meet him, goes for him at `beat` (to `s` metres left of the trick's line) and ends on the
-// turf.
-function tackler(role, { from = 6, to = 1.4, s = 0, bite = 0, beat = 0.5 }) {
-  return {
-    role,
-    place: u =>
-      placeAt(
-        [
-          [0, { f: from, s, yaw: TURNED }],
-          [beat - 0.08, { f: to, s, yaw: TURNED }],
-          [beat + 0.06, { f: to - 0.7, s: s + bite, yaw: TURNED, rise: 0.15, pitch: 0.7 }],
-          [beat + 0.2, { f: to - 1.3, s: s + bite * 1.2, yaw: TURNED, ...DOWN }],
-          [1, { f: to - 1.3, s: s + bite * 1.2, yaw: TURNED, ...DOWN }],
-        ],
-        u,
-      ),
-    pose: (u, t) =>
-      poseAt(
-        [
-          [0, chase(t)],
-          [beat - 0.14, ready(t, 0.9)],
-          [beat, lunge],
-          [1, lunge],
-        ],
-        u,
-      ),
-  };
-}
-
-// A move that is a compiled scene: the scene is the same scene every time it is compiled, and reading it keeps
-// nothing, so each is compiled once, the first time its trick is asked for (a trick itself is built fresh every
-// time: it holds the reel's own readers).
+// A move is a compiled scene: it is the same scene every time it is compiled, and reading it keeps nothing, so
+// each is compiled once, the first time its trick is asked for (a trick itself is built fresh every time: it holds
+// the reel's own readers).
 const compiled = new Map();
 const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
-
-/* ---- Juke: a hard step one way, and gone the other ---- */
-// (its beat is the push off the planted foot: the sell before it and the tackler going for it are seen slowed)
-const juke = () => ({
-  ...legacyTrick(sceneOf('juke', jukeScript), {
-    key: 'juke',
-    seconds: 3.9,
-    at: OPEN,
-    facing: AHEAD,
-    shot: JUKE_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
+// A trick of a script: where it is done, how long its shot lasts, its camera, and how hard its clock ramps.
+const trickOf = (key, script, { seconds, at = OPEN, shot, ramp = TOUCH_RAMP }) => ({
+  ...legacyTrick(sceneOf(key, script), { key, seconds, at, facing: AHEAD, shot }),
+  ramp,
 });
-
-/* ---- Spin move: a full turn off the tackler's shoulder ---- */
-// (its beat is the moment he is off the man: the turn before it and the tackler's arms closing on nothing after
-// it are both seen slowed)
-const spin = () => ({
-  ...legacyTrick(sceneOf('spin', spinScript), {
-    key: 'spin',
-    seconds: 3.9,
-    at: OPEN,
-    facing: AHEAD,
-    shot: SPIN_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* ---- Hurdle: over the tackler who dives at his legs ---- */
-// (its beat is the top of the leap, over the man: the take-off before it and the landing after it are seen slowed)
-const hurdle = () => ({
-  ...legacyTrick(sceneOf('hurdle', hurdleScript), {
-    key: 'hurdle',
-    seconds: 4.0,
-    at: OPEN,
-    facing: AHEAD,
-    shot: HURDLE_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* ---- Stiff arm: a straight arm to the tackler's chest ---- */
-// (its beat is the hand landing: the punch before it and the press after it are both seen slowed)
-const stiffArm = () => ({
-  ...legacyTrick(sceneOf('stiffarm', stiffarmScript), {
-    key: 'stiffarm',
-    seconds: 3.9,
-    at: OPEN,
-    facing: AHEAD,
-    shot: STIFFARM_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* ---- Hesitation: a half stop that freezes him, then full speed ---- */
-// (its beat is the reload, the hard step he bursts from: the slowdown before it and the burst after are seen)
-const hesitation = () => ({
-  ...legacyTrick(sceneOf('hesitation', hesitationScript), {
-    key: 'hesitation',
-    seconds: 3.8,
-    at: OPEN,
-    facing: AHEAD,
-    shot: HESITATION_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* ---- The catches ---- */
-
-// The ball in a posed player's right hand, as the reel's scene holds it there (reelScene.js: a little over the palm).
-const BALL_R = 0.09;
-const inHand = (place, pose) => {
-  const [f, y, s] = fromPlayer(place, handOf(pose, 'r'));
-  return [f, y + BALL_R * 0.4, s];
-};
-const oneHand = shape({
-  lean: -0.12,
-  twist: 0.25,
-  head: -0.55,
-  lArm: { swing: 0.7, out: 0.6, elbow: 0.7 },
-  rArm: { swing: 3.0, out: 0.22, elbow: 0.08 },
-  lLeg: { hip: 0.3, knee: 0.55 },
-  rLeg: { hip: -0.25, knee: 0.75 },
-});
-
-/* One-handed catch: one arm up over the defender, and it sticks. */
-// (its beat is the catch: the reach before it and the ball brought down onto his chest after it are seen slowed)
-const oneHanded = () => ({
-  ...legacyTrick(sceneOf('onehand', onehandScript), {
-    key: 'onehand',
-    seconds: 4.2,
-    at: DEEP,
-    facing: AHEAD,
-    shot: ONEHAND_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* Toe-tap: caught going out at the sideline of the end zone, one foot down inside the line and the other dragged. */
-// (its beat is the drag: the catch before it and the step out after it are seen slowed. It is in the corner of the
-// end zone, at the sideline on his left: the line and the turf beyond it are on the side of the picture the title
-// leaves clear)
-const toeTap = () => ({
-  ...legacyTrick(sceneOf('toetap', toetapScript), {
-    key: 'toetap',
-    seconds: 4.4,
-    at: [GOAL_X + 5 * YD, TOETAP_LINE - SIDELINE_Z],
-    facing: AHEAD,
-    shot: TOETAP_SHOT,
-  }),
-  ramp: TOUCH_RAMP,
-});
-
-/* Hail Mary: everything the quarterback has, as far as the end zone. */
-function hailMary() {
-  const LET_GO = 0.44,
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -1.6, s: 0.4, yaw: -0.2 }],
-          [0.3, { f: -0.2, s: 0.1, yaw: -0.2 }],
-          [1, { f: 0.5, yaw: 0 }],
-        ],
-        u,
-      ),
-    pose = (u, t) => {
-      if (u < 0.3) return setToThrow(t);
-      if (u < 0.56) return throwing(span(u, 0.3, 0.52));
-      return poseAt(
-        [
-          [0.56, throwing(1)],
-          [0.8, stand(t, 0.2)],
-          [1, stand(t, 0.2)],
-        ],
-        u,
-      );
-    },
-    far = [31, 2.3, -2.5],
-    letGo = inHand(place(LET_GO), pose(LET_GO, 0));
-  return {
-    key: 'hailmary',
-    seconds: 4.0,
-    beat: 0.46,
-    at: [6, 2],
-    facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        // the rusher who gets there a step late
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: 6, s: -2.5, yaw: TURNED - 0.3 }],
-              [0.5, { f: 1.7, s: -0.8, yaw: TURNED - 0.3 }],
-              [1, { f: 1.2, s: -0.6, yaw: TURNED - 0.3 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.44, chase(t)],
-              [0.56, reach(t * 13, 1)],
-              [0.8, stand(t, 0.9)],
-              [1, stand(t, 0.9)],
-            ],
-            u,
-          ),
-      },
-      {
-        // the receiver it is for, running under it
-        role: 'mate',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: 16, s: -4 }],
-              [0.9, { f: 30.4, s: -2.6 }],
-              [1, { f: 32.5, s: -2.6 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.8, chase(t)],
-              [0.92, reach(t * 13, 1)],
-              [1, reach(t * 13, 1)],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: u => (u < LET_GO ? HELD : arc(letGo, far, span(u, LET_GO, 0.96), 11)),
-    shot: { az: [-150, -168], dist: [7.4, 8.4], y: [1.5, 2.3], aim: 1.6, lead: 5, v: 30, h: 38, whip: 30 },
-  };
-}
 
 const BUILD = {
-  juke,
-  spin,
-  hurdle,
-  stiffarm: stiffArm,
-  hesitation,
-  hailmary: hailMary,
-  onehand: oneHanded,
-  toetap: toeTap,
+  // a hard step one way, and gone the other (its beat is the push off the planted foot: the sell before it and the
+  // tackler going for it are seen slowed)
+  juke: () => trickOf('juke', jukeScript, { seconds: 3.9, shot: JUKE_SHOT }),
+  // a full turn off the tackler's shoulder (its beat is the moment he is off the man: the turn before it and the
+  // tackler's arms closing on nothing after it are both seen slowed)
+  spin: () => trickOf('spin', spinScript, { seconds: 3.9, shot: SPIN_SHOT }),
+  // over the tackler who dives at his legs (its beat is the top of the leap, over the man)
+  hurdle: () => trickOf('hurdle', hurdleScript, { seconds: 4.0, shot: HURDLE_SHOT }),
+  // a straight arm to the tackler's shoulder pad (its beat is the hand landing: the punch before it and the press
+  // after it are both seen slowed)
+  stiffarm: () => trickOf('stiffarm', stiffarmScript, { seconds: 3.9, shot: STIFFARM_SHOT }),
+  // a half stop that freezes him, then full speed (its beat is the reload, the hard step he bursts from)
+  hesitation: () => trickOf('hesitation', hesitationScript, { seconds: 3.8, shot: HESITATION_SHOT }),
+  // everything the quarterback has, as far as the end zone, in one shot (its beat is the ball leaving his hand:
+  // the draw is seen slowed, the flight is not, and the catch thirty metres off is not hurried past). He sets
+  // twenty-six metres short of the goal line, so it comes down five metres into the end zone
+  hailmary: () =>
+    trickOf('hailmary', hailmaryScript, {
+      seconds: 4.5,
+      at: [GOAL_X - 26, 2],
+      shot: HAILMARY_SHOT,
+      ramp: THROW_RAMP,
+    }),
+  // one arm up over the defender, and it sticks (its beat is the catch: the reach before it and the ball brought
+  // down onto his chest after it are seen slowed)
+  onehand: () => trickOf('onehand', onehandScript, { seconds: 4.2, at: DEEP, shot: ONEHAND_SHOT }),
+  // caught going out at the sideline of the end zone, one foot down inside the line and the other dragged (its
+  // beat is the drag: the catch before it and the step out after it are seen slowed). It is in the corner of the
+  // end zone, at the sideline on his left: the line and the turf beyond it are on the side of the picture the
+  // title leaves clear
+  toetap: () =>
+    trickOf('toetap', toetapScript, {
+      seconds: 4.4,
+      at: [GOAL_X + 5 * YD, TOETAP_LINE - SIDELINE_Z],
+      shot: TOETAP_SHOT,
+    }),
 };
 /** Every trick football's reel can show, by its skill's key. */
 export const TRICK_KEYS = Object.freeze(Object.keys(BUILD));

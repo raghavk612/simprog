@@ -3,6 +3,7 @@
 // are taken of (`npm run sport:sheet -- --scene reel.football.stiffarm`). The title's reel plays the same scripts
 // (./tricks.js); no page of the game loads this file.
 import { compileTrick } from './tricks/compile.js';
+import { hailmaryScript } from './tricks/hailmary.js';
 import { hesitationScript } from './tricks/hesitation.js';
 import { hurdleScript } from './tricks/hurdle.js';
 import { jukeScript } from './tricks/juke.js';
@@ -16,6 +17,7 @@ const scene =
   () => ({ sport: 'football', focus, perf: compileTrick(script()) });
 
 export const scenes = {
+  'reel.football.hailmary': scene(hailmaryScript),
   'reel.football.hesitation': scene(hesitationScript),
   'reel.football.hurdle': scene(hurdleScript),
   'reel.football.juke': scene(jukeScript),

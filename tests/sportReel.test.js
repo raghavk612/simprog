@@ -23,7 +23,6 @@ import {
   facingOf,
   FOOT,
   FRAME,
-  ARM,
   shape,
   poseAt,
   placeAt,
@@ -538,7 +537,7 @@ test('soccer: at every touch the ball is on the foot that plays it, where the mo
 // The reel's moves are being rewritten as scenes of the motion core (src/sports/motion), each in its turn: these are.
 const COMPILED = {
   soccer: ['roulette', 'sombrero'],
-  football: ['juke', 'spin', 'hurdle', 'stiffarm', 'hesitation', 'onehand', 'toetap'],
+  football: ['juke', 'spin', 'hurdle', 'stiffarm', 'hesitation', 'hailmary', 'onehand', 'toetap'],
 };
 
 test('a move that is a compiled scene holds everything the checker measures, and the reel plays that same scene', () => {
@@ -592,26 +591,6 @@ test('a move that is a compiled scene holds everything the checker measures, and
         `${key}: its beat is the scene's`,
       );
     }
-  }
-});
-
-// Football's passes: the moment the ball comes to (or leaves) his right hand.
-const HANDS = { hailmary: 0.44 };
-
-test('football: a pass comes down on the hand that catches it and leaves the hand that throws it, on the model', async () => {
-  const { rig, stand } = await modelled('football');
-  for (const [key, u] of Object.entries(HANDS)) {
-    const trick = FOOTBALL.trick(key),
-      p = stand(trick, u),
-      palm = rig.joints.rArm.elbow.getObjectByName('rHand').getWorldPosition(new THREE.Vector3()).toArray(),
-      worked = toField(trick, fromPlayer(p, handOf(trick.hero.pose(u, 0), 'r', ARM.shoulder))),
-      // the pass an instant before it is caught, or as it is let go
-      flying = [u - 1e-4, u + 1e-4].map(v => trick.ball(v, { hero: p })).find(b => !b.held);
-    assert.ok(apart(palm, worked) < 1e-6, `${key}: handOf is ${apart(palm, worked)} m off the model`);
-    assert.ok(
-      apart(palm, toField(trick, flying)) < 0.08,
-      `${key}: the ball is ${apart(palm, toField(trick, flying)).toFixed(2)} m from his hand`,
-    );
   }
 });
 

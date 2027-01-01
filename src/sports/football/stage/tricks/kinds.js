@@ -32,8 +32,51 @@ const STIFF_ARM = {
   },
 };
 
+/** Throws only the reel has. */
+const THROWS = {
+  // the Hail Mary (§1.8): everything he has. The draw is longer than a throw's and the ball goes further back,
+  // behind and below his ear; his back shoulder comes down and his front arm points high; then hips, trunk and
+  // arm in that order, over the top, and it leaves his hand going up: his whole trunk comes through under it
+  'throw.hailmary': {
+    ...FOOTBALL_KINDS['throw.overhand'],
+    draw: -0.72,
+    drawEase: 0.4,
+    meet: [-0.3, 2.02, 0.72],
+    rise: 0.24,
+    fall: 0.32,
+    reach: [
+      { at: -0.5, hand: [-0.16, 0.32, 0.3], pole: [-0.6, -0.7, -0.2] }, // at the chest, where both hands have it
+      { at: -0.4, hand: [-0.34, 0.46, 0.18], pole: [-0.9, -0.5, -0.2] }, // out round the front of the shoulder
+      { at: -0.28, hand: [-0.46, 0.62, -0.06], pole: [-1, -0.1, -0.4] }, // back by the ear
+      { at: -0.16, hand: [-0.5, 0.54, -0.3], pole: [-1, 0.05, -0.3] }, // and on back, behind and below it
+      { at: -0.07, hand: [-0.48, 0.66, -0.2], pole: [-1, 0.05, -0.35] }, // the elbow leads it up
+      // let go high, with the arm not quite straight: a hand at the end of its reach has nowhere left to go, and
+      // would be doing half the ball's speed as it left
+      { at: 0, hand: [-0.44, 0.98, 0.14], pole: [-0.8, -0.3, -0.5] },
+      { at: 0.16, hand: [0.0, 0.62, 0.56], pole: [-0.7, -0.5, -0.3] }, // through
+      { at: 0.36, hand: [0.22, 0.04, 0.3], pole: [-0.6, -0.6, -0.4] }, // to the other hip, thumb down
+    ],
+    // prettier-ignore
+    keys: [
+      { at: -0.52, lean: 0.02, twist: -0.42, tilt: 0, headTurn: 0.4, head: -0.1, pelvis: { yaw: -0.3 }, lArm: { swing: 0.9, out: 0.15, elbow: 1.6 } },
+      { at: -0.3, lean: -0.14, twist: -0.7, tilt: 0.24, headTurn: 0.6, head: -0.3, pelvis: { yaw: -0.45 }, lArm: { swing: 1.9, out: 0.3, elbow: 0.3 } },
+      { at: -0.14, lean: -0.18, twist: -0.68, tilt: 0.28, headTurn: 0.55, head: -0.35, pelvis: { yaw: -0.08 }, lArm: { swing: 1.7, out: 0.3, elbow: 0.5 } },
+      { at: 0, lean: 0.2, twist: 0.32, tilt: 0.04, headTurn: -0.15, head: -0.3, pelvis: { yaw: 0.2 }, lArm: { swing: 0.5, out: 0.2, elbow: 1.5 } },
+      { at: 0.16, lean: 0.34, twist: 0.55, tilt: -0.05, headTurn: -0.2, head: -0.3, pelvis: { yaw: 0.28 }, lArm: { swing: 0.1, out: 0.18, elbow: 1.4 } },
+      { at: 0.38, lean: 0.36, twist: 0.58, tilt: -0.04, headTurn: -0.15, head: -0.3, pelvis: { yaw: 0.3 }, lArm: { swing: 0, out: 0.16, elbow: 1.2 } },
+    ],
+  },
+};
+
 /** Catches only the reel has. */
 const CATCHES = {
+  // a ball taken at the top of a leap (§1.8): both hands, as high as he can reach off the turf
+  'catch.leaping': {
+    ...FOOTBALL_KINDS['catch.highPoint'],
+    meet: [0, 2.34, 0.2],
+    // (the palms are close together under its nose: it drops into them steeply)
+    spread: 0.3,
+  },
   // a ball caught going out of bounds (§1.7; written for a sideline on his right): both hands, high and out over
   // the line, his trunk leaning out after it so that his weight is outside his feet before either is down; his
   // eyes are on the ball into his hands, never on his feet
@@ -241,6 +284,19 @@ const FEINTS = {
       { at: 0.3, head: -0.22, lArm: { swing: 2.9, out: 0.4, elbow: 0.2 } },
     ],
   },
+  // both arms straight up (its time is the moment they are up): a quarterback who has seen it caught
+  'arms.up': {
+    over: true,
+    rise: 0.2,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.36, head: 0, lean: 0, lArm: { swing: 0.2, out: 0.2, elbow: 0.9 }, rArm: { swing: 0.2, out: 0.2, elbow: 0.9 } },
+      { at: -0.14, head: -0.1, lean: -0.04, lArm: { swing: 1.6, out: 0.4, elbow: 1.1 }, rArm: { swing: 1.6, out: 0.4, elbow: 1.1 } },
+      { at: 0, head: -0.25, lean: -0.08, lArm: { swing: 2.85, out: 0.4, elbow: 0.25 }, rArm: { swing: 2.85, out: 0.4, elbow: 0.25 } },
+      { at: 0.3, head: -0.25, lean: -0.08, lArm: { swing: 2.9, out: 0.45, elbow: 0.2 }, rArm: { swing: 2.9, out: 0.45, elbow: 0.2 } },
+    ],
+  },
   // a defender who has been beaten at the sideline (§1.7; its time is the moment he has pulled up): his arms
   // come out from his sides, palms up, and his head goes to the official
   appeals: {
@@ -375,7 +431,7 @@ const FALLS = {
 
 /** The catalogue football's tricks are compiled with. */
 export const REEL = Object.freeze({
-  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM, ...MISSES, ...CATCHES }),
+  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM, ...MISSES, ...CATCHES, ...THROWS }),
   reactions: Object.freeze({ ...REACTIONS, ...FEINTS, ...FALLS }),
   grips: GRIPS,
 });

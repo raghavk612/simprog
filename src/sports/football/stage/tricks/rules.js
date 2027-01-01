@@ -587,3 +587,75 @@ export const toeTaps =
     if (at(perf.duration).ball.heldBy !== who) say(perf.duration, 'the ball is not his as the scene ends');
     return problems;
   };
+
+/**
+ * A ball thrown as far as he can throw it: the throw `id` leaves his hand going up at `up` radians ([least, most])
+ * above the level, is `far` metres ([least, most]) away on the ground when it is caught (the touch `to`), and at
+ * its highest is at least `over` metres up: not a line drive, and not a ball dropped out of the sky.
+ */
+export const thrownDeep =
+  ({ id, to, up = [0.66, 0.92], far = [26, 42], over = 8 }) =>
+  (perf, { at }) => {
+    const c = touchOf(perf, id),
+      end = touchOf(perf, to);
+    if (!c || !end) return [problem('thrownDeep', '', 0, `no touch called ${c ? to : id}`)];
+    const problems = [],
+      rise = Math.atan2(c.vOut[1], Math.hypot(c.vOut[0], c.vOut[2])),
+      went = Math.hypot(end.C[0] - c.C[0], end.C[2] - c.C[2]);
+    let top = 0;
+    for (const t of moments(c.t, end.t, 1 / 30)) top = Math.max(top, at(t).ball.p[1]);
+    if (rise < up[0] || rise > up[1])
+      problems.push(
+        problem(
+          'thrownDeep',
+          c.who,
+          c.t,
+          `it leaves his hand ${rise.toFixed(2)} rad up (${up.join(' to ')})`,
+        ),
+      );
+    if (went < far[0] || went > far[1])
+      problems.push(
+        problem('thrownDeep', c.who, end.t, `it is thrown ${went.toFixed(1)} m (${far.join(' to ')})`),
+      );
+    if (top < over)
+      problems.push(
+        problem('thrownDeep', c.who, c.t, `it is ${top.toFixed(1)} m up at its highest (${over})`),
+      );
+    return problems;
+  };
+
+/**
+ * A ball taken at the top of a leap: as it is caught (the touch `id`) it is at least `high` metres up, no foot of
+ * his is on the turf, and both his palms are within `on` metres of it; each of `among` is within `near` metres of
+ * him (he takes it out of a crowd) and none nearer than `clear` (nobody is through anybody); and as the scene ends
+ * the ball is still his.
+ */
+export const highPointed =
+  ({ id, among = [], high = 2.3, on = 0.16, near = 2.2, clear = 0.55 }) =>
+  (perf, { at }) => {
+    const c = touchOf(perf, id);
+    if (!c) return [problem('highPointed', '', 0, `no touch called ${id}`)];
+    const problems = [],
+      say = (t, text) => problems.push(problem('highPointed', c.who, t, text)),
+      frame = at(c.t),
+      fa = bodyOf(perf, frame, c.who),
+      [x, z] = [fa.x, fa.z],
+      feet = perf.byId.get(c.who).plan.feet,
+      ball = [...frame.ball.p];
+    if (ball[1] < high) say(c.t, `he takes it ${ball[1].toFixed(2)} m up (${high})`);
+    if (['l', 'r'].some(side => feet[side].some(step => step.t0 <= c.t && step.t1 >= c.t)))
+      say(c.t, 'a foot of his is on the turf as he takes it');
+    for (const side of ['l', 'r']) {
+      surfacePointInto(fa.fk, 'palm', side, palm);
+      const off = apart(fieldInto(fa, palm.p, a3), ball);
+      if (off > on) say(c.t, `his ${side} palm is ${cm(off)} cm from the ball as he takes it`);
+    }
+    for (const who of among) {
+      const him = bodyOf(perf, at(c.t), who),
+        off = Math.hypot(him.x - x, him.z - z);
+      if (off > near) say(c.t, `${who} is ${off.toFixed(2)} m from him as he takes it (${near})`);
+      if (off < clear) say(c.t, `${who} is ${off.toFixed(2)} m from him as he takes it: through him`);
+    }
+    if (at(perf.duration).ball.heldBy !== c.who) say(perf.duration, 'the ball is not his as the scene ends');
+    return problems;
+  };
