@@ -108,18 +108,19 @@ const FEINTS = {
     ],
   },
   // a defender's late reach for a ball that is not his (§1.6; its time is the catch's; written for a ball that comes
-  // over on his right): his head turns late, his outside arm goes up after the ball and is a forearm short
+  // over on his right): his outside arm goes up after the ball, late, and is a forearm short
   'reach.ball': {
     over: true,
     rise: 0.14,
     takes: ['rArm'],
+    // (his head is his eyes' own: a script has him look at the ball, late)
     // prettier-ignore
     keys: [
-      { at: -0.3, head: 0, headTurn: 0, twist: 0, rArm: { swing: 0.6, out: 0.2, elbow: 1.3 } },
-      { at: -0.08, head: -0.3, headTurn: -0.5, twist: -0.12, rArm: { swing: 2.2, out: 0.35, elbow: 0.5 } },
-      { at: 0.06, head: -0.36, headTurn: -0.55, twist: -0.16, rArm: { swing: 2.5, out: 0.3, elbow: 0.25 } },
-      { at: 0.3, head: -0.1, headTurn: -0.2, twist: 0, rArm: { swing: 1.2, out: 0.3, elbow: 0.9 } },
-      { at: 0.44, head: 0, headTurn: 0, twist: 0, rArm: { swing: 0.5, out: 0.2, elbow: 1.3 } },
+      { at: -0.3, twist: 0, rArm: { swing: 0.6, out: 0.2, elbow: 1.3 } },
+      { at: -0.08, twist: -0.12, rArm: { swing: 2.0, out: 0.3, elbow: 0.55 } },
+      { at: 0.06, twist: -0.16, rArm: { swing: 2.3, out: 0.28, elbow: 0.3 } },
+      { at: 0.3, twist: 0, rArm: { swing: 1.2, out: 0.3, elbow: 0.9 } },
+      { at: 0.44, twist: 0, rArm: { swing: 0.5, out: 0.2, elbow: 1.3 } },
     ],
   },
   // an arm tackle at the air (written for a runner gone by on his right; its time is the reach's): his weight is

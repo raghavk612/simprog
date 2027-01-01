@@ -97,7 +97,8 @@ export function onehandScript() {
         team: 'opponent',
         number: 24,
         path: hisPath(),
-        look: [{ t: 1.5, at: 'ball', until: AT.dives }],
+        // (he never finds the ball in the air: his eyes go to it in the receiver's hand)
+        look: [{ t: AT.caught - 0.05, at: 'hero', until: AT.dives }],
         reacts: [
           { t: AT.caught, kind: 'reach.ball' },
           { t: AT.dives, kind: 'diveForward' },
