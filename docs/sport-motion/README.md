@@ -151,6 +151,27 @@ Baselines are recorded in the build's scratch file `t1-baseline.json` and repeat
 A carrier's shoulders turn 0.21 rad (the reference: 10 to 15 degrees) with the ball arm still; a planted foot
 travels under half a millimetre in every way of moving except out of a hard cut (3 mm).
 
+## The acceptance, as measured
+
+Measured on `fix14/ball-motion` on 2026-12-31, as TASK 1 was accepted; the commands in Tools measure them again.
+
+| What | Result |
+| --- | --- |
+| `npm test` | 2989 tests: 2970 pass, 0 fail, 19 skipped |
+| `npm run sport:qa` | 44 scenes, 40 touches, at 240 Hz: no problems |
+| `npm run sport:qa -- --glb` | the same on both models' skin: no problems |
+| A touch, at its worst | gap 1.2 cm, face 22 degrees, the boot moved 3.2 cm from its stride (2, 25 and 6 allowed) |
+| A planted foot | travels 0.3 cm at the most |
+| The turf | nothing of the skin more than 0.5 cm under it; the stage's last say moves a fallen man 0.0 cm |
+| Skin stretch | football 132 % (137 allowed), soccer 340 % (351 allowed) |
+| `npm run e2e:screens` for the sport stage, picker, drills, lockers and titles | 86 scenarios ok |
+| `npm run build` | football chunk 318.33 kB (117.48 gzip), soccer 380.39 kB (141.18 gzip) |
+
+Looked at, as sheets and as films in real time and at a quarter speed: every reaction's twelve moments from the blow
+to the settle; every proof touch from low, side, front and top; the grips on the model and on the box figure; each
+way of running beside the captured stride; the twist and roll sheets of both models; both title pages at 1366 by 768
+(nothing on them changes in TASK 1). The commit that adds this section lists each one.
+
 ## Known, and not right yet
 
 Written down so the next stage starts from facts. Each has a test that says so, or a line of `npm run sport:qa`.
@@ -200,7 +221,9 @@ node scripts/sport-grips.mjs [--fit tuck|cover|chest|handoff|punt]     # grips o
 node scripts/sport-rig-measure.mjs [--check]            # the skeleton and skin, measured again from the models
 ```
 
-Sheets and films land in `ui-shots/sport-motion/<scene id>/` (not committed). The motion page is
+Sheets and films land in `ui-shots/sport-motion/<scene id>/` (not committed). Leave `src` alone while one is being
+made: the dev server reloads the page on a change, and the rest of that film is of the page's first scene (two
+quarter-speed films of the acceptance round were spoiled that way and made again). The motion page is
 `scripts/motion/stage.html` on the dev server: any registered scene, time set by hand; red dots on the grass mark
 any skin under the turf; `window.__motion` has `scenes()`, `load(id)`, `seek(t)`, `touches()`, `reacts()`,
 `contact(i)`, `clip(name, phase)` (a captured stride on the same athlete) and `pose(joints)`.
