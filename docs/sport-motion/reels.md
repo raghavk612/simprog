@@ -373,7 +373,7 @@ Reference: §1.5. Script: `tricks/hesitation.js`; scene `reel.football.hesitatio
 | t (s) | What happens |
 |---|---|
 | 0 to 0.85 | He sprints at 6.4 m/s |
-| 0.85 to 1.40 | He comes down to 3.6 m/s on short, choppy steps (right 1.15, left 1.32, each 0.17 s after the one before and 0.5 to 0.6 m long, a little wider than a stride's); his trunk and head come up (to 0.03 rad back of upright, from 0.07 forward as he runs), a small shimmy inside; the tackler, broken down five yards off, settles a beat later: chest and hips up, feet stopping |
+| 0.85 to 1.40 | He comes down to 3.6 m/s on short, choppy steps (right 1.15, left 1.32, each 0.17 s after the one before and 0.5 to 0.6 m long, a little wider than a stride's); his trunk and head come up (to 0.03 rad back of upright, from 0.07 forward as he runs), his free arm swings low (the hand no higher than his chest), a small shimmy inside; the tackler, broken down five yards off, settles a beat later: chest and hips up, feet stopping |
 | 1.48 | **The reload**: one hard step under him, the last of the short ones; hips down, trunk snapped forward |
 | 1.5 to 2.25 | The burst back to 6.6 m/s, bending 0.88 m away from the man |
 | 1.78 | The tackler starts again from flat feet, 0.28 s after the burst |
@@ -399,7 +399,10 @@ Decisions. His trunk comes UP as he slows and does not go back: the move's own l
 is slowing leans already, and 0.13 rad of its own made him a man with the brakes on (0.2 rad back of upright),
 not one reading the field. The lens is in front of him, 7 degrees to his right (`az` -7 to -5): from 14 the
 tackler, nearer the lens than he is, stood with his middle on the picture's right edge while he waited, half of
-him cut off, on a laptop and on a phone. The reference's camera is side-on (the change of pace is the move); from
+him cut off, on a laptop and on a phone. His free arm is low while he slows (`hesitate` lays 0.3 rad back
+and 0.6 rad of opened elbow over the stride's own swing, which had the hand up by his face) and is cocked back
+at the reload; the swing is not shorter, only lower: an `over` reaction adds to the stride's arm and cannot
+scale it. The reference's camera is side-on (the change of pace is the move); from
 there the title covers one of the two men.
 
 ## One-handed catch (football)

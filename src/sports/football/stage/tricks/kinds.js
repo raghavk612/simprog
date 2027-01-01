@@ -167,12 +167,12 @@ const FEINTS = {
     rise: 0.12,
     // prettier-ignore
     keys: [
-      { at: -0.6, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 } },
-      { at: -0.38, lean: 0.03, head: -0.12, headTurn: 0.16, twist: 0.1, pelvis: { drop: -0.02 } },
-      { at: -0.14, lean: 0.04, head: -0.1, headTurn: 0.1, twist: 0.06, pelvis: { drop: -0.01 } },
-      { at: 0.04, lean: 0.2, head: 0.04, headTurn: 0, twist: 0, pelvis: { drop: 0.09 } },
-      { at: 0.4, lean: 0.16, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0.04 } },
-      { at: 0.9, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 } },
+      { at: -0.6, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 }, lArm: { swing: 0, elbow: 0 } },
+      { at: -0.38, lean: 0.03, head: -0.12, headTurn: 0.16, twist: 0.1, pelvis: { drop: -0.02 }, lArm: { swing: -0.3, elbow: -0.6 } },
+      { at: -0.14, lean: 0.04, head: -0.1, headTurn: 0.1, twist: 0.06, pelvis: { drop: -0.01 }, lArm: { swing: -0.3, elbow: -0.6 } },
+      { at: 0.04, lean: 0.2, head: 0.04, headTurn: 0, twist: 0, pelvis: { drop: 0.09 }, lArm: { swing: -0.35, elbow: -0.2 } },
+      { at: 0.4, lean: 0.16, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0.04 }, lArm: { swing: 0, elbow: 0 } },
+      { at: 0.9, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 }, lArm: { swing: 0, elbow: 0 } },
     ],
   },
   // the spin (§1.2; written for a turn to his left; its time is the first foot's landing): his hips drop and his
