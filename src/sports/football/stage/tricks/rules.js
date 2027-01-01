@@ -16,6 +16,7 @@ const moments = (from, to, step = STEP_S) => {
   return out;
 };
 const cm = metres => (metres * 100).toFixed(1);
+const ms = seconds => `${Math.round(seconds * 1000)} ms`;
 // An athlete's frame of a sampled scene, his skeleton filled.
 function bodyOf(perf, frame, who) {
   const actor = perf.byId.get(who);
@@ -136,4 +137,74 @@ export const endsBack =
     if (side > 0 !== left)
       out.push(problem('endsBack', who, t, `he ends on the ${left ? 'right' : 'left'} of ${of}'s way`));
     return out;
+  };
+
+/**
+ * A cut: at `t` he stands on his `side` foot alone, and it is at least `out` metres outside his hips (on the side
+ * he is leaving); from `from` to `to` he goes `far` metres ([least, most]) across his first way; and he never goes
+ * slower than `least` m/s: a cut is not a stop.
+ */
+export const cuts =
+  ({ who = 'hero', side = 'r', t, out = 0.25, from, to, far = [1.2, 2.0], least = 3.5 }) =>
+  (perf, { at }) => {
+    const problems = [],
+      fa = bodyOf(perf, at(t), who),
+      foot = perf.byId.get(who).plan.feet[side].find(step => !step.rest && step.t0 <= t && step.t1 >= t),
+      other = perf.byId
+        .get(who)
+        .plan.feet[OTHER[side]].some(step => !step.rest && step.t0 <= t && step.t1 >= t);
+    if (!foot || other)
+      problems.push(problem('cuts', who, t, `he is not on his ${side} foot alone as he cuts`));
+    else {
+      // (how far to his own right, or left, of his hips the foot is)
+      const left = Math.cos(fa.yaw) * (foot.x - fa.x) - Math.sin(fa.yaw) * (foot.z - fa.z),
+        outside = side === 'r' ? -left : left;
+      if (outside < out)
+        problems.push(
+          problem('cuts', who, t, `his ${side} foot is ${cm(outside)} cm outside his hips (${cm(out)})`),
+        );
+    }
+    const a = bodyOf(perf, at(from), who),
+      [x0, z0, yaw0] = [a.x, a.z, a.yaw],
+      b = bodyOf(perf, at(to), who),
+      went = Math.abs(Math.cos(yaw0) * (b.x - x0) - Math.sin(yaw0) * (b.z - z0));
+    if (went < far[0] || went > far[1])
+      problems.push(problem('cuts', who, to, `he goes ${went.toFixed(2)} m across (${far.join(' to ')})`));
+    for (const moment of moments(from, to, 1 / 60)) {
+      const { speed } = bodyOf(perf, at(moment), who).root;
+      if (speed < least) {
+        problems.push(
+          problem('cuts', who, moment, `he slows to ${speed.toFixed(1)} m/s at ${moment.toFixed(2)}s`),
+        );
+        break;
+      }
+    }
+    return problems;
+  };
+
+/**
+ * A man who is sold a fake goes the wrong way, and late: he has not moved `slack` metres towards `way` (a unit
+ * [x, z] on the field) before `t + within[0]`, and is at least `far` metres that way by `by`.
+ */
+export const bites =
+  ({ who = 'd1', t, way, within = [0.15, 0.3], far = 0.3, by, slack = 0.06 }) =>
+  (perf, { at }) => {
+    const then = bodyOf(perf, at(t), who),
+      [x0, z0] = [then.x, then.z],
+      gone = moment => {
+        const fa = bodyOf(perf, at(moment), who);
+        return (fa.x - x0) * way[0] + (fa.z - z0) * way[1];
+      },
+      problems = [];
+    if (gone(t + within[0]) > slack)
+      problems.push(
+        problem('bites', who, t, `he is going the wrong way ${ms(within[0])} after the fake: with it`),
+      );
+    if (gone(t + within[1]) < slack / 2)
+      problems.push(problem('bites', who, t, `he has not bitten ${ms(within[1])} after the fake`));
+    if (gone(by) < far)
+      problems.push(
+        problem('bites', who, by, `he is ${gone(by).toFixed(2)} m the wrong way by ${by}s (${far})`),
+      );
+    return problems;
   };

@@ -8,6 +8,7 @@ import { run, carry, stand, ready, reach, throwing, setToThrow, celebrate } from
 import { shape, poseAt, placeAt, arc, span, handOf, fromPlayer } from '../../stage/reel.js';
 import { YD, FIELD } from './field.js';
 import { compileTrick } from './tricks/compile.js';
+import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
 import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
@@ -62,52 +63,24 @@ function tackler(role, { from = 6, to = 1.4, s = 0, bite = 0, beat = 0.5 }) {
   };
 }
 
+// A move that is a compiled scene: the scene is the same scene every time it is compiled, and reading it keeps
+// nothing, so each is compiled once, the first time its trick is asked for (a trick itself is built fresh every
+// time: it holds the reel's own readers).
+const compiled = new Map();
+const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
+
 /* ---- Juke: a hard step one way, and gone the other ---- */
-function juke() {
-  const plant = shape({
-      lean: 0.3,
-      tilt: -0.3,
-      twist: 0.3,
-      head: -0.1,
-      lArm: { swing: 0.2, out: 0.9, elbow: 0.6 },
-      rArm: { swing: 0.35, out: 0.22, elbow: 1.95 },
-      lLeg: { hip: 0.35, out: 0.55, knee: 0.5 },
-      rLeg: { hip: 0.2, out: 0.1, knee: 0.9 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -5.5 }],
-          [0.36, { f: -0.6 }],
-          [0.48, { f: 0, s: 0.95, yaw: 0.35 }],
-          [0.62, { f: 1.2, s: -0.9, yaw: -0.5 }],
-          [1, { f: 6.8, s: -2.0, yaw: -0.1 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, sprint(t)],
-          [0.36, sprint(t)],
-          [0.47, plant],
-          [0.6, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+// (its beat is the push off the planted foot: the sell before it and the tackler going for it are seen slowed)
+const juke = () => ({
+  ...legacyTrick(sceneOf('juke', jukeScript), {
     key: 'juke',
-    seconds: 3.1,
-    beat: 0.48,
+    seconds: 3.9,
     at: OPEN,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [tackler('d1', { from: 6.5, to: 1.9, bite: 1.1, beat: 0.5 })],
-    ball: () => HELD,
-    shot: { az: [-28, -62], dist: [7.6, 6.6], y: [0.8, 1.1], aim: 1.0, v: 25, h: 30 },
-  };
-}
+    shot: JUKE_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- Spin move: a full turn off the tackler's shoulder ---- */
 function spin() {
@@ -228,10 +201,6 @@ function hurdle() {
 }
 
 /* ---- Stiff arm: a straight arm to the tackler's chest ---- */
-// (the scene is the same scene every time it is compiled, and reading it keeps nothing: compiled once, the first
-// time its trick is asked for; a trick itself is built fresh every time: it holds the reel's own readers)
-const compiled = new Map();
-const sceneOf = (key, script) => compiled.get(key) ?? compiled.set(key, compileTrick(script())).get(key);
 // (its beat is the hand landing: the punch before it and the press after it are both seen slowed)
 const stiffArm = () => ({
   ...legacyTrick(sceneOf('stiffarm', stiffarmScript), {

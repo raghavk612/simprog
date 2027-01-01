@@ -32,9 +32,57 @@ const STIFF_ARM = {
   },
 };
 
+/** What a runner's body says while his feet do something else, and a tackler's as he waits and as he misses. */
+const FEINTS = {
+  // the juke's sell and the cut under it (§1.1: written for a fake to his right and a cut to his left, and seen in
+  // a mirror for the other way; its time is
+  // the moment the plant foot lands): head, eyes and shoulders go to the fake first, his hips drop behind the
+  // planted foot, then his head snaps to the new lane ahead of his shoulders and he leans into it
+  'juke.sell': {
+    over: true,
+    rise: 0.1,
+    // prettier-ignore
+    keys: [
+      { at: -0.22, headTurn: 0, twist: 0, tilt: 0, lean: 0, pelvis: { drop: 0 } },
+      { at: -0.08, headTurn: -0.5, twist: -0.3, tilt: 0.1, lean: 0.04, pelvis: { drop: 0.07 } },
+      { at: 0.06, headTurn: -0.45, twist: -0.34, tilt: 0.14, lean: 0.06, pelvis: { drop: 0.11 } },
+      { at: 0.16, headTurn: 0.5, twist: -0.1, tilt: 0.02, lean: 0.08, pelvis: { drop: 0.1 } },
+      { at: 0.3, headTurn: 0.35, twist: 0.26, tilt: -0.12, lean: 0.1, pelvis: { drop: 0.06 } },
+      { at: 0.6, headTurn: 0.1, twist: 0.1, tilt: -0.06, lean: 0.08, pelvis: { drop: 0.02 } },
+      { at: 0.95, headTurn: 0, twist: 0, tilt: 0, lean: 0, pelvis: { drop: 0 } },
+    ],
+  },
+  // a tackler broken down in the open field (§4.2, §1.1): feet chopping, knees bent, hips low, back flat, eyes up
+  // on the near hip, arms bent and up
+  breakdown: {
+    over: true,
+    rise: 0.3,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.4, lean: 0.3, head: -0.25, pelvis: { drop: 0.08 }, lArm: { swing: 0.5, out: 0.3, elbow: 1.5 }, rArm: { swing: 0.5, out: 0.3, elbow: 1.5 } },
+      { at: 0, lean: 0.46, head: -0.36, pelvis: { drop: 0.13 }, lArm: { swing: 0.6, out: 0.4, elbow: 1.4 }, rArm: { swing: 0.6, out: 0.4, elbow: 1.4 } },
+      { at: 0.24, lean: 0.46, head: -0.36, pelvis: { drop: 0.13 }, lArm: { swing: 0.6, out: 0.4, elbow: 1.4 }, rArm: { swing: 0.6, out: 0.4, elbow: 1.4 } },
+    ],
+  },
+  // an arm tackle at the air (written for a runner gone by on his right; its time is the reach's): his weight is
+  // going the other way, his trunk twists back after the runner and both arms go out to where the runner was
+  'reach.across': {
+    over: true,
+    rise: 0.12,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.12, lean: 0.46, twist: 0, tilt: 0, head: -0.36, headTurn: 0, pelvis: { drop: 0.13 }, lArm: { swing: 0.6, out: 0.4, elbow: 1.4 }, rArm: { swing: 0.6, out: 0.4, elbow: 1.4 } },
+      { at: 0.08, lean: 0.5, twist: -0.45, tilt: -0.1, head: -0.3, headTurn: -0.5, pelvis: { drop: 0.12 }, lArm: { swing: 1.25, out: -0.25, elbow: 0.5 }, rArm: { swing: 1.1, out: 0.95, elbow: 0.25 } },
+      { at: 0.24, lean: 0.56, twist: -0.6, tilt: -0.16, head: -0.25, headTurn: -0.6, pelvis: { drop: 0.1 }, lArm: { swing: 1.3, out: -0.4, elbow: 0.3 }, rArm: { swing: 1.0, out: 1.15, elbow: 0.15 } },
+    ],
+  },
+};
+
 /** The catalogue football's tricks are compiled with. */
 export const REEL = Object.freeze({
   kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM }),
-  reactions: Object.freeze({ ...REACTIONS }),
+  reactions: Object.freeze({ ...REACTIONS, ...FEINTS }),
   grips: GRIPS,
 });

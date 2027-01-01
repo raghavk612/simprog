@@ -149,26 +149,51 @@ function easedAt(keys, t) {
 
 /**
  * A run said by how fast he goes and how far across he is at moments: `speed` ([[t, m/s], ...]) is his pace up the
- * field and `across` ([[t, x], ...]) his place to the left of his line (each eased from one to the next), from
- * `from` (z as the scene begins) until `end`. Returns what `wayThrough` does (t => { at, vel }), through places a
- * tenth of a second apart (`step`), so neither his speed nor his speeding up is ever broken.
+ * field and `across` ([[t, x], ...], or a function of the moment: `pushedAcross`) his place to the left of his line
+ * (each eased from one to the next), from `from` (z as the scene begins) until `end`. Returns what `wayThrough`
+ * does (t => { at, vel }), through places a tenth of a second apart (`step`), so neither his speed nor his speeding
+ * up is ever broken.
  */
 export function runThrough({ speed, across = [[0, 0]], from = 0, end, step = 0.1 }) {
   const FINE = 0.005,
     keys = [],
-    dx = t => (easedAt(across, t + FINE) - easedAt(across, t - FINE)) / (2 * FINE);
+    x = typeof across === 'function' ? across : t => easedAt(across, t),
+    dx = t => (x(t + FINE) - x(t - FINE)) / (2 * FINE);
   let z = from,
     next = 0;
   for (let t = 0; t <= end + 1e-9; t += FINE) {
     if (t >= next - 1e-9) {
-      keys.push([Math.round(next * 1000) / 1000, easedAt(across, next), z]);
+      keys.push([Math.round(next * 1000) / 1000, x(next), z]);
       next += step;
     }
     z += easedAt(speed, t + FINE / 2) * FINE;
   }
-  if (keys.at(-1)[0] < end - 1e-6) keys.push([end, easedAt(across, end), z]);
+  if (keys.at(-1)[0] < end - 1e-6) keys.push([end, x(end), z]);
   return wayThrough(keys, [
     [dx(FINE), easedAt(speed, 0)],
     [dx(end - FINE), easedAt(speed, end)],
   ]);
+}
+
+/**
+ * A place across said as the pushes that make it: `pushes` ([[from, to, m/s²], ...], in time order, none over
+ * another) are how hard he is driven to his left between two moments; between them he keeps the pace across he
+ * has. Returns t => metres to the left of where he began (`at`: where that is). A cut is a push: a foot planted
+ * outside him and the ground's answer to it, for as long as the foot is down.
+ */
+export function pushedAcross(pushes, at = 0) {
+  return t => {
+    let x = at,
+      v = 0,
+      since = 0;
+    for (const [from, to, push] of pushes) {
+      if (t <= from) break;
+      x += v * (from - since);
+      const dt = Math.min(t, to) - from;
+      x += v * dt + (push * dt * dt) / 2;
+      v += push * dt;
+      since = Math.min(t, to);
+    }
+    return x + v * Math.max(0, t - since);
+  };
 }
