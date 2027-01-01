@@ -9,8 +9,9 @@
 //   1.90  the catch            the fingers close round its nose and the hand gives with it; the man behind him
 //                              has turned his head late and reached, a forearm short
 //   2.08  secured              the elbow folds and brings it down onto his chest, the other hand over it
-//   2.30  tucked               high and tight in the right arm, and he runs on; the man behind dives at his
-//                              heels and meets the turf
+//   2.30  tucked               high and tight in the right arm, and he runs on; the man behind is losing him
+//                              (a metre and more back by now) and dives across at his heels: his hands come
+//                              down where the heels have just been, and he slides through the receiver's wake
 //
 // The script is in the trick's own frame: z the way he runs from where the catch is made, x to his left.
 import { moments, runThrough } from '../../../stage/reelShape.js';
@@ -39,18 +40,23 @@ const WAY = runThrough({
   end: AT.end,
 });
 const heroPath = () => [{ t: 0, ...WAY(0) }, ...moments(0.1, AT.end, 0.1).map(t => ({ t, ...WAY(t) }))];
-// the man covering him: on his inside hip, a stride behind, until he dives at his heels
+// the man covering him: on his inside hip, a stride behind; once the ball is caught he falls back and comes
+// across, and dives at the receiver's heels (a dive straight on, beside a man a metre to his right, was a dive at
+// nothing)
 const HIS_END = AT.dives + 0.1; // (his path is written on past the dive: the dive takes it from there)
 const HIS = runThrough({
   speed: [
     [0, PACE],
     [AT.caught, PACE - 0.15],
-    [HIS_END, PACE - 0.3],
+    // (he is losing him: he dives because he cannot catch him)
+    [HIS_END, PACE - 1.3],
   ],
+  // (beside him until the ball is his; then across at his heels: the dive takes him on the way he is then going)
   across: [
     [0, 1.2],
     [AT.caught, 1.15],
-    [HIS_END, 0.9],
+    [2.12, 1.08],
+    [HIS_END + 0.1, 0.74],
   ],
   from: -PACE * AT.caught - 0.55,
   end: HIS_END,
