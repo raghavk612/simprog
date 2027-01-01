@@ -9,8 +9,9 @@ that trick is measured. This file says how a trick is written now, and records e
 its numbers as measured, and its reference's "what it must NOT look like" list, item by item, with the picture that
 shows it.
 
-Rewritten so far: **roulette**, **sombrero** (soccer). The other eight soccer tricks and football's eight are still
-the old kind, on the path marked LEGACY in `src/sports/stage/reelScene.js`, until each is rewritten in its turn.
+Rewritten so far: **roulette**, **sombrero** (soccer); **stiff arm**, **juke**, **hesitation**, **one-handed catch**
+(football). The other eight soccer tricks and football's spin, hurdle, toe-tap and Hail Mary are still the old
+kind, on the path marked LEGACY in `src/sports/stage/reelScene.js`, until each is rewritten in its turn.
 
 ## One clock
 
@@ -182,3 +183,197 @@ in front of square, so that on the beat the attacker is beside the defender in t
 The defender's feet are written out (`writtenSteps`): he turns where he stands. The lift is the sport's own dab with
 the standing foot under him (`sombrero.dab`): the ball is met half a metre out in front, where the shin leans back
 from it, and a standing foot beside a ball that far out sat him down (his hips at 0.73 m; now 0.82).
+
+## Football: what its tricks are written with
+
+```
+src/sports/football/stage/tricks/<key>.js   the script, its moments, its shot
+src/sports/football/stage/tricks/kinds.js   the reel's own hands-on kind and feints, and REEL, the catalogue
+src/sports/football/stage/tricks/rules.js   handOnPad, ballInArm, onFoot, endsBack, cuts, bites, changesPace,
+                                            isLate, oneHanded
+src/sports/football/stage/tricks/compile.js compileTrick(script): a script may carry reactions of its own (`own`)
+src/sports/football/stage/tricks.motion.js  registers reel.football.<key>
+src/sports/stage/reelShape.js               both sports' shapes: wayThrough, turnThrough, moments, writtenSteps,
+                                            bouncingTo, and runThrough / pushedAcross (a run said by its pace and
+                                            the pushes across his way)
+```
+
+- **The ball is in a grip.** A carrier has `holds: [{ t: 0, grip: 'tuck', side: 'r' }]`: the ball is on his forearm
+  against his ribs from the first frame to the last, and `ballInArm` holds it there. A catch is the core's catch,
+  `secure`, then `tuck`. Nothing is pinned in front of a palm any more in a rewritten trick.
+- **A run** is `runThrough({ speed: [[t, m/s], ...], across, from, end })`; a cut is `pushedAcross([[from, to,
+  m/s²], ...])`: a push across his way for as long as a foot is down, under 9 m/s² (`root.accel`). Begin it about
+  0.06 s before the plant foot lands and the planner puts that foot down outside him. Which foot that is follows
+  the stride's phase: `style: { seed }` on the actor chooses the leading foot.
+- **A man laid over** (`over: true` in kinds.js) adds to what he is doing: the sell, a breakdown, a reach. A fall
+  takes him over: list it last. A tackler's scripted path must go on one waypoint PAST the moment his fall takes
+  him, or he is stopping into it.
+- **The shot.** The title covers the left of the picture, so two players must come apart to the RIGHT of the hero
+  or stay in front of him. From in front of the runner, a man ahead of him is on the side of the picture the
+  camera is off to, and a man left behind him drifts to the other side. Every football shot so far is in front and
+  a little to his right (`az` negative) with `lead: 0.01` (he stands at 0.60 across).
+
+Still the old kind (keyed places, a pinned ball), on the LEGACY path of `reelScene.js`: **spin**, **hurdle**,
+**toetap**, **hailmary**.
+
+## Stiff arm (football)
+
+Reference: `references/football-moves.md` §1.4 and §4.1. Script: `tricks/stiffarm.js`; scene
+`reel.football.stiffarm`, 3.1 s; the football reel's still is its beat.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 0.8 | He sprints at 6.2 m/s, the ball tucked in his right arm; the tackler comes across at him from his left front |
+| 0.8 to 1.15 | The load: his pads come down 7 cm, his left arm stops swinging and cocks, his eyes on the man's pads; the tackler squares up and commits, hips down, chest in, arms coming to wrap |
+| 1.19 to 1.30 | The punch: the arm opens from 1.6 rad to a locked elbow |
+| 1.30 | **The beat**: the heel of his left hand lands on the top of the tackler's near shoulder pad; he is on his right foot |
+| 1.30 to 1.47 | The press: the arm stays locked and sweeps back as he goes by; the tackler's struck shoulder goes back and his trunk is stood up (38 ms), his head whips (117 ms), his hips are stopped and then driven (163 ms) |
+| 1.36 to 1.72 | Three catch-steps back and away, 0.12, 0.13 and 0.13 s, his knees folding |
+| 1.80 to 1.83 | His hands, then his seat 29 ms later, reach the turf |
+| 1.9 to 2.5 | He rocks onto his shoulder blades, legs coming up, and slides 0.64 m |
+| 2.5 to 3.1 | He rolls to the runner's side, propped on that elbow, looking after him; the runner is gone, pushed 0.4 m off his line |
+
+Measured (`analyse` at 240 Hz, the scene's own rules, `node t5/fb/arm.mjs`, `npm run sport:qa -- --glb`: no
+problems):
+
+| What | Asked | Measured |
+|---|---|---|
+| Palm to the pad as it lands | within 3 cm | 1.8 cm |
+| Palm to the pad through the press | within 4 cm | 3.0 cm at the most, for 0.17 s |
+| Elbow through the press | within 0.15 rad of straight | 0.11 rad |
+| The facemask | never | 29 cm off at the nearest |
+| The foot he is on as it lands | his right | right, 1.30 to 1.45 s |
+| The ball | in the far arm throughout | right arm, every moment |
+| Head after trunk | 50 to 100 ms | 79 ms |
+| Hips after head | later | 46 ms later |
+| First catch-step; the steps | 0.08 to 0.15 s; two or three of 0.10 to 0.15 s | 0.10 s; 0.12, 0.13, 0.13 s |
+| Hands and seat | within 0.08 s, hands first | 29 ms, hands first |
+| Slide | 0.3 to 0.8 m | 0.64 m |
+| Where he ends | 1.5 to 2.5 m from the blow, on the runner's left | 1.54 m, on his left |
+| Tip | at most 95° | 83° |
+| Skin | nothing more than 1.2 cm under the turf, stretch under 137 % | 0.0 cm, 134 % |
+
+What it must NOT look like (§1.4), and the picture that shows it does not (`npm run sport:sheet -- --scene
+reel.football.stiffarm ...`):
+
+- [x] **Not a rigid tilt about his feet, rising off the ground.** `--focus d1 --times
+  1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.15,2.35,2.6,3.05 --cams quarter,side`: trunk, head, hips, steps, seat, rock,
+  settle, in that order; `react.rise` holds his hips from coming up (2 cm).
+- [x] **Not head, shoulders, hips and feet in lockstep.** 38, 117 and 163 ms.
+- [x] **Not gliding back without stepping.** Three planted catch-steps (`foot.skate` 0.0 cm).
+- [x] **Not flat on his back from full height, or head first.** Seat and hands first; `react.head`, `react.lands`.
+- [x] **Not still the instant he lands.** The rock and a 0.64 m slide.
+- [x] **Not a bent, floppy arm.** `--times 1.22,1.27,1.30,1.36,1.42,1.47 --cams front,top`: straight from the hand's
+  landing to its leaving (0.11 rad).
+- [x] **Not a hand short of the pads or through them.** 1.8 to 3.0 cm of air, never inside.
+- [x] **Not a fist, a slap to the head or a facemask.** The flat of the hand on the top of the shoulder pad.
+- [x] **Not the runner staring at him, slowing, or with the ball on the stiff-arm side.** His eyes leave the man a
+  tenth of a second before the hand lands; 6.2 to 5.6 m/s and back; `ballInArm`.
+- [x] **Not thrown before the defender commits.** The tackler's commit is over his last 0.42 s; the arm cocks at
+  1.15 and lands at 1.30.
+
+Decisions. The hand is on the **top of the near shoulder pad**, not the chest plate: the model's hand is one piece
+with its forearm, so a palm can lie flat on top of a pad but cannot face a chest plate along a straight arm. **A
+locked arm is a rod**, so the tackler's motion through the press is worked out from it (`pressed()`: his place at
+the blow, then his trunk's lean, then his hips' way back, each moved by what the rod is short or long). The fall
+is begun 0.04 s before the hand is down, because a reaction takes that long to show: on screen the shoulder goes
+as the hand lands; without it the arm folds and snaps straight. The press is **0.17 s**, not the table's 0.25 to
+0.35: a runner at 6 m/s passes a man who is not carried along at his own pace in under a fifth of a second, and
+driving the tackler that fast broke either the order (hips before head) or what a blow may do to a body
+(`root.accel`). The shot is in front on his **ball side**: from the stiff-arm side the tackler crossed the lens
+and was seen from behind at the hit.
+
+## Juke (football)
+
+Reference: §1.1 and §4.2 (the ankle breaker), seen in a mirror: a fake to his left, gone to his right. Script:
+`tricks/juke.js`; scene `reel.football.juke`, 3.1 s.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 0.9 | He sprints at 6.4 m/s, the ball tucked in his right arm, eyes on the tackler |
+| 0.9 to 1.3 | The gather: down to 4.5 m/s, his hips coming down 13 cm; the tackler has broken down three yards off: hips low, back flat, arms up |
+| 1.10 to 1.22 | The sell: head, eyes and shoulders to his left first, a drift that way |
+| 1.26 to 1.45 | **The plant**: the left foot is down outside his hips (18 cm at mid-stance) for 0.19 s |
+| 1.24 to 1.69 | The push off it, 6.9 m/s² across his way: his head finds the new lane ahead of his shoulders |
+| 1.38 | The tackler bites: a lunge to the fake, a quarter of a second after the shoulders went |
+| 1.52 | He reaches back across himself at the air; the runner is 1.3 m off at the nearest |
+| 1.74 | The ankle breaker: his feet go from under him the wrong way, down onto his hip and a hand |
+| 1.7 to 2.4 | The runner bends back upfield, 1.36 m to the right of his line, and is up to 6.6 m/s by the end |
+
+| What | Asked | Measured |
+|---|---|---|
+| The plant foot | down alone, outside his hips | left, alone, 18 cm outside at mid-stance |
+| Across | 1.2 to 2.0 m | 1.36 m |
+| Pace | never a stop (over 3.5 m/s) | never under 4.5 m/s |
+| The ball | in the same arm throughout | right arm, every moment |
+| The tackler | not before the fake; then for it | has not moved at +0.16 s; 1.9 m the wrong way by 2.2 s, on the turf |
+| Clear of him | 0.7 m | 1.31 m |
+| A planted foot | travels under 2 cm | 0.3 cm |
+| Skin | 1.2 cm, 137 % | 0.0 cm, 123 % |
+
+- [x] **Not a stop or a stutter before the cut.** `cuts`: 4.5 m/s at the slowest.
+- [x] **Not a body sliding sideways with no planted foot.** The left foot is down from 1.26 to 1.45 (`foot.skate`).
+- [x] **Feet never cross; the ball never changes arms.** The plant is on the side he leaves; `ballInArm`.
+- [x] **A sell.** `juke.sell`: head and shoulders 0.14 s before the push.
+- [x] **The defender does not lean before the fake.** `bites`.
+- [x] **The defender does not fall as a board.** The core's `fallSide`: thigh, hip, then side and arm.
+
+Decisions. A cut is at most 9 m/s² in the core (a foot on grass gives more), so the cut is made at a pace he has
+come down to: it reads by the sell, the drop and the planted foot. The plant is 18 cm outside the hips, not the
+reference's 40 to 50: that is where a 7 m/s² push puts it. Mirrored so the tackler goes down on the side of the
+picture the title leaves clear.
+
+## Hesitation (football)
+
+Reference: §1.5. Script: `tricks/hesitation.js`; scene `reel.football.hesitation`, 3.0 s.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 0.85 | He sprints at 6.4 m/s |
+| 0.85 to 1.40 | He comes down to 3.6 m/s; his trunk and head come up, a small shimmy inside; the tackler, broken down five yards off, settles a beat later: chest and hips up, feet stopping |
+| 1.45 | **The reload**: one hard step, hips down, trunk snapped forward |
+| 1.5 to 2.25 | The burst back to 6.6 m/s, bending 0.88 m away from the man |
+| 1.78 | The tackler starts again from flat feet, 0.28 s after the burst |
+| 1.78 to 2.1 | He lunges with his near arm; the runner goes by 0.83 m off |
+| 2.1 | He goes down over his front foot: hands and forearms, then his chest; a slide of 0.37 m |
+
+| What | Asked | Measured |
+|---|---|---|
+| The slowdown | to 3 to 4.2 m/s, never a stop | 3.6 m/s |
+| The burst | 6 m/s again within a second | 6.6 m/s by 2.3 s |
+| The tackler | a beat behind both times | still coming at 1.6 m/s 0.2 s after the runner slows; at 0.34 m/s 0.2 s after he goes |
+| Clear of him | 0.7 m | 0.83 m |
+| Skin | 1.2 cm, 137 % | 0.5 cm, 124 % |
+
+- [x] **Not a full stop; not a freeze.** 3.6 m/s at the slowest, his feet turning over.
+- [x] **The defender does not slow with him.** `isLate`.
+- [x] **Not full speed in one step.** 0.75 s from 3.6 to 6.6 m/s.
+- [ ] **Short choppy steps.** Not yet: his steps lengthen in time as he slows (the planner's cadence follows his
+  pace); the hesitation reads by his pace, his trunk and the tackler. Needs written feet.
+
+## One-handed catch (football)
+
+Reference: §1.6. Script: `tricks/onehand.js`; scene `reel.football.onehand`, 3.6 s.
+
+| t (s) | What happens |
+|---|---|
+| 0 to 1.7 | He runs his route at 7 m/s, a man on his inside hip |
+| 0.85 | The quarterback, fifteen yards behind the catch, lets it go at 14.4 m/s |
+| 1.7 to 1.9 | The reach: late, his right arm to its full length |
+| 1.90 | **The catch**: 2.02 m up, in the right hand, the ball coming down at 14.3 m/s; the man behind reaches a forearm short |
+| 2.08 to 2.22 | Brought down onto his chest, the other hand coming over it |
+| 2.30 | Tucked high and tight in the right arm; the man behind dives at his heels, meets the turf and slides |
+
+| What | Asked | Measured |
+|---|---|---|
+| The throw | leaves the hand going its way, at its speed | 0.9° off, 2 % |
+| The catch | the palm on the ball | 0.0 cm; 11° |
+| One hand | the other 40 cm or more from the ball | yes |
+| The reach | not up half a second early | his hand is 1.50 m up at 1.40 s (his head 1.65), 1.98 m at the catch |
+| Put away | at his chest a third of a second after | on his chest under both hands at 2.22 s; tucked at 2.30 s and kept |
+| Skin | 1.2 cm, 137 % | 0.5 cm, 124 % |
+
+- [x] **Not pulled to the hand as by a magnet.** The flight is a thrown ball's; the hand is where it comes down.
+- [x] **Not left at arm's length.** On his chest 0.32 s after the catch.
+- [x] **Not an arm raised long before.** `oneHanded`.
+- [x] **The defender's arm does not pass through him.** 0.97 m off at the nearest.

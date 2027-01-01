@@ -3,15 +3,15 @@
 // right (the tackler then goes down on the side of the picture the title leaves clear: see the shot).
 //
 //   he sprints                the ball high and tight in his right arm, his eyes on the tackler's hips
-//   0.86  the gather          his last strides shorten and his hips come down; the tackler has broken down in
-//                             front of him: feet chopping, hips low, arms up
-//   1.08  the sell            head, eyes and shoulders go to his left first, and he drifts that way
-//   1.25  the plant           the left foot comes down outside his left hip; his hips are low, behind it
-//   1.25 to 1.67  the cut     he is driven off that foot to his right: his head finds the new lane ahead of his
-//                             shoulders, and he leans into it; the tackler, a fifth of a second late, has gone
+//   0.90  the gather          his last strides shorten and his hips come down; the tackler has broken down in
+//                             front of him: hips low, back flat, arms up
+//   1.12  the sell            head, eyes and shoulders go to his left first, and he drifts that way
+//   1.26  the plant           the left foot comes down outside his left hip; his hips are low, behind it
+//   1.24 to 1.69  the cut     he is driven off that foot to his right: his head finds the new lane ahead of his
+//                             shoulders, and he leans into it; the tackler, a quarter of a second late, has gone
 //                             for the fake, and reaches back across himself at the air
-//   1.70  the ankle breaker   the tackler's feet go from under him the wrong way: down onto his hip and a hand
-//   2.2 on                    three short steps, and the sprint again, a stride and a half to the right of his line
+//   1.74  the ankle breaker   the tackler's feet go from under him the wrong way: down onto his hip and a hand
+//   2.2 on                    the sprint again, a stride and a half to the right of his line
 //
 // The script is in the trick's own frame: z the way he runs from where the foot is planted, x to his left. He
 // never stops and his feet never cross: the cut is a push across his way (`pushedAcross`) no harder than a foot

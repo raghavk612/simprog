@@ -3,14 +3,14 @@
 // before he can start again. A slowdown, never a stop.
 //
 //   he sprints                the ball high and tight in his right arm
-//   0.85 to 1.40  hesitates   short choppy steps, his pace down from 6.4 to 3.6 m/s; his trunk comes up, his head
-//                             up as if he were reading; the tackler, who has broken down in front of him, settles
-//                             a fifth of a second later: his chest and hips rise, his feet stop
+//   0.85 to 1.40  hesitates   his pace comes down from 6.4 to 3.6 m/s; his trunk comes up, his head up as if he
+//                             were reading; the tackler, who has broken down in front of him, settles a beat
+//                             later: his chest and hips rise, his feet stop
 //   1.45  the reload          one hard step under him: his hips drop, his trunk snaps forward
 //   1.50 to 2.25  the burst   driving steps that lengthen, bending a stride to his right, away from the man
-//   1.76  the late restart    the tackler has to start from flat feet: a lunge at the hip with his near arm, a
-//                             couple of tenths late and a forearm short
-//   1.94  the fall            he goes down over his front foot: hands and forearms, then his chest
+//   1.78  the late restart    the tackler has to start from flat feet: a lunge at the hip with his near arm, a
+//                             quarter of a second late and a forearm short
+//   2.10  the fall            he goes down over his front foot: hands and forearms, then his chest
 //
 // The script is in the trick's own frame: z the way he runs from the reload, x to his left.
 import { moments, pushedAcross, runThrough } from '../../../stage/reelShape.js';
