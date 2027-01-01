@@ -12,6 +12,8 @@
 //                             for the fake, and reaches back across himself at the air
 //   1.74  the ankle breaker   the tackler's feet go from under him the wrong way: down onto his hip and a hand
 //   2.2 on                    the sprint again, a stride and a half to the right of his line
+//   2.7 on                    the tackler pushes his chest up off the turf on the hand that broke his fall, and
+//                             his head comes round after him
 //
 // The script is in the trick's own frame: z the way he runs from where the foot is planted, x to his left. He
 // never stops and his feet never cross: the cut is a push across his way (`pushedAcross`) no harder than a foot
@@ -123,7 +125,7 @@ export function jukeScript() {
         reacts: [
           { t: 1.12, kind: 'breakdown' },
           { t: 1.52, kind: 'reach.across', mirror: true },
-          { t: AT.falls, kind: 'fallSide', mirror: true },
+          { t: AT.falls, kind: 'ankleBreaker', mirror: true },
         ],
       },
     ],

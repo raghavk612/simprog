@@ -381,6 +381,20 @@ const FEINTS = {
 
 /** Falls only the reel has. */
 const FALLS = {
+  // the ankle breaker (§1.1, §4.2): the core's fall to the side (his feet go from under him the wrong way: the
+  // outside of his thigh, his hip, then his side and his under arm), and then he is not out of it: he pushes his
+  // chest up off the turf on the hand that broke his fall, his hips still down, and his head comes round after
+  // the man who beat him. (Getting up from it, ../../../motion/react.js `getUp.side`, begins where the fall ends:
+  // begun sooner it lifts his hips while the fall is still settling.)
+  ankleBreaker: {
+    ...REACTIONS.fallSide,
+    // prettier-ignore
+    keys: [
+      ...REACTIONS.fallSide.keys.slice(0, -1),
+      { at: 0.95, lean: 0.14, twist: 0.08, tilt: 0.22, head: 0, headTurn: 0.45, headTilt: 0.3, pelvis: { pitch: 0.08, yaw: 0, roll: -1.42 }, lArm: { swing: 0.55, out: 0.85, elbow: 0.8 }, rArm: { swing: 0.8, out: 0.2, elbow: 1.0 }, lLeg: { hip: 1.35, knee: 1.85, out: 0.08, twist: 0.05 }, rLeg: { hip: 0.8, knee: 1.2, out: 0.14 } },
+      { at: 1.3, lean: 0.18, twist: 0.14, tilt: 0.4, head: -0.05, headTurn: 0.75, headTilt: 0.15, pelvis: { pitch: 0.1, yaw: 0, roll: -1.36 }, lArm: { swing: 0.5, out: 0.8, elbow: 0.6 }, rArm: { swing: 0.9, out: 0.2, elbow: 0.9 }, lLeg: { hip: 1.3, knee: 1.9, out: 0.1, twist: 0 }, rLeg: { hip: 0.85, knee: 1.35, out: 0.18 } },
+    ],
+  },
   // a cut tackle that finds nothing (§1.3, §4.3): from low he leaves his feet forward and down, his arms reaching
   // and his head down; his hands are on the turf at once, then his forearms, his chest and his thighs; he slides
   // on under the man who has gone over him, and lies; then his head comes up and round after him
