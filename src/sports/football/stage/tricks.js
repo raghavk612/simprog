@@ -11,6 +11,7 @@ import { compileTrick } from './tricks/compile.js';
 import { hesitationScript, HESITATION_SHOT } from './tricks/hesitation.js';
 import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
 import { onehandScript, ONEHAND_SHOT } from './tricks/onehand.js';
+import { spinScript, SPIN_SHOT } from './tricks/spin.js';
 import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
@@ -85,51 +86,18 @@ const juke = () => ({
 });
 
 /* ---- Spin move: a full turn off the tackler's shoulder ---- */
-function spin() {
-  const turn = shape({
-      lean: 0.28,
-      twist: -0.35,
-      head: -0.1,
-      lArm: { swing: 0.5, out: 0.7, elbow: 1.2 },
-      rArm: { swing: 0.35, out: 0.22, elbow: 1.95 },
-      lLeg: { hip: 0.3, out: 0.15, knee: 0.6 },
-      rLeg: { hip: 0.1, out: 0.3, knee: 0.5 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -5.4 }],
-          [0.38, { f: -0.3 }],
-          [0.5, { f: 0.5, s: -0.55, yaw: -Math.PI }],
-          [0.64, { f: 1.5, s: -0.95, yaw: -Math.PI * 2 }],
-          [1, { f: 7, s: -0.9, yaw: -Math.PI * 2 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, sprint(t)],
-          [0.36, sprint(t)],
-          [0.44, turn],
-          [0.62, turn],
-          [0.7, sprint(t)],
-          [1, sprint(t)],
-        ],
-        u,
-      );
-  return {
+// (its beat is the moment he is off the man: the turn before it and the tackler's arms closing on nothing after
+// it are both seen slowed)
+const spin = () => ({
+  ...legacyTrick(sceneOf('spin', spinScript), {
     key: 'spin',
-    seconds: 3.1,
-    beat: 0.5,
+    seconds: 3.9,
     at: OPEN,
     facing: AHEAD,
-    hero: { place, pose },
-    others: [tackler('d1', { from: 6, to: 1.5, s: 0.25, bite: 0.5, beat: 0.5 })],
-    ball: () => HELD,
-    shot: { az: [-70, 12], dist: [6.6, 6.2], y: [2.9, 1.2], aim: 1.0, v: 25, h: 30 },
-  };
-}
+    shot: SPIN_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* ---- Hurdle: over the tackler who dives at his legs ---- */
 function hurdle() {

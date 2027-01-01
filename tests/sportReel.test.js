@@ -538,7 +538,7 @@ test('soccer: at every touch the ball is on the foot that plays it, where the mo
 // The reel's moves are being rewritten as scenes of the motion core (src/sports/motion), each in its turn: these are.
 const COMPILED = {
   soccer: ['roulette', 'sombrero'],
-  football: ['juke', 'stiffarm', 'hesitation', 'onehand'],
+  football: ['juke', 'spin', 'stiffarm', 'hesitation', 'onehand'],
 };
 
 test('a move that is a compiled scene holds everything the checker measures, and the reel plays that same scene', () => {

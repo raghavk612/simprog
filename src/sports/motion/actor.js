@@ -152,11 +152,16 @@ export function reactActor(actor, duration, catalogue, byOf) {
   }
 }
 
-/** Plans an actor's footsteps, with the marks and the free spans his touches ask for. */
+/**
+ * Plans an actor's footsteps, with the marks and the free spans his touches ask for, and the steps his script asks
+ * for itself (`steps: [{ side, t, at: [x, z], yaw?, until?, pivot?, leap? }]`: a spin's pivot feet, a hurdle's
+ * take-off; ./steps.js says what a mark is).
+ */
 export function planActor(actor, { marks = [], frees = [], written = null } = {}) {
+  const asked = (actor.spec.steps ?? []).map(({ at, ...step }) => ({ ...step, x: at[0], z: at[1] }));
   actor.plan = planSteps(actor.track, {
     seed: actor.seed,
-    marks,
+    marks: asked.length ? [...marks, ...asked] : marks,
     frees,
     written,
     after: actor.after,

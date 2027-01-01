@@ -287,3 +287,64 @@ export const oneHanded =
       );
     return problems;
   };
+
+/**
+ * A spin made on the run: from `from` to `to` (the turn) he goes on `far` metres ([least, most]) along the way he
+ * came, and never slower than `least` m/s. A spin is not a top turning on its spot.
+ */
+export const spinsThrough =
+  ({ who = 'hero', from, to, far = [1.5, 2.8], least = 2.5 }) =>
+  (perf, { at }) => {
+    const a = bodyOf(perf, at(from), who),
+      [x0, z0] = [a.x, a.z],
+      way = [a.root.vx / a.root.speed, a.root.vz / a.root.speed],
+      b = bodyOf(perf, at(to), who),
+      went = (b.x - x0) * way[0] + (b.z - z0) * way[1],
+      problems = [];
+    if (went < far[0] || went > far[1])
+      problems.push(
+        problem(
+          'spinsThrough',
+          who,
+          to,
+          `he goes on ${went.toFixed(2)} m through the turn (${far.join(' to ')})`,
+        ),
+      );
+    for (const t of moments(from, to, 1 / 60)) {
+      const { speed } = bodyOf(perf, at(t), who).root;
+      if (speed < least) {
+        problems.push(
+          problem('spinsThrough', who, t, `he slows to ${speed.toFixed(1)} m/s at ${t.toFixed(2)}s`),
+        );
+        break;
+      }
+    }
+    return problems;
+  };
+
+/**
+ * A man who has missed and is carried on: at `t` he is within `near` metres of `of` (the miss is made off him, not
+ * at a distance), from there he goes `far` metres ([least, most]) on, and as the scene ends he lies on the turf.
+ */
+export const overruns =
+  ({ who = 'd1', of = 'hero', t, near = 1, far = [1, 3] }) =>
+  (perf, { at }) => {
+    const then = bodyOf(perf, at(t), who),
+      [x0, z0] = [then.x, then.z],
+      him = bodyOf(perf, at(t), of),
+      off = Math.hypot(him.x - x0, him.z - z0),
+      end = bodyOf(perf, at(perf.duration), who),
+      went = Math.hypot(end.x - x0, end.z - z0),
+      problems = [];
+    if (off > near)
+      problems.push(
+        problem('overruns', who, t, `he is ${off.toFixed(2)} m from ${of} as he misses (${near})`),
+      );
+    if (went < far[0] || went > far[1])
+      problems.push(
+        problem('overruns', who, t, `he is carried ${went.toFixed(2)} m on (${far.join(' to ')})`),
+      );
+    if (end.mode !== 'down')
+      problems.push(problem('overruns', who, perf.duration, 'he is not down as the scene ends'));
+    return problems;
+  };

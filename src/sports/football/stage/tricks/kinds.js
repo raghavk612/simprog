@@ -32,6 +32,20 @@ const STIFF_ARM = {
   },
 };
 
+/** Hands that find a man and do not keep him. */
+const MISSES = {
+  // a tackler's near hand on the back of a runner who is turning out of it (§1.2: the hand slides along the
+  // shoulder and the back, it does not go through him): laid on for a moment, and left behind
+  'tackle.slides': {
+    surface: 'palm',
+    mode: 'none',
+    hands: 1,
+    target: 'back',
+    rise: 0.14,
+    fall: 0.06,
+  },
+};
+
 /** What a runner's body says while his feet do something else, and a tackler's as he waits and as he misses. */
 const FEINTS = {
   // the juke's sell and the cut under it (§1.1: written for a fake to his right and a cut to his left, and seen in
@@ -79,6 +93,42 @@ const FEINTS = {
       { at: 0.04, lean: 0.2, head: 0.04, headTurn: 0, twist: 0, pelvis: { drop: 0.09 } },
       { at: 0.4, lean: 0.16, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0.04 } },
       { at: 0.9, lean: 0, head: 0, headTurn: 0, twist: 0, pelvis: { drop: 0 } },
+    ],
+  },
+  // the spin (§1.2; written for a turn to his left; its time is the first foot's landing): his hips drop and his
+  // trunk stays forward over them; his head goes round ahead of his shoulders, and has found the field again while
+  // his body is still coming round; he drives out of it leaning
+  'spin.turn': {
+    over: true,
+    rise: 0.14,
+    // prettier-ignore
+    keys: [
+      { at: -0.45, lean: 0, twist: 0, tilt: 0, headTurn: 0, pelvis: { drop: 0 } },
+      { at: -0.12, lean: 0.16, twist: 0.1, tilt: 0, headTurn: 0.2, pelvis: { drop: 0.08 } },
+      { at: 0.1, lean: 0.24, twist: 0.26, tilt: 0.06, headTurn: 0.6, pelvis: { drop: 0.12 } },
+      { at: 0.4, lean: 0.26, twist: 0.2, tilt: 0.06, headTurn: 0.55, pelvis: { drop: 0.12 } },
+      { at: 0.66, lean: 0.28, twist: 0.06, tilt: 0.02, headTurn: 0.2, pelvis: { drop: 0.1 } },
+      { at: 0.9, lean: 0.22, twist: 0, tilt: 0, headTurn: 0, pelvis: { drop: 0.06 } },
+      { at: 1.4, lean: 0, twist: 0, tilt: 0, headTurn: 0, pelvis: { drop: 0 } },
+    ],
+  },
+  // a tackler whose man has turned out of his arms (its time is the moment his arms close; written for a man
+  // gone by on his left): the near arm folds in across his chest as the runner's back leaves it, the far arm comes
+  // round after it, both close on where the runner was; his chest goes on down over his feet and his head comes
+  // round after the man, late; then his arms come apart again, out in front of him, for the turf
+  'wraps.air': {
+    over: true,
+    rise: 0.12,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.2, lean: 0.45, twist: 0, head: -0.3, headTurn: 0, pelvis: { drop: 0.09 }, lArm: { swing: 0.95, out: 0.6, elbow: 1.0 }, rArm: { swing: 0.95, out: 0.6, elbow: 1.0 } },
+      // (the runner's shoulder and the ball in his far arm come round past the near arm: it is knocked up and
+      // back, folded, and is not in their way)
+      { at: -0.09, lean: 0.48, twist: 0.1, head: -0.3, headTurn: 0.15, pelvis: { drop: 0.1 }, lArm: { swing: -0.15, out: 0.7, elbow: 1.8 }, rArm: { swing: 1.1, out: 0.4, elbow: 0.9 } },
+      { at: 0.02, lean: 0.52, twist: 0.2, head: -0.32, headTurn: 0.3, pelvis: { drop: 0.1 }, lArm: { swing: 0.3, out: 0.45, elbow: 1.8 }, rArm: { swing: 1.2, out: 0.1, elbow: 0.8 } },
+      { at: 0.18, lean: 0.62, twist: 0.3, head: -0.3, headTurn: 0.6, pelvis: { drop: 0.1 }, lArm: { swing: 1.1, out: -0.15, elbow: 1.5 }, rArm: { swing: 1.25, out: -0.3, elbow: 1.2 } },
+      { at: 0.42, lean: 0.7, twist: 0.12, head: -0.25, headTurn: 0.3, pelvis: { drop: 0.08 }, lArm: { swing: 1.05, out: 0.35, elbow: 0.8 }, rArm: { swing: 1.15, out: 0.3, elbow: 0.8 } },
     ],
   },
   // a tackler who has settled too early (§1.5): his chest and his hips have come up, his weight is back on his
@@ -138,9 +188,41 @@ const FEINTS = {
   },
 };
 
+/** Falls only the reel has. */
+const FALLS = {
+  // a man carried on over his feet, his chest ahead of them, goes down on his front (§4.2: knees, then hands and
+  // forearms, then chest; he slides a little, and his head is turned aside): he goes on as he was going, his
+  // knees fold and come down ahead of his hips, his hands go out for the turf and ride it with him, his chest
+  // comes down between them
+  stumbleDown: {
+    travel: null,
+    slide: { from: 0.22, mu: 0.9 },
+    steps: [],
+    off: 0.1,
+    down: 0.26,
+    lands: ['Shin', 'Hand|Fore', 'chest'],
+    // prettier-ignore
+    plants: [
+      { limb: 'lHand', t: [0.36, 99], at: [0.3, 0.86], rides: 0.37, prop: true, pole: [0.85, 0.1, -0.5], lift: 0.25 },
+      { limb: 'rHand', t: [0.38, 99], at: [-0.3, 0.84], rides: 0.39, prop: true, pole: [0.85, 0.1, -0.5], lift: 0.25 },
+    ],
+    // prettier-ignore
+    keys: [
+      { at: 0, height: 0.86, lean: 0.6, twist: 0, tilt: 0, head: -0.25, headTurn: 0, headTilt: 0, pelvis: { pitch: 0, yaw: 0, roll: 0 }, lArm: { swing: 1.1, out: 0.35, elbow: 0.8 }, rArm: { swing: 1.15, out: 0.3, elbow: 0.8 } },
+      { at: 0.12, height: 0.68, lean: 0.7, twist: 0, tilt: 0, head: -0.1, headTurn: 0, headTilt: 0, pelvis: { pitch: 0.1, yaw: 0, roll: 0 }, lArm: { swing: 1.35, out: 0.4, elbow: 0.7 }, rArm: { swing: 1.35, out: 0.4, elbow: 0.7 } },
+      // his knees are down: he is falling on over them, his hands going out for the turf
+      { at: 0.26, height: 0.44, lean: 0.62, twist: 0, tilt: 0, head: 0.1, headTurn: 0, headTilt: 0, pelvis: { pitch: 0.45, yaw: 0, roll: 0 }, lArm: { swing: 1.8, out: 0.4, elbow: 0.5 }, rArm: { swing: 1.8, out: 0.4, elbow: 0.5 }, lLeg: { hip: 0.75, knee: 1.9, out: 0.15, ankle: -0.7 }, rLeg: { hip: 0.7, knee: 1.85, out: 0.15, ankle: -0.7 } },
+      // his hands take it, then his chest reaches the turf: his head turns aside
+      { at: 0.48, height: 0.16, lean: 0.3, twist: 0, tilt: 0, head: -0.45, headTurn: 0.4, headTilt: 0, pelvis: { pitch: 1.15, yaw: 0, roll: 0 }, lArm: { swing: 2.3, out: 0.6, elbow: 1.0 }, rArm: { swing: 2.3, out: 0.6, elbow: 1.0 }, lLeg: { hip: 0.25, knee: 0.8, out: 0.15, ankle: -0.7 }, rLeg: { hip: 0.2, knee: 0.7, out: 0.15, ankle: -0.7 } },
+      { at: 0.74, height: 0, lean: 0.08, twist: 0, tilt: 0, head: -0.6, headTurn: 0.65, headTilt: 0, pelvis: { pitch: 1.5, yaw: 0, roll: 0 }, lArm: { swing: 2.45, out: 0.7, elbow: 1.1 }, rArm: { swing: 2.4, out: 0.7, elbow: 1.0 }, lLeg: { hip: 0.02, knee: 0.3, out: 0.15, ankle: -0.6 }, rLeg: { hip: 0, knee: 0.22, out: 0.12, ankle: -0.6 } },
+      { at: 1.05, lean: -0.05, twist: 0, tilt: 0, head: -0.55, headTurn: 0.7, headTilt: 0, pelvis: { pitch: 1.55, yaw: 0, roll: 0 }, lArm: { swing: 2.45, out: 0.7, elbow: 1.2 }, rArm: { swing: 2.4, out: 0.7, elbow: 1.1 }, lLeg: { hip: -0.02, knee: 0.22, out: 0.16, ankle: -0.6 }, rLeg: { hip: -0.04, knee: 0.14, out: 0.14, ankle: -0.6 } },
+    ],
+  },
+};
+
 /** The catalogue football's tricks are compiled with. */
 export const REEL = Object.freeze({
-  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM }),
-  reactions: Object.freeze({ ...REACTIONS, ...FEINTS }),
+  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM, ...MISSES }),
+  reactions: Object.freeze({ ...REACTIONS, ...FEINTS, ...FALLS }),
   grips: GRIPS,
 });

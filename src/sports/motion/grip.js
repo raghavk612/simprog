@@ -571,7 +571,9 @@ export function holdLayers(perf, actor, touches) {
           if (!(via && via.side === OTHER[holder]))
             palmInto(perf, fa, OTHER[holder], def, holder, def.palms.other, w, coming, since, span, t);
         } else if (def.otherArm) mixPartInto(fa.pose, target, otherArm, w);
-        else if (def.other && !gone)
+        // (a second hand laid over the ball comes off it as the palms of a two-handed grip do: over a moment, not
+        // in a frame, unless it is the hand that carries the ball on)
+        else if (def.other && !(via && via.side === OTHER[holder]))
           handOnBallInto(perf, fa, OTHER[holder], def, holder, def.other, w, null, t);
         fa.fkAt = NaN;
       },
