@@ -52,7 +52,7 @@ const heroPath = () => [
 ];
 // the tackler: straight down the field at him, slowing as he goes low; he leaves his feet `DIVES_AT` metres up
 // the field from the take-off foot, and what carries him from there is the dive
-const DIVES_AT = 4.45;
+const DIVES_AT = 4.15;
 const HIS_END = AT.dives + 0.1; // (his path is written on past the dive: the dive takes it from there)
 const HIS = runThrough({
   speed: [
