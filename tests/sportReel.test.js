@@ -538,7 +538,7 @@ test('soccer: at every touch the ball is on the foot that plays it, where the mo
 // The reel's moves are being rewritten as scenes of the motion core (src/sports/motion), each in its turn: these are.
 const COMPILED = {
   soccer: ['roulette', 'sombrero'],
-  football: ['juke', 'spin', 'hurdle', 'stiffarm', 'hesitation', 'onehand'],
+  football: ['juke', 'spin', 'hurdle', 'stiffarm', 'hesitation', 'onehand', 'toetap'],
 };
 
 test('a move that is a compiled scene holds everything the checker measures, and the reel plays that same scene', () => {
@@ -596,7 +596,7 @@ test('a move that is a compiled scene holds everything the checker measures, and
 });
 
 // Football's passes: the moment the ball comes to (or leaves) his right hand.
-const HANDS = { toetap: 0.52, hailmary: 0.44 };
+const HANDS = { hailmary: 0.44 };
 
 test('football: a pass comes down on the hand that catches it and leaves the hand that throws it, on the model', async () => {
   const { rig, stand } = await modelled('football');

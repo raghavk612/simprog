@@ -9,6 +9,7 @@ import { jukeScript } from './tricks/juke.js';
 import { onehandScript } from './tricks/onehand.js';
 import { spinScript } from './tricks/spin.js';
 import { stiffarmScript } from './tricks/stiffarm.js';
+import { toetapScript } from './tricks/toetap.js';
 
 const scene =
   (script, focus = 'hero') =>
@@ -21,4 +22,5 @@ export const scenes = {
   'reel.football.onehand': scene(onehandScript),
   'reel.football.spin': scene(spinScript),
   'reel.football.stiffarm': scene(stiffarmScript, 'd1'),
+  'reel.football.toetap': scene(toetapScript),
 };

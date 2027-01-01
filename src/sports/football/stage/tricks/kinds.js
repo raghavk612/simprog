@@ -32,6 +32,32 @@ const STIFF_ARM = {
   },
 };
 
+/** Catches only the reel has. */
+const CATCHES = {
+  // a ball caught going out of bounds (§1.7; written for a sideline on his right): both hands, high and out over
+  // the line, his trunk leaning out after it so that his weight is outside his feet before either is down; his
+  // eyes are on the ball into his hands, never on his feet
+  'catch.sideline': {
+    ...FOOTBALL_KINDS['catch.highPoint'],
+    meet: [-0.3, 1.95, 0.3],
+    // (the palms are close together under its nose: a ball that drops in from behind him goes through the fingers
+    // of hands laid further round it)
+    spread: 0.45,
+    // (his shoulders are turned out to it before it is there: the ball comes from behind him, and eyes that had
+    // to find it in its last tenth of a second would turn his trunk faster than a trunk turns)
+    // prettier-ignore
+    keys: [
+      { at: -0.5, lean: 0, twist: 0, tilt: 0, head: -0.1, headTurn: 0, pelvis: { drop: 0 } },
+      { at: -0.28, lean: -0.03, twist: -0.22, tilt: 0.1, head: -0.35, headTurn: -0.25, pelvis: { drop: 0 } },
+      { at: -0.1, lean: -0.05, twist: -0.3, tilt: 0.18, head: -0.48, headTurn: -0.3, pelvis: { drop: 0 } },
+      { at: 0, lean: -0.06, twist: -0.3, tilt: 0.22, head: -0.5, headTurn: -0.3, pelvis: { drop: 0.02 } },
+      { at: 0.3, lean: 0.06, twist: -0.16, tilt: 0.26, head: -0.1, headTurn: -0.12, pelvis: { drop: 0.06 } },
+      { at: 0.6, lean: 0.12, twist: 0, tilt: 0.12, head: 0.05, headTurn: 0, pelvis: { drop: 0.04 } },
+      { at: 0.95, lean: 0, twist: 0, tilt: 0, head: 0, headTurn: 0, pelvis: { drop: 0 } },
+    ],
+  },
+};
+
 /** Hands that find a man and do not keep him. */
 const MISSES = {
   // a tackler's near hand on the back of a runner who is turning out of it (§1.2: the hand slides along the
@@ -168,6 +194,66 @@ const FEINTS = {
       { at: 0.1, lean: 0.8, head: 0.15, pelvis: { drop: 0.22 }, lArm: { swing: 1.3, out: 0.3, elbow: 0.5 }, rArm: { swing: 1.3, out: 0.3, elbow: 0.5 } },
     ],
   },
+  // the toe drag (§1.7; its time is the moment the toe is laid on the turf; written for the right foot, with the
+  // left planted): the leg comes through low, its toe pointed hard, is laid on the turf behind him and stays on
+  // it while his hips go on, so that it is stretched out behind him by the time it lifts. `legs`: the leg is
+  // these keys' for that long; what keeps the toe on the turf and not in it is the turf itself (feetOffTurf)
+  'toe.drags': {
+    over: true,
+    rise: 0.1,
+    legs: [-0.1, 0.4],
+    // prettier-ignore
+    keys: [
+      { at: -0.12, rLeg: { hip: 0.1, knee: 0.95, ankle: -0.6 } },
+      { at: 0, rLeg: { hip: -0.16, knee: 0.5, ankle: -0.85 } },
+      { at: 0.1, rLeg: { hip: -0.4, knee: 0.28, ankle: -0.85 } },
+      { at: 0.2, rLeg: { hip: -0.58, knee: 0.14, ankle: -0.85 } },
+      { at: 0.27, rLeg: { hip: -0.32, knee: 0.75, ankle: -0.7 } },
+      { at: 0.36, rLeg: { hip: 0.25, knee: 1.1, ankle: -0.3 } },
+      { at: 0.44, rLeg: { hip: 0.6, knee: 0.9, ankle: -0.1 } },
+    ],
+  },
+  // the foot he stood on for a toe-tap, as it leaves the turf (its time is that moment; written for the left
+  // foot): its heel folds up under him and the knee comes through, so it crosses the line well clear of the paint
+  'foot.lifts': {
+    over: true,
+    rise: 0.1,
+    legs: [0, 0.34],
+    // prettier-ignore
+    keys: [
+      { at: 0, lLeg: { hip: -0.35, knee: 0.5 } },
+      { at: 0.12, lLeg: { hip: -0.1, knee: 1.35 } },
+      { at: 0.24, lLeg: { hip: 0.35, knee: 1.3 } },
+      { at: 0.36, lLeg: { hip: 0.55, knee: 0.8 } },
+    ],
+  },
+  // a touchdown (its time is the moment the arm is up; written for a ball in his right arm): the free arm goes
+  // straight up, and his head with it
+  scores: {
+    over: true,
+    rise: 0.2,
+    takes: ['lArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.34, head: 0, lArm: { swing: 0.25, out: 0.2, elbow: 0.9 } },
+      { at: -0.14, head: -0.1, lArm: { swing: 1.6, out: 0.35, elbow: 1.2 } },
+      { at: 0, head: -0.2, lArm: { swing: 2.85, out: 0.35, elbow: 0.25 } },
+      { at: 0.3, head: -0.22, lArm: { swing: 2.9, out: 0.4, elbow: 0.2 } },
+    ],
+  },
+  // a defender who has been beaten at the sideline (§1.7; its time is the moment he has pulled up): his arms
+  // come out from his sides, palms up, and his head goes to the official
+  appeals: {
+    over: true,
+    rise: 0.3,
+    takes: ['lArm', 'rArm'],
+    // prettier-ignore
+    keys: [
+      { at: -0.3, head: 0, headTurn: 0, lArm: { swing: 0.2, out: 0.3, elbow: 0.8 }, rArm: { swing: 0.2, out: 0.3, elbow: 0.8 } },
+      { at: 0, head: -0.1, headTurn: 0.5, lArm: { swing: 0.35, out: 0.95, elbow: 0.5, roll: 1.2 }, rArm: { swing: 0.35, out: 0.95, elbow: 0.5, roll: 1.2 } },
+      { at: 0.6, head: -0.1, headTurn: 0.6, lArm: { swing: 0.4, out: 1.05, elbow: 0.4, roll: 1.2 }, rArm: { swing: 0.4, out: 1.05, elbow: 0.4, roll: 1.2 } },
+    ],
+  },
   // a tackler who has settled too early (§1.5): his chest and his hips have come up, his weight is back on his
   // heels, his hands have come down
   settles: {
@@ -289,7 +375,7 @@ const FALLS = {
 
 /** The catalogue football's tricks are compiled with. */
 export const REEL = Object.freeze({
-  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM, ...MISSES }),
+  kinds: Object.freeze({ ...FOOTBALL_KINDS, ...CONTACT, ...STIFF_ARM, ...MISSES, ...CATCHES }),
   reactions: Object.freeze({ ...REACTIONS, ...FEINTS, ...FALLS }),
   grips: GRIPS,
 });

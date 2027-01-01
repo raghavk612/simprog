@@ -32,7 +32,7 @@
 // A channel that any key of a reaction sets is set from its first key on (at none, where that key does not say): a
 // curve holds its first value before its first point, so a turn of the head written only into the last key would
 // otherwise be there from the blow.
-import { arcHeight, feetOffTurf, restOnTurf, slideFar, slideLasts, TURF_MU } from './body.js';
+import { FOOT_BIT, arcHeight, feetOffTurf, restOnTurf, slideFar, slideLasts, TURF_MU } from './body.js';
 import {
   CHANNELS,
   curveAt,
@@ -43,7 +43,7 @@ import {
   trackInto,
   trackValue,
 } from './clips.js';
-import { REST_HEIGHT } from './gait.js';
+import { REST_HEIGHT, plantedAt } from './gait.js';
 import { armsOffTurf, makePlants, plantFeet, plantHands } from './plant.js';
 import { heightOf, mixPartInto, newPose, pelvisInto } from './pose.js';
 import { newStance } from './steps.js';
@@ -589,7 +589,15 @@ export function reactionLayer(def, react, actor, heightAt) {
   if (def.over && def.legs)
     layer.limbs = (fa, t) => {
       const w = inForce(t, t0 + def.legs[0], t0 + def.legs[1], LEGS_EASE_S, LEGS_EASE_S);
-      if (w > 0) trackInto(track, t - t0, fa.pose, w, { only: LEGS });
+      if (w <= 0) return;
+      trackInto(track, t - t0, fa.pose, w, { only: LEGS });
+      // a foot it has is kept out of the turf on the boot's own skin (a pointed toe that is laid on the grass is
+      // lowest at its cap, not at the corners of its sole); a foot his stride has planted is left where it is
+      feetOffTurf(
+        fa,
+        true,
+        (plantedAt(actor.plan, 'l', t) ? FOOT_BIT.l : 0) | (plantedAt(actor.plan, 'r', t) ? FOOT_BIT.r : 0),
+      );
     };
   // His limbs and the turf, as a layer of its own that comes before every touch's (./touch.js, ./hands.js): a hand
   // that saves a shot or wraps a runner is put on its mark for his body as it lies, once this has laid it, and not

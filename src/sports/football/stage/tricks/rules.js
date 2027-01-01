@@ -2,6 +2,7 @@
 // ../../../motion/rules.js runs them; each here is made with its numbers and returns perf => problems). The figures
 // are the football reference's (docs/sport-motion/references/football-moves.md) and the design's.
 import {
+  BONE,
   CAPSULES,
   fkInto,
   lowestOfPart,
@@ -11,6 +12,7 @@ import {
 } from '../../../motion/index.js';
 
 const STEP_S = 1 / 120;
+const FOOT_BONE = { l: BONE.lFoot, r: BONE.rFoot };
 const OTHER = { l: 'r', r: 'l' };
 const palm = newSurfacePoint(),
   pad = newSurfacePoint(),
@@ -484,5 +486,104 @@ export const handsDown =
         problem('handsDown', who, t, `his hands are ${cm(low)} cm off the turf at ${t.toFixed(2)}s`),
       );
     if (standing) problems.push(problem('handsDown', who, t, `he is still on his feet at ${t.toFixed(2)}s`));
+    return problems;
+  };
+
+const FEET = { l: CAPSULES.indexOf('lFoot'), r: CAPSULES.indexOf('rFoot') };
+// One of his boots at a moment, on the field: its lowest point, how far to the left the furthest of it is, and
+// where its middle is on the ground.
+function bootOf(perf, frame, who, side) {
+  const skin = skinOf(perf, frame, who).filter(p => p[3] === FEET[side]),
+    dims = perf.byId.get(who).dims;
+  return {
+    low: Math.min(...skin.map(p => p[1])) - dims.skinR,
+    left: Math.max(...skin.map(p => p[0])),
+    at: [
+      skin.reduce((sum, p) => sum + p[0], 0) / skin.length,
+      skin.reduce((sum, p) => sum + p[2], 0) / skin.length,
+    ],
+  };
+}
+/**
+ * A catch made going out of bounds with both feet in (`line`: the sideline, metres to the left of the scene's own
+ * place; beyond it is out). The ball is caught (the touch `caught`) before a foot is down for it, and his hips are
+ * inside the line then; the `plant` foot comes down inside the line, and no boot is on the turf beyond it before
+ * the drag is done; the `drag` foot's toe is on the turf (within `on` metres), pointed (its toes at least `pointed` radians
+ * down), for at least `long` seconds between its two moments, travels `far` metres ([least, most]) while it is,
+ * and is inside the line all that time; and by `out` his hips are beyond the line: he does not stop at it.
+ */
+export const toeTaps =
+  ({
+    who = 'hero',
+    line,
+    caught,
+    plant,
+    drag,
+    out,
+    on = 0.025,
+    pointed = 0.5,
+    long = 0.12,
+    far = [0.2, 0.7],
+  }) =>
+  (perf, { at }) => {
+    const c = touchOf(perf, caught),
+      actor = perf.byId.get(who),
+      problems = [],
+      say = (t, text) => problems.push(problem('toeTaps', who, t, text));
+    if (!c) return [problem('toeTaps', '', 0, `no touch called ${caught}`)];
+    if (plant.t < c.t) say(plant.t, 'a foot is down for it before the ball is caught');
+    if (bodyOf(perf, at(c.t), who).x > line) say(c.t, 'his hips are over the line as he catches it');
+    // the planted foot: inside the line for as long as it is down
+    const foot = actor.plan.feet[plant.side].find(step => Math.abs(step.t0 - plant.t) < 0.06);
+    if (!foot) say(plant.t, `his ${plant.side} foot does not come down at ${plant.t}s`);
+    else
+      for (const t of moments(foot.t0, foot.t1, 1 / 60)) {
+        const edge = bootOf(perf, at(t), who, plant.side).left;
+        if (edge > line - 0.02) {
+          say(t, `his ${plant.side} boot is ${cm(edge - line)} cm over the line at ${t.toFixed(2)}s`);
+          break;
+        }
+      }
+    // no boot on the turf beyond the line before both feet have been down inside it
+    for (const t of moments(c.t, drag.to, 1 / 60)) {
+      const over = ['l', 'r'].find(side => {
+        const boot = bootOf(perf, at(t), who, side);
+        return boot.low < on && boot.left > line;
+      });
+      if (over) {
+        say(t, `his ${over} boot is on the white at ${t.toFixed(2)}s`);
+        break;
+      }
+    }
+    // the dragged toe: down, pointed, travelling, inside
+    let down = 0,
+      went = 0,
+      before = null;
+    for (const t of moments(drag.from, drag.to, STEP_S)) {
+      const frame = at(t),
+        boot = bootOf(perf, frame, who, drag.side),
+        fa = frame.actors[actor.index],
+        R = fa.fk.R[FOOT_BONE[drag.side]],
+        // (how far its toes point down: the foot's own forward axis against the level)
+        pitch = -Math.asin(Math.max(-1, Math.min(1, R[5])));
+      if (boot.low > on || pitch < pointed) {
+        before = null;
+        continue;
+      }
+      down += STEP_S;
+      if (before) went += Math.hypot(boot.at[0] - before[0], boot.at[1] - before[1]);
+      before = boot.at;
+      if (boot.left > line - 0.01) {
+        say(t, `the dragged boot is ${cm(boot.left - line)} cm over the line at ${t.toFixed(2)}s`);
+        break;
+      }
+    }
+    if (down < long)
+      say(drag.from, `his ${drag.side} toe is on the turf, pointed, for ${ms(down)} (${ms(long)})`);
+    else if (went < far[0] || went > far[1])
+      say(drag.from, `his ${drag.side} toe is dragged ${cm(went)} cm (${far.map(cm).join(' to ')})`);
+    if (bodyOf(perf, at(out), who).x < line)
+      say(out, `his hips are inside the line at ${out}s: he has stopped at it`);
+    if (at(perf.duration).ball.heldBy !== who) say(perf.duration, 'the ball is not his as the scene ends');
     return problems;
   };

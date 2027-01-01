@@ -14,6 +14,7 @@ import { jukeScript, JUKE_SHOT } from './tricks/juke.js';
 import { onehandScript, ONEHAND_SHOT } from './tricks/onehand.js';
 import { spinScript, SPIN_SHOT } from './tricks/spin.js';
 import { stiffarmScript, STIFFARM_AT, STIFFARM_SHOT } from './tricks/stiffarm.js';
+import { toetapScript, TOETAP_LINE, TOETAP_SHOT } from './tricks/toetap.js';
 
 const AHEAD = Math.PI / 2; // the trick's forward is +x: the end zone the Kangs go for
 const GOAL_X = (FIELD.long / 2 - FIELD.endZone) * YD,
@@ -170,82 +171,20 @@ const oneHanded = () => ({
   ramp: TOUCH_RAMP,
 });
 
-function toeTap() {
-  const CATCH = 0.52,
-    // a step inside the near sideline, five yards into the end zone
-    at = [GOAL_X + 5 * YD, SIDELINE_Z - 0.55],
-    tap = shape({
-      lean: 0.05,
-      tilt: 0.42,
-      head: -0.3,
-      headTurn: 0.6,
-      lArm: { swing: 2.3, out: 0.5, elbow: 0.5 },
-      rArm: { swing: 2.3, out: 0.35, elbow: 0.5 },
-      lLeg: { hip: 0.08, out: -0.05, knee: 0.04 },
-      rLeg: { hip: 0, out: -0.02, knee: 0.04 },
-    }),
-    place = u =>
-      placeAt(
-        [
-          [0, { f: -6.5, s: 3.2, yaw: -0.4 }],
-          [0.42, { f: -0.8, s: 0.5, yaw: -0.4 }],
-          [CATCH, { f: 0, s: 0, yaw: 0.5 }],
-          [0.7, { f: 0.5, s: -1.5, yaw: 0.5 }],
-          [1, { f: 0.8, s: -2.0, yaw: -1.2 }],
-        ],
-        u,
-      ),
-    pose = (u, t) =>
-      poseAt(
-        [
-          [0, chase(t)],
-          [0.38, chase(t)],
-          [0.48, tap],
-          [0.6, tap],
-          [0.74, ball(t * 9, 0.3)],
-          [0.86, celebrate(t)],
-          [1, celebrate(t)],
-        ],
-        u,
-      ),
-    thrown = [-22, 2, 9],
-    hands = inHand(place(CATCH), tap);
-  return {
+/* Toe-tap: caught going out at the sideline of the end zone, one foot down inside the line and the other dragged. */
+// (its beat is the drag: the catch before it and the step out after it are seen slowed. It is in the corner of the
+// end zone, at the sideline on his left: the line and the turf beyond it are on the side of the picture the title
+// leaves clear)
+const toeTap = () => ({
+  ...legacyTrick(sceneOf('toetap', toetapScript), {
     key: 'toetap',
-    seconds: 4.0,
-    beat: CATCH,
-    at,
+    seconds: 4.4,
+    at: [GOAL_X + 5 * YD, TOETAP_LINE - SIDELINE_Z],
     facing: AHEAD,
-    hero: { place, pose },
-    others: [
-      {
-        role: 'd1',
-        place: u =>
-          placeAt(
-            [
-              [0, { f: -7.6, s: 4.2, yaw: -0.4 }],
-              [0.5, { f: -1.5, s: 1.1, yaw: -0.4 }],
-              [0.7, { f: -0.6, s: 0.6, yaw: -0.6 }],
-              [1, { f: -0.6, s: 0.6, yaw: -0.9 }],
-            ],
-            u,
-          ),
-        pose: (u, t) =>
-          poseAt(
-            [
-              [0, chase(t)],
-              [0.5, chase(t)],
-              [0.7, ready(t, 0.9)],
-              [1, stand(t, 0.9)],
-            ],
-            u,
-          ),
-      },
-    ],
-    ball: u => (u < CATCH ? arc(thrown, hands, span(u, 0, CATCH), 6.5) : HELD),
-    shot: { az: [-130, -158], dist: [7.4, 6.4], y: [0.7, 1.0], aim: 1.25, v: 27, h: 32 },
-  };
-}
+    shot: TOETAP_SHOT,
+  }),
+  ramp: TOUCH_RAMP,
+});
 
 /* Hail Mary: everything the quarterback has, as far as the end zone. */
 function hailMary() {
